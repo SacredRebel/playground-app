@@ -76,7 +76,7 @@ export function NodeCustomizationPanel({
           <Label>Shape</Label>
           <Select 
             value={node.shape || 'rectangle'} 
-            onValueChange={(value) => updateNode({ shape: value as any })}
+            onValueChange={(value) => updateNode({ shape: value as ProjectNode['shape'] })}
           >
             <SelectTrigger>
               <SelectValue />
