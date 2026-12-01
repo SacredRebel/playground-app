@@ -14,6 +14,8 @@ import { IdentityProvider } from "./contexts/IdentityContext";
 import HigherSelf from "./pages/HigherSelf";
 import SpatialJourney from "./pages/SpatialJourney";
 import MissionEditor from "./pages/MissionEditor";
+import MyMissions from "./pages/MyMissions";
+import StewardReview from "./pages/StewardReview";
 import Missions from "./pages/Missions";
 import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
@@ -80,6 +82,8 @@ function AppRoutes() {
         <Route path="/higher-self" element={<HigherSelf />} />
         <Route path="/spatial" element={<SpatialJourney />} />
         <Route path="/mission-editor" element={<MissionEditor />} />
+        <Route path="/my-missions" element={<MyMissions />} />
+        <Route path="/steward-review" element={<StewardReview />} />
         <Route path="/missions" element={<Missions />} />
         <Route path="/missions/:id" element={<Missions />} />
         <Route path="/account" element={<Account />} />

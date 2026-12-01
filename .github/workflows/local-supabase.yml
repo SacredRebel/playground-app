@@ -4,7 +4,8 @@ on:
     paths:
       - 'supabase/**'
       - '.github/workflows/local-supabase.yml'
-      - 'scripts/test-local-identity.mjs'
+      - 'scripts/test-local-*.mjs'
+      - 'scripts/import-mission-drafts.mjs'
   push:
     branches: [main]
 permissions:
@@ -47,6 +48,12 @@ jobs:
             cp supabase/schema-drafts/03-missions.sql "$migration"
             echo "Generated missions migration: $migration"
           fi
+          if test -f supabase/schema-drafts/04-contribution.sql && ! find supabase/migrations -name '*_contribution.sql' 2>/dev/null | grep -q .; then
+            supabase migration new contribution
+            migration=$(find supabase/migrations -name '*_contribution.sql' | head -1)
+            cp supabase/schema-drafts/04-contribution.sql "$migration"
+            echo "Generated contribution migration: $migration"
+          fi
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
           supabase status -o env >/tmp/playground-local.env
@@ -65,6 +72,8 @@ jobs:
             set +a
             node scripts/test-local-identity.mjs
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
+            if test -f scripts/test-local-contribution.mjs; then node scripts/test-local-contribution.mjs; fi
+            if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
       - name: Stop disposable stack
         if: always()
