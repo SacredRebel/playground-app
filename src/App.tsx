@@ -12,6 +12,7 @@ import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
 import { AvatarProvider } from "./contexts/AvatarContext";
 import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
+import Missions from "./pages/Missions";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
@@ -70,6 +71,8 @@ function AppRoutes() {
         <Route path="/zomes" element={<Zomes />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? "/wallet" : "/"} replace />} />
+        <Route path="/missions" element={<Missions />} />
+        <Route path="/missions/:id" element={<Missions />} />
         <Route path="/account" element={<Account />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/settings" element={<Settings />} />
