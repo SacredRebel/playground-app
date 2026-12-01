@@ -1,0 +1,3 @@
+// Read-only release manifest. No project credentials, hosted request, or database writes.
+import {readdir,readFile} from 'node:fs/promises';import {inspectBootstrap} from './lib/bootstrap-check.mjs';
+const dir=new URL('../supabase/migrations/',import.meta.url);const files=(await readdir(dir)).filter(n=>n.endsWith('.sql'));const migrations=await Promise.all(files.map(async name=>({name,content:await readFile(new URL(name,dir),'utf8')})));const seed=JSON.parse(await readFile(new URL('../docs/missions/mission-seed.v3.json',import.meta.url),'utf8'));console.log(JSON.stringify(inspectBootstrap(migrations,seed),null,2));

@@ -24,6 +24,7 @@ jobs:
         if: always()
       - run: npm test
         if: always()
+      - run: node scripts/prepare-playground-bootstrap.mjs > /tmp/playground-bootstrap.json
       - run: npm run build
         if: always()
       - run: npx playwright install --with-deps chromium
