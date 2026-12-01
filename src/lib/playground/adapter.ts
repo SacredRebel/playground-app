@@ -23,6 +23,7 @@ export const SupabaseAdapter:PlaygroundAdapter={
  getProgress:()=>rpc('get_progress'),getRewardStatus:i=>rpc('get_reward_status',{p_instance:i})
 };
 // No automatic fallback from a configured backend to pretend-live data.
-export const adapter=backend?SupabaseAdapter:PreviewAdapter;
-export const isPreview=!backend;
+// Until the Phase 3 publishing gate is approved, deliberately use the draft-only catalog in every environment.
+export const adapter=PreviewAdapter;
+export const isPreview=true;
 export const categories=[...new Set(seed.missions.map(m=>m.category))];

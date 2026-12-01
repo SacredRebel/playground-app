@@ -16,8 +16,10 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
   const menuItems = [
     { path: '/', label: 'Globe Home', emoji: '🌍' },
     { path: '/account', label: 'My account', emoji: '🌱' },
-    { path: '/avatar', label: 'Avatar System', emoji: '👤' },
-    { path: '/missions', label: 'Missions', emoji: '🌿' },
+    { path: '/higher-self', label: 'My Higher Self', emoji: '✨' },
+    { path: '/spatial', label: 'Enter spatial world', emoji: '🌍' },
+    { path: '/missions', label: 'Mission library', emoji: '🌿' },
+    { path: '/avatar', label: 'Portrait studio', emoji: '👤' },
     { path: '/worlds', label: 'Explore Worlds', emoji: '🌎' },
     { path: '/projects', label: 'Projects', emoji: '📋' },
     { path: '/create', label: 'Create & Connect', emoji: '🔗' },

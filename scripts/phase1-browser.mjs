@@ -7,10 +7,17 @@ try {
     const page = await browser.newPage({ viewport });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    for (const [label,route] of Object.entries({home:'/',settings:'/settings',wallet:'/wallet',trading:'/invest',projects:'/projects'})) {
+    for (const [label,route] of Object.entries({home:'/',settings:'/settings',wallet:'/wallet',trading:'/invest',projects:'/projects',account:'/account',privacy:'/privacy',avatar:'/avatar',higherSelf:'/higher-self',spatial:'/spatial',missions:'/missions',pilot:'/missions/water-01'})) {
       await page.goto('http://127.0.0.1:4173'+route, { waitUntil:'domcontentloaded' });
       if (label==='home') { await page.locator('canvas').first().waitFor({state:'visible',timeout:30000}); await page.waitForTimeout(1500); }
       if (label==='settings') { await page.getByRole('tab',{name:'Connections'}).click(); await page.getByRole('button',{name:'Remove legacy browser credentials'}).waitFor(); }
+      if (label==='account') { await page.getByRole('heading',{name:'Your Playground identity'}).waitFor(); await page.getByText(/Preview mode — accounts are not connected/).waitFor(); }
+      if (label==='privacy') await page.getByRole('heading',{name:'Privacy & terms — draft'}).waitFor();
+      if (label==='avatar') await page.getByRole('heading',{name:'Avatar Creation Studio'}).waitFor();
+      if (label==='higherSelf') { await page.getByRole('heading',{name:'Create your Higher Self'}).waitFor(); await page.getByLabel('Character name').fill('Test explorer'); await page.getByRole('button',{name:'Save Higher Self'}).click(); await page.getByText('Saved on this device.').waitFor(); }
+      if (label==='spatial') { await page.locator('canvas').first().waitFor({state:'visible'}); await page.getByRole('button',{name:'Move north'}).click(); await page.getByText('Position: 0, -1',{exact:true}).waitFor(); }
+      if (label==='missions') await page.getByRole('heading',{name:'Regenerative missions'}).waitFor();
+      if (label==='pilot') await page.getByRole('heading',{name:'Observe your watershed'}).waitFor();
       if (label==='wallet'||label==='trading') await page.getByText('Demo Data',{exact:true}).first().waitFor();
       await page.screenshot({path:'artifacts/phase1/'+name+'-'+label+'.png'});
       if (errors.length) throw new Error(label+': '+errors.join('; '));

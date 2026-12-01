@@ -10,9 +10,12 @@ import { SettingsProvider } from "./contexts/SettingsContext";
 import { ChatProvider } from "./contexts/ChatContext";
 import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
 import { AvatarProvider } from "./contexts/AvatarContext";
+import { IdentityProvider } from "./contexts/IdentityContext";
+import HigherSelf from "./pages/HigherSelf";
+import SpatialJourney from "./pages/SpatialJourney";
+import Missions from "./pages/Missions";
 import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
-import Missions from "./pages/Missions";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
@@ -36,6 +39,7 @@ const App = () => {
       <ThemeProvider>
         <SettingsProvider>
           <AvatarProvider>
+          <IdentityProvider>
           <ChatProvider>
             <ModalProvider>
               <TooltipProvider>
@@ -48,6 +52,7 @@ const App = () => {
               </TooltipProvider>
             </ModalProvider>
           </ChatProvider>
+        </IdentityProvider>
         </AvatarProvider>
         </SettingsProvider>
       </ThemeProvider>
@@ -71,6 +76,8 @@ function AppRoutes() {
         <Route path="/zomes" element={<Zomes />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? "/wallet" : "/"} replace />} />
+        <Route path="/higher-self" element={<HigherSelf />} />
+        <Route path="/spatial" element={<SpatialJourney />} />
         <Route path="/missions" element={<Missions />} />
         <Route path="/missions/:id" element={<Missions />} />
         <Route path="/account" element={<Account />} />
