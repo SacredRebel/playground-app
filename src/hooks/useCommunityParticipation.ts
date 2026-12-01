@@ -1,0 +1,13 @@
+import {useQuery,useQueryClient,useMutation} from '@tanstack/react-query';
+import {useIdentity} from '../contexts/IdentityContext';
+import {backend} from '../lib/playground/client';
+type Membership={id:string;name:string;status:string};
+type Mission={id:string;version:number;title:string;expectedMinutes:number};
+export function useMyCommunities(){
+ const {session}=useIdentity();const uid=session?.user.id;const q=useQuery({queryKey:['my-communities',uid],enabled:Boolean(backend&&uid),retry:false,queryFn:async()=>{if(!backend||!uid)throw Error('Sign in first');const r=await backend.rpc('list_my_communities');if(r.error)throw Error(r.error.message);return r.data as Membership[]}});return {data:uid?q.data??[]:[],loading:Boolean(uid&&q.isLoading),error:q.error?.message,connected:Boolean(backend),signedIn:Boolean(uid)};
+}
+export function useCommunityParticipation(id:string,enabled:boolean){
+ const {session}=useIdentity();const uid=session?.user.id;const cache=useQueryClient();const memberships=useMyCommunities();const q=useQuery({queryKey:['community-missions',id],enabled:Boolean(enabled&&backend),retry:false,queryFn:async()=>{if(!backend)throw Error('Community service unavailable');const r=await backend.rpc('community_missions',{p_node:id});if(r.error)throw Error(r.error.message);return r.data as Mission[]}});
+ const mutation=useMutation({mutationFn:async(join:boolean)=>{if(!backend||!uid||!enabled)throw Error('Verified community and sign-in required');const r=await backend.rpc(join?'join_community':'leave_community',{p_node:id});if(r.error)throw Error(r.error.message)},onSuccess:()=>cache.invalidateQueries({queryKey:['my-communities',uid]})});
+ return {memberships,missions:q.data??[],loading:q.isLoading,error:q.error?.message,joined:memberships.data.some(m=>m.id===id),change:(join:boolean)=>mutation.mutate(join),busy:mutation.isPending,mutationError:mutation.error?.message};
+}
