@@ -1,6 +1,6 @@
 # AGENTS.md — read this first (every AI agent, every session)
 
-This is **Playground App** (`SacredRebel/playground-app`, private): the shared build of Playground. Its owner is Paul (Sacred Rebel); Mark is a collaborator. AI agents (Mark's GPT agent, Claude Code, others) do the building. Paul is the architect and decides what merges.
+This is **Playground App** (`SacredRebel/playground-app`, private), the Playground build shared by Paul and Mark. AI agents (the GPT agent first, Claude Code and others) do the building.
 
 ## What this repo is
 - The **Playground app**: 3D globe, avatars, worlds, projects, tools, settings, voice agent. It was seeded on 2026-12-01 from `playground-cosmos-view` (the v1 Lovable prototype), copied as files with no history.
@@ -11,7 +11,7 @@ This is **Playground App** (`SacredRebel/playground-app`, private): the shared b
 Read next, in order: `docs/ARCHITECTURE.md`, then `docs/PLAN.md`, then `docs/missions/RUNBOOK-FROM-LEMURIA-PR29.md`.
 
 ## Hard rules
-1. **Never push to `main`.** Work on a branch (`feat/…`, `fix/…`, `docs/…`) and open a pull request. Paul reviews and merges. One phase or feature per PR.
+1. **Branch, PR, merge.** Work on a branch (`feat/…`, `fix/…`), open a PR, and merge it yourself once the build, tests and the phase gate pass. `main` deploys to Vercel. In `lemuria-life`, open PRs but never merge them yourself: its `main` is the live site.
 2. **Wallet and Trading are live pages, on demo data and devnet only.**
    - Both pages show on every deploy (`src/lib/flags.ts`; `VITE_ENABLE_FINANCE_PAGES=false` hides them). Keep the switch.
    - Until there is written legal approval and Paul's go: devnet and test mints or clearly labelled demo data only. No real purchases, swaps or transfers, no custody of user funds, and real balances only when read from chain.
@@ -31,8 +31,8 @@ Read next, in order: `docs/ARCHITECTURE.md`, then `docs/PLAN.md`, then `docs/mis
 7. **Respect.**
    - No depiction or claim of real Indigenous ceremonies, regalia or nations.
    - No access missions on Black Mountain Ranch or other private land without written permission.
-8. **Keep the other repos read-only from here.**
-   - Changes to lemuria.life go as a separate PR in `lemuria-life`, following its own rules (its `CONTRIBUTING.md` and the consolidation change log).
+8. **The other repos.**
+   - Changes to lemuria.life go as a PR in `lemuria-life` (not self-merged), following its own rules (its `CONTRIBUTING.md`, `AI_RULES.md`, all `scripts/check-*` and the consolidation change log).
    - Never push to `Playground-Os`.
 9. **Done means shown.** Build as much as you can; the full roadmap is `docs/PLAN.md`.
    - Every PR description lists what changed, how it was tested (commands and their results), screenshots at 390 px and desktop for UI work, and what is not done.

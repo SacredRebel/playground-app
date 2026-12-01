@@ -4,9 +4,9 @@
 
 | Repo | Role | Tech | Data | Who builds |
 |---|---|---|---|---|
-| `lemuria-life` (lemuria.life) | **Front door**: story, vision, communities, LEMU token sale, newsletter. Sends people into Playground. | Vite + React + TS, Vercel, Supabase (production: sale, members) | Lemuria's own production Supabase. Never shared. | Paul (architect) and Claude Code; Mark through PRs |
-| `playground-app` (this repo) | **The app**: account, avatar, globe, worlds, projects, missions, proof of contribution, points, badges. | Vite + React + TS + React Three Fiber, Vercel, its own Supabase | Its own Supabase project: profiles, missions, submissions, reviews, XP | Mark's GPT agent (heavy lifting), reviewed by Paul |
-| `Playground-Os` | **Long-term backend**: decentralized identity (NodeID), nodes and projects zomes, later quests. | Rust on Holochain 0.6, Rust Axum bridge | Agent-centric source chains and DHT | Paul; paused until the map work is done |
+| `lemuria-life` (lemuria.life) | **Front door**: story, vision, communities, LEMU token sale, newsletter. Sends people into Playground. | Vite + React + TS, Vercel, Supabase (production: sale, members) | Lemuria's own production Supabase. Never shared. | Claude Code and the GPT agent, through PRs (main = live site) |
+| `playground-app` (this repo) | **The app**: account, avatar, globe, worlds, projects, missions, proof of contribution, points, badges. | Vite + React + TS + React Three Fiber, Vercel, its own Supabase | Its own Supabase project: profiles, missions, submissions, reviews, XP | The GPT agent (builds and merges) |
+| `Playground-Os` | **Long-term backend**: decentralized identity (NodeID), nodes and projects zomes, later quests. | Rust on Holochain 0.6, Rust Axum bridge | Agent-centric source chains and DHT | Paused until the map work is done |
 
 ```mermaid
 flowchart LR

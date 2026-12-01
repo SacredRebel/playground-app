@@ -4,9 +4,9 @@ This is the whole build: from the seeded repo to a finished Playground that live
 
 **How to work:**
 - **Go as far as you can.** Every phase is in scope. Build continuously through the phases; do not stop and wait between them.
-- **One branch and one PR per phase** (split a big phase into several PRs). Keep moving on the next phase while earlier PRs wait for review; branch from the previous branch when needed and say so.
+- **One branch and one PR per phase** (split a big phase into several PRs). In this repo, merge your own PR once the build, tests and gate pass, then continue from `main`. lemuria-life PRs wait for review.
 - **Every phase ends with its gate:** real commands, real output, screenshots at 390 px and desktop, in the PR.
-- **Blocked on Paul?** Where something needs Paul (keys, domains, legal, merges), build everything around it with placeholders and a local setup, list the block in the PR as a checklist for Paul, and continue.
+- **Blocked on a human step?** Where something needs an account owner (keys, domains, legal), build everything around it with placeholders and a local setup, list the block in the PR as a checklist for Paul, and continue.
 
 ## Phase 1: Foundation
 - Make `npm run build`, `npm run lint` and `npx tsc --noEmit -p tsconfig.app.json` pass. A known error: `src/pages/Settings.tsx` passes `title` to `PageHeader`.
@@ -66,7 +66,7 @@ This is the whole build: from the seeded repo to a finished Playground that live
   - verified impact counts on the impact page;
   - a weekly mission in the Living Earth newsletter (`docs/missions/WEEKLY-MISSION-EDITORIAL-KIT.md`).
   - Use a static JSON snapshot when the app is down.
-- **Single login:** design and build one account across lemuria.life and Playground. The proposed default: Playground Supabase Auth serves both, and Lemuria's existing member data is linked, never merged or copied. Write the design in `docs/design/single-login.md` and build it; Paul confirms before it goes live.
+- **Single login:** design and build one account across lemuria.life and Playground. The proposed default: Playground Supabase Auth serves both, and Lemuria's existing member data is linked, never merged or copied. Write the design in `docs/design/single-login.md` and build it; confirm with Paul before it goes live.
 - lemuria-life's rules apply there: its `CONTRIBUTING.md` and `AI_RULES.md`, all `scripts/check-*` passing (including the 8,301-unit text inventory), an entry in `docs/plans/CONSOLIDATION-CHANGELOG.md`, and never touching its sale, treasury, checkout or production database.
 - **Gate:** all lemuria-life checks pass, links and the preview work at 390 px and desktop, and the fallback works.
 
@@ -96,10 +96,10 @@ This is the whole build: from the seeded repo to a finished Playground that live
 - Docs: `docs/OPERATIONS.md` (how stewards work, how missions get published, incident steps) and a user help page.
 - **Gate:** everything green, and a launch checklist for Paul with the remaining switches only he flips.
 
-## Only Paul does these
+## Steps that need a human account
 - Create the Supabase project and give its public URL and anon key (server secrets he sets himself).
 - Create the Vercel project and domain.
 - Legal and tax approval, and the go for rewards and the finance pages in production.
 - Final privacy and terms text.
 - The designated founder signer for any real transfer.
-- Merging to `main` in both repos (a merge to lemuria-life `main` deploys the live site).
+- Merging lemuria-life PRs (its `main` deploys the live site).

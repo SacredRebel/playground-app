@@ -1,6 +1,6 @@
 # Playground App
 
-The Playground app: a 3D globe, avatars, worlds, projects and **Missions** (regenerative missions, proof of contribution and points). It is the app layer behind [lemuria.life](https://lemuria.life). Private repo; owner Paul (Sacred Rebel); collaborator Mark.
+The Playground app: a 3D globe, avatars, worlds, projects and **Missions** (regenerative missions, proof of contribution and points). It is the app layer behind [lemuria.life](https://lemuria.life). Private repo shared by Paul and Mark; built mainly by AI agents.
 
 - **Start here:** [AGENTS.md](AGENTS.md) (rules), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PLAN.md](docs/PLAN.md).
 - **Mission work:** [docs/missions/](docs/missions/).
