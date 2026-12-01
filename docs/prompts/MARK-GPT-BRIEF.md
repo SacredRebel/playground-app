@@ -9,7 +9,7 @@ You are now the **lead builder of Playground App**: `https://github.com/SacredRe
 ## What changed
 Paul created a dedicated repo for Playground. Instead of integrating Playground into lemuria.life directly, we build it here:
 - **The app is already in the repo.** It was copied on 2026-12-01 from `playground-cosmos-view` (globe, avatars, worlds, projects, tools, settings, voice agent).
-  - The Trading (`/invest`) and Wallet pages were removed on purpose. Never bring them back.
+  - The Trading (`/invest`) and Wallet pages are kept for development, behind a switch that hides them on the production deploy (`src/lib/flags.ts`). They may be developed, on devnet and test mints only, but never made visible in production or linked from lemuria.life without Paul's go.
 - **Your work from PR #29 is in `docs/missions/`.** It holds the 200 draft missions, the adapter contract, the QA database reference, the reward model (not approved), the proof-of-contribution ops doc and the weekly editorial kit.
   - Your runbook is there as `RUNBOOK-FROM-LEMURIA-PR29.md`.
 - **Playground OS v2** (`SacredRebel/Playground-Os`, Rust on Holochain) is Paul's long-term backend.
@@ -63,7 +63,7 @@ Until the Supabase project exists:
 
 ## Non-negotiables (from AGENTS.md, repeated because they matter)
 - Never push to `main`. Never touch lemuria-life's sale, treasury, checkout or production database.
-- No trading, investment or wallet-balance screens; no automatic XP → LEMU conversion; no token rewards for purchases, referrals or sign-ups.
+- Wallet and Trading stay behind the finance switch, devnet only, never visible in production; no automatic XP → LEMU conversion; no token rewards for purchases, referrals or sign-ups.
 - No secrets anywhere in the repo or PR text.
 - Never present demo data as real. Missions stay draft until approved. Private evidence stays private.
 - No depiction or claim of real Indigenous ceremonies or nations. No missions on private land (including Black Mountain Ranch) without written permission.

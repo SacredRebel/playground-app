@@ -8,7 +8,7 @@
 Paul reviews every PR. Stages 0–3 are the near-term build. Stages 4–7 are the long-term path. Nothing in this plan blocks or touches the LEMU sale on 12 December 2026.
 
 ## Stage 0: Foundation (repo health)
-- Make `npm run build` and `npm run lint` pass.
+- Make `npm run build`, `npm run lint` and a TypeScript check (`npx tsc --noEmit -p tsconfig.app.json`) pass. A known error to fix: `src/pages/Settings.tsx` passes `title` to `PageHeader`, which does not accept it.
 - Add a small test runner (Vitest) with one smoke test.
 - Add `.env.example` with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_APP_ENV`; never commit `.env`.
 - Add a GitHub Actions workflow that runs build and test on pull requests.
@@ -63,6 +63,7 @@ This is Mark's "2–3 days, doesn't have to be perfect" version. Everything here
   - a Missions preview section (home "Playground" tab and `/technology`), with 6 cards linking into the app;
   - "Enter Playground" buttons on Home, Join, Technology and Member.
 - A public read-only endpoint in this app: published catalog plus verified aggregate counts, with a minimum group of 10 for regional numbers. lemuria.life uses a static JSON snapshot fallback.
+- An embeddable preview: a light `/embed/globe` and `/embed/missions` route in this app (no menu, no sign-in, demo data labelled), safe to show inside an iframe on lemuria.life. Set `frame-ancestors` to lemuria.life only. lemuria.life shows it as a lazy-loaded "Live preview" with a poster image and an "Open Playground" button.
 - A newsletter hook: one published mission a week (use `docs/missions/WEEKLY-MISSION-EDITORIAL-KIT.md`).
 - Proposal only: a shared-login design doc (Option A vs B in ARCHITECTURE). Paul decides.
 - Follow lemuria-life's rules: run all its `scripts/check-*`, keep the 8,301-unit text inventory passing, and add an entry to its consolidation change log.

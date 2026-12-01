@@ -12,4 +12,4 @@ npm run dev
 npm run build
 ```
 
-Seeded on 2026-12-01 from `playground-cosmos-view` (v1 prototype). The Trading and Wallet pages were removed on purpose.
+Seeded on 2026-12-01 from `playground-cosmos-view` (v1 prototype). The Trading and Wallet pages are kept for development, hidden on the production deploy until legal approval.

@@ -3,6 +3,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
+import { FINANCE_PAGES } from "@/lib/flags";
 
 interface MenuDrawerProps {
   isOpen: boolean;
@@ -18,6 +19,10 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
     { path: '/worlds', label: 'Explore Worlds', emoji: '🌎' },
     { path: '/projects', label: 'Projects', emoji: '📋' },
     { path: '/create', label: 'Create & Connect', emoji: '🔗' },
+    ...(FINANCE_PAGES ? [
+      { path: '/invest', label: 'Trading', emoji: '📈' },
+      { path: '/wallet', label: 'Wallet', emoji: '💳' },
+    ] : []),
     { path: '/tools', label: 'Tools', emoji: '🛠️' },
     { path: '/zomes', label: 'Zomes', emoji: '🧩' },
     { path: '/settings', label: 'Settings', emoji: '⚙️' },

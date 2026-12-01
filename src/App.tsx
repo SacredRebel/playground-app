@@ -15,6 +15,9 @@ import Avatar from "./pages/Avatar";
 import Worlds from "./pages/Worlds";
 import Tools from "./pages/Tools";
 import Create from "./pages/Create";
+import Invest from "./pages/Invest";
+import Wallet from "./pages/Wallet";
+import { FINANCE_PAGES } from "./lib/flags";
 import Zomes from "./pages/Zomes";
 import Projects from "./pages/Projects";
 import NodeDetail from "./pages/NodeDetail";
@@ -56,10 +59,12 @@ function AppRoutes() {
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
         <Route path="/tools" element={<Tools />} />
+        {FINANCE_PAGES && <Route path="/invest" element={<Invest />} />}
         <Route path="/create" element={<Create />} />
+        {FINANCE_PAGES && <Route path="/wallet" element={<Wallet />} />}
         <Route path="/zomes" element={<Zomes />} />
         <Route path="/projects" element={<Projects />} />
-        <Route path="/my-assets" element={<Navigate to="/" replace />} />
+        <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? "/wallet" : "/"} replace />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
