@@ -54,6 +54,12 @@ jobs:
             cp supabase/schema-drafts/04-contribution.sql "$migration"
             echo "Generated contribution migration: $migration"
           fi
+          if test -f supabase/schema-drafts/05-progression.sql && ! find supabase/migrations -name '*_progression.sql' 2>/dev/null | grep -q .; then
+            supabase migration new progression
+            migration=$(find supabase/migrations -name '*_progression.sql' | head -1)
+            cp supabase/schema-drafts/05-progression.sql "$migration"
+            echo "Generated progression migration: $migration"
+          fi
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
           supabase status -o env >/tmp/playground-local.env
@@ -72,7 +78,7 @@ jobs:
             set +a
             node scripts/test-local-identity.mjs
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
-            if test -f scripts/test-local-contribution.mjs; then node scripts/test-local-contribution.mjs; fi
+            if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
       - name: Stop disposable stack
