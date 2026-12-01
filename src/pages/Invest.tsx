@@ -84,7 +84,7 @@ export default function Invest() {
             animate={{ opacity: 1, y: 0 }}
             className="mb-8"
           >
-            <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">Professional Trading Platform <Badge variant="secondary">Demo Data</Badge></h1>
+            <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">Trading simulator <Badge variant="secondary">Demo Data</Badge></h1>
             <p className="text-muted-foreground">Prices and trades are simulated demo data until the v2 economy layer (Unyt)</p>
           </motion.div>
 
@@ -140,7 +140,7 @@ export default function Invest() {
 
           <Tabs defaultValue="trading" className="space-y-6">
             <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="trading">Live Trading</TabsTrigger>
+              <TabsTrigger value="trading">Demo Trading</TabsTrigger>
               <TabsTrigger value="portfolio">Portfolio</TabsTrigger>
               <TabsTrigger value="analytics">Analytics</TabsTrigger>
               <TabsTrigger value="alerts">Alerts</TabsTrigger>
@@ -266,7 +266,7 @@ export default function Invest() {
               {/* Market Overview */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Live Market Data</CardTitle>
+                  <CardTitle>Simulated Market Data</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

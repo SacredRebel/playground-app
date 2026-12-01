@@ -23,7 +23,7 @@ import Worlds from "./pages/Worlds";
 import Tools from "./pages/Tools";
 import Create from "./pages/Create";
 import Invest from "./pages/Invest";
-import Wallet from "./pages/Wallet";
+import Wallet from "./pages/DevnetWallet";
 import { FINANCE_PAGES } from "./lib/flags";
 import Zomes from "./pages/Zomes";
 import Projects from "./pages/Projects";
