@@ -4,7 +4,8 @@ on:
     paths:
       - 'supabase/**'
       - '.github/workflows/local-supabase.yml'
-      - 'scripts/test-local-identity.mjs'
+      - 'scripts/test-local-*.mjs'
+      - 'scripts/import-mission-drafts.mjs'
   push:
     branches: [main]
 permissions:
@@ -72,6 +73,7 @@ jobs:
             node scripts/test-local-identity.mjs
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
             if test -f scripts/test-local-contribution.mjs; then node scripts/test-local-contribution.mjs; fi
+            if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
       - name: Stop disposable stack
         if: always()
