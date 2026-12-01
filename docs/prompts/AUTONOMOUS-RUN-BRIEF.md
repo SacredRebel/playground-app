@@ -9,8 +9,8 @@ From now on you run this build on your own. Paul and Mark will not review each s
 - **Supabase:** project ref `prxxjicrzhfosqggqtup` (Playground App's own project, never Lemuria's). Mark has Administrator access, so your Supabase connection can see it. You run all SQL, migrations, functions, auth settings, buckets and seeds through that connection. Nobody pastes SQL by hand.
 - **Vercel:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set for Production and Preview.
 - **Deploys:** `.github/workflows/deploy-vercel.yml` uses Paul's token (`VERCEL_TOKEN` secret, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` variables). It is configured and a production deploy of `main` succeeded on 1 December. Leave the workflow, `vercel.json` and the secrets alone.
-  - **Known open issue:** Vercel's free plan blocks a deploy whose commit author isn't on Paul's Vercel team (`TEAM_ACCESS_REQUIRED`), so previews of Mark's commits fail at the last step. Paul is deciding how to solve it.
-  - Until it's solved, a red **Deploy to Vercel** check caused only by that block does not stop you. Rely on the **Playground phase gate** check and your own local build and screenshots, and say in the PR when the live URL wasn't updated.
+  - **Known limit, staying as it is:** Vercel's free plan blocks a deploy whose commit author isn't on Paul's Vercel team (`TEAM_ACCESS_REQUIRED`), so deploys of Mark's commits fail at the last step.
+  - Don't try to work around it, and don't add hosts, workflows or services. A red **Deploy to Vercel** check caused only by that block does not stop you. Rely on the **Playground phase gate** check and your own local build and screenshots, and say in the PR when the live URL wasn't updated.
 
 ## Your work order
 Read `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/PLAN.md` and `docs/prompts/NEXT-RUN-BRIEF.md`. Then do this in order, without waiting between steps:
@@ -35,8 +35,22 @@ Read `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/PLAN.md` and `docs/prompts/NEXT-
 
 You may improve the plan wherever you know better. Write the change and the reason in the PR.
 
+## Branches: stop making new ones for every build
+There are 20 branches besides `main` right now, and 7 of them are already merged. That clogs the repo. From now on:
+
+1. **Clean up first, before anything else:**
+   - delete every branch already merged into `main`;
+   - for each unmerged branch, either finish and merge it, or fold its useful work into your working branch and delete it;
+   - close the PRs of deleted branches with one line saying where the work went.
+   - **Done when:** only `main` and at most one working branch exist.
+2. **At most one open branch and one open PR at a time.** Never start a new branch while one is open.
+3. **One branch per step of the work order, not per build or per fix.** Keep committing to the same branch until that step is done. Fixes to the open PR go onto the same branch.
+4. **Merge, then delete the branch right away**, the moment its PR is merged.
+5. **Names:** `work/<step>`, for example `work/backend-real`, `work/integrate-pages`, `work/phase-8`. No dates or numbers piled up in names.
+6. **lemuria-life:** one branch for all Phase 7 work, kept until after 12 December.
+
 ## How you work without check-ins
-- **One topic per branch and PR.** Each PR records:
+- **One topic per PR** (see the branch rules above). Each PR records:
   - `npm run build`, `npx tsc --noEmit -p tsconfig.app.json` and `npx vitest run` output;
   - screenshots at 390 px and desktop;
   - what's not done.
@@ -76,4 +90,4 @@ You may improve the plan wherever you know better. Write the change and the reas
 ## Paul only needs to act on
 `docs/BLOCKERS.md`: legal approval, the domain, the final privacy and terms text, the founder signer, lemuria-life merges after 12 December, and the Vercel author block.
 
-Start now with step 1 and keep going until `docs/PLAN.md` is finished.
+Start now with the branch clean-up, then step 1, and keep going until `docs/PLAN.md` is finished.
