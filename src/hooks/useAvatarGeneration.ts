@@ -51,7 +51,7 @@ export function useAvatarGeneration() {
         id: crypto.randomUUID(),
         url: avatarUrl,
         type,
-        settings: { [type]: typeSettings } as any,
+        settings: { [type]: typeSettings } as Avatar['settings'],
         isProfilePicture: false,
         createdAt: new Date().toISOString(),
       };
@@ -77,7 +77,7 @@ export function useAvatarGeneration() {
     }
   };
 
-  const downloadAvatar = async (avatar: any) => {
+  const downloadAvatar = async (avatar: Avatar) => {
     try {
       toast({ title: 'Downloading...', description: 'Preparing your avatar for download.' });
       const response = await fetch(avatar.url);

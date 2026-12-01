@@ -36,6 +36,7 @@ export default function Home() {
       {/* Globe Container */}
       <div className="absolute inset-0 z-10">
         <Globe3D onSelect={open} />
+        <p className="absolute bottom-4 left-4 z-20 max-w-[65%] rounded bg-background/90 px-2 py-1 text-xs text-foreground pointer-events-none">Preview globe · illustrative locations, not verified community activity</p>
       </div>
       
       <div className="relative z-20">

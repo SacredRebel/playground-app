@@ -52,7 +52,7 @@ export function useProjects() {
   const notConfigured = () => {
     toast({
       title: 'GitHub not connected',
-      description: 'Add a GitHub token in Settings -> Connections to save and load projects.',
+      description: 'Private project storage is not connected yet. Existing legacy projects are unchanged.',
       variant: 'destructive',
     });
   };

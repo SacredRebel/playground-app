@@ -9,6 +9,7 @@ import { ModalProvider } from "./contexts/ModalContext";
 import { SettingsProvider } from "./contexts/SettingsContext";
 import { ChatProvider } from "./contexts/ChatContext";
 import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
+import { AvatarProvider } from "./contexts/AvatarContext";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
@@ -31,6 +32,7 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <SettingsProvider>
+          <AvatarProvider>
           <ChatProvider>
             <ModalProvider>
               <TooltipProvider>
@@ -43,6 +45,7 @@ const App = () => {
               </TooltipProvider>
             </ModalProvider>
           </ChatProvider>
+        </AvatarProvider>
         </SettingsProvider>
       </ThemeProvider>
     </QueryClientProvider>
