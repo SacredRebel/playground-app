@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useIdentity } from '@/contexts/IdentityContext';
 import { useAvatar } from '@/contexts/AvatarContext';
 import { toast } from '@/hooks/use-toast';
 import type { AvatarType, Avatar } from '@/contexts/AvatarContext';
@@ -25,6 +26,7 @@ function storeAvatars(avatars: Avatar[]) {
 }
 
 export function useAvatarGeneration() {
+  const { session, saveAvatar } = useIdentity();
   const { settings, setCurrentAvatar, setIsGenerating, setAvatars } = useAvatar();
   const [error, setError] = useState<string | null>(null);
 
@@ -103,7 +105,10 @@ export function useAvatarGeneration() {
     setAvatars(all);
     const chosen = all.find((a) => a.id === avatarId) || null;
     if (chosen) setCurrentAvatar(chosen);
-    toast({ title: 'Profile Picture Updated', description: 'Saved in this browser.' });
+    if (session && chosen) {
+      try { await saveAvatar(chosen.url); toast({ title: 'Profile picture saved to your account' }); }
+      catch { toast({ title: 'Account avatar not saved', description: 'Try again in your account.', variant: 'destructive' }); }
+    } else toast({ title: 'Local avatar selected', description: 'Sign in to save to your account.' });
   };
 
   return {
