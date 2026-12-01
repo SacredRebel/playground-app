@@ -35,6 +35,7 @@ jobs:
           for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node scripts/phase1-browser.mjs
       - name: Mission accessibility gate
+        if: always()
         run: |
           if test -f src/pages/MissionEditor.tsx; then
             npm run preview -- --host 127.0.0.1 --port 4174 >/tmp/lh-preview.log 2>&1 &
