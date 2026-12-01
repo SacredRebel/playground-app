@@ -49,7 +49,7 @@ Rules:
 - **v2:** one login shared with lemuria.life.
   - **Option A:** lemuria.life links to `app.lemuria.life` (or `playground.lemuria.life`) and both use the Playground Supabase Auth for member features.
   - **Option B:** OIDC from one side to the other.
-  - Paul decides; do not build either until Stage 4.
+  - The builder designs and builds it in Phase 7 (default Option A); Paul confirms before it goes live.
 - **v3:** an optional link to a Playground OS NodeID (proof of key control, consent, unlink). It is never required to browse or do missions.
 
 ## Integration with lemuria.life (done as PRs in lemuria-life)

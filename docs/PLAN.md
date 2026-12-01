@@ -1,118 +1,105 @@
-# Implementation plan — Playground App
+# Master plan — Playground App, from today to completion
 
-**Each stage:**
-- **branch:** one branch per stage (`feat/stage-<n>-<name>`);
-- **pull request:** one PR per stage;
-- **gate:** a check that must pass before the next stage starts.
+This is the whole build: from the seeded repo to a finished Playground that lives inside lemuria.life, with missions, proof of contribution, gamification, LEMU rewards and the Playground OS backend. It follows the five workstreams Mark set out in issue #28 and lemuria-life PR #29 (connect Playground, mission library, gamification, LEMU rewards, website integration), laid out in build order.
 
-Paul reviews every PR. Stages 0–3 are the near-term build. Stages 4–7 are the long-term path. Nothing in this plan blocks or touches the LEMU sale on 12 December 2026.
+**How to work:**
+- **Go as far as you can.** Every phase is in scope. Build continuously through the phases; do not stop and wait between them.
+- **One branch and one PR per phase** (split a big phase into several PRs). Keep moving on the next phase while earlier PRs wait for review; branch from the previous branch when needed and say so.
+- **Every phase ends with its gate:** real commands, real output, screenshots at 390 px and desktop, in the PR.
+- **Blocked on Paul?** Where something needs Paul (keys, domains, legal, merges), build everything around it with placeholders and a local setup, list the block in the PR as a checklist for Paul, and continue.
 
-## Stage 0: Foundation (repo health)
-- Make `npm run build`, `npm run lint` and a TypeScript check (`npx tsc --noEmit -p tsconfig.app.json`) pass. A known error to fix: `src/pages/Settings.tsx` passes `title` to `PageHeader`, which does not accept it.
-- Add a small test runner (Vitest) with one smoke test.
-- Add `.env.example` with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_APP_ENV`; never commit `.env`.
-- Add a GitHub Actions workflow that runs build and test on pull requests.
-- Replace `supabase/config.toml`'s old Lovable `project_id` with a placeholder, and document that Paul creates the new Supabase project and adds the keys to Vercel and the repo secrets himself.
-- Write `docs/AUDIT.md`: the current pages and components, what is mock data, dead code, and what calls outside services (voice agent, avatar providers) and with which keys.
-- **Gate G0:** CI green, audit written, the app runs locally, and `/` shows the globe.
+## Phase 1: Foundation
+- Make `npm run build`, `npm run lint` and `npx tsc --noEmit -p tsconfig.app.json` pass. A known error: `src/pages/Settings.tsx` passes `title` to `PageHeader`.
+- Add Vitest with smoke tests, and GitHub Actions running build, typecheck and test on every PR.
+- Add `.env.example` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_APP_ENV`, `VITE_ENABLE_FINANCE_PAGES`).
+- Replace the old Lovable `project_id` in `supabase/config.toml`. Run a local Supabase (`supabase start`) until Paul's project exists.
+- Write `docs/AUDIT.md`: every page and component, what is mock, what calls outside services (voice agent, avatar providers) and with which keys, and dead code.
+- Remove the `lovable-tagger` dev dependency if unused, and clean up what the audit finds.
+- **Gate:** CI green, the app runs, the globe renders, the audit is written.
 
-## Stage 1: Missions preview (no backend, quick win)
-- `src/lib/playground/adapter.ts` with the contract types from `docs/missions/adapter-contract.v1.ts`, plus a `PreviewAdapter` reading `mission-seed.v2.json`.
-- `/missions` page:
-  - search and filters (category, difficulty, time, local or remote);
-  - 12 cards per page and keyboard-friendly pagination;
-  - loading, empty and unavailable states.
-- `/missions/:id` detail page.
-- A clear "Preview — missions are drafts, not live yet" banner; accept and submit are disabled.
-- Add **Missions** to the menu drawer and a Missions entry point from the globe.
-- Write real step-by-step instructions, safety notes and evidence requirements for the **5 pilot candidates** (`pilotCandidate: true`), in a new `mission-seed.v3.json`. The other 195 keep their boilerplate and stay drafts.
-- **Gate G1:**
-  - 390 px and desktop screenshots;
-  - no horizontal scroll;
-  - two taps from Home to a mission;
-  - no draft can be accepted;
-  - Lighthouse accessibility 90 or higher on `/missions`.
+## Phase 2: Accounts, identity, profiles, avatars
+- Supabase Auth (email magic link, Google), a `profiles` table with RLS, sign in and out, account deletion, and a profile page.
+- Connect the avatar system: the chosen avatar is saved to the profile and shown on the globe and in the header. Avatar provider keys go only in Supabase function secrets.
+- Roles: participant, steward, admin.
+- A privacy page and terms placeholder (Paul supplies the final text).
+- **Gate:** RLS tests (two users, no cross-reading), sessions expire, account deletion removes the data.
 
-## Stage 2: Accounts and profiles
-- Supabase Auth (email magic link, optional Google), `profiles` table with RLS, sign in and out, and a profile screen.
-- Connect the existing avatar flow so the chosen avatar URL saves to the profile.
-- Store only the edge function secrets that are actually needed (`supabase secrets set`). Never put them in client code.
-- **Gate G2:** two test accounts can only read and write their own profile (RLS test script in `supabase/tests/`), the session expires correctly, and sign-out clears state.
+## Phase 3: Mission library
+- `src/lib/playground/adapter.ts` with the contract from `docs/missions/adapter-contract.v1.ts`, plus three implementations: `PreviewAdapter` (seed JSON, read-only), `SupabaseAdapter`, and later `HolochainAdapter` (Phase 9).
+- Migrations: `missions` with immutable published versions, categories, regions, capacity, deadlines and evidence requirements.
+- An import script for `mission-seed.v2.json` (all 200 as drafts).
+- Write real steps, safety notes, evidence requirements and success criteria for the **5 pilot missions** first, then work through the rest category by category (`mission-seed.v3.json`). Never ship boilerplate as instructions.
+- A `/missions` catalog (search, filters by category, difficulty, time and local or remote, pagination, loading and empty states), a `/missions/:id` detail page, and a Missions entry in the menu and on the globe.
+- An admin and steward mission editor: create, edit, version, publish, pause, retire.
+- **Gate:** a draft can never be accepted, publishing creates an immutable version, there are 390 px and desktop screenshots, and Lighthouse accessibility is 90 or higher.
 
-## Stage 3: Missions live (Missions v0, manual review)
-This is Mark's "2–3 days, doesn't have to be perfect" version. Everything here is real, nothing is automated beyond what is listed.
-- Tables, functions and policies from `docs/ARCHITECTURE.md` → Data model, adapted from `docs/missions/qa/…_reference.sql` as a real migration in `supabase/migrations/`.
-- `SupabaseAdapter` implementing the contract:
-  - accept a mission (with an idempotency key);
-  - submit evidence to a **private** storage bucket (images and PDF only, size limit, EXIF stripped on the client);
-  - a "My missions" page.
-- **Steward review page** (`/steward`, role-gated): a queue, the evidence viewer, then verify, request changes or reject with a reason. A steward cannot review their own work.
-- XP is awarded on the server on `verified`. A progress panel shows XP, rank (thresholds from the seed), badges and completed count.
-- **Publish only the 5 pilot missions**; everything else stays draft.
-- An opt-in public "contributors" list. A privacy note on the submit screen.
-- **Gate G3:**
-  - two participants and one steward complete accept → submit → verify end to end;
-  - XP correct after reload;
-  - self-review denied;
-  - replay and duplicate submit give one XP award;
-  - other users' evidence is unreadable;
-  - SQL tests are in `supabase/tests/`.
+## Phase 4: Proof of contribution (the full pipeline)
+- Accept a mission (idempotent), mission instances, a "My missions" page.
+- Evidence submission to a private storage bucket: type and size checks, EXIF and location stripped, sha256, retention policy.
+- A steward review queue and evidence viewer: verify, request changes, reject (with reason), an appeal to a different steward. No self-review.
+- An append-only event log and server-side state changes only (SQL functions or edge functions). Build it from the tested QA reference in `docs/missions/qa/`.
+- Notifications (email or in-app) for review results.
+- **Gate:** two participants and two stewards run the full cycle including revision and appeal; replays and duplicates give one result; evidence is private; SQL tests are in `supabase/tests/`.
 
-## Stage 4: Lemuria integration (PRs in `lemuria-life`)
+## Phase 5: Gamification
+- An XP ledger awarded on the server on `verified`, ranks from the seed thresholds, badges (category, streak, milestone) and progress dashboards.
+- Leaderboards: opt-in, regional and by category, with no private data.
+- Team and regional missions, seasonal campaigns, streaks.
+- Impact aggregates: verified units only, no double counting, and a minimum group of 10 before any regional number is shown.
+- **Gate:** XP is correct after reload and under concurrency, the leaderboard respects opt-in, and aggregates match the ledger.
+
+## Phase 6: Globe, worlds and communities
+- Move globe nodes from `data/nodes.json` to a Supabase `nodes` table with an admin editor, and a legend for verified vs concept vs proposal (Black Mountain Ranch = proposal).
+- Real Lemuria communities and projects as nodes; a click shows the community card, its mission and its open missions.
+- Missions pinned to regions (coarse, opt-in), so mission activity shows on the globe.
+- Worlds: bring in the eco-village maps (Paul's EcoVillage map repos) as worlds, as links or embeds first and deeper integration after.
+- A community card format that other repos can publish into (a JSON schema in `docs/schemas/community-card.v1.json`) so other projects can appear on the globe.
+- Performance: measure frame time and memory on a mid phone, and keep the globe interactive.
+- **Gate:** the performance numbers are in the PR, and only verified nodes are labelled real.
+
+## Phase 7: Lemuria Life integration (PRs in `SacredRebel/lemuria-life`)
+- In this app: `/embed/globe` and `/embed/missions` (no menu, no sign-in, labelled demo or live data), `frame-ancestors` limited to lemuria.life, and a public read-only API for the published catalog and verified aggregates.
 - On lemuria.life:
-  - a Missions preview section (home "Playground" tab and `/technology`), with 6 cards linking into the app;
-  - "Enter Playground" buttons on Home, Join, Technology and Member.
-- A public read-only endpoint in this app: published catalog plus verified aggregate counts, with a minimum group of 10 for regional numbers. lemuria.life uses a static JSON snapshot fallback.
-- An embeddable preview: a light `/embed/globe` and `/embed/missions` route in this app (no menu, no sign-in, demo data labelled), safe to show inside an iframe on lemuria.life. Set `frame-ancestors` to lemuria.life only. lemuria.life shows it as a lazy-loaded "Live preview" with a poster image and an "Open Playground" button.
-- A newsletter hook: one published mission a week (use `docs/missions/WEEKLY-MISSION-EDITORIAL-KIT.md`).
-- Proposal only: a shared-login design doc (Option A vs B in ARCHITECTURE). Paul decides.
-- Follow lemuria-life's rules: run all its `scripts/check-*`, keep the 8,301-unit text inventory passing, and add an entry to its consolidation change log.
-- **Gate G4:** lemuria-life checks all pass, the links work at 390 px and desktop, and the snapshot fallback works when the app is down.
+  - a "Live preview" of the globe and missions (lazy-loaded iframe with a poster image);
+  - "Enter Playground" and "Discover missions" buttons on Home, Join, Technology and Member;
+  - a Missions section with 6 cards;
+  - verified impact counts on the impact page;
+  - a weekly mission in the Living Earth newsletter (`docs/missions/WEEKLY-MISSION-EDITORIAL-KIT.md`).
+  - Use a static JSON snapshot when the app is down.
+- **Single login:** design and build one account across lemuria.life and Playground. The proposed default: Playground Supabase Auth serves both, and Lemuria's existing member data is linked, never merged or copied. Write the design in `docs/design/single-login.md` and build it; Paul confirms before it goes live.
+- lemuria-life's rules apply there: its `CONTRIBUTING.md` and `AI_RULES.md`, all `scripts/check-*` passing (including the 8,301-unit text inventory), an entry in `docs/plans/CONSOLIDATION-CHANGELOG.md`, and never touching its sale, treasury, checkout or production database.
+- **Gate:** all lemuria-life checks pass, links and the preview work at 390 px and desktop, and the fallback works.
 
-## Stage 5: Globe and community layer
-- Real communities on the globe: verified Lemuria communities and projects as nodes, with a clear legend for real vs concept. Black Mountain is shown as a proposal only.
-- Missions pinned to regions (coarse, opt-in) and team or regional missions.
-- A clean data source for nodes: the Supabase `nodes` table, not `data/nodes.json`, with an admin editor.
-- Bring the eco-village maps in as worlds (links or embeds first).
-- **Gate G5:**
-  - frame time and memory measured on a mid phone;
-  - the globe stays interactive;
-  - only verified nodes are labelled as real.
+## Phase 8: Wallet, Trading and LEMU rewards (built fully; live only with approval)
+- **Wallet page:** connect a Solana wallet (Phantom and others), prove ownership by signing a message, and read LEMU and SOL balances from chain (the real mint from lemuria-life's config). Read-only display; no custody and no private keys.
+- **Trading page:** build it on devnet against a test mint. Production stays behind the finance switch (`src/lib/flags.ts`).
+- **Mission rewards**, following runbook S4 in `docs/missions/RUNBOOK-FROM-LEMURIA-PR29.md`:
+  - reward offers, budgets and intents with atomic reservation;
+  - eligibility, and verified-wallet linking;
+  - a founder-approval queue and a prepared exact transfer, signed by the designated founder signer;
+  - finality reconciliation, receipts in "My missions", and a kill switch;
+  - XP never converts automatically.
+- Test every failure case from the runbook's G3 list on devnet.
+- **Going live needs Paul's written go and a legal opinion.** Until then, production flags stay off: `VITE_ENABLE_FINANCE_PAGES` and the rewards production flag. Everything else can be built and tested completely.
+- **Gate:** the devnet test record is in the PR, flags default to off, and there are no keys in the repo.
 
-## Stage 6: Playground OS bridge (with Paul)
-- `HolochainAdapter` against Playground OS zomes (see `reference/playground-os-v2-ui/src/holochain`) once Paul ships a quests zome and a staging conductor.
-- Optional NodeID link on the profile (proof of key control, consent, unlink).
-- **Gate G6:** the same contract tests pass against both adapters.
+## Phase 9: Playground OS bridge (Rust / Holochain)
+- `HolochainAdapter` against Playground OS zomes, using `reference/playground-os-v2-ui/src/holochain` as the pattern.
+- Write the quests zome spec that Playground OS needs (`docs/design/quests-zome.md`: entries, validation, reviewer capabilities) for Paul's Rust repo, and propose the implementation as files Paul can apply.
+- Optional NodeID linking on the profile (proof of key control, consent, unlink).
+- **Gate:** the same contract test suite passes against the Supabase and Holochain adapters (local conductor).
 
-## Stage 7: LEMU rewards (off until approved)
-- Only after:
-  - a written legal and tax opinion on mission rewards;
-  - a funded allocation;
-  - Paul's written go.
-- Follow `docs/missions/RUNBOOK-FROM-LEMURIA-PR29.md` S4 and the QA reference:
-  - offers, budgets and intents;
-  - atomic reservation;
-  - a founder-signed transfer on the existing mint;
-  - finalized receipts.
-- Devnet and a test mint first, then a small bounded pilot (at most what `reward-economics.v1.json` says, once approved).
-- **Gate G7:**
-  - every failure case in the runbook's G3 list tested on devnet;
-  - a kill switch;
-  - production flag off by default.
+## Phase 10: Launch readiness
+- Vercel production and preview deploys, the domain (`app.lemuria.life` or `playground.lemuria.life`), and environment variables per environment.
+- Monitoring (errors, uptime), backups, rate limits, abuse protection on submissions, and a security review checklist (`docs/SECURITY.md`).
+- Accessibility pass, SEO and social images for public pages, PWA install, mobile polish.
+- Docs: `docs/OPERATIONS.md` (how stewards work, how missions get published, incident steps) and a user help page.
+- **Gate:** everything green, and a launch checklist for Paul with the remaining switches only he flips.
 
-## Working rhythm
-- Stages 0 → 1 → 2 → 3 in order. Stage 4 can start after Stage 1 (preview cards) and finish after Stage 3.
-- One PR per stage (split a stage into two PRs if it grows past ~1,500 changed lines).
-- Every PR description has:
-  - what changed;
-  - the commands run and their output;
-  - screenshots (390 px and desktop);
-  - the gate checklist;
-  - what is not done;
-  - questions for Paul.
-- Things only Paul can do:
-  - create the Supabase project and keys;
-  - set up the Vercel project and domain;
-  - legal decisions;
-  - the shared-login choice;
-  - merging.
+## Only Paul does these
+- Create the Supabase project and give its public URL and anon key (server secrets he sets himself).
+- Create the Vercel project and domain.
+- Legal and tax approval, and the go for rewards and the finance pages in production.
+- Final privacy and terms text.
+- The designated founder signer for any real transfer.
+- Merging to `main` in both repos (a merge to lemuria-life `main` deploys the live site).

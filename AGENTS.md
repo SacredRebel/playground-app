@@ -35,7 +35,7 @@ Read next, in order: `docs/ARCHITECTURE.md`, then `docs/PLAN.md`, then `docs/mis
 8. **Keep the other repos read-only from here.**
    - Changes to lemuria.life go as a separate PR in `lemuria-life`, following its own rules (its `CONTRIBUTING.md` and the consolidation change log).
    - Never push to `Playground-Os`.
-9. **Done means shown.**
+9. **Done means shown.** Build as much as you can; the full roadmap is `docs/PLAN.md`.
    - Every PR description lists what changed, how it was tested (commands and their results), screenshots at 390 px and desktop for UI work, and what is not done.
    - `npm run build` must pass.
 10. **Small and boring beats clever.** Reuse the existing components (shadcn/ui, Tailwind, the globe in `src/components/globe/`) and add no new framework without asking.
