@@ -1,0 +1,4 @@
+create function playground_private.public_impact() returns jsonb language sql stable security definer set search_path='' as $$select jsonb_build_object('verifiedContributions',case when count(distinct participant)>=10 then count(*) else null end,'distinctContributors',case when count(distinct participant)>=10 then count(distinct participant) else null end) from public.verified_contributions$$;
+revoke all on function playground_private.public_impact() from public,anon,authenticated;grant execute on function playground_private.public_impact() to anon,authenticated;
+create function public.public_impact() returns jsonb language sql stable security invoker set search_path='' as $$select playground_private.public_impact()$$;
+revoke all on function public.public_impact() from public,anon,authenticated;grant execute on function public.public_impact() to anon,authenticated;

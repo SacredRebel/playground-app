@@ -9,6 +9,7 @@ interface NodeMarkerProps {
     name: string;
     lat: number;
     lng: number;
+    status?:'verified'|'concept'|'proposal'|'demo';
   };
   onClick: (id: string) => void;
   size?: number;
@@ -21,6 +22,7 @@ export function NodeMarker({
 }: NodeMarkerProps) {
   const [hovered, setHovered] = useState(false);
   const { dark } = useTheme();
+  const color={verified:'#39846b',concept:'#4c7299',proposal:'#a97d3e',demo:'#777777'}[node.status??'demo'];
 
   const phi = (90 - node.lat) * (Math.PI / 180);
   const theta = node.lng * (Math.PI / 180);
@@ -39,6 +41,7 @@ export function NodeMarker({
         userSelect: 'none'
       }} transform sprite>
         <button 
+          aria-label={node.name+' — '+(node.status??'demo')}
           onMouseEnter={() => setHovered(true)} 
           onMouseLeave={() => setHovered(false)} 
           onClick={e => {
@@ -46,7 +49,8 @@ export function NodeMarker({
             onClick(node.id);
           }} 
           style={{
-            background: hovered ? 'linear-gradient(135deg, #EACC88 0%, #D8B36A 100%)' : 'linear-gradient(135deg, #D8B36A 0%, #B8954A 100%)',
+            background: color,
+            color:'#fff',
             boxShadow: hovered ? '0 4px 20px rgba(216, 179, 106, 0.6), 0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(216, 179, 106, 0.4), 0 1px 4px rgba(0,0,0,0.2)',
             textShadow: '0 1px 2px rgba(0,0,0,0.3)',
             fontSize: '10px',
@@ -56,14 +60,14 @@ export function NodeMarker({
           }} 
           className="font-light text-xs"
         >
-          {node.name}
+          {node.name} · {node.status??'demo'}
         </button>
       </Html>
       <mesh>
         <sphereGeometry args={[sphereSize, 8, 8]} />
         <meshStandardMaterial 
-          color={hovered ? "#EACC88" : "#D8B36A"} 
-          emissive={hovered ? "#EACC88" : "#D8B36A"} 
+          color={color} 
+          emissive={color} 
           emissiveIntensity={0.4} 
         />
       </mesh>

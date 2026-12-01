@@ -1,0 +1,2 @@
+# Editorial checkpoint
+All 200 records now contain mission-specific action sequences, measurable evidence criteria, safety notes and accessibility alternatives. Five pilot drafts preserve their detailed instructions. The remaining 195 are authored editorial drafts, not approved instructions or active offers; regional scope and any equivalent alternative must be individually reviewed. No steward approval, capacity, deadline, reward or land access is inferred. The original v2 seed is retained unchanged.

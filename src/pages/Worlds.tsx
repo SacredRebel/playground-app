@@ -1,5 +1,5 @@
+import {useNavigate,Link} from 'react-router-dom';
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { UniversalHeader } from '../components/UniversalHeader';
 import { Button } from '../components/ui/button';
@@ -8,6 +8,7 @@ import { Input } from '../components/ui/input';
 import { Search, ExternalLink } from 'lucide-react';
 
 export default function Worlds() {
+  const navigate=useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [showMore, setShowMore] = useState(false);
 
@@ -23,7 +24,7 @@ export default function Worlds() {
     {
       id: 2,
       name: "Lemuria.life",
-      description: "Ancient wisdom meets modern virtual reality",
+      description: "Lemuria Life ecosystem website",
       image: "🏛️",
       ctaText: "Visit Site",
       action: "external",
@@ -49,7 +50,7 @@ export default function Worlds() {
     {
       id: 5,
       name: "Sulphur Mountain Village",
-      description: "Mountain retreat experience in virtual reality",
+      description: "External digital concept; not a verified operating community",
       image: "⛰️",
       ctaText: "Enter Portal",
       action: "external",
@@ -96,11 +97,11 @@ export default function Worlds() {
     world.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleAction = (world: (typeof worlds)[number]) => {
+  const handleAction = (world: typeof worlds[number]) => {
     if (world.action === "external" && world.url) {
-      window.open(world.url, '_blank');
+      window.open(world.url, '_blank', 'noopener,noreferrer');
     } else if (world.action === "enter") {
-      console.log(`Entering ${world.name}`);
+      navigate('/spatial');
     }
   };
 
@@ -116,11 +117,11 @@ export default function Worlds() {
             className="mb-8"
           >
             <h1 className="text-4xl font-bold mb-2">Virtual Worlds</h1>
-            <p className="text-muted-foreground">Explore and join immersive digital environments</p>
-          </motion.div>
-
+            <p className="text-muted-foreground">Explore digital environments. External links do not imply partnerships or real-world access.</p><Link className="underline" to="/communities">Community directory</Link>
           <Link to="/worlds/black-mountain" className="mb-6 block rounded-xl border bg-card p-5 focus-visible:ring-2"><p className="text-xs uppercase text-muted-foreground">Proposed flagship · concept only</p><h2 className="mt-2 text-xl font-semibold">Black Mountain Ranch</h2><p className="mt-2">Explore three physical development phases, eight program groups and related regenerative missions.</p><span className="mt-3 inline-block underline">Explore the living masterplan</span></Link>
           <Link to="/worlds/future-earth" className="mb-6 block rounded-xl border bg-card p-5 focus-visible:ring-2"><p className="text-xs uppercase text-muted-foreground">World 001 · Concept game</p><h2 className="mt-2 text-xl font-semibold">Lemuria: Future Earth</h2><p className="mt-2">Explore the future landscape, choose a discovery path and find regenerative missions.</p><span className="mt-3 inline-block underline">Enter Future Earth</span></Link>
+          </motion.div>
+
           {/* Search Bar */}
           <div className="relative mb-8">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={20} />

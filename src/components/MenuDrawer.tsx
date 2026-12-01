@@ -16,13 +16,19 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
   const menuItems = [
     { path: '/', label: 'Globe Home', emoji: '🌍' },
     { path: '/account', label: 'My account', emoji: '🌱' },
-    { path: '/avatar', label: 'Avatar System', emoji: '👤' },
-    { path: '/progress', label: 'My progress', emoji: '🌟' },
-    { path: '/my-missions', label: 'My missions', emoji: '✅' },
-    { path: '/missions', label: 'Missions', emoji: '🌿' },
+    { path: '/higher-self', label: 'My Higher Self', emoji: '✨' },
+    { path: '/spatial', label: 'Enter spatial world', emoji: '🌍' },
+    { path: '/progress', label: 'Higher Self evolution', emoji: '🌟' },
+    { path: '/challenges', label: 'Teams & challenges', emoji: '🤝' },
+    { path: '/my-missions', label: 'My missions & contributions', emoji: '✅' },
+    { path: '/steward-review', label: 'Steward review', emoji: '📋' },
+    { path: '/missions', label: 'Mission library', emoji: '🌿' },
+    { path: '/avatar', label: 'Portrait studio', emoji: '👤' },
+    { path: '/land-atlas', label: 'Land discovery atlas', emoji: '🗺️' },
+    { path: '/communities', label: 'Regenerative communities', emoji: '🌱' },
+    { path: '/worlds/black-mountain', label: 'Black Mountain masterplan', emoji: '⛰️' },
+    { path: '/worlds/future-earth', label: 'Future Earth world game', emoji: '🌱' },
     { path: '/worlds', label: 'Explore Worlds', emoji: '🌎' },
-    { path: '/worlds/black-mountain', label: 'Black Mountain Masterplan', emoji: '⛰️' },
-    { path: '/worlds/future-earth', label: 'Future Earth World Game', emoji: '🌱' },
     { path: '/projects', label: 'Projects', emoji: '📋' },
     { path: '/create', label: 'Create & Connect', emoji: '🔗' },
     ...(FINANCE_PAGES ? [
@@ -31,6 +37,7 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
     ] : []),
     { path: '/tools', label: 'Tools', emoji: '🛠️' },
     { path: '/zomes', label: 'Zomes', emoji: '🧩' },
+    { path: '/help', label: 'Help and safety', emoji: '❔' },
     { path: '/settings', label: 'Settings', emoji: '⚙️' },
   ];
 

@@ -32,9 +32,9 @@ try {
   await page.screenshot({path:out+'/'+name+'-masterplan-pilot.png'});
   const habitat=page.locator('article').filter({has:page.getByRole('heading',{name:'Wildlands and restoration',exact:true})});
   await habitat.getByRole('link',{name:'Observe your watershed',exact:true}).click();
-  await page.waitForURL('**/missions/water-01');
+  await page.waitForURL('**/missions/water-01?version=1&draft=1');
   await page.getByRole('heading',{name:'Observe your watershed',exact:true}).waitFor();
-  assert.equal(await page.getByRole('button',{name:'Accept mission',exact:true}).isDisabled(),true);
+  assert.equal(await page.getByRole('button',{name:/Accept mission/}).count()>0&&await page.getByRole('button',{name:/Accept mission/}).isEnabled(),false);
   await page.getByRole('link',{name:'Explore Black Mountain masterplan',exact:true}).click();
   await page.waitForURL('**/worlds/black-mountain');
   await page.getByRole('heading',{name:'Black Mountain Ranch',exact:true}).waitFor();

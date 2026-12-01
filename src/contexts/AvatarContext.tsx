@@ -54,7 +54,7 @@ interface AvatarContextType {
   avatars: Avatar[];
   setAvatars: (avatars: Avatar[]) => void;
   settings: AvatarSettings;
-  updateSettings: (type: AvatarType, newSettings: any) => void;
+  updateSettings: (type: AvatarType, newSettings: Partial<NonNullable<AvatarSettings[AvatarType]>>) => void;
 }
 
 const AvatarContext = createContext<AvatarContextType | undefined>(undefined);
@@ -102,7 +102,7 @@ export function AvatarProvider({ children }: { children: ReactNode }) {
     }
   });
 
-  const updateSettings = (type: AvatarType, newSettings: any) => {
+  const updateSettings = (type: AvatarType, newSettings: Partial<NonNullable<AvatarSettings[AvatarType]>>) => {
     setSettings(prev => ({
       ...prev,
       [type]: { ...prev[type], ...newSettings }
