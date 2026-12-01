@@ -21,6 +21,7 @@ import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
 import Worlds from "./pages/Worlds";
 import BlackMountainMasterplan from "./pages/BlackMountainMasterplan";
+import FutureEarth from "./pages/FutureEarth";
 import Tools from "./pages/Tools";
 import Create from "./pages/Create";
 import Invest from "./pages/Invest";
@@ -71,6 +72,7 @@ function AppRoutes() {
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
         <Route path="/worlds/black-mountain" element={<BlackMountainMasterplan />} />
+        <Route path="/worlds/future-earth" element={<FutureEarth />} />
         <Route path="/tools" element={<Tools />} />
         {FINANCE_PAGES && <Route path="/invest" element={<Invest />} />}
         <Route path="/create" element={<Create />} />

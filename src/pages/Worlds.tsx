@@ -120,6 +120,7 @@ export default function Worlds() {
           </motion.div>
 
           <Link to="/worlds/black-mountain" className="mb-6 block rounded-xl border bg-card p-5 focus-visible:ring-2"><p className="text-xs uppercase text-muted-foreground">Proposed flagship · concept only</p><h2 className="mt-2 text-xl font-semibold">Black Mountain Ranch</h2><p className="mt-2">Explore three physical development phases, eight program groups and related regenerative missions.</p><span className="mt-3 inline-block underline">Explore the living masterplan</span></Link>
+          <Link to="/worlds/future-earth" className="mb-6 block rounded-xl border bg-card p-5 focus-visible:ring-2"><p className="text-xs uppercase text-muted-foreground">World 001 · Concept game</p><h2 className="mt-2 text-xl font-semibold">Lemuria: Future Earth</h2><p className="mt-2">Explore the future landscape, choose a discovery path and find regenerative missions.</p><span className="mt-3 inline-block underline">Enter Future Earth</span></Link>
           {/* Search Bar */}
           <div className="relative mb-8">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={20} />
