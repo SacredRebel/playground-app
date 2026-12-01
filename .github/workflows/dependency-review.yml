@@ -50,6 +50,16 @@ jobs:
           cp package.json artifacts/dependencies/major-package.json
           cp package-lock.json artifacts/dependencies/major-package-lock.json
           node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('/tmp/original-lock.json')), b=JSON.parse(fs.readFileSync('package-lock.json')); const changed=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v)));const removed=Object.keys(a.packages).filter(k=>!(k in b.packages));const root={...b};delete root.packages;console.log('MAJOR_DELTA:'+JSON.stringify({root,changed,removed,manifest:JSON.parse(fs.readFileSync('package.json'))}));"
+      - name: Prepare pinned modern build and test tooling candidate
+        if: always()
+        run: |
+          npm uninstall --package-lock-only --ignore-scripts lovable-tagger
+          npm install --package-lock-only --ignore-scripts --save-exact --save-dev vite@8.4.0 @vitejs/plugin-react-swc@4.3.2 vitest@4 playwright@1.57.0
+          npm audit --json > artifacts/dependencies/tooling-all.json || test $? = 1
+          node scripts/dependency-review.mjs artifacts/dependencies/tooling-all.json
+          cp package.json artifacts/dependencies/tooling-package.json
+          cp package-lock.json artifacts/dependencies/tooling-package-lock.json
+          node --input-type=module -e "import fs from 'node:fs';const a=JSON.parse(fs.readFileSync('/tmp/original-lock.json')),b=JSON.parse(fs.readFileSync('package-lock.json'));const changed=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v)));const removed=Object.keys(a.packages).filter(k=>!(k in b.packages));const root={...b};delete root.packages;console.log('TOOLING_DELTA:'+JSON.stringify({root,changed,removed,manifest:JSON.parse(fs.readFileSync('package.json'))}));"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
