@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "source": "https://github.com/927tanmay/react-ai-voice-avatar/tree/fc1398c2f8ba600c3676a5277684ed4f3e2731d7/assets/avatars",
+  "license": "MIT; Microsoft Rocketbox, Copyright (c) 2020 Microsoft; converted by react-ai-voice-avatar",
+  "assets": [
+    {
+      "id": "aarav",
+      "label": "Human character A",
+      "name": "aarav.glb",
+      "sourceModel": "Male_Adult_04",
+      "size": 4673948,
+      "gitBlobSha": "e5d6c4c3319e0e45f7715b05605f695295849654",
+      "url": "https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/fc1398c2f8ba600c3676a5277684ed4f3e2731d7/assets/avatars/aarav.glb"
+    },
+    {
+      "id": "ananya",
+      "label": "Human character B",
+      "name": "ananya.glb",
+      "sourceModel": "Female_Adult_07",
+      "size": 4480100,
+      "gitBlobSha": "41e05337ee06a1b12dc9e76ecce07508ea7fdd1a",
+      "url": "https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/fc1398c2f8ba600c3676a5277684ed4f3e2731d7/assets/avatars/ananya.glb"
+    }
+  ]
+}

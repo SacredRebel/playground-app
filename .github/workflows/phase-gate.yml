@@ -33,7 +33,8 @@ jobs:
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/playground-preview.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-          node scripts/phase1-browser.mjs
+          node scripts/validate-stock-avatars.mjs
+          TEST_STOCK_AVATARS=1 node scripts/phase1-browser.mjs
       - name: Mission accessibility gate
         if: always()
         run: |
