@@ -34,7 +34,7 @@ try {
   await habitat.getByRole('link',{name:'Observe your watershed',exact:true}).click();
   await page.waitForURL('**/missions/water-01?version=1&draft=1');
   await page.getByRole('heading',{name:'Observe your watershed',exact:true}).waitFor();
-  assert.equal(await page.getByRole('button',{name:/Accept mission/}).count()>0&&await page.getByRole('button',{name:/Accept mission/}).isEnabled(),false);
+  assert.equal(await page.getByRole('button',{name:'Draft — not open for acceptance'}).isDisabled(),true);
   await page.getByRole('link',{name:'Explore Black Mountain masterplan',exact:true}).click();
   await page.waitForURL('**/worlds/black-mountain');
   await page.getByRole('heading',{name:'Black Mountain Ranch',exact:true}).waitFor();
