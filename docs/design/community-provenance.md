@@ -1,0 +1,2 @@
+# Community provenance
+Public pins require explicit publication consent, coarse positions, status and evidence. Black Mountain Ranch is a proposal, not an available mission location. The fallback globe shows illustrative nodes only. Dedicated editor, evidence verification, map import and mobile performance tests remain.

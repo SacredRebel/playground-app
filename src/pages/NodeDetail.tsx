@@ -21,9 +21,10 @@ const NodeDetail = ({ id, onClose }: NodeDetailProps) => {
 
   const handleEnterNode = () => {
     if (!node.url) return;
-    if (node.url.startsWith('http')) {
-      window.open(node.url, '_blank');
+    if (!node.url.startsWith('/') || node.url.startsWith('//')) {
+      if (node.url.startsWith('https://')) window.open(node.url, '_blank', 'noopener,noreferrer');
     } else {
+      if (!node.url.startsWith('/') || node.url.startsWith('//')) return;
       onClose();
       navigate(node.url);
     }
@@ -44,6 +45,7 @@ const NodeDetail = ({ id, onClose }: NodeDetailProps) => {
       >
         <h2 className="text-2xl font-bold mb-4 text-primary">{node.name}</h2>
 
+        <p className="text-xs uppercase mb-2">{node.status || "demo"} · {node.status==="verified"?"verified listing":"not verified activity"}</p>
         <div className="mb-6">
           <p className="text-foreground/80">
             {node.description || `Explore the ${node.name} node and discover its unique features and opportunities.`}
@@ -53,7 +55,7 @@ const NodeDetail = ({ id, onClose }: NodeDetailProps) => {
         <div className="grid grid-cols-2 gap-4 mb-6">
           <div className="bg-background/50 p-4 rounded-lg">
             <h3 className="font-medium text-primary">Location</h3>
-            <p className="text-sm">Lat: {node.lat}°, Lng: {node.lng}°</p>
+            <p className="text-sm">{node.status==='demo'?'Illustrative position': 'Coarse region pin'}</p>
           </div>
           <div className="bg-background/50 p-4 rounded-lg">
             <h3 className="font-medium text-primary">Type</h3>
