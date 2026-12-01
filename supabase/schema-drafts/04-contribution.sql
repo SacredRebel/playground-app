@@ -60,7 +60,7 @@ create function playground_private.review_contribution(p_instance uuid,p_revisio
  insert into public.reviews(instance_id,revision,reviewer,decision,reason) values(i.id,i.revision,u,p_decision,p_reason);
  update public.mission_instances set state=p_decision,reviewer=u,updated_at=now() where id=i.id returning * into i;
  insert into public.contribution_events(instance_id,revision,kind,actor) values(i.id,i.revision,p_decision,u);
- if p_decision='verified' then select * into m from public.missions where id=i.mission_id and version=i.version;insert into public.verified_contributions(instance_id,participant,mission_id,version,reviewer,evidence_digest,xp_award) values(i.id,i.participant,i.mission_id,i.version,u,e.sha256,m.xp) on conflict do nothing;end if;
+ if p_decision='verified' then select * into m from public.missions where id=i.mission_id and version=i.version;insert into public.verified_contributions(instance_id,participant,mission_id,version,reviewer,evidence_digest,xp_award) values(i.id,i.participant,i.mission_id,i.version,u,encode(sha256(convert_to(e.sha256||coalesce((select p.sha256 from public.evidence_photos p where p.evidence_id=e.id),''),'UTF8')),'hex'),m.xp) on conflict do nothing;end if;
  return playground_private.instance_json(i);end $$;
 create function playground_private.appeal(p_instance uuid,p_revision int) returns jsonb language plpgsql security definer set search_path='' as $$declare i public.mission_instances%rowtype;begin
  if not playground_private.active_session() then raise exception 'Active session required';end if;
@@ -96,3 +96,37 @@ revoke all on function public.appeal(uuid,int) from public,anon,authenticated;gr
 revoke all on function playground_private.purge_old_evidence() from public,anon,authenticated;grant execute on function playground_private.purge_old_evidence() to authenticated;
 create function public.purge_old_evidence() returns int language sql security invoker set search_path='' as $$select playground_private.purge_old_evidence()$$;
 revoke all on function public.purge_old_evidence() from public,anon,authenticated;grant execute on function public.purge_old_evidence() to authenticated;
+-- Optional JPEG attachment: only sanitized server uploads; no direct client object writes.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('playground-evidence','playground-evidence',false,2097152,array['image/jpeg']) on conflict(id) do nothing;
+create table public.evidence_photos(evidence_id uuid primary key references public.evidence_text(id) on delete cascade,object_path text not null unique check(object_path ~ '^[0-9a-f-]{36}[.]jpg$'),sha256 text not null check(sha256 ~ '^[a-f0-9]{64}$'),byte_size int not null check(byte_size between 1 and 2097152),created_at timestamptz not null default now());
+alter table public.evidence_photos enable row level security;
+revoke all on public.evidence_photos from public,anon,authenticated;
+grant select on public.evidence_photos to authenticated;grant all on public.evidence_photos to service_role;
+create policy photo_metadata_read on public.evidence_photos for select to authenticated using(exists(select 1 from public.evidence_text e where e.id=evidence_id and e.body is not null));
+create policy private_photo_read on storage.objects for select to authenticated using(bucket_id='playground-evidence' and exists(select 1 from public.evidence_photos p where p.object_path=name));
+-- Other unrelated storage policies cannot grant access to this private evidence bucket.
+create policy private_photo_read_guard on storage.objects as restrictive for select to authenticated using(bucket_id<>'playground-evidence' or exists(select 1 from public.evidence_photos p where p.object_path=name));
+create policy private_photo_no_anon on storage.objects as restrictive for select to anon using(bucket_id<>'playground-evidence');
+create policy private_photo_no_client_insert on storage.objects as restrictive for insert to anon,authenticated with check(bucket_id<>'playground-evidence');
+create policy private_photo_no_client_update on storage.objects as restrictive for update to anon,authenticated using(bucket_id<>'playground-evidence') with check(bucket_id<>'playground-evidence');
+create policy private_photo_no_client_delete on storage.objects as restrictive for delete to anon,authenticated using(bucket_id<>'playground-evidence');
+create function public.photo_ticket(p_instance uuid,p_revision int) returns uuid language sql stable security invoker set search_path='' as $$
+ select e.id from public.evidence_text e join public.mission_instances i on i.id=e.instance_id where i.id=p_instance and i.participant=auth.uid() and i.state in ('accepted','needs_changes') and i.revision=p_revision and e.revision=p_revision+1 and e.body is not null and playground_private.active_session()
+$$;
+revoke all on function public.photo_ticket(uuid,int) from public,anon,authenticated;grant execute on function public.photo_ticket(uuid,int) to authenticated;
+create function playground_private.attach_photo(p_user uuid,p_session uuid,p_instance uuid,p_revision int,p_evidence uuid,p_path text,p_digest text,p_size int) returns jsonb language plpgsql security definer set search_path='' as $$
+declare i public.mission_instances%rowtype;e public.evidence_text%rowtype;p public.evidence_photos%rowtype;
+begin
+ if not exists(select 1 from auth.sessions where id=p_session and user_id=p_user and (not_after is null or not_after>now())) then raise exception 'Session unavailable';end if;
+ select * into i from public.mission_instances where id=p_instance and participant=p_user for update;
+ if not found or i.state not in ('accepted','needs_changes') or i.revision<>p_revision then raise exception 'Attachment denied';end if;
+ select * into e from public.evidence_text where id=p_evidence and instance_id=i.id and revision=p_revision+1 and body is not null;
+ if not found then raise exception 'Evidence unavailable';end if;
+ select * into p from public.evidence_photos where evidence_id=e.id;
+ if found then if p.sha256<>p_digest then raise exception 'Use the same staged photo or contact a steward';end if;return jsonb_build_object('objectPath',p.object_path,'sha256',p.sha256);end if;
+ insert into public.evidence_photos(evidence_id,object_path,sha256,byte_size) values(e.id,p_path,p_digest,p_size) returning * into p;
+ return jsonb_build_object('objectPath',p.object_path,'sha256',p.sha256);
+end $$;
+revoke all on function playground_private.attach_photo(uuid,uuid,uuid,int,uuid,text,text,int) from public,anon,authenticated;grant usage on schema playground_private to service_role;grant execute on function playground_private.attach_photo(uuid,uuid,uuid,int,uuid,text,text,int) to service_role;
+create function public.attach_photo(p_user uuid,p_session uuid,p_instance uuid,p_revision int,p_evidence uuid,p_path text,p_digest text,p_size int) returns jsonb language sql security invoker set search_path='' as $$select playground_private.attach_photo(p_user,p_session,p_instance,p_revision,p_evidence,p_path,p_digest,p_size)$$;
+revoke all on function public.attach_photo(uuid,uuid,uuid,int,uuid,text,text,int) from public,anon,authenticated;grant execute on function public.attach_photo(uuid,uuid,uuid,int,uuid,text,text,int) to service_role;

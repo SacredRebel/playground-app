@@ -14,7 +14,7 @@ begin
  if not playground_private.active_session() then raise exception 'Active session required';end if;
  select coalesce(sum(xp_award),0),count(*),count(distinct (verified_at at time zone 'UTC')::date) into total,completed,days from public.verified_contributions where participant=u;
  select coalesce(jsonb_object_agg(category,n),'{}'::jsonb),count(*) into skills,categories from (select m.category,count(*) n from public.verified_contributions v join public.missions m on m.id=v.mission_id and m.version=v.version where v.participant=u group by m.category) q;
- with d as(select distinct (verified_at at time zone 'UTC')::date day from public.verified_contributions where participant=u), numbered as(select day,row_number() over(order by day desc)::int n from d),latest as(select max(day) day from d) select coalesce(count(*) filter(where numbered.day=latest.day-(n-1) and latest.day>=today-1),0)::int into streak from numbered cross join latest;
+ with d as(select distinct (verified_at at time zone 'UTC')::date as observation_date from public.verified_contributions where participant=u), numbered as(select observation_date,row_number() over(order by observation_date desc)::int n from d),latest as(select max(observation_date) as latest_date from d) select coalesce(count(*) filter(where numbered.observation_date=latest.latest_date-(n-1) and latest.latest_date>=today-1),0)::int into streak from numbered cross join latest;
  if completed>0 then badges:=badges||jsonb_build_array('First Step');end if;
  if coalesce((skills->>'water')::int,0)>=3 then badges:=badges||jsonb_build_array('Watershed Observer');end if;
  if coalesce((skills->>'soil')::int,0)>=5 then badges:=badges||jsonb_build_array('Soil Steward');end if;
