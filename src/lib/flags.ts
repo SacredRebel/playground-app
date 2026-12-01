@@ -1,3 +1,3 @@
-// Wallet and Trading are in development. They show in local dev and preview deploys, and stay hidden on the
-// production deploy until legal approval and Paul's go (set VITE_ENABLE_FINANCE_PAGES=true there to show them).
-export const FINANCE_PAGES = import.meta.env.DEV || import.meta.env.VITE_ENABLE_FINANCE_PAGES === "true";
+// Wallet and Trading show everywhere by default (Paul's call, 2026-12-01). They run on demo data and devnet only:
+// no real purchases, swaps or transfers until legal approval and Paul's go. Set VITE_ENABLE_FINANCE_PAGES=false to hide them.
+export const FINANCE_PAGES = import.meta.env.VITE_ENABLE_FINANCE_PAGES !== "false";

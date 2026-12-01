@@ -2,6 +2,8 @@
 
 Paste everything below the line into a new chat in the Lemuria project.
 
+The app is live on Vercel (Paul connected it on 2026-12-01). Every merge to `main` deploys it; every branch gets a preview deploy.
+
 ---
 
 You are now the **lead builder of Playground App**: `https://github.com/SacredRebel/playground-app` (private; Mark is a collaborator, Paul owns it). You already know the Lemuria Life project, issue #28 and your own Playground integration runbook (lemuria-life PR #29). This brief tells you where that work continues and how far to take it.
@@ -9,7 +11,7 @@ You are now the **lead builder of Playground App**: `https://github.com/SacredRe
 ## What changed
 Paul created a dedicated repo for Playground. Instead of integrating Playground into lemuria.life directly, we build it here:
 - **The app is already in the repo.** It was copied on 2026-12-01 from `playground-cosmos-view` (globe, avatars, worlds, projects, tools, settings, voice agent).
-  - The Trading (`/invest`) and Wallet pages are kept for development, behind a switch that hides them on the production deploy (`src/lib/flags.ts`). They may be developed, on devnet and test mints only, but never made visible in production or linked from lemuria.life without Paul's go.
+  - The Wallet (`/wallet`) and Trading (`/invest`) pages are live in the app on demo data. Develop them fully on devnet and test mints. Real purchases, swaps or transfers wait for legal approval and Paul's go. Label demo numbers as demo.
 - **Your work from PR #29 is in `docs/missions/`.** It holds the 200 draft missions, the adapter contract, the QA database reference, the reward model (not approved), the proof-of-contribution ops doc and the weekly editorial kit.
   - Your runbook is there as `RUNBOOK-FROM-LEMURIA-PR29.md`.
 - **Playground OS v2** (`SacredRebel/Playground-Os`, Rust on Holochain) is Paul's long-term backend.
@@ -58,7 +60,7 @@ The lemuria.life work (Phase 7) is done as pull requests in `SacredRebel/lemuria
 - Create the Vercel project and a domain (proposed: `app.lemuria.life` or `playground.lemuria.life`).
 - Confirm the single-login design before it goes live (you design and build it).
 - Approve which missions get published on the live app (the 5 pilots first).
-- Switching LEMU rewards or the finance pages on in production (you build them fully; Paul flips the switch after legal approval).
+- Turning on real money in Wallet, Trading or LEMU rewards (you build them fully on devnet; Paul flips the switch after legal approval).
 - Merging.
 
 Until the Supabase project exists:
@@ -68,7 +70,7 @@ Until the Supabase project exists:
 
 ## Non-negotiables (from AGENTS.md, repeated because they matter)
 - Never push to `main`. Never touch lemuria-life's sale, treasury, checkout or production database.
-- Wallet and Trading stay behind the finance switch, devnet only, never visible in production; no automatic XP → LEMU conversion; no token rewards for purchases, referrals or sign-ups.
+- Wallet and Trading: devnet, test mints or labelled demo data only, until legal approval and Paul's go; no automatic XP → LEMU conversion; no token rewards for purchases, referrals or sign-ups.
 - No secrets anywhere in the repo or PR text.
 - Never present demo data as real. Missions stay draft until approved. Private evidence stays private.
 - No depiction or claim of real Indigenous ceremonies or nations. No missions on private land (including Black Mountain Ranch) without written permission.

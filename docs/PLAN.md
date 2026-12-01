@@ -72,7 +72,7 @@ This is the whole build: from the seeded repo to a finished Playground that live
 
 ## Phase 8: Wallet, Trading and LEMU rewards (built fully; live only with approval)
 - **Wallet page:** connect a Solana wallet (Phantom and others), prove ownership by signing a message, and read LEMU and SOL balances from chain (the real mint from lemuria-life's config). Read-only display; no custody and no private keys.
-- **Trading page:** build it on devnet against a test mint. Production stays behind the finance switch (`src/lib/flags.ts`).
+- **Trading page:** already visible in the app on demo data; build it on devnet against a test mint. Real trading waits for legal approval and Paul's go.
 - **Mission rewards**, following runbook S4 in `docs/missions/RUNBOOK-FROM-LEMURIA-PR29.md`:
   - reward offers, budgets and intents with atomic reservation;
   - eligibility, and verified-wallet linking;
@@ -80,7 +80,7 @@ This is the whole build: from the seeded repo to a finished Playground that live
   - finality reconciliation, receipts in "My missions", and a kill switch;
   - XP never converts automatically.
 - Test every failure case from the runbook's G3 list on devnet.
-- **Going live needs Paul's written go and a legal opinion.** Until then, production flags stay off: `VITE_ENABLE_FINANCE_PAGES` and the rewards production flag. Everything else can be built and tested completely.
+- **Going live needs Paul's written go and a legal opinion.** Until then, no real money moves: devnet only, and the rewards production flag stays off. Everything else can be built and tested completely.
 - **Gate:** the devnet test record is in the PR, flags default to off, and there are no keys in the repo.
 
 ## Phase 9: Playground OS bridge (Rust / Holochain)
@@ -90,7 +90,7 @@ This is the whole build: from the seeded repo to a finished Playground that live
 - **Gate:** the same contract test suite passes against the Supabase and Holochain adapters (local conductor).
 
 ## Phase 10: Launch readiness
-- Vercel production and preview deploys, the domain (`app.lemuria.life` or `playground.lemuria.life`), and environment variables per environment.
+- Vercel is already connected (2026-12-01): production on `main`, previews per branch. Still to do: the domain (`app.lemuria.life` or `playground.lemuria.life`), and environment variables per environment.
 - Monitoring (errors, uptime), backups, rate limits, abuse protection on submissions, and a security review checklist (`docs/SECURITY.md`).
 - Accessibility pass, SEO and social images for public pages, PWA install, mobile polish.
 - Docs: `docs/OPERATIONS.md` (how stewards work, how missions get published, incident steps) and a user help page.

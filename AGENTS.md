@@ -12,12 +12,11 @@ Read next, in order: `docs/ARCHITECTURE.md`, then `docs/PLAN.md`, then `docs/mis
 
 ## Hard rules
 1. **Never push to `main`.** Work on a branch (`feat/…`, `fix/…`, `docs/…`) and open a pull request. Paul reviews and merges. One phase or feature per PR.
-2. **Money pages are in development, behind a switch.**
-   - The Wallet (`/wallet`) and Trading (`/invest`) pages from the prototype are kept and will be developed here.
-   - They show in local dev and preview deploys, and stay hidden on the production deploy (`src/lib/flags.ts`, `VITE_ENABLE_FINANCE_PAGES`) until there is written legal approval and Paul's go. Do not remove the switch.
-   - While in development, they use devnet and test mints or clearly labelled demo data only. No real purchases, swaps or transfers, no custody of user funds, and no balances shown as real unless read from chain.
-   - Never link them from lemuria.life.
-   - LEMU mission rewards stay **off** (code paths behind a flag that defaults to off) until legal approval. Points (XP) cannot be cashed in and never convert automatically to tokens.
+2. **Wallet and Trading are live pages, on demo data and devnet only.**
+   - Both pages show on every deploy (`src/lib/flags.ts`; `VITE_ENABLE_FINANCE_PAGES=false` hides them). Keep the switch.
+   - Until there is written legal approval and Paul's go: devnet and test mints or clearly labelled demo data only. No real purchases, swaps or transfers, no custody of user funds, and real balances only when read from chain.
+   - Every screen with demo numbers says so visibly.
+   - LEMU mission rewards stay **off** in production (a flag that defaults to off) until legal approval. Points (XP) cannot be cashed in and never convert automatically to tokens.
 3. **Never touch Lemuria's production database or its sale and treasury code.** This app has its own Supabase project. Never copy keys from lemuria-life.
 4. **No secrets in the repo.**
    - No API keys, service-role keys, private keys or seed phrases in code, docs, commits, issues or PR text.
@@ -50,7 +49,7 @@ npm run build
 ## Map
 | Path | What |
 |---|---|
-| `src/pages/` | Home (globe), Avatar, Worlds, Projects, Tools, Create, Zomes, Settings, NodeDetail; Wallet and Invest (behind the finance switch) |
+| `src/pages/` | Home (globe), Avatar, Worlds, Projects, Tools, Create, Zomes, Settings, NodeDetail; Wallet and Invest (Trading) |
 | `src/components/globe/`, `Globe3D.tsx` | the three.js / React Three Fiber globe |
 | `src/components/avatar/` + `supabase/functions/generate-*-avatar` | avatar creation (several providers) |
 | `src/contexts/` | theme, settings, modal, chat |

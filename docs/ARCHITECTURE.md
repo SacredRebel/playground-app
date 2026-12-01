@@ -60,7 +60,7 @@ Rules:
 5. lemuria.life keeps its own rules: the no-data-loss text inventory, design checks, and the pages consolidated and tabbed. Run all its `scripts/check-*` before opening a PR there.
 
 ## Never
-- Trading, investment or wallet screens visible in production or linked from lemuria.life before legal approval (they stay behind the finance switch).
+- Real purchases, swaps or transfers in Wallet or Trading before legal approval and Paul's go.
 - Automatic XP → LEMU conversion.
 - Rewards for buying tokens, referrals or sign-ups.
 - Private evidence on a public chain or DHT.
