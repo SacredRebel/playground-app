@@ -1,4 +1,4 @@
-import world from "@/data/future-earth-world.v1.json";
+import world from "../../data/future-earth-world.v1.json";
 export const futureWorld=world;
 export type Portal=typeof world.portals[number];
 export type Era="present"|"future"|"wisdom";
