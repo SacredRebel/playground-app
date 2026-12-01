@@ -38,6 +38,18 @@ jobs:
           node scripts/dependency-review.mjs artifacts/dependencies/candidate-production.json artifacts/dependencies/candidate-all.json
           cp package.json package-lock.json artifacts/dependencies/
           node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('/tmp/original-lock.json')), b=JSON.parse(fs.readFileSync('package-lock.json')); const changed=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v)));const removed=Object.keys(a.packages).filter(k=>!(k in b.packages));const root={...b};delete root.packages;console.log('LOCK_DELTA:'+JSON.stringify({root,changed,removed,manifest:JSON.parse(fs.readFileSync('package.json'))}));"
+      - name: Prepare explicit router and schema major-upgrade candidate
+        if: always()
+        run: |
+          cp package-lock.json /tmp/compatible-lock.json
+          cp package.json /tmp/compatible-package.json
+          npm install --package-lock-only --ignore-scripts --save-exact react-router-dom@7.18.7 zod@4.6.7
+          npm audit --omit=dev --json > artifacts/dependencies/major-production.json || test $? = 1
+          npm audit --json > artifacts/dependencies/major-all.json || test $? = 1
+          node scripts/dependency-review.mjs artifacts/dependencies/major-production.json artifacts/dependencies/major-all.json
+          cp package.json artifacts/dependencies/major-package.json
+          cp package-lock.json artifacts/dependencies/major-package-lock.json
+          node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('/tmp/original-lock.json')), b=JSON.parse(fs.readFileSync('package-lock.json')); const changed=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v)));const removed=Object.keys(a.packages).filter(k=>!(k in b.packages));const root={...b};delete root.packages;console.log('MAJOR_DELTA:'+JSON.stringify({root,changed,removed,manifest:JSON.parse(fs.readFileSync('package.json'))}));"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
