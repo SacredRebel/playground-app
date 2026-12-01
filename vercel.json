@@ -1,5 +1,4 @@
 {
-  "ignoreCommand": "git diff HEAD^ HEAD --quiet -- . ':(exclude)data/'",
   "rewrites": [
     {
       "source": "/((?!api/|assets/|playground-snapshot.v1.json).*)",
@@ -29,5 +28,8 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": false
+  }
 }
