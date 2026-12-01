@@ -406,14 +406,14 @@ export default function Projects() {
               <Download className="h-4 w-4" />
             </Button>
           )}
-          <Button size="sm" onClick={doSave} disabled={!current || saving || !connected} title="Save to GitHub">
+          <Button size="sm" onClick={doSave} disabled={!current || saving || !connected} title="Save project">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             <span className="ml-1 hidden sm:inline">Save</span>
           </Button>
         </div>
         {!connected && (
           <div className="max-w-5xl mx-auto mt-2 flex items-center gap-2 bg-yellow-500/10 border border-yellow-500/40 text-yellow-700 dark:text-yellow-300 rounded-xl px-3 py-2 text-sm">
-            <span className="flex-1">Connect GitHub to save your maps permanently.</span>
+            <span className="flex-1">Preview: private project storage is not connected.</span>
             <Button size="sm" variant="outline" onClick={() => navigate('/settings')}>Settings</Button>
           </div>
         )}
@@ -591,7 +591,7 @@ export default function Projects() {
               <Input placeholder="New map name" value={newName} onChange={(e) => setNewName(e.target.value)} />
               <Button onClick={doCreate} disabled={!connected}><Plus className="h-4 w-4" /></Button>
             </div>
-            {!connected && <p className="text-xs text-yellow-600 dark:text-yellow-400">Connect GitHub in Settings to create and save maps.</p>}
+            {!connected && <p className="text-xs text-yellow-600 dark:text-yellow-400">Project creation and saving are unavailable until private storage is connected.</p>}
             {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
             {projects.map((p) => (
               <div key={p.id} className={`flex items-center gap-2 border rounded-xl px-3 py-2 ${current?.id === p.id ? 'border-primary' : ''}`}>

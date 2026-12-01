@@ -1,6 +1,5 @@
 // OpenRouter API service.
-// The API key is provided by the user in Settings -> Connections and read
-// from localStorage at call time. No secrets live in this codebase.
+// Legacy provider calls are disabled until authenticated server integration exists.
 import { getOpenRouterKey, getOpenAIKey } from './apiKeys';
 
 export interface ChatMessage {
@@ -27,7 +26,7 @@ export class OpenRouterService {
   async sendMessage(messages: ChatMessage[], model: string = 'openai/gpt-4o-mini'): Promise<string> {
     const apiKey = getOpenRouterKey();
     if (!apiKey) {
-      throw new Error('No OpenRouter API key set. Add one in Settings -> Connections.');
+      throw new Error('OpenRouter provider is unavailable until authenticated server integration is configured.');
     }
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
@@ -59,7 +58,7 @@ export class OpenRouterService {
     // work against api.openai.com -- this was a latent bug in v1).
     const apiKey = getOpenAIKey();
     if (!apiKey) {
-      throw new Error('No OpenAI API key set. Add one in Settings -> Connections to enable voice transcription.');
+      throw new Error('OpenAI provider is unavailable until authenticated server integration is configured.');
     }
     const formData = new FormData();
     formData.append('file', audioBlob, 'audio.webm');

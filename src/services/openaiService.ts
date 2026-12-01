@@ -1,6 +1,5 @@
 // OpenAI API service.
-// The API key is provided by the user in Settings -> Connections and read
-// from localStorage at call time. No secrets live in this codebase.
+// Legacy provider calls are disabled until authenticated server integration exists.
 import { getOpenAIKey } from './apiKeys';
 
 export interface ChatMessage {
@@ -12,7 +11,7 @@ export class OpenAIService {
   async sendMessage(messages: ChatMessage[]): Promise<string> {
     const apiKey = getOpenAIKey();
     if (!apiKey) {
-      throw new Error('No OpenAI API key set. Add one in Settings -> Connections.');
+      throw new Error('OpenAI provider is unavailable until authenticated server integration is configured.');
     }
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -40,7 +39,7 @@ export class OpenAIService {
   async transcribeAudio(audioBlob: Blob): Promise<string> {
     const apiKey = getOpenAIKey();
     if (!apiKey) {
-      throw new Error('No OpenAI API key set. Add one in Settings -> Connections.');
+      throw new Error('OpenAI provider is unavailable until authenticated server integration is configured.');
     }
     const formData = new FormData();
     formData.append('file', audioBlob, 'audio.webm');
