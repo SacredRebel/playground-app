@@ -106,9 +106,16 @@ jobs:
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f scripts/test-local-reward-qa.mjs; then node scripts/test-local-reward-qa.mjs; fi
             if test -f scripts/test-local-operations.mjs; then node scripts/test-local-operations.mjs; fi
+            node scripts/test-local-quest-parity.mjs
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
+      - name: Isolated logical restore drill
+        run: |
+          set -a
+          source /tmp/playground-local.env
+          set +a
+          bash scripts/test-local-restore.sh
       - name: Stop disposable stack
         if: always()
         run: supabase stop --no-backup
