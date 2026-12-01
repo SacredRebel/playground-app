@@ -26,7 +26,7 @@ create function public.prevent_published_edit() returns trigger language plpgsql
  if old.status <> 'draft' and new.status='draft' then raise exception 'Cannot revert to draft'; end if;
  if old.status='retired' and new.status<>old.status then raise exception 'Retired version is final';end if;
  if old.status='draft' and new.status not in ('draft','published') then raise exception 'Publish before changing status';end if;
- if new.status='published' and old.status<>'published' and (new.ends_at<=now() or new.capacity is null or new.steps='[]'::jsonb or new.evidence_requirements='[]'::jsonb or btrim(new.safety_notes)='' or btrim(new.required_permissions)='' or btrim(new.accessibility_notes)='' or btrim(new.success_criteria)='') then raise exception 'Activation requirements missing';end if;
+ if new.status='published' and old.status<>'published' and (new.ends_at<=now() or new.capacity is null or new.steps='[]'::jsonb or new.evidence_requirements='[]'::jsonb or exists(select 1 from jsonb_array_elements(new.steps) a where jsonb_typeof(a)<>'string' or btrim(a#>>'{}')='') or exists(select 1 from jsonb_array_elements(new.evidence_requirements) a where jsonb_typeof(a)<>'string' or btrim(a#>>'{}')='') or btrim(new.safety_notes)='' or btrim(new.required_permissions)='' or btrim(new.accessibility_notes)='' or btrim(new.success_criteria)='') then raise exception 'Activation requirements missing';end if;
  return new; end $$;
 create trigger mission_version_immutable before update on public.missions for each row execute function public.prevent_published_edit();
 -- Draft import and staff publishing need server authorization and explicit steward approval. No public mutation grants.
@@ -36,10 +36,10 @@ create function public.mission_json(m public.missions) returns jsonb language sq
 revoke all on function public.mission_json(public.missions) from public;
 grant execute on function public.mission_json(public.missions) to anon,authenticated;
 create function public.list_missions(p_filters jsonb default '{}'::jsonb) returns jsonb language sql stable security invoker set search_path='' as $$
-with f as (select greatest(0,coalesce(nullif(p_filters->>'cursor','')::int,0)) as off,least(50,greatest(1,coalesce((p_filters->>'limit')::int,12))) as lim),
+with f as (select greatest(0,coalesce(nullif(p_filters->>'cursor','')::int,0)) as offset_n,least(50,greatest(1,coalesce((p_filters->>'limit')::int,12))) as lim),
 q as (select m.*,row_number() over(order by id,version) as n from public.missions m where status='published' and (coalesce(p_filters->>'search','')='' or title ilike '%'||(p_filters->>'search')||'%') and (coalesce(p_filters->>'category','')='' or category=p_filters->>'category') and (coalesce(p_filters->>'difficulty','')='' or difficulty=p_filters->>'difficulty') and (coalesce(p_filters->>'regionScope','')='' or region_scope=p_filters->>'regionScope') and (p_filters->>'maxMinutes' is null or expected_minutes<=(p_filters->>'maxMinutes')::int)),
-p as(select q.* from q,f where n>off and n<=off+lim+1)
-select jsonb_build_object('items',coalesce(jsonb_agg(public.mission_json(m) order by p.id,p.version) filter(where p.n<=(select off+lim from f)),'[]'::jsonb),'nextCursor',case when count(*)>(select lim from f) then (select (off+lim)::text from f) else null end) from p join public.missions m using(id,version)
+p as(select q.* from q,f where n>offset_n and n<=offset_n+lim+1)
+select jsonb_build_object('items',coalesce(jsonb_agg(public.mission_json(m) order by p.id,p.version) filter(where p.n<=(select off+lim from f)),'[]'::jsonb),'nextCursor',case when count(*)>(select lim from f) then (select (offset_n+lim)::text from f) else null end) from p join public.missions m using(id,version)
 $$;
 revoke all on function public.list_missions(jsonb) from public;
 grant execute on function public.list_missions(jsonb) to anon,authenticated;
