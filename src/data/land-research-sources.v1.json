@@ -1,0 +1,58 @@
+[
+  {
+    "id": "ventura-zoning",
+    "title": "Ventura County Planning · parcel zoning",
+    "scope": "bmr",
+    "check": "zoning",
+    "url": "https://maps.ventura.org/WhatsMyZoningGIS/",
+    "note": "Requires a verified assessor parcel number; does not establish title or entitlement."
+  },
+  {
+    "id": "ventura-gis",
+    "title": "Ventura County GIS mapping services",
+    "scope": "bmr",
+    "check": "title_consent",
+    "url": "https://rma.venturacounty.gov/gis-mapping-services/",
+    "note": "Request current parcel and planning layers; verify title separately."
+  },
+  {
+    "id": "usgs",
+    "title": "USGS National Map · elevation and hydrography",
+    "scope": "us",
+    "check": "soil",
+    "url": "https://www.usgs.gov/tools/download-data-maps-national-map",
+    "note": "Download licensed terrain and surface-water sources; confirm resolution and datums."
+  },
+  {
+    "id": "usda",
+    "title": "USDA Web Soil Survey",
+    "scope": "us",
+    "check": "soil",
+    "url": "https://websoilsurvey.nrcs.usda.gov/app/",
+    "note": "Desktop soil screening; verify site conditions with qualified specialists."
+  },
+  {
+    "id": "calwater",
+    "title": "California water rights · CalWATRS",
+    "scope": "bmr",
+    "check": "water",
+    "url": "https://www.waterboards.ca.gov/ewrims/",
+    "note": "Official water-rights records; verify water availability and legal status separately."
+  },
+  {
+    "id": "calfire",
+    "title": "California Fire Hazard Severity Zones",
+    "scope": "bmr",
+    "check": "hazards",
+    "url": "https://osfm.fire.ca.gov/what-we-do/community-wildfire-preparedness-and-mitigation/fire-hazard-severity-zones",
+    "note": "Use applicable current maps and local review; no site-specific result asserted."
+  },
+  {
+    "id": "protected",
+    "title": "Protected Planet · global protected and conserved areas",
+    "scope": "global",
+    "check": "habitat_heritage",
+    "url": "https://www.protectedplanet.net/en/data/wdpca",
+    "note": "Constraint screening only; consult authorities and rights holders, respect data licenses and do not disclose sensitive sites."
+  }
+]

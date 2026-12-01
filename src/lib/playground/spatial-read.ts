@@ -39,3 +39,11 @@ export function createLocalConceptAdapter(value:unknown=full):SpatialReadAdapter
 }
 export const pilotGraph=()=>validateConceptGraph(pilot);
 export const exportPilotJson=()=>JSON.stringify(pilotGraph(),null,2)+"\n";
+
+// Provider adapter is injected by the authorized technical partner. No assumed SDK or remote URL.
+export interface SpatialSandboxTransport{getConceptGraph():Promise<unknown>;getRelatedConcepts(id:string):Promise<unknown>}
+export async function createVerifiedSandboxAdapter(transport:SpatialSandboxTransport,expected:ConceptGraph=pilotGraph()):Promise<SpatialReadAdapter>{
+ const canonical=validateConceptGraph(expected);const exact=(a:ConceptGraph,b:ConceptGraph)=>{const normalize=(g:ConceptGraph)=>JSON.stringify({entities:g.entities.map(e=>[e.id,e.type,e.name,e.source,e.geometry??null]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),relationships:g.relationships.map(r=>[r.from,r.relation,r.to]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),restrictions:[...g.restrictions].sort()});return normalize(a)===normalize(b)};
+ const graph=validateConceptGraph(await transport.getConceptGraph());if(!exact(graph,canonical))throw Error('Sandbox graph differs from approved pilot');
+ return {mode:'verified_sandbox',async getGraph(){const next=validateConceptGraph(await transport.getConceptGraph());if(!exact(next,canonical))throw Error('Sandbox graph differs from approved pilot');return structuredClone(next)},async getRelated(id){if(!canonical.entities.some(e=>e.id===id))throw Error('Unknown concept ID');const related=canonical.relationships.filter(e=>e.from===id).map(e=>e.to);const expectedEntities=canonical.entities.filter(e=>related.includes(e.id));const received=await transport.getRelatedConcepts(id);if(!Array.isArray(received)||received.length!==expectedEntities.length)throw Error('Sandbox related entities mismatch');const check=validateConceptGraph({...canonical,entities:received,relationships:[]});const a=JSON.stringify(check.entities.map(e=>[e.id,e.type,e.name,e.source,e.geometry??null]).sort());const b=JSON.stringify(expectedEntities.map(e=>[e.id,e.type,e.name,e.source,e.geometry??null]).sort());if(a!==b)throw Error('Sandbox related entities mismatch');return structuredClone(check.entities)}};
+}
