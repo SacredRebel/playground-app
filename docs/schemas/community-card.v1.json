@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Playground community card",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "description",
+    "status",
+    "region"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,80}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 3000
+    },
+    "mission": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "verified",
+        "concept",
+        "proposal",
+        "demo"
+      ]
+    },
+    "region": {
+      "enum": [
+        "global",
+        "africa",
+        "asia",
+        "europe",
+        "north-america",
+        "south-america",
+        "oceania"
+      ]
+    },
+    "url": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "public_opt_in": {
+      "type": "boolean",
+      "default": false
+    },
+    "consent_confirmed": {
+      "type": "boolean",
+      "default": false
+    },
+    "verification_confirmed": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "verified"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "source_url",
+          "consent_confirmed",
+          "verification_confirmed"
+        ],
+        "properties": {
+          "consent_confirmed": {
+            "const": true
+          },
+          "verification_confirmed": {
+            "const": true
+          }
+        }
+      }
+    }
+  ]
+}
