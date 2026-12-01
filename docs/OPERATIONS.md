@@ -6,3 +6,10 @@
 5. Incident: pause affected features, revoke compromised credentials, preserve audit records, notify operator, restore last verified build. Do not delete ledgers to resolve retries.
 6. Finance stays off for real money. Unknown settlement must be reconciled before retry. No automatic XP conversion.
 7. Website changes remain unmerged by this agent; do not touch sale, checkout, treasury or production DB.
+
+## Deployment and health drill
+1. Confirm the dedicated Playground project; never link the Lemuria production project. Review all migration and edge function gates on disposable stack first.
+2. In Vercel set environment-specific public URL and publishable key; restrict allowed origins; leave QA reward control paused. Configure server-only function secrets in Supabase. No keys in logs or PRs.
+3. Configure uptime checks on / and /api/health; latter returns 503 until the anonymous catalog backend is reachable, 200 only for its bounded public read. It does not certify Auth, evidence uploads, database durability, or financial readiness. Alert to owner on repeat failures; use provider dashboard for error rates, not public error messages.
+4. Run restore drill only on a new isolated staging project; verify RLS, verified contribution counts and private object metadata against approved backups, then destroy the staging copy after retention approval. Do not restore over production. Record timestamp, backup checksum, recovery time, operator and evidence in release record.
+5. Rollback app by Vercel previous deployment; pause reward control, preserve reservations and review history; never replay unknown financial transactions. Escalate privacy/security incidents to designated owner. No monitoring service is enabled by this document.
