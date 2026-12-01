@@ -27,7 +27,8 @@ try {
       if(label==='challengeAdmin') await page.getByRole('heading',{name:'Challenge administration'}).waitFor();
       if(label==='challenges') await page.getByRole('heading',{name:'Teams & seasonal challenges'}).waitFor();
       if(label==='review') await page.getByRole('heading',{name:'Steward review'}).waitFor();
-      if (label==='wallet'||label==='trading') await page.getByText('Demo Data',{exact:true}).first().waitFor();
+      if(label==='wallet'){await page.getByRole('heading',{name:'Wallet',exact:true}).waitFor();await page.getByText(/Solana devnet · test assets only/).waitFor();if(!await page.getByRole('button',{name:'Transfer / swap disabled'}).isDisabled())throw Error('Wallet action unexpectedly enabled');}
+      if(label==='trading'){await page.getByRole('heading',{name:'Trading simulator'}).waitFor();await page.getByText(/Demo Data · deterministic/).waitFor();await page.getByRole('button',{name:'Check simulated budget'}).click();await page.getByText('Simulation: fits available budget. No funds reserved.').waitFor();if(!await page.getByRole('button',{name:'Execute trade — disabled'}).isDisabled())throw Error('Trade unexpectedly enabled');}
       await page.screenshot({path:'artifacts/phase1/'+name+'-'+label+'.png'});
       if (errors.length) throw new Error(label+': '+errors.join('; '));
       console.log(name, label, 'rendered');
