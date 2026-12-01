@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -18,11 +18,18 @@ jobs:
       - run: npm ci
       # Temporary pinned tooling until the lockfile can be regenerated and reviewed.
       - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
+      - run: npm run lint
+        if: always()
       - run: npm run typecheck
+        if: always()
       - run: npm test
+        if: always()
       - run: npm run build
+        if: always()
       - run: npx playwright install --with-deps chromium
+        if: always()
       - name: Browser smoke and screenshots
+        if: always()
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/playground-preview.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
@@ -32,4 +39,3 @@ jobs:
         with:
           name: phase1-browser-screenshots
           path: artifacts/phase1/
-      - run: npm run lint
