@@ -3,6 +3,7 @@ import {SectionNav} from '../components/SectionNav';
 import React from 'react';
 import { motion } from 'framer-motion';
 import { UniversalHeader } from '../components/UniversalHeader';
+import { Link } from 'react-router-dom';
 import { AvatarPreview } from '../components/avatar/AvatarPreview';
 import { AvatarCreationMethods } from '../components/avatar/AvatarCreationMethods';
 import { AvatarCustomization } from '../components/avatar/AvatarCustomization';
@@ -21,7 +22,7 @@ export default function Avatar() {
               className="mb-8"
             >
               <h1 className="text-4xl font-bold mb-2">Avatar Creation Studio</h1>
-              <p className="text-muted-foreground">Customize a portrait for your profile. Your walkable character lives in Higher Self.</p>
+              <p className="text-muted-foreground">Customize a portrait for your profile. Your walkable character lives in Higher Self.</p><Link className="mt-3 inline-block underline" to="/higher-self">Import a realistic human 3D model</Link>
             </motion.div>
 
             {/* Avatar Creation Methods */}

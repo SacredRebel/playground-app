@@ -11,6 +11,7 @@ import { ChatProvider } from "./contexts/ChatContext";
 import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
 import { AvatarProvider } from "./contexts/AvatarContext";
 import { IdentityProvider } from "./contexts/IdentityContext";
+import { HumanAvatarProvider } from "./contexts/HumanAvatarContext";
 import HigherSelf from "./pages/HigherSelf";
 import SpatialJourney from "./pages/SpatialJourney";
 import MissionEditor from "./pages/MissionEditor";
@@ -53,6 +54,7 @@ const App = () => {
         <SettingsProvider>
           <AvatarProvider>
           <IdentityProvider>
+          <HumanAvatarProvider>
           <ChatProvider>
             <ModalProvider>
               <TooltipProvider>
@@ -65,6 +67,7 @@ const App = () => {
               </TooltipProvider>
             </ModalProvider>
           </ChatProvider>
+        </HumanAvatarProvider>
         </IdentityProvider>
         </AvatarProvider>
         </SettingsProvider>
