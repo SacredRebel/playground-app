@@ -1,0 +1,2 @@
+# Single login — candidate, not enabled
+Default: Playground owns auth; Lemuria links to app.lemuria.life after owner confirms domain. Separate sessions and databases until reviewed linking protocol exists. No tokens in query strings; only allowlisted return paths. Design next: server nonce, verified account proof, explicit consent, unique mapping, expiry, revoke/unlink and audit. Do not migrate Lemuria member data or alter sale. Embeds public only, never expose account evidence. Website PR must remain unmerged and pass all website checks.

@@ -15,6 +15,7 @@ import Privacy from "./pages/Privacy";
 import Missions from "./pages/Missions";
 import MyMissions from "./pages/MyMissions";
 import Progress from "./pages/Progress";
+import PublicEmbed from "./pages/PublicEmbed";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
@@ -45,7 +46,7 @@ const App = () => {
                 <Sonner />
                 <BrowserRouter>
                   <AppRoutes />
-                  <GlobalVoiceAgent />
+                  {!window.location.pathname.startsWith("/embed/") && <GlobalVoiceAgent />}
                 </BrowserRouter>
               </TooltipProvider>
             </ModalProvider>
@@ -63,6 +64,8 @@ function AppRoutes() {
   return (
     <>
       <Routes>
+        <Route path="/embed/globe" element={<PublicEmbed kind="globe" />} />
+        <Route path="/embed/missions" element={<PublicEmbed kind="missions" />} />
         <Route path="/" element={<Home />} />
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
