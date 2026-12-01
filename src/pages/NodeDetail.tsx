@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import useNodes from '../hooks/useNodes';
 
 interface NodeDetailProps {
@@ -14,17 +14,16 @@ const NodeDetail = ({ id, onClose }: NodeDetailProps) => {
   const node = nodes.find((n) => n.id === id);
 
   if (!node) {
-    return null;
+    return <div className="fixed inset-0 z-[9999] grid place-items-center bg-black/50"><div className="bg-card p-5 rounded-xl"><p>Community unavailable or loading.</p><button onClick={onClose}>Close</button></div></div>;
   }
 
   const hasDestination = !!node.url;
 
   const handleEnterNode = () => {
     if (!node.url) return;
-    if (!node.url.startsWith('/') || node.url.startsWith('//')) {
-      if (node.url.startsWith('https://')) window.open(node.url, '_blank', 'noopener,noreferrer');
+    if (node.url.startsWith('http')) {
+      window.open(node.url, '_blank','noopener,noreferrer');
     } else {
-      if (!node.url.startsWith('/') || node.url.startsWith('//')) return;
       onClose();
       navigate(node.url);
     }
@@ -45,8 +44,7 @@ const NodeDetail = ({ id, onClose }: NodeDetailProps) => {
       >
         <h2 className="text-2xl font-bold mb-4 text-primary">{node.name}</h2>
 
-        <p className="text-xs uppercase mb-2">{node.status || "demo"} · {node.status==="verified"?"verified listing":"not verified activity"}</p>
-        <div className="mb-6">
+        <p className="mb-2 capitalize font-semibold">{node.status} · {node.region}</p><div className="mb-6">
           <p className="text-foreground/80">
             {node.description || `Explore the ${node.name} node and discover its unique features and opportunities.`}
           </p>
@@ -55,7 +53,7 @@ const NodeDetail = ({ id, onClose }: NodeDetailProps) => {
         <div className="grid grid-cols-2 gap-4 mb-6">
           <div className="bg-background/50 p-4 rounded-lg">
             <h3 className="font-medium text-primary">Location</h3>
-            <p className="text-sm">{node.status==='demo'?'Illustrative position': 'Coarse region pin'}</p>
+            <p className="text-sm">{node.region} · illustrative regional placement</p>
           </div>
           <div className="bg-background/50 p-4 rounded-lg">
             <h3 className="font-medium text-primary">Type</h3>
@@ -63,7 +61,7 @@ const NodeDetail = ({ id, onClose }: NodeDetailProps) => {
           </div>
         </div>
 
-        <div className="flex justify-between">
+        {node.mission&&<p className="mb-3">{node.mission}</p>}{node.source_url&&<a className="underline block mb-3" href={node.source_url} target="_blank" rel="noreferrer">Public provenance source</a>}{node.status==='proposal'&&<p className="text-sm mb-3">Proposal only; no private land access or site missions authorized.</p>}<Link className="underline block mb-4" onClick={onClose} to={'/missions?region='+encodeURIComponent(node.region)}>Discover regional missions</Link><div className="flex justify-between">
           <button
             onClick={onClose}
             className="px-4 py-2 border border-primary/50 rounded-full text-foreground hover:bg-primary/10 transition-colors"

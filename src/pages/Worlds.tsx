@@ -1,3 +1,4 @@
+import {useNavigate,Link} from 'react-router-dom';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { UniversalHeader } from '../components/UniversalHeader';
@@ -7,6 +8,7 @@ import { Input } from '../components/ui/input';
 import { Search, ExternalLink } from 'lucide-react';
 
 export default function Worlds() {
+  const navigate=useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [showMore, setShowMore] = useState(false);
 
@@ -22,7 +24,7 @@ export default function Worlds() {
     {
       id: 2,
       name: "Lemuria.life",
-      description: "Ancient wisdom meets modern virtual reality",
+      description: "Lemuria Life ecosystem website",
       image: "🏛️",
       ctaText: "Visit Site",
       action: "external",
@@ -48,7 +50,7 @@ export default function Worlds() {
     {
       id: 5,
       name: "Sulphur Mountain Village",
-      description: "Mountain retreat experience in virtual reality",
+      description: "External digital concept; not a verified operating community",
       image: "⛰️",
       ctaText: "Enter Portal",
       action: "external",
@@ -95,11 +97,11 @@ export default function Worlds() {
     world.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleAction = (world: any) => {
+  const handleAction = (world: typeof worlds[number]) => {
     if (world.action === "external" && world.url) {
-      window.open(world.url, '_blank');
+      window.open(world.url, '_blank', 'noopener,noreferrer');
     } else if (world.action === "enter") {
-      console.log(`Entering ${world.name}`);
+      navigate('/spatial');
     }
   };
 
@@ -115,7 +117,7 @@ export default function Worlds() {
             className="mb-8"
           >
             <h1 className="text-4xl font-bold mb-2">Virtual Worlds</h1>
-            <p className="text-muted-foreground">Explore and join immersive digital environments</p>
+            <p className="text-muted-foreground">Explore digital environments. External links do not imply partnerships or real-world access.</p><Link className="underline" to="/communities">Community directory</Link>
           </motion.div>
 
           {/* Search Bar */}

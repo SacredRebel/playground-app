@@ -10,12 +10,24 @@ import { SettingsProvider } from "./contexts/SettingsContext";
 import { ChatProvider } from "./contexts/ChatContext";
 import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
 import { AvatarProvider } from "./contexts/AvatarContext";
+import { IdentityProvider } from "./contexts/IdentityContext";
+import HigherSelf from "./pages/HigherSelf";
+import SpatialJourney from "./pages/SpatialJourney";
+import MissionEditor from "./pages/MissionEditor";
+import MyMissions from "./pages/MyMissions";
+import StewardReview from "./pages/StewardReview";
+import Progress from "./pages/Progress";
+import ChallengeAdmin from "./pages/ChallengeAdmin";
+import CampaignMissions from "./pages/CampaignMissions";
+import WorldChallenges from "./pages/WorldChallenges";
+import Help from "./pages/Help";
+import LandAtlas from "./pages/LandAtlas";
+import Communities from "./pages/Communities";
+import CommunityAdmin from "./pages/CommunityAdmin";
+import PublicEmbed from "./pages/PublicEmbed";
+import Missions from "./pages/Missions";
 import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
-import Missions from "./pages/Missions";
-import MyMissions from "./pages/MyMissions";
-import Progress from "./pages/Progress";
-import PublicEmbed from "./pages/PublicEmbed";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
@@ -34,11 +46,14 @@ import { useModal } from "./contexts/ModalContext";
 const queryClient = new QueryClient();
 
 const App = () => {
+  const path=window.location.pathname;
+  if(path==='/embed/globe'||path==='/embed/missions')return <ThemeProvider><SettingsProvider><PublicEmbed kind={path==='/embed/globe'?'globe':'missions'}/></SettingsProvider></ThemeProvider>;
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <SettingsProvider>
           <AvatarProvider>
+          <IdentityProvider>
           <ChatProvider>
             <ModalProvider>
               <TooltipProvider>
@@ -46,11 +61,12 @@ const App = () => {
                 <Sonner />
                 <BrowserRouter>
                   <AppRoutes />
-                  {!window.location.pathname.startsWith("/embed/") && <GlobalVoiceAgent />}
+                  <GlobalVoiceAgent />
                 </BrowserRouter>
               </TooltipProvider>
             </ModalProvider>
           </ChatProvider>
+        </IdentityProvider>
         </AvatarProvider>
         </SettingsProvider>
       </ThemeProvider>
@@ -64,8 +80,6 @@ function AppRoutes() {
   return (
     <>
       <Routes>
-        <Route path="/embed/globe" element={<PublicEmbed kind="globe" />} />
-        <Route path="/embed/missions" element={<PublicEmbed kind="missions" />} />
         <Route path="/" element={<Home />} />
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
@@ -76,8 +90,20 @@ function AppRoutes() {
         <Route path="/zomes" element={<Zomes />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? "/wallet" : "/"} replace />} />
-        <Route path="/progress" element={<Progress />} />
+        <Route path="/higher-self" element={<HigherSelf />} />
+        <Route path="/spatial" element={<SpatialJourney />} />
+        <Route path="/mission-editor" element={<MissionEditor />} />
         <Route path="/my-missions" element={<MyMissions />} />
+        <Route path="/steward-review" element={<StewardReview />} />
+        <Route path="/progress" element={<Progress />} />
+        <Route path="/challenge-admin" element={<ChallengeAdmin />} />
+        <Route path="/team/:id" element={<CampaignMissions team />} />
+        <Route path="/challenges/:id" element={<CampaignMissions />} />
+        <Route path="/challenges" element={<WorldChallenges />} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/land-atlas" element={<LandAtlas />} />
+        <Route path="/communities" element={<Communities />} />
+        <Route path="/community-admin" element={<CommunityAdmin />} />
         <Route path="/missions" element={<Missions />} />
         <Route path="/missions/:id" element={<Missions />} />
         <Route path="/account" element={<Account />} />

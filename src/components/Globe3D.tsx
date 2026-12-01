@@ -2,15 +2,18 @@
 import React, { useState, useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
+import useNodes,{type Node} from '../hooks/useNodes';
 import { GlobeObject } from './globe/GlobeObject';
 import { useTheme } from '../contexts/ThemeContext';
 import { useSettings } from '../contexts/SettingsContext';
 
 interface Globe3DProps {
   onSelect: (id: string) => void;
+  nodes?:Node[];
 }
 
-const Globe3D: React.FC<Globe3DProps> = ({ onSelect }) => {
+const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes }) => {
+  const fallbackNodes=useNodes(nodes===undefined);
   const [globeReady, setGlobeReady] = useState(false);
   const { dark } = useTheme();
   const { settings } = useSettings();
@@ -30,7 +33,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect }) => {
           <div className="text-primary text-xl">Loading Globe...</div>
         </div>
       )}
-      <Canvas camera={{ position: [0, 0, 10], fov: 60 }}>
+      <Canvas dpr={[1,1.5]} camera={{ position: [0, 0, 10], fov: 60 }}>
         <color attach="background" args={['transparent']} />
         <ambientLight intensity={dark ? 0.4 : 0.6} />
         <directionalLight 
@@ -51,6 +54,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect }) => {
           />
         )}
         <GlobeObject 
+          nodes={nodes??fallbackNodes}
           onSelect={onSelect} 
           rotationSpeed={settings.globeRotationSpeed}
           nodeSize={settings.nodeSize}
