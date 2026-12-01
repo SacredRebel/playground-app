@@ -11,7 +11,7 @@ This is **Playground App** (`SacredRebel/playground-app`, private): the shared b
 Read next, in order: `docs/ARCHITECTURE.md`, then `docs/PLAN.md`, then `docs/missions/RUNBOOK-FROM-LEMURIA-PR29.md`.
 
 ## Hard rules
-1. **Never push to `main`.** Work on a branch (`feat/…`, `fix/…`, `docs/…`) and open a pull request. Paul reviews and merges. One stage or feature per PR.
+1. **Never push to `main`.** Work on a branch (`feat/…`, `fix/…`, `docs/…`) and open a pull request. Paul reviews and merges. One phase or feature per PR.
 2. **Money pages are in development, behind a switch.**
    - The Wallet (`/wallet`) and Trading (`/invest`) pages from the prototype are kept and will be developed here.
    - They show in local dev and preview deploys, and stay hidden on the production deploy (`src/lib/flags.ts`, `VITE_ENABLE_FINANCE_PAGES`) until there is written legal approval and Paul's go. Do not remove the switch.
@@ -55,6 +55,6 @@ npm run build
 | `src/components/avatar/` + `supabase/functions/generate-*-avatar` | avatar creation (several providers) |
 | `src/contexts/` | theme, settings, modal, chat |
 | `data/nodes.json`, `data/projects/` | demo globe data (mock, labelled as such) |
-| `supabase/` | edge functions; `config.toml` still names the old Lovable project and must be replaced by this app's own project (see PLAN stage 0) |
+| `supabase/` | edge functions; `config.toml` still names the old Lovable project and must be replaced by this app's own project (see PLAN Phase 1) |
 | `docs/missions/` | Mark's mission work brought over from lemuria-life PR #29: 200 draft missions, adapter contract, QA database reference, reward model (not approved), ops and editorial kits |
 | `reference/playground-os-v2-ui/` | read-only copy of Playground OS v2's UI code (Holochain client, globe, mock seed) for the future adapter. Do not build from it. |
