@@ -10,6 +10,7 @@ import { SettingsProvider } from "./contexts/SettingsContext";
 import { ChatProvider } from "./contexts/ChatContext";
 import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
 import { AvatarProvider } from "./contexts/AvatarContext";
+import { IdentityProvider } from "./contexts/IdentityContext";
 import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
 import Home from "./pages/Home";
@@ -35,6 +36,7 @@ const App = () => {
       <ThemeProvider>
         <SettingsProvider>
           <AvatarProvider>
+          <IdentityProvider>
           <ChatProvider>
             <ModalProvider>
               <TooltipProvider>
@@ -47,6 +49,7 @@ const App = () => {
               </TooltipProvider>
             </ModalProvider>
           </ChatProvider>
+        </IdentityProvider>
         </AvatarProvider>
         </SettingsProvider>
       </ThemeProvider>

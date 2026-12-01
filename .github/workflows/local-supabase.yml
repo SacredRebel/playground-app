@@ -1,0 +1,57 @@
+name: Isolated Supabase gate
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/local-supabase.yml'
+      - 'scripts/test-local-identity.mjs'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+      - name: Start disposable local stack
+        run: |
+          supabase --version
+          supabase start --help
+          supabase migration new --help
+          if test -f supabase/schema-drafts/02-identity.sql && ! find supabase/migrations -name '*_identity.sql' 2>/dev/null | grep -q .; then
+            supabase migration new identity
+            migration=$(find supabase/migrations -name '*_identity.sql' | head -1)
+            test -n "$migration"
+            cp supabase/schema-drafts/02-identity.sql "$migration"
+            echo "Generated local migration: $migration"
+          fi
+          supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
+          echo "Disposable Supabase started"
+          supabase status -o env >/tmp/playground-local.env
+          set -a
+          source /tmp/playground-local.env
+          set +a
+          test "${API_URL}" = "http://127.0.0.1:54321"
+          curl --fail --silent --show-error "$API_URL/auth/v1/health" >/dev/null
+          echo "Local Auth health passed"
+      - name: Identity integration gate when present
+        run: |
+          if test -f scripts/test-local-identity.mjs; then
+            npm ci
+            set -a
+            source /tmp/playground-local.env
+            set +a
+            node scripts/test-local-identity.mjs
+          fi
+      - name: Stop disposable stack
+        if: always()
+        run: supabase stop --no-backup

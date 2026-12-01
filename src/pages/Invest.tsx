@@ -12,7 +12,7 @@ import { TrendingUp, TrendingDown, DollarSign, Activity, AlertTriangle } from 'l
 
 export default function Invest() {
   const [selectedAsset, setSelectedAsset] = useState('BTC');
-  const [priceData, setPriceData] = useState<any[]>([]);
+  const [priceData, setPriceData] = useState<{time:string;price:number;volume:number;high:number;low:number}[]>([]);
   const [livePrice, setLivePrice] = useState<number>(0);
   const [priceChange, setPriceChange] = useState<number>(0);
   const [orderType, setOrderType] = useState<'buy' | 'sell'>('buy');
@@ -174,7 +174,7 @@ export default function Invest() {
                         <XAxis dataKey="time" />
                         <YAxis domain={['dataMin - 1000', 'dataMax + 1000']} />
                         <Tooltip 
-                          formatter={(value: any) => [`$${value.toLocaleString()}`, 'Price']}
+                          formatter={(value) => [`$${value.toLocaleString()}`, 'Price']}
                           labelFormatter={(label) => `Time: ${label}`}
                         />
                         <Area 
