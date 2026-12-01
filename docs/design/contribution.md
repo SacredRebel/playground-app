@@ -1,0 +1,2 @@
+# Contribution implementation checkpoint
+Accept pins the published mission version and locks its row for capacity; duplicate participant/version returns the same instance. Private text evidence is owner-scoped and revision-checked. SQL draft uses explicitly restricted RPC execution, never public write grants. Text only is intentional until safe upload, digest, metadata removal and retention are implemented. Review assignment/appeal, file upload, notifications, and two-participant/two-steward SQL tests remain. No deployment or verification claimed.

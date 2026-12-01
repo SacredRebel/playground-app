@@ -13,6 +13,7 @@ import { AvatarProvider } from "./contexts/AvatarContext";
 import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
 import Missions from "./pages/Missions";
+import MyMissions from "./pages/MyMissions";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
@@ -71,6 +72,7 @@ function AppRoutes() {
         <Route path="/zomes" element={<Zomes />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? "/wallet" : "/"} replace />} />
+        <Route path="/my-missions" element={<MyMissions />} />
         <Route path="/missions" element={<Missions />} />
         <Route path="/missions/:id" element={<Missions />} />
         <Route path="/account" element={<Account />} />
