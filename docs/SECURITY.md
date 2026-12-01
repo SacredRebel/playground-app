@@ -8,3 +8,7 @@
 
 ## Reward QA and launcher additions
 Account wallet proof binds a signed challenge to user, active session, origin, address, two-minute expiry and one use. Service-only QA reservation re-reads verified contribution, wallet and capped offer; defaults paused. No broadcast or finalized receipt path. Restrict service credential access; review signer authorization, rate limits, account deletion/anonymization, retention and actual devnet reconciliation before enabling. Launcher adapter rejects incompatible capability; never accept a browser's claim of trusted signed event or auto-switch backend. No private proof on DHT or chain.
+
+
+## Dependency release gate
+Historical npm ci logs showed high/critical advisories. The read-only dependency review workflow audits the committed production lockfile and all dependencies, emits advisory-level detail, and prepares a compatible lockfile candidate without --force or lifecycle scripts. Candidate remains uncommitted until separately reviewed and tested; a production high/critical advisory blocks the new severity gate. No arbitrary major upgrade or claim of a clean audit.

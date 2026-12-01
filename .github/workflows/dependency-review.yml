@@ -1,0 +1,49 @@
+name: Dependency review and remediation candidate
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dependency-review.yml'
+      - 'scripts/dependency-review.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Audit locked dependencies without installing lifecycle scripts
+        run: |
+          mkdir -p artifacts/dependencies
+          npm audit --omit=dev --json > artifacts/dependencies/baseline-production.json || test $? = 1
+          npm audit --json > artifacts/dependencies/baseline-all.json || test $? = 1
+          node scripts/dependency-review.mjs artifacts/dependencies/baseline-production.json artifacts/dependencies/baseline-all.json
+      - name: Prepare compatible lockfile candidate only (not committed)
+        if: always()
+        run: |
+          cp package-lock.json /tmp/original-lock.json
+          cp package.json /tmp/original-package.json
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || test $? = 1
+          npm audit --omit=dev --json > artifacts/dependencies/candidate-production.json || test $? = 1
+          npm audit --json > artifacts/dependencies/candidate-all.json || test $? = 1
+          node scripts/dependency-review.mjs artifacts/dependencies/candidate-production.json artifacts/dependencies/candidate-all.json
+          cp package.json package-lock.json artifacts/dependencies/
+          node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('/tmp/original-lock.json')), b=JSON.parse(fs.readFileSync('package-lock.json')); const changed=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v)));const removed=Object.keys(a.packages).filter(k=>!(k in b.packages));const root={...b};delete root.packages;console.log('LOCK_DELTA:'+JSON.stringify({root,changed,removed,manifest:JSON.parse(fs.readFileSync('package.json'))}));"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-review
+          path: artifacts/dependencies/
+      - name: Production launch severity gate
+        if: always()
+        run: |
+          node --input-type=module -e "import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('artifacts/dependencies/baseline-production.json'));if(!r.metadata?.vulnerabilities||r.metadata.vulnerabilities.high||r.metadata.vulnerabilities.critical){console.error('Production dependency remediation required');process.exit(1)}"
