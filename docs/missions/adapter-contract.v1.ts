@@ -4,12 +4,12 @@ export type MissionState = "accepted"|"in_progress"|"submitted"|"under_review"|"
 export type RewardState = "not_eligible"|"pending"|"approved"|"reserved"|"prepared"|"submitted"|"finalized"|"failed"|"expired"|"cancelled";
 export type MissionRef = {id:string;version:number};
 export type MissionSummary = MissionRef & {title:string;category:string;difficulty:"beginner"|"intermediate"|"advanced";expectedMinutes:number;xp:number;status:"draft"|"published"|"paused"|"retired";rewardMode:"xp_only"|"proposed"|"funded";rewardOfferId:string|null};
-export type MissionDetail = MissionSummary & {steps:string[];successCriteria:string;evidenceRequirements:string[];safetyNotes:string;requiredPermissions:string;accessibilityNotes:string;regionScope:string;capacity:number|null;endsAt:string|null};
+export type MissionDetail = MissionSummary & {steps:string[];successCriteria:string;evidenceRequirements:string[];safetyNotes:string;requiredPermissions:string;accessibilityNotes:string;regionScope:string;regionCode?:string;capacity:number|null;endsAt:string|null};
 export type MissionInstance = {instanceId:string;mission:MissionRef;state:MissionState;revision:number;updatedAt:string};
 export type Progress = {verifiedXp:number;rank:string;badges:string[];completedCount:number;activeCount:number};
 export type EvidenceRef = {evidenceId:string;sha256:string}; // private authorized evidence; no public URLs or sensitive raw payload
 export type Page<T> = {items:T[];nextCursor:string|null};
-export type Filters = {search?:string;category?:string;difficulty?:string;maxMinutes?:number;regionScope?:string;cursor?:string;limit?:number};
+export type Filters = {search?:string;category?:string;difficulty?:string;maxMinutes?:number;regionScope?:string;regionCode?:string;cursor?:string;limit?:number};
 export type RewardView = {state:RewardState;offerId:string|null;approvedBaseUnits:string|null;mint:string|null;network:"devnet"|"mainnet-beta"|null;finalizedSignature:string|null};
 export interface PlaygroundAdapter {
  listMissions(filters:Filters):Promise<Page<MissionSummary>>;

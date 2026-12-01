@@ -10,7 +10,7 @@ function page<T>(items:T[],f:Filters){const offset=Math.max(0,Number(f.cursor)||
 export function filterMissions(items:MissionSummary[],f:Filters){return items.filter(m=>(!f.search||m.title.toLowerCase().includes(f.search.toLowerCase()))&&(!f.category||m.category===f.category)&&(!f.difficulty||m.difficulty===f.difficulty)&&(!f.maxMinutes||m.expectedMinutes<=f.maxMinutes))}
 const unavailable=async():Promise<never>=>{throw new Error('Preview is read-only. No active mission or reward is available.')};
 export const PreviewAdapter:PlaygroundAdapter={
- async listMissions(f){return page(filterMissions(seed.missions.map(detail).filter(m=>!f.regionScope||m.regionScope===f.regionScope),f),f)},
+ async listMissions(f){return page(filterMissions(seed.missions.map(detail).filter(m=>!f.regionScope||m.regionScope===f.regionScope).filter(m=>!f.regionCode||(m.regionCode??'global')===f.regionCode),f),f)},
  async getMission(ref){const m=seed.missions.find(x=>x.id===ref.id&&x.version===ref.version);if(!m)throw new Error('Mission not found');return detail(m)},
  getMyMissions:unavailable,acceptMission:unavailable,submitEvidence:unavailable,getProgress:unavailable,getRewardStatus:unavailable
 };

@@ -17,6 +17,7 @@ import MissionEditor from "./pages/MissionEditor";
 import MyMissions from "./pages/MyMissions";
 import StewardReview from "./pages/StewardReview";
 import Progress from "./pages/Progress";
+import ChallengeAdmin from "./pages/ChallengeAdmin";
 import CampaignMissions from "./pages/CampaignMissions";
 import WorldChallenges from "./pages/WorldChallenges";
 import Missions from "./pages/Missions";
@@ -88,6 +89,8 @@ function AppRoutes() {
         <Route path="/my-missions" element={<MyMissions />} />
         <Route path="/steward-review" element={<StewardReview />} />
         <Route path="/progress" element={<Progress />} />
+        <Route path="/challenge-admin" element={<ChallengeAdmin />} />
+        <Route path="/team/:id" element={<CampaignMissions team />} />
         <Route path="/challenges/:id" element={<CampaignMissions />} />
         <Route path="/challenges" element={<WorldChallenges />} />
         <Route path="/missions" element={<Missions />} />

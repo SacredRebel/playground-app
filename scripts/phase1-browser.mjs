@@ -7,7 +7,7 @@ try {
     const page = await browser.newPage({ viewport });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    for (const [label,route] of Object.entries({home:'/',settings:'/settings',wallet:'/wallet',trading:'/invest',projects:'/projects',account:'/account',privacy:'/privacy',avatar:'/avatar',higherSelf:'/higher-self',spatial:'/spatial',missions:'/missions',pilot:'/missions/water-01',myMissions:'/my-missions',review:'/steward-review',progress:'/progress',challenges:'/challenges'})) {
+    for (const [label,route] of Object.entries({home:'/',settings:'/settings',wallet:'/wallet',trading:'/invest',projects:'/projects',account:'/account',privacy:'/privacy',avatar:'/avatar',higherSelf:'/higher-self',spatial:'/spatial',missions:'/missions',pilot:'/missions/water-01',myMissions:'/my-missions',review:'/steward-review',progress:'/progress',challenges:'/challenges',challengeAdmin:'/challenge-admin'})) {
       await page.goto('http://127.0.0.1:4173'+route, { waitUntil:'domcontentloaded' });
       if (label==='home') { await page.locator('canvas').first().waitFor({state:'visible',timeout:30000}); await page.waitForTimeout(1500); }
       if (label==='settings') { await page.getByRole('tab',{name:'Connections'}).click(); await page.getByRole('button',{name:'Remove legacy browser credentials'}).waitFor(); }
@@ -20,6 +20,7 @@ try {
       if (label==='pilot') await page.getByRole('heading',{name:'Observe your watershed'}).waitFor();
       if(label==='myMissions') await page.getByRole('heading',{name:'My missions & contributions'}).waitFor();
       if(label==='progress') await page.getByRole('heading',{name:'Your Higher Self evolution'}).waitFor();
+      if(label==='challengeAdmin') await page.getByRole('heading',{name:'Challenge administration'}).waitFor();
       if(label==='challenges') await page.getByRole('heading',{name:'Teams & seasonal challenges'}).waitFor();
       if(label==='review') await page.getByRole('heading',{name:'Steward review'}).waitFor();
       if (label==='wallet'||label==='trading') await page.getByText('Demo Data',{exact:true}).first().waitFor();
