@@ -15,7 +15,7 @@ grant select on public.missions to anon,authenticated;
 grant insert,update on public.missions to authenticated;
 grant all on public.missions to service_role;
 create policy published_catalog on public.missions for select to anon,authenticated using (status='published');
-create function playground_private.mission_staff() returns boolean language sql stable security invoker set search_path='' as $ select playground_private.active_session() and exists(select 1 from public.roles where user_id=auth.uid() and role in ('steward','admin')) $;
+create function playground_private.mission_staff() returns boolean language sql stable security invoker set search_path='' as $$ select playground_private.active_session() and exists(select 1 from public.roles where user_id=auth.uid() and role in ('steward','admin')) $$;
 revoke all on function playground_private.mission_staff() from public,anon,authenticated;
 grant execute on function playground_private.mission_staff() to authenticated;
 create policy staff_read on public.missions for select to authenticated using ((select playground_private.mission_staff()));
