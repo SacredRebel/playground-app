@@ -96,7 +96,7 @@ export default function Worlds() {
     world.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleAction = (world: any) => {
+  const handleAction = (world: (typeof worlds)[number]) => {
     if (world.action === "external" && world.url) {
       window.open(world.url, '_blank');
     } else if (world.action === "enter") {
