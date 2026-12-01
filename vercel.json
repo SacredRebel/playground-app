@@ -2,7 +2,7 @@
   "ignoreCommand": "git diff HEAD^ HEAD --quiet -- . ':(exclude)data/'",
   "rewrites": [
     {
-      "source": "/((?!assets/).*)",
+      "source": "/((?!api/|assets/|playground-snapshot.v1.json).*)",
       "destination": "/index.html"
     }
   ],
@@ -13,6 +13,19 @@
         {
           "key": "Content-Security-Policy",
           "value": "frame-ancestors https://lemuria.life https://www.lemuria.life"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/((?!embed/).*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
         }
       ]
     }
