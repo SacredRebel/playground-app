@@ -12,6 +12,10 @@ async function login(client,email){const link=check(await admin.auth.admin.gener
 const sa=await login(a,emailA),sb=await login(b,emailB);
 assert.ok(sa?.access_token&&sb?.access_token);assert.ok(sa.expires_in<=300&&sa.expires_in>0);console.log('PASS two real local Auth magic links and bounded token expiry');
 const aid=sa.user.id,bid=sb.user.id;
+const guest=createClient(url,anon,opts);
+assert.ok((await guest.from('profiles').select('*')).error);
+assert.ok((await guest.rpc('delete_my_account')).error);
+console.log('PASS anonymous profile reads and deletion denied');
 check(await a.from('profiles').insert({id:aid,display_name:'Fixture A',avatar_url:'https://api.dicebear.com/9.x/avataaars/svg?seed=fixture'}));
 check(await b.from('profiles').insert({id:bid,display_name:'Fixture B'}));
 assert.equal(check(await a.from('profiles').select('*')).length,1);
