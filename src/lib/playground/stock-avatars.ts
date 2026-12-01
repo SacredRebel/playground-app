@@ -9,5 +9,6 @@ export async function downloadStockAvatar(id:string,signal?:AbortSignal):Promise
  const prefix=new TextEncoder().encode('blob '+a.size+'\0'),blob=new Uint8Array(prefix.length+bytes.length);blob.set(prefix);blob.set(bytes,prefix.length);
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',blob))).map(b=>b.toString(16).padStart(2,'0')).join('');
  if(digest!==a.gitBlobSha)throw Error('Stock model integrity verification failed.');
+ const strong=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('');if(strong!==a.sha256)throw Error('Stock model SHA256 mismatch.');
  return new File([bytes],a.name,{type:'model/gltf-binary'});
 }
