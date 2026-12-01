@@ -13,3 +13,5 @@
 3. Configure uptime checks on / and /api/health; latter returns 503 until the anonymous catalog backend is reachable, 200 only for its bounded public read. It does not certify Auth, evidence uploads, database durability, or financial readiness. Alert to owner on repeat failures; use provider dashboard for error rates, not public error messages.
 4. Run restore drill only on a new isolated staging project; verify RLS, verified contribution counts and private object metadata against approved backups, then destroy the staging copy after retention approval. Do not restore over production. Record timestamp, backup checksum, recovery time, operator and evidence in release record.
 5. Rollback app by Vercel previous deployment; pause reward control, preserve reservations and review history; never replay unknown financial transactions. Escalate privacy/security incidents to designated owner. No monitoring service is enabled by this document.
+
+The manual approved-domain smoke workflow is now included. It uses no secrets and must be run after the domain is live; no scheduled monitoring was enabled. See docs/design/launch-acceptance.md.
