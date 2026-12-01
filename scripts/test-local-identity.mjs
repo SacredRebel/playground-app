@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {createClient} from '@supabase/supabase-js';
 const url=process.env.API_URL;
 assert.equal(url,'http://127.0.0.1:54321','only disposable local stack permitted');
@@ -8,7 +9,8 @@ assert.ok(anon&&service,'local keys missing');
 const admin=createClient(url,service,opts),a=createClient(url,anon,opts),b=createClient(url,anon,opts);
 const check=r=>{if(r.error)throw new Error(r.error.message);return r.data};
 const id=crypto.randomUUID(),emailA='a-'+id+'@example.com',emailB='b-'+id+'@example.com';
-async function login(client,email){const link=check(await admin.auth.admin.generateLink({type:'magiclink',email}));return check(await client.auth.verifyOtp({type:'magiclink',token_hash:link.properties.hashed_token})).session}
+async function login(client,email){const link=check(await admin.auth.admin.generateLink({type:'magiclink',email}));return check(await client.auth.verifyOtp({type:'email',token_hash:link.properties.hashed_token})).session}
+for(const email of [emailA,emailB]) check(await admin.auth.admin.createUser({email,email_confirm:true}));
 const sa=await login(a,emailA),sb=await login(b,emailB);
 assert.ok(sa?.access_token&&sb?.access_token);assert.ok(sa.expires_in<=300&&sa.expires_in>0);console.log('PASS two real local Auth magic links and bounded token expiry');
 const aid=sa.user.id,bid=sb.user.id;
@@ -39,8 +41,14 @@ const staleDelete=createClient(url,anon,{...opts,global:{headers:{Authorization:
 check(await a.rpc('delete_my_account'));
 assert.equal(check(await admin.from('profiles').select('*').eq('id',aid)).length,0);
 assert.equal(check(await admin.from('roles').select('*').eq('user_id',aid)).length,0);
-assert.ok((await admin.auth.admin.getUserById(aid)).error);
+const deleted=await admin.auth.admin.getUserById(aid);assert.ok(deleted.error||!deleted.data.user);
 assert.equal(check(await staleDelete.from('profiles').select('*')).length,0);
 assert.ok((await staleDelete.from('profiles').insert({id:aid,display_name:'recreate'})).error);
 assert.equal(check(await b.from('profiles').select('*')).length,1);
 console.log('PASS deletion removes auth account, profile and role, blocks stale JWT; other user unaffected');
+
+// Force the server-side session deadline into the past; don't wait for real-time expiration.
+assert.match(bid,/^[0-9a-f-]{36}$/i);
+execFileSync('docker',['exec','supabase_db_playground-app','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-c',"update auth.sessions set not_after=now()-interval '1 minute' where user_id='"+bid+"'"],{stdio:'pipe'});
+assert.equal(check(await b.from('profiles').select('*')).length,0);
+console.log('PASS expired server-side session cannot read profile');
