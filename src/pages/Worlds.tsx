@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { UniversalHeader } from '../components/UniversalHeader';
 import { Button } from '../components/ui/button';
@@ -118,6 +119,7 @@ export default function Worlds() {
             <p className="text-muted-foreground">Explore and join immersive digital environments</p>
           </motion.div>
 
+          <Link to="/worlds/black-mountain" className="mb-6 block rounded-xl border bg-card p-5 focus-visible:ring-2"><p className="text-xs uppercase text-muted-foreground">Proposed flagship · concept only</p><h2 className="mt-2 text-xl font-semibold">Black Mountain Ranch</h2><p className="mt-2">Explore three physical development phases, eight program groups and related regenerative missions.</p><span className="mt-3 inline-block underline">Explore the living masterplan</span></Link>
           {/* Search Bar */}
           <div className="relative mb-8">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={20} />
