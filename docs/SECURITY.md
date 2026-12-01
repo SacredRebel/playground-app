@@ -12,3 +12,6 @@ Account wallet proof binds a signed challenge to user, active session, origin, a
 
 ## Dependency release gate
 Historical npm ci logs showed high/critical advisories. The read-only dependency review workflow audits the committed production lockfile and all dependencies, emits advisory-level detail, and prepares a compatible lockfile candidate without --force or lifecycle scripts. Candidate remains uncommitted until separately reviewed and tested; a production high/critical advisory blocks the new severity gate. No arbitrary major upgrade or claim of a clean audit.
+
+## Legacy provider exposure
+The six unused prototype avatar proxy functions return a fixed 503 with no upstream requests, preventing accidentally exposing cost-incurring AI providers when deploying all functions. The current direct DiceBear UI and Higher Self customization are unchanged. A future approved provider integration must have authenticated ownership, per-user and global quota, bounded inputs and explicit cost approval; never re-enable the retired proxies.

@@ -100,6 +100,7 @@ jobs:
             set -a
             source /tmp/playground-local.env
             set +a
+            node scripts/test-local-disabled-legacy.mjs
             node scripts/test-local-identity.mjs
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
