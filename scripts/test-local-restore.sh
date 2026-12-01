@@ -21,7 +21,7 @@ original="$(docker exec "$container" psql -U "$admin" -d postgres -At -v ON_ERRO
 restored="$(docker exec "$container" psql -U "$admin" -d "$db" -At -v ON_ERROR_STOP=1 -c "$query")"
 test "$original" = "$restored"
 # Confirm application SECURITY DEFINER function ownership did not drift.
-owners="select p.oid::regprocedure::text || chr(58) || pg_get_userbyid(p.proowner) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname=\x27public\x27 and p.prosecdef order by 1;"
+owners="select p.oid::regprocedure::text || chr(58) || pg_get_userbyid(p.proowner) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef order by 1;"
 test "$(docker exec "$container" psql -U "$admin" -d postgres -At -v ON_ERROR_STOP=1 -c "$owners")" = "$(docker exec "$container" psql -U "$admin" -d "$db" -At -v ON_ERROR_STOP=1 -c "$owners")"
 docker exec -i "$container" psql -U "$admin" -d "$db" -v ON_ERROR_STOP=1 <<'SQL'
 do $$ begin
