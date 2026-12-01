@@ -1,3 +1,4 @@
+import {SectionNav} from '../components/SectionNav';
 import {useNavigate,Link} from 'react-router-dom';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -36,7 +37,7 @@ export default function Worlds() {
       description: "Interactive playground environments for exploration",
       image: "🗺️",
       ctaText: "Enter Portal",
-      action: "disabled"
+      action: "enter"
     },
     {
       id: 4,
@@ -110,14 +111,14 @@ export default function Worlds() {
       <UniversalHeader />
       
       <div className="pt-20 p-6">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-7xl mx-auto"><div className="mb-5"><SectionNav kind="worlds"/></div>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-8"
           >
             <h1 className="text-4xl font-bold mb-2">Virtual Worlds</h1>
-            <p className="text-muted-foreground">Explore digital environments. External links do not imply partnerships or real-world access.</p><Link className="underline" to="/communities">Community directory</Link>
+            <p className="text-muted-foreground">Explore digital environments. External links do not imply partnerships or real-world access.</p><div className="flex flex-wrap gap-3 text-sm"><Link className="underline" to="/communities">Community directory</Link><Link className="underline" to="/tools">Creator tools</Link><Link className="underline" to="/create">Create & connect</Link><Link className="underline" to="/zomes">Zomes</Link></div>
           </motion.div>
 
           {/* Search Bar */}

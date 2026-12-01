@@ -1,3 +1,4 @@
+import {SectionNav} from '../components/SectionNav';
 
 import React from 'react';
 import { motion } from 'framer-motion';
@@ -13,14 +14,14 @@ export default function Avatar() {
         <UniversalHeader />
         
         <div className="pt-20 p-6">
-          <div className="max-w-7xl mx-auto">
+          <div className="max-w-7xl mx-auto space-y-4"><SectionNav kind="me"/>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="mb-8"
             >
               <h1 className="text-4xl font-bold mb-2">Avatar Creation Studio</h1>
-              <p className="text-muted-foreground">Create stunning avatars with multiple AI technologies</p>
+              <p className="text-muted-foreground">Customize a portrait for your profile. Your walkable character lives in Higher Self.</p>
             </motion.div>
 
             {/* Avatar Creation Methods */}
