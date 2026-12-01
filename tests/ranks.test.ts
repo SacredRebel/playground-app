@@ -1,0 +1,2 @@
+import {describe,it,expect} from 'vitest';import {rankFor} from '../src/lib/playground/ranks';
+describe('rank milestones',()=>{it('uses canonical boundaries',()=>{expect(rankFor(0)).toBe('Seed');expect(rankFor(99)).toBe('Seed');expect(rankFor(100)).toBe('Sprout');expect(rankFor(1500)).toBe('Builder');expect(rankFor(10000)).toBe('Regenerative Pioneer')});it('rejects invalid values',()=>{expect(()=>rankFor(-1)).toThrow();expect(()=>rankFor(NaN)).toThrow()})});

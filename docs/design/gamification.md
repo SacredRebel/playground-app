@@ -1,0 +1,2 @@
+# Gamification candidate
+Server-only XP ledger, unique per verified instance; assigned steward cannot self-review. First Step badge derived from actual ledger. Rank thresholds match seed. No automatic token conversion or financial value. Remaining: steward UI/assignment, appeals, immutable corrections and retention, category and milestone badges, opt-in leaderboards with suppression, campaigns, teams and SQL concurrency tests. No fake counts.
