@@ -39,6 +39,7 @@ export default function Home() {
       {/* Globe Container */}
       <div className="absolute inset-0 z-10">
         <Globe3D onSelect={open} />
+        <div className="absolute top-24 left-4 right-4 z-20 flex flex-wrap justify-center gap-2 pointer-events-auto"><Link className="rounded-full bg-primary px-4 py-2 text-primary-foreground text-sm" to="/higher-self">Create your Higher Self</Link><Link className="rounded-full border bg-background px-4 py-2 text-sm" to="/spatial">Enter spatial world</Link><Link className="rounded-full border bg-background px-4 py-2 text-sm" to="/missions">Missions</Link></div>
         {profile?.avatar_url && <Link to="/account" className="absolute bottom-16 left-4 z-20 flex items-center gap-2 rounded-xl bg-background/90 p-2"><img referrerPolicy="no-referrer" src={profile.avatar_url} alt="Your saved avatar" className="h-10 w-10 rounded-full"/><span className="text-xs">Your identity · private overlay</span></Link>}
         <p className="absolute bottom-4 left-4 z-20 max-w-[65%] rounded bg-background/90 px-2 py-1 text-xs text-foreground pointer-events-none">Preview globe · illustrative locations, not verified community activity</p>
       </div>
