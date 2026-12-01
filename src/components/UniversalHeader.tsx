@@ -2,6 +2,8 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ThemeToggle } from './ThemeToggle';
+import { Link } from 'react-router-dom';
+import { useAvatar } from '../contexts/AvatarContext';
 import MenuDrawer from './MenuDrawer';
 
 interface UniversalHeaderProps {
@@ -9,6 +11,7 @@ interface UniversalHeaderProps {
 }
 
 export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps) {
+  const { currentAvatar } = useAvatar();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Don't show on home page unless explicitly requested
@@ -33,7 +36,8 @@ export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps
         >
           ☰
         </motion.button>
-        <div className="pointer-events-auto">
+        <div className="pointer-events-auto flex items-center gap-2">
+          <Link to="/account" aria-label="My account" className="rounded-full border bg-background p-2">{currentAvatar ? <img src={currentAvatar.url} alt="" className="h-6 w-6 rounded-full" /> : "Account"}</Link>
           <ThemeToggle />
         </div>
       </div>

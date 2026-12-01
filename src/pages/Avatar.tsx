@@ -2,14 +2,13 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { UniversalHeader } from '../components/UniversalHeader';
-import { AvatarProvider } from '../contexts/AvatarContext';
 import { AvatarPreview } from '../components/avatar/AvatarPreview';
 import { AvatarCreationMethods } from '../components/avatar/AvatarCreationMethods';
 import { AvatarCustomization } from '../components/avatar/AvatarCustomization';
 
 export default function Avatar() {
   return (
-    <AvatarProvider>
+    <React.Fragment>
       <div className="min-h-screen bg-background">
         <UniversalHeader />
         
@@ -58,6 +57,6 @@ export default function Avatar() {
           </div>
         </div>
       </div>
-    </AvatarProvider>
+    </React.Fragment>
   );
 }

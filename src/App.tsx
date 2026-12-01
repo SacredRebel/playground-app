@@ -9,6 +9,9 @@ import { ModalProvider } from "./contexts/ModalContext";
 import { SettingsProvider } from "./contexts/SettingsContext";
 import { ChatProvider } from "./contexts/ChatContext";
 import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
+import { AvatarProvider } from "./contexts/AvatarContext";
+import Account from "./pages/Account";
+import Privacy from "./pages/Privacy";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
@@ -31,6 +34,7 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <SettingsProvider>
+          <AvatarProvider>
           <ChatProvider>
             <ModalProvider>
               <TooltipProvider>
@@ -43,6 +47,7 @@ const App = () => {
               </TooltipProvider>
             </ModalProvider>
           </ChatProvider>
+        </AvatarProvider>
         </SettingsProvider>
       </ThemeProvider>
     </QueryClientProvider>
@@ -65,6 +70,8 @@ function AppRoutes() {
         <Route path="/zomes" element={<Zomes />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? "/wallet" : "/"} replace />} />
+        <Route path="/account" element={<Account />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
