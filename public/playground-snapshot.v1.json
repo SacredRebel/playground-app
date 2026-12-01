@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "mode": "draft",
+  "missions": [
+    {
+      "id": "soil-01",
+      "title": "Document a soil baseline",
+      "version": 1,
+      "expectedMinutes": 30,
+      "category": "soil",
+      "status": "draft"
+    },
+    {
+      "id": "water-01",
+      "title": "Observe your watershed",
+      "version": 1,
+      "expectedMinutes": 30,
+      "category": "water",
+      "status": "draft"
+    },
+    {
+      "id": "energy-04",
+      "title": "Conduct a waste audit",
+      "version": 1,
+      "expectedMinutes": 30,
+      "category": "energy",
+      "status": "draft"
+    },
+    {
+      "id": "community-04",
+      "title": "Support a community garden",
+      "version": 1,
+      "expectedMinutes": 60,
+      "category": "community",
+      "status": "draft"
+    },
+    {
+      "id": "education-03",
+      "title": "Translate an approved learning resource",
+      "version": 1,
+      "expectedMinutes": 60,
+      "category": "education",
+      "status": "draft"
+    },
+    {
+      "id": "technology-01",
+      "title": "File a reproducible bug",
+      "version": 1,
+      "expectedMinutes": 30,
+      "category": "technology",
+      "status": "draft"
+    }
+  ],
+  "verifiedContributions": null,
+  "distinctContributors": null,
+  "weeklyMission": null
+}

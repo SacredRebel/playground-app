@@ -24,6 +24,9 @@ This is the whole build: from the seeded repo to a finished Playground that live
 - A privacy page and terms placeholder (Paul supplies the final text).
 - **Gate:** RLS tests (two users, no cross-reading), sessions expire, account deletion removes the data.
 
+### Higher Self extension — requested 2026-12-01
+Add a private aspirational character, customizable 3D appearance, a controllable single-player spatial practice world and mission links. Cosmetic choices are available to all; actual progression comes only from verified contribution later. No claim of spiritual rank, multiplayer, real spatial-web interoperability or real-world presence.
+
 ## Phase 3: Mission library
 - `src/lib/playground/adapter.ts` with the contract from `docs/missions/adapter-contract.v1.ts`, plus three implementations: `PreviewAdapter` (seed JSON, read-only), `SupabaseAdapter`, and later `HolochainAdapter` (Phase 9).
 - Migrations: `missions` with immutable published versions, categories, regions, capacity, deadlines and evidence requirements.
