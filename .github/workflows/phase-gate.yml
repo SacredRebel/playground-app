@@ -34,6 +34,14 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/playground-preview.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node scripts/phase1-browser.mjs
+      - name: Mission accessibility gate
+        run: |
+          if test -f src/pages/MissionEditor.tsx; then
+            npm run preview -- --host 127.0.0.1 --port 4174 >/tmp/lh-preview.log 2>&1 &
+            for i in {1..30}; do curl -fsS http://127.0.0.1:4174/ >/dev/null && break; sleep 1; done
+            npx --yes lighthouse@12.2.0 http://127.0.0.1:4174/missions --chrome-flags='--headless --no-sandbox' --only-categories=accessibility --output=json --output-path=artifacts/phase1/mission-lighthouse.json --quiet
+            node -e "const s=require('./artifacts/phase1/mission-lighthouse.json').categories.accessibility.score; console.log('Mission accessibility score:',s); if(s<0.9)process.exit(1)"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

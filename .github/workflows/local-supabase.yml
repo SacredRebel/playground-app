@@ -41,6 +41,12 @@ jobs:
             cp supabase/schema-drafts/02-higher-self.sql "$migration"
             echo "Generated Higher Self migration: $migration"
           fi
+          if test -f supabase/schema-drafts/03-missions.sql && ! find supabase/migrations -name '*_missions.sql' 2>/dev/null | grep -q .; then
+            supabase migration new missions
+            migration=$(find supabase/migrations -name '*_missions.sql' | head -1)
+            cp supabase/schema-drafts/03-missions.sql "$migration"
+            echo "Generated missions migration: $migration"
+          fi
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
           supabase status -o env >/tmp/playground-local.env
@@ -58,6 +64,7 @@ jobs:
             source /tmp/playground-local.env
             set +a
             node scripts/test-local-identity.mjs
+            if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
           fi
       - name: Stop disposable stack
         if: always()
