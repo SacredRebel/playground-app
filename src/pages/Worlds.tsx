@@ -1,5 +1,6 @@
+import {FutureEarthExplorer} from '../components/spatial/FutureEarthExplorer';
 import {SectionNav} from '../components/SectionNav';
-import {useNavigate,Link} from 'react-router-dom';
+import {useNavigate,Link,useLocation} from 'react-router-dom';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { UniversalHeader } from '../components/UniversalHeader';
@@ -9,11 +10,12 @@ import { Input } from '../components/ui/input';
 import { Search, ExternalLink } from 'lucide-react';
 
 export default function Worlds() {
-  const navigate=useNavigate();
+  const navigate=useNavigate();const location=useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [showMore, setShowMore] = useState(false);
 
   const worlds = [
+    {id:0,name:"Future Earth",description:"Explore the planet through your Higher Self, regional portals and the Black Mountain proposal",image:"🌍",ctaText:"Explore Earth",action:"future"},
     {
       id: 1,
       name: "My Worlds",
@@ -99,13 +101,14 @@ export default function Worlds() {
   );
 
   const handleAction = (world: typeof worlds[number]) => {
-    if (world.action === "external" && world.url) {
+    if(world.action==="future"){navigate("/worlds/future-earth");} else if (world.action === "external" && world.url) {
       window.open(world.url, '_blank', 'noopener,noreferrer');
     } else if (world.action === "enter") {
       navigate('/spatial');
     }
   };
 
+  if(location.pathname!=="/worlds")return <main className="min-h-screen bg-background"><UniversalHeader/><div className="mx-auto max-w-6xl px-4 pt-24 pb-28"><FutureEarthExplorer/></div></main>;
   return (
     <div className="min-h-screen bg-background">
       <UniversalHeader />

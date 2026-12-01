@@ -85,6 +85,8 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
+        <Route path="/worlds/future-earth" element={<Worlds />} />
+        <Route path="/worlds/black-mountain" element={<Worlds />} />
         <Route path="/tools" element={<Tools />} />
         {FINANCE_PAGES && <Route path="/invest" element={<Invest />} />}
         <Route path="/create" element={<Create />} />

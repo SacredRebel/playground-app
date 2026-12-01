@@ -11,4 +11,4 @@ export function destinations(role:string|null,finance:boolean):Destination[]{
  primary.push({path:'/settings',label:'Settings',detail:'Make Playground yours',icon:'settings'});return primary;
 }
 export const personalLinks=[{path:'/account',label:'Profile'},{path:'/higher-self',label:'Higher Self'},{path:'/avatar',label:'Portrait'},{path:'/my-missions',label:'My missions'},{path:'/progress',label:'Evolution'}];
-export const worldLinks=[{path:'/worlds',label:'Worlds'},{path:'/spatial',label:'Spatial journey'},{path:'/communities',label:'Communities'},{path:'/land-atlas',label:'Land atlas'},{path:'/challenges',label:'Challenges'}];
+export const worldLinks=[{path:'/worlds',label:'Worlds'},{path:'/worlds/future-earth',label:'Future Earth'},{path:'/spatial',label:'Spatial journey'},{path:'/communities',label:'Communities'},{path:'/land-atlas',label:'Land atlas'},{path:'/challenges',label:'Challenges'}];
