@@ -78,6 +78,12 @@ jobs:
             cp supabase/schema-drafts/08-reward-qa.sql "$migration"
             echo "Generated reward QA migration: $migration"
           fi
+          if test -f supabase/schema-drafts/11-operations.sql && ! find supabase/migrations -name '*_operations.sql' | grep -q .; then
+            supabase migration new operations
+            migration=$(find supabase/migrations -name '*_operations.sql' | head -1)
+            cp supabase/schema-drafts/11-operations.sql "$migration"
+            echo "Generated operations migration: $migration"
+          fi
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
           supabase status -o env >/tmp/playground-local.env
@@ -98,6 +104,7 @@ jobs:
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f scripts/test-local-reward-qa.mjs; then node scripts/test-local-reward-qa.mjs; fi
+            if test -f scripts/test-local-operations.mjs; then node scripts/test-local-operations.mjs; fi
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi

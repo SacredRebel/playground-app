@@ -21,6 +21,8 @@ import ChallengeAdmin from "./pages/ChallengeAdmin";
 import CampaignMissions from "./pages/CampaignMissions";
 import WorldChallenges from "./pages/WorldChallenges";
 import Help from "./pages/Help";
+import LandResearch from "./pages/LandResearch";
+import RewardAdministration from "./pages/RewardAdministration";
 import LandAtlas from "./pages/LandAtlas";
 import Communities from "./pages/Communities";
 import CommunityAdmin from "./pages/CommunityAdmin";
@@ -105,6 +107,8 @@ function AppRoutes() {
         <Route path="/challenges/:id" element={<CampaignMissions />} />
         <Route path="/challenges" element={<WorldChallenges />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/land-research" element={<LandResearch />} />
+        {FINANCE_PAGES && <Route path="/reward-admin" element={<RewardAdministration />} />}
         <Route path="/land-atlas" element={<LandAtlas />} />
         <Route path="/communities" element={<Communities />} />
         <Route path="/community-admin" element={<CommunityAdmin />} />

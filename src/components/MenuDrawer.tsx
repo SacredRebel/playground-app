@@ -24,6 +24,7 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
     { path: '/steward-review', label: 'Steward review', emoji: '📋' },
     { path: '/missions', label: 'Mission library', emoji: '🌿' },
     { path: '/avatar', label: 'Portrait studio', emoji: '👤' },
+    { path: '/land-research', label: 'Restricted land research', emoji: '📋' },
     { path: '/land-atlas', label: 'Land discovery atlas', emoji: '🗺️' },
     { path: '/communities', label: 'Regenerative communities', emoji: '🌱' },
     { path: '/worlds/black-mountain', label: 'Black Mountain masterplan', emoji: '⛰️' },
@@ -33,6 +34,7 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
     { path: '/create', label: 'Create & Connect', emoji: '🔗' },
     ...(FINANCE_PAGES ? [
       { path: '/invest', label: 'Trading', emoji: '📈' },
+      { path: '/reward-admin', label: 'QA reward administration', emoji: '🔒' },
       { path: '/wallet', label: 'Wallet', emoji: '💳' },
     ] : []),
     { path: '/tools', label: 'Tools', emoji: '🛠️' },
