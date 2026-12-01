@@ -1,1 +1,3 @@
-project_id = "kisyuyxgygcdkpkfdjck"
+# Local project identifier, NOT a hosted Supabase project ref.
+# Link a dedicated Playground project explicitly only after owner verification.
+project_id = "playground-app"

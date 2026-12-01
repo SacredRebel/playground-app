@@ -90,7 +90,7 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageHeader title="Settings" />
+      <PageHeader />
       <div className="pt-20 p-4 md:p-6 pb-24">
         <div className="max-w-3xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
@@ -209,7 +209,7 @@ export default function Settings() {
                       </div>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Chat needs an OpenRouter key and voice transcription needs an OpenAI key — both in the Connections tab.
+                      Chat and voice transcription are unavailable until authenticated server-side provider integrations are configured.
                     </p>
                   </CardContent>
                 </Card>
@@ -224,16 +224,16 @@ export default function Settings() {
                   <CardHeader><CardTitle>Local Data</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
                     <p className="text-sm text-muted-foreground">
-                      {storageInfo.keys} items · ~{storageInfo.kb} KB stored in this browser. Projects live in GitHub, not here.
+                      {storageInfo.keys} items · ~{storageInfo.kb} KB stored in this browser. Legacy GitHub project storage is disabled; existing repository data is untouched.
                     </p>
                     <Button variant="outline" className="w-full" onClick={exportAllData}>
                       <Download className="h-4 w-4 mr-2" /> Export app data (JSON)
                     </Button>
-                    <Button variant={confirmClear ? 'destructive' : 'outline'} className="w-full" onClick={() => clearAppData(false)}>
-                      <Trash2 className="h-4 w-4 mr-2" /> {confirmClear ? 'Tap again to confirm' : 'Clear app data (keep API keys)'}
+                    <Button variant={confirmClear ? 'destructive' : 'outline'} className="w-full" onClick={() => clearAppData(true)}>
+                      <Trash2 className="h-4 w-4 mr-2" /> {confirmClear ? 'Tap again to confirm' : 'Clear app data'}
                     </Button>
                     <p className="text-xs text-muted-foreground">
-                      Exports never include your API keys or GitHub token. Clearing resets settings and avatars in this browser only — nothing in GitHub is touched.
+                      Exports omit legacy API key and token entries. Clearing resets settings and avatars in this browser only — nothing in GitHub is touched.
                     </p>
                   </CardContent>
                 </Card>

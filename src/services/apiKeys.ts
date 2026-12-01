@@ -1,15 +1,9 @@
-// Central place for user-provided API keys (Settings -> Connections).
-// Keys live in localStorage only: never hardcoded, never committed.
+// Legacy browser credentials are disabled. Replace provider calls with authenticated
+// server functions in a later phase; never accept or expose provider secrets here.
 export const OPENROUTER_KEY = 'playground-openrouter-key';
 export const OPENAI_KEY = 'playground-openai-key';
-
-export function getOpenRouterKey(): string | null {
-  return localStorage.getItem(OPENROUTER_KEY);
-}
-export function getOpenAIKey(): string | null {
-  return localStorage.getItem(OPENAI_KEY);
-}
-export function setKey(storageKey: string, value: string) {
-  if (value.trim()) localStorage.setItem(storageKey, value.trim());
-  else localStorage.removeItem(storageKey);
+export function getOpenRouterKey(): null { return null; }
+export function getOpenAIKey(): null { return null; }
+export function setKey(storageKey: string, _value: string): void {
+  if (storageKey === OPENROUTER_KEY || storageKey === OPENAI_KEY) localStorage.removeItem(storageKey);
 }
