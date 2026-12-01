@@ -50,16 +50,18 @@ jobs:
           cp package.json artifacts/dependencies/major-package.json
           cp package-lock.json artifacts/dependencies/major-package-lock.json
           node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('/tmp/original-lock.json')), b=JSON.parse(fs.readFileSync('package-lock.json')); const changed=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v)));const removed=Object.keys(a.packages).filter(k=>!(k in b.packages));const root={...b};delete root.packages;console.log('MAJOR_DELTA:'+JSON.stringify({root,changed,removed,manifest:JSON.parse(fs.readFileSync('package.json'))}));"
-      - name: Prepare pinned modern build and test tooling candidate
+      - name: Prepare clean locked modern build-tool candidate in isolation
         if: always()
         run: |
-          node --input-type=module -e "import fs from 'node:fs';const p=JSON.parse(fs.readFileSync('package.json'));delete p.devDependencies['lovable-tagger'];Object.assign(p.devDependencies,{vite:'8.4.0','@vitejs/plugin-react-swc':'4.3.2',vitest:'4',playwright:'1.57.0'});fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')"
+          mkdir -p "$RUNNER_TEMP/playground-tooling"
+          node --input-type=module -e "import fs from 'node:fs';const p=JSON.parse(fs.readFileSync('package.json')),l=JSON.parse(fs.readFileSync('/tmp/original-lock.json'));for(const k of ['dependencies','devDependencies'])for(const n of Object.keys(p[k]))p[k][n]=l.packages['node_modules/'+n].version;delete p.devDependencies['lovable-tagger'];Object.assign(p.devDependencies,{vite:'8.4.0','@vitejs/plugin-react-swc':'4.3.2',vitest:'4',playwright:'1.57.0'});fs.writeFileSync(process.env.RUNNER_TEMP+'/playground-tooling/package.json',JSON.stringify(p,null,2))"
+          cd "$RUNNER_TEMP/playground-tooling"
           npm install --package-lock-only --ignore-scripts --no-fund --save-exact
-          npm audit --json > artifacts/dependencies/tooling-all.json || test $? = 1
+          npm audit --json > "$GITHUB_WORKSPACE/artifacts/dependencies/tooling-all.json" || test $? = 1
+          cp package.json package-lock.json "$GITHUB_WORKSPACE/artifacts/dependencies/"
+          cd "$GITHUB_WORKSPACE"
           node scripts/dependency-review.mjs artifacts/dependencies/tooling-all.json
-          cp package.json artifacts/dependencies/tooling-package.json
-          cp package-lock.json artifacts/dependencies/tooling-package-lock.json
-          node --input-type=module -e "import fs from 'node:fs';const a=JSON.parse(fs.readFileSync('/tmp/original-lock.json')),b=JSON.parse(fs.readFileSync('package-lock.json'));const changed=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v)));const removed=Object.keys(a.packages).filter(k=>!(k in b.packages));const root={...b};delete root.packages;console.log('TOOLING_DELTA:'+JSON.stringify({root,changed,removed,manifest:JSON.parse(fs.readFileSync('package.json'))}));"
+          node --input-type=module -e "import fs from 'node:fs';const a=JSON.parse(fs.readFileSync('/tmp/original-lock.json')),b=JSON.parse(fs.readFileSync('artifacts/dependencies/package-lock.json'));const changed=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v)));const removed=Object.keys(a.packages).filter(k=>!(k in b.packages));const root={...b};delete root.packages;console.log('TOOLING_DELTA:'+JSON.stringify({root,changed,removed,manifest:JSON.parse(fs.readFileSync('artifacts/dependencies/package.json'))}));"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
