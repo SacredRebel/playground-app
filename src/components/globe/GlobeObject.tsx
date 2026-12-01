@@ -62,7 +62,7 @@ export function GlobeObject({
       }}
     >
       <mesh castShadow receiveShadow>
-        <sphereGeometry args={[3, 64, 48]} />
+        <sphereGeometry args={[3, 40, 32]} />
         <meshStandardMaterial
           color={dark ? '#1A1F2C' : '#FDFCF9'}
           opacity={dark ? 0.9 : 0.95}
@@ -73,7 +73,7 @@ export function GlobeObject({
       </mesh>
       
       <mesh scale={[1.02, 1.02, 1.02]}>
-        <sphereGeometry args={[3, 48, 32]} />
+        <sphereGeometry args={[3, 32, 24]} />
         <meshBasicMaterial
           color={dark ? '#D8B36A' : '#F0D699'}
           opacity={dark ? 0.1 : 0.05}
