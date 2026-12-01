@@ -11,7 +11,7 @@ docker exec "$container" pg_dump -U postgres -d postgres -Fc > "$dump"
 test -s "$dump"
 sha256sum "$dump" | cut -d' ' -f1 | sed 's/^/Local backup SHA256: /'
 docker exec "$container" createdb -U postgres -T template0 "$db"
-docker exec -i "$container" pg_restore -U postgres -d "$db" --exit-on-error < "$dump"
+docker exec -i "$container" pg_restore -U postgres -d "$db" --no-owner --exit-on-error < "$dump"
 query="select count(*) from public.missions; select count(*) from public.verified_contributions; select count(*) from public.reward_qa_intents; select count(*) from public.land_candidates; select enabled from public.reward_qa_control;"
 original="$(docker exec "$container" psql -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c "$query")"
 restored="$(docker exec "$container" psql -U postgres -d "$db" -At -v ON_ERROR_STOP=1 -c "$query")"
@@ -23,4 +23,4 @@ do $$ begin
  if (select enabled from public.reward_qa_control) then raise exception 'QA rewards not paused';end if;
 end $$;
 SQL
-echo 'PASS isolated logical database restore: mission/contribution/QA/land counts, private table grants, RLS and paused control. Object bytes and hosted disaster recovery not covered.'
+echo 'PASS isolated logical database restore (local postgres ownership remap): mission/contribution/QA/land counts, private table grants, RLS and paused control. Object bytes and hosted disaster recovery not covered.'

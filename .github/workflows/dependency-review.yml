@@ -54,7 +54,7 @@ jobs:
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/playground-tooling"
-          node --input-type=module -e "import fs from 'node:fs';const p=JSON.parse(fs.readFileSync('package.json')),l=JSON.parse(fs.readFileSync('/tmp/original-lock.json'));for(const k of ['dependencies','devDependencies'])for(const n of Object.keys(p[k]))p[k][n]=l.packages['node_modules/'+n].version;delete p.devDependencies['lovable-tagger'];Object.assign(p.devDependencies,{vite:'8.4.0','@vitejs/plugin-react-swc':'4.3.2',vitest:'4',playwright:'1.57.0'});fs.writeFileSync(process.env.RUNNER_TEMP+'/playground-tooling/package.json',JSON.stringify(p,null,2))"
+          node --input-type=module -e "import fs from 'node:fs';const p=JSON.parse(fs.readFileSync('package.json')),l=JSON.parse(fs.readFileSync('/tmp/original-lock.json'));for(const k of ['dependencies','devDependencies'])for(const n of Object.keys(p[k]))p[k][n]=l.packages['node_modules/'+n].version;delete p.devDependencies['lovable-tagger'];Object.assign(p.devDependencies,{vite:'8.4.0','@vitejs/plugin-react-swc':'4.3.2',vitest:'4.1.12',playwright:'1.57.0','@types/node':'22.19.0'});fs.writeFileSync(process.env.RUNNER_TEMP+'/playground-tooling/package.json',JSON.stringify(p,null,2))"
           cd "$RUNNER_TEMP/playground-tooling"
           npm install --package-lock-only --ignore-scripts --no-fund --save-exact
           npm audit --json > "$GITHUB_WORKSPACE/artifacts/dependencies/tooling-all.json" || test $? = 1
