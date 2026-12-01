@@ -91,7 +91,7 @@ jobs:
             node scripts/test-local-identity.mjs
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
-            if test -f scripts/test-local-nodes.mjs; then node scripts/test-local-nodes.mjs; fi
+            if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
       - name: Stop disposable stack
