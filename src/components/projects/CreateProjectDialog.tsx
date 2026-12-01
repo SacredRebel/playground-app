@@ -10,7 +10,7 @@ import { Loader2 } from 'lucide-react';
 interface CreateProjectDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreateProject: (name: string, description?: string) => Promise<any>;
+  onCreateProject: (name: string, description?: string) => Promise<unknown>;
   loading?: boolean;
 }
 

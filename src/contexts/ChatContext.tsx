@@ -32,9 +32,9 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     if (savedMessages) {
       try {
-        const parsed = JSON.parse(savedMessages);
+        const parsed = JSON.parse(savedMessages) as (Omit<Message, 'timestamp'> & {timestamp: string})[];
         // Convert timestamp strings back to Date objects
-        const messagesWithDates = parsed.map((msg: any) => ({
+        const messagesWithDates = parsed.map((msg) => ({
           ...msg,
           timestamp: new Date(msg.timestamp)
         }));

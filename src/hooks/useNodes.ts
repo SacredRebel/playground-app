@@ -1,33 +1,7 @@
-import { useState, useEffect } from 'react';
-import { backend } from '@/lib/playground/client';
-
-export interface Node {
-  id: string;
-  name: string;
-  lat: number;
-  lng: number;
-  url?: string;
-  node_type?: string;
-  description?: string;
-  status?: 'verified'|'concept'|'proposal'|'demo';
-}
-
-// Bundled defaults so the globe always renders, even with no GitHub token.
-// The canonical editable list lives in data/nodes.json in this repo.
-const DEFAULT_NODES: Node[] = [
-  { id: 'lemuria',        name: 'lemuria.life',    lat: -15.0, lng: 170.0,  node_type: 'external', url: 'https://lemuria.life',  description: 'Lemuria community world' },
-  { id: 'quests',         name: 'quests',          lat: 52.0,  lng: -5.0,   node_type: 'internal', url: '/missions',    description: 'Mission catalog' },
-  { id: 'learn',          name: 'Learn To Play',   lat: 35.0,  lng: -100.0, node_type: 'internal', url: '/worlds',   description: 'Onboarding and tutorials' },
-  { id: 'worlds',         name: 'worlds',          lat: 10.0,  lng: -150.0, node_type: 'internal', url: '/worlds',   description: 'Virtual worlds directory' },
-  { id: 'marketmap',      name: 'Marketplace',     lat: 65.0,  lng: 20.0,   node_type: 'internal', url: '/invest',   description: 'Marketplace (demo)' },
-  { id: 'createPlus',     name: 'create+',         lat: 35.0,  lng: 140.0,  node_type: 'internal', url: '/create',   description: 'Create and connect' },
-  { id: 'playgroundMaps', name: 'Playground Maps', lat: -35.0, lng: 60.0,   node_type: 'internal', url: '/projects', description: 'Project mind maps' },
-  { id: 'store',          name: 'Store',           lat: 25.0,  lng: 80.0,   node_type: 'internal', url: '/wallet',   description: 'Store and assets (demo)' },
-  { id: 'dao01',          name: 'DAO Project 01',  lat: -55.0, lng: -70.0,  node_type: 'internal', url: '/zomes',    description: 'DAO community project' },
-];
-
-export default function useNodes(): Node[] {
- const [nodes,setNodes]=useState<Node[]>(backend?[]:DEFAULT_NODES.map(n=>({...n,status:'demo'})));
- useEffect(()=>{if(!backend)return;let active=true;backend.from('nodes').select('id,name,lat,lng,url,node_type,description,status').then(({data,error})=>{if(active&&!error&&Array.isArray(data))setNodes(data as Node[])});return()=>{active=false}},[]);
- return nodes;
-}
+import {useEffect,useState} from 'react';import {backend} from '@/lib/playground/client';
+export type NodeStatus='verified'|'concept'|'proposal'|'demo';
+export interface Node {id:string;name:string;lat:number;lng:number;url?:string;node_type?:string;description?:string;status:NodeStatus;region:string;source_url?:string;mission?:string}
+export const regionPins:Record<string,[number,number]>={'africa':[0,20],'asia':[35,100],'europe':[50,15],'north-america':[40,-110],'south-america':[-15,-60],'oceania':[-25,140]};
+export const previewNodes:Node[]=[{id:'black-mountain-ranch',name:'Black Mountain Ranch',lat:40,lng:-110,status:'proposal',region:'north-america',node_type:'community',description:'Proposed Lemuria regenerative community. Regional marker only; no land access or operational status implied.',mission:'Regenerative land, wellness, conscious living and technology.',url:'https://lemuria.life/blackmountain'},{id:'lemuria',name:'Lemuria Life network',lat:-25,lng:140,status:'concept',region:'global',node_type:'network',description:'Symbolic network portal, not a physical community at this location.',url:'https://lemuria.life'},{id:'quests',name:'Mission library',lat:50,lng:15,status:'demo',region:'global',node_type:'internal',description:'Illustrative navigation marker.',url:'/missions'},{id:'worlds',name:'Digital worlds',lat:0,lng:20,status:'demo',region:'global',node_type:'internal',description:'Illustrative navigation marker.',url:'/worlds'}];
+export function useNodeCatalog(){const [nodes,setNodes]=useState<Node[]>(backend?[]:previewNodes),[status,setStatus]=useState<'loading'|'preview'|'published'|'unavailable'>(backend?'loading':'preview');useEffect(()=>{if(!backend)return;let active=true;backend.rpc('public_nodes').then(({data,error})=>{if(!active)return;if(error||!Array.isArray(data)){setNodes(previewNodes);setStatus('unavailable')}else{setNodes(data as Node[]);setStatus('published')}});return()=>{active=false}},[]);return {nodes,status}}
+export default function useNodes(){return useNodeCatalog().nodes}

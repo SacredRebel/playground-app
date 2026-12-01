@@ -38,7 +38,7 @@ interface SettingsContextType {
     renderQuality: string;
     backgroundEffects: boolean;
   };
-  updateSetting: (key: string, value: any) => void;
+  updateSetting: <K extends keyof SettingsContextType['settings']>(key: K, value: SettingsContextType['settings'][K]) => void;
   applyGlobeSettings: () => void;
 }
 
@@ -83,7 +83,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
-  const updateSetting = (key: string, value: any) => {
+  const updateSetting = <K extends keyof SettingsContextType['settings']>(key: K, value: SettingsContextType['settings'][K]) => {
     const newSettings = { ...settings, [key]: value };
     setSettings(newSettings);
     localStorage.setItem('app-settings', JSON.stringify(newSettings));

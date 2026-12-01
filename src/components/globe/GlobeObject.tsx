@@ -3,13 +3,14 @@ import React, { useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useTheme } from '../../contexts/ThemeContext';
-import useNodes from '../../hooks/useNodes';
+import type {Node} from '../../hooks/useNodes';
 import { GlobeGrid } from './GlobeGrid';
 import { Decorations } from './Decorations';
 import { NodeMarker } from './NodeMarker';
 
 interface GlobeObjectProps {
   onSelect: (id: string) => void;
+  nodes:Node[];
   rotationSpeed?: number;
   nodeSize?: number;
   showConnections?: boolean;
@@ -17,7 +18,7 @@ interface GlobeObjectProps {
 }
 
 export function GlobeObject({ 
-  onSelect, 
+  onSelect, nodes, 
   rotationSpeed = 1, 
   nodeSize = 5, 
   showConnections = true, 
@@ -25,7 +26,7 @@ export function GlobeObject({
 }: GlobeObjectProps) {
   const { dark } = useTheme();
   const groupRef = useRef<THREE.Group>(null);
-  const nodes = useNodes();
+
   const isDragging = useRef(false);
   const previousMousePosition = useRef({ x: 0, y: 0 });
   
@@ -33,9 +34,9 @@ export function GlobeObject({
   const actualRotationSpeed = (rotationSpeed / 1000); // Convert to smaller values
   const actualNodeSize = nodeSize / 100; // Convert to smaller scale
   
-  useFrame(() => {
+  useFrame((_,delta) => {
     if (groupRef.current && !isDragging.current && autoRotate) {
-      groupRef.current.rotation.y += actualRotationSpeed;
+      groupRef.current.rotation.y += actualRotationSpeed*Math.min(delta*60,3);
     }
   });
 
@@ -61,7 +62,7 @@ export function GlobeObject({
       }}
     >
       <mesh castShadow receiveShadow>
-        <sphereGeometry args={[3, 128, 128]} />
+        <sphereGeometry args={[3, 64, 48]} />
         <meshStandardMaterial
           color={dark ? '#1A1F2C' : '#FDFCF9'}
           opacity={dark ? 0.9 : 0.95}
@@ -72,7 +73,7 @@ export function GlobeObject({
       </mesh>
       
       <mesh scale={[1.02, 1.02, 1.02]}>
-        <sphereGeometry args={[3, 64, 64]} />
+        <sphereGeometry args={[3, 48, 32]} />
         <meshBasicMaterial
           color={dark ? '#D8B36A' : '#F0D699'}
           opacity={dark ? 0.1 : 0.05}
@@ -83,7 +84,7 @@ export function GlobeObject({
       
       <GlobeGrid showConnections={showConnections} />
       <Decorations />
-      {nodes.map((node) => (
+      {nodes.slice(0,100).map((node) => (
         <NodeMarker key={node.id} node={node} onClick={onSelect} size={actualNodeSize} />
       ))}
     </group>
