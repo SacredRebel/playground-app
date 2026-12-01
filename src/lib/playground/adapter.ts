@@ -4,7 +4,7 @@ import {backend} from './client';
 export type {PlaygroundAdapter,MissionDetail,MissionRef,Filters,MissionSummary};
 type Draft = typeof seed.missions[number];
 function detail(m:Draft):MissionDetail{
- return {...m,difficulty:m.difficulty as MissionDetail['difficulty'],status:'draft',rewardMode:'xp_only',rewardOfferId:null,steps:'steps' in m?m.steps as string[]:[],evidenceRequirements:'evidenceRequirements' in m?m.evidenceRequirements as string[]:[],safetyNotes:'safetyNotes' in m?String(m.safetyNotes):m.safety,accessibilityNotes:'accessibilityNotes' in m?String(m.accessibilityNotes):'Accessibility review pending.',capacity:null,endsAt:null};
+ return {...m,difficulty:m.difficulty as MissionDetail['difficulty'],status:'draft',rewardMode:'xp_only',rewardOfferId:null,steps:'steps' in m?m.steps as string[]:[],evidenceRequirements:'evidenceRequirements' in m?m.evidenceRequirements as string[]:[],safetyNotes:m.safetyNotes,accessibilityNotes:'accessibilityNotes' in m?String(m.accessibilityNotes):'Accessibility review pending.',capacity:null,endsAt:null};
 }
 function page<T>(items:T[],f:Filters){const offset=Math.max(0,Number(f.cursor)||0),limit=Math.min(50,Math.max(1,f.limit||12));return {items:items.slice(offset,offset+limit),nextCursor:offset+limit<items.length?String(offset+limit):null}}
 export function filterMissions(items:MissionSummary[],f:Filters){return items.filter(m=>(!f.search||m.title.toLowerCase().includes(f.search.toLowerCase()))&&(!f.category||m.category===f.category)&&(!f.difficulty||m.difficulty===f.difficulty)&&(!f.maxMinutes||m.expectedMinutes<=f.maxMinutes))}
@@ -23,7 +23,6 @@ export const SupabaseAdapter:PlaygroundAdapter={
  getProgress:()=>rpc('get_progress'),getRewardStatus:i=>rpc('get_reward_status',{p_instance:i})
 };
 // No automatic fallback from a configured backend to pretend-live data.
-// Until the Phase 3 publishing gate is approved, deliberately use the draft-only catalog in every environment.
 export const adapter=backend?SupabaseAdapter:PreviewAdapter;
 export const isPreview=!backend;
 export const categories=[...new Set(seed.missions.map(m=>m.category))];
