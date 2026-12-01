@@ -53,8 +53,8 @@ jobs:
       - name: Prepare pinned modern build and test tooling candidate
         if: always()
         run: |
-          npm uninstall --package-lock-only --ignore-scripts lovable-tagger
-          npm install --package-lock-only --ignore-scripts --save-exact --save-dev vite@8.4.0 @vitejs/plugin-react-swc@4.3.2 vitest@4 playwright@1.57.0
+          node --input-type=module -e "import fs from 'node:fs';const p=JSON.parse(fs.readFileSync('package.json'));delete p.devDependencies['lovable-tagger'];Object.assign(p.devDependencies,{vite:'8.4.0','@vitejs/plugin-react-swc':'4.3.2',vitest:'4',playwright:'1.57.0'});fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')"
+          npm install --package-lock-only --ignore-scripts --no-fund --save-exact
           npm audit --json > artifacts/dependencies/tooling-all.json || test $? = 1
           node scripts/dependency-review.mjs artifacts/dependencies/tooling-all.json
           cp package.json artifacts/dependencies/tooling-package.json
