@@ -28,3 +28,6 @@ Source: seeded main 7106879a443ba5e89db989150661261808b3c803. Static source revi
 
 ## Gate
 Local environment cannot resolve github.com and lacks Docker and Supabase CLI. Static inspection is not a passing gate. Full build, lint, typecheck, test, local Supabase and mobile/desktop evidence are required before merge.
+
+## Verified frontend gate
+Run https://github.com/SacredRebel/playground-app/actions/runs/46708445685 on 3dc849b passed lint, typecheck, five unit tests, production build and 390/1440 browser smoke with screenshot artifacts. Local Supabase now has a separate disposable CI gate; no hosted project is linked. Legacy provider and GitHub credential interfaces are disabled. The current audit is a grouped source inventory; detailed edge function security review remains before enabling providers.
