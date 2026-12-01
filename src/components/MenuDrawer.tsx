@@ -24,6 +24,7 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
     { path: '/steward-review', label: 'Steward review', emoji: '📋' },
     { path: '/missions', label: 'Mission library', emoji: '🌿' },
     { path: '/avatar', label: 'Portrait studio', emoji: '👤' },
+    { path: '/land-atlas', label: 'Land discovery atlas', emoji: '🗺️' },
     { path: '/communities', label: 'Regenerative communities', emoji: '🌱' },
     { path: '/worlds', label: 'Explore Worlds', emoji: '🌎' },
     { path: '/projects', label: 'Projects', emoji: '📋' },
