@@ -1,0 +1,86 @@
+name: Isolated Supabase gate
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/local-supabase.yml'
+      - 'scripts/test-local-*.mjs'
+      - 'scripts/import-mission-drafts.mjs'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+      - name: Start disposable local stack
+        run: |
+          supabase --version
+          supabase start --help
+          supabase migration new --help
+          if test -f supabase/schema-drafts/02-identity.sql && ! find supabase/migrations -name '*_identity.sql' 2>/dev/null | grep -q .; then
+            supabase migration new identity
+            migration=$(find supabase/migrations -name '*_identity.sql' | head -1)
+            test -n "$migration"
+            cp supabase/schema-drafts/02-identity.sql "$migration"
+            echo "Generated local migration: $migration"
+          fi
+          if test -f supabase/schema-drafts/02-higher-self.sql && ! find supabase/migrations -name '*_higher_self.sql' 2>/dev/null | grep -q .; then
+            supabase migration new higher_self
+            migration=$(find supabase/migrations -name '*_higher_self.sql' | head -1)
+            test -n "$migration"
+            cp supabase/schema-drafts/02-higher-self.sql "$migration"
+            echo "Generated Higher Self migration: $migration"
+          fi
+          if test -f supabase/schema-drafts/03-missions.sql && ! find supabase/migrations -name '*_missions.sql' 2>/dev/null | grep -q .; then
+            supabase migration new missions
+            migration=$(find supabase/migrations -name '*_missions.sql' | head -1)
+            cp supabase/schema-drafts/03-missions.sql "$migration"
+            echo "Generated missions migration: $migration"
+          fi
+          if test -f supabase/schema-drafts/04-contribution.sql && ! find supabase/migrations -name '*_contribution.sql' 2>/dev/null | grep -q .; then
+            supabase migration new contribution
+            migration=$(find supabase/migrations -name '*_contribution.sql' | head -1)
+            cp supabase/schema-drafts/04-contribution.sql "$migration"
+            echo "Generated contribution migration: $migration"
+          fi
+          if test -f supabase/schema-drafts/05-progression.sql && ! find supabase/migrations -name '*_progression.sql' 2>/dev/null | grep -q .; then
+            supabase migration new progression
+            migration=$(find supabase/migrations -name '*_progression.sql' | head -1)
+            cp supabase/schema-drafts/05-progression.sql "$migration"
+            echo "Generated progression migration: $migration"
+          fi
+          supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
+          echo "Disposable Supabase started"
+          supabase status -o env >/tmp/playground-local.env
+          set -a
+          source /tmp/playground-local.env
+          set +a
+          test "${API_URL}" = "http://127.0.0.1:54321"
+          curl --fail --silent --show-error "$API_URL/auth/v1/health" >/dev/null
+          echo "Local Auth health passed"
+      - name: Identity integration gate when present
+        run: |
+          if test -f scripts/test-local-identity.mjs; then
+            npm ci
+            set -a
+            source /tmp/playground-local.env
+            set +a
+            node scripts/test-local-identity.mjs
+            if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
+            if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
+            if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
+          fi
+      - name: Stop disposable stack
+        if: always()
+        run: supabase stop --no-backup

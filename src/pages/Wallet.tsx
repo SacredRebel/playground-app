@@ -89,10 +89,11 @@ export default function Wallet() {
 
   // ... keep existing code (all the functions like connectWallet, copyAddress, getRarityColor)
   const connectWallet = async () => {
-    if (typeof window !== 'undefined' && (window as any).ethereum) {
+    const ethereum = (window as Window & {ethereum?: {request: (args: {method:string}) => Promise<string[]>}}).ethereum;
+    if (ethereum) {
       try {
         // Real MetaMask connection (v1 fix: was a hardcoded fake address)
-        const accounts: string[] = await (window as any).ethereum.request({
+        const accounts: string[] = await ethereum.request({
           method: 'eth_requestAccounts',
         });
         if (accounts && accounts.length > 0) {
