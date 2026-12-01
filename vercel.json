@@ -1,0 +1,6 @@
+{
+  "ignoreCommand": "git diff HEAD^ HEAD --quiet -- . ':(exclude)data/'",
+  "rewrites": [
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+  ]
+}

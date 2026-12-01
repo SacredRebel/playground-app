@@ -1,0 +1,11 @@
+[
+  { "id": "lemuria",        "name": "lemuria.life",    "lat": -15.0, "lng": 170.0,  "node_type": "external", "url": "https://lemuria.life", "description": "Lemuria community world" },
+  { "id": "quests",         "name": "quests",          "lat": 52.0,  "lng": -5.0,   "node_type": "internal", "url": "/tools",    "description": "Quests and challenges" },
+  { "id": "learn",          "name": "Learn To Play",   "lat": 35.0,  "lng": -100.0, "node_type": "internal", "url": "/worlds",   "description": "Onboarding and tutorials" },
+  { "id": "worlds",         "name": "worlds",          "lat": 10.0,  "lng": -150.0, "node_type": "internal", "url": "/worlds",   "description": "Virtual worlds directory" },
+  { "id": "marketmap",      "name": "Marketplace",     "lat": 65.0,  "lng": 20.0,   "node_type": "internal", "url": "/invest",   "description": "Marketplace (demo)" },
+  { "id": "createPlus",     "name": "create+",         "lat": 35.0,  "lng": 140.0,  "node_type": "internal", "url": "/create",   "description": "Create and connect" },
+  { "id": "playgroundMaps", "name": "Playground Maps", "lat": -35.0, "lng": 60.0,   "node_type": "internal", "url": "/projects", "description": "Project mind maps" },
+  { "id": "store",          "name": "Store",           "lat": 25.0,  "lng": 80.0,   "node_type": "internal", "url": "/wallet",   "description": "Store and assets (demo)" },
+  { "id": "dao01",          "name": "DAO Project 01",  "lat": -55.0, "lng": -70.0,  "node_type": "internal", "url": "/zomes",    "description": "DAO community project" }
+]

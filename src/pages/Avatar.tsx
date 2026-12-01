@@ -1,0 +1,63 @@
+
+import React from 'react';
+import { motion } from 'framer-motion';
+import { UniversalHeader } from '../components/UniversalHeader';
+import { AvatarProvider } from '../contexts/AvatarContext';
+import { AvatarPreview } from '../components/avatar/AvatarPreview';
+import { AvatarCreationMethods } from '../components/avatar/AvatarCreationMethods';
+import { AvatarCustomization } from '../components/avatar/AvatarCustomization';
+
+export default function Avatar() {
+  return (
+    <AvatarProvider>
+      <div className="min-h-screen bg-background">
+        <UniversalHeader />
+        
+        <div className="pt-20 p-6">
+          <div className="max-w-7xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-8"
+            >
+              <h1 className="text-4xl font-bold mb-2">Avatar Creation Studio</h1>
+              <p className="text-muted-foreground">Create stunning avatars with multiple AI technologies</p>
+            </motion.div>
+
+            {/* Avatar Creation Methods */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="mb-8"
+            >
+              <AvatarCreationMethods />
+            </motion.div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Avatar Preview */}
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.2 }}
+                className="lg:col-span-1"
+              >
+                <AvatarPreview />
+              </motion.div>
+
+              {/* Avatar Customization */}
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.3 }}
+                className="lg:col-span-2"
+              >
+                <AvatarCustomization />
+              </motion.div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </AvatarProvider>
+  );
+}

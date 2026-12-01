@@ -1,0 +1,44 @@
+{
+  "status": "proposal_not_approved_not_funded",
+  "existingCommunityAllocationLEMU": 150000000,
+  "pilotMaximumIllustrativeLEMU": 100000,
+  "scenario": [
+    {
+      "tier": "micro",
+      "completed": 1000,
+      "illustrativeTokens": 10,
+      "total": 10000
+    },
+    {
+      "tier": "standard",
+      "completed": 600,
+      "illustrativeTokens": 25,
+      "total": 15000
+    },
+    {
+      "tier": "skilled",
+      "completed": 300,
+      "illustrativeTokens": 50,
+      "total": 15000
+    },
+    {
+      "tier": "project",
+      "completed": 90,
+      "illustrativeTokens": 100,
+      "total": 9000
+    },
+    {
+      "tier": "milestone",
+      "completed": 10,
+      "illustrativeTokens": 250,
+      "total": 2500
+    }
+  ],
+  "totals": {
+    "completed": 2000,
+    "tokens": 51500
+  },
+  "uncommittedIllustrativeCeiling": 48500,
+  "approvedTokenOffers": 0,
+  "rule": "No automatic XP conversion; actual offer depends on authorized funding, verified contribution, participant eligibility, applicable legal/tax/labor rules and separate founder approval. Pilot is hypothetical; no promise or reserve."
+}
