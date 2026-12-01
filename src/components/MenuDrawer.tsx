@@ -18,6 +18,7 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
     { path: '/avatar', label: 'Avatar System', emoji: '👤' },
     { path: '/worlds', label: 'Explore Worlds', emoji: '🌎' },
     { path: '/projects', label: 'Projects', emoji: '📋' },
+    { path: '/missions', label: 'Regenerative Missions', emoji: '🌱' },
     { path: '/create', label: 'Create & Connect', emoji: '🔗' },
     ...(FINANCE_PAGES ? [
       { path: '/invest', label: 'Trading', emoji: '📈' },

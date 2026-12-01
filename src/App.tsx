@@ -10,6 +10,7 @@ import { SettingsProvider } from "./contexts/SettingsContext";
 import { ChatProvider } from "./contexts/ChatContext";
 import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
 import Home from "./pages/Home";
+import Missions from "./pages/Missions";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
 import Worlds from "./pages/Worlds";
@@ -64,6 +65,8 @@ function AppRoutes() {
         {FINANCE_PAGES && <Route path="/wallet" element={<Wallet />} />}
         <Route path="/zomes" element={<Zomes />} />
         <Route path="/projects" element={<Projects />} />
+        <Route path="/missions" element={<Missions />} />
+        <Route path="/missions/:id" element={<Missions />} />
         <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? "/wallet" : "/"} replace />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />

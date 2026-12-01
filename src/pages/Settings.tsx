@@ -90,7 +90,7 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageHeader title="Settings" />
+      <PageHeader />
       <div className="pt-20 p-4 md:p-6 pb-24">
         <div className="max-w-3xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>

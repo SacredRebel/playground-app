@@ -1,5 +1,6 @@
 
 import React, { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import Globe3D from '../components/Globe3D';
 import { UniversalHeader } from '../components/UniversalHeader';
 import { useModal } from '../contexts/ModalContext';
@@ -40,6 +41,7 @@ export default function Home() {
       
       <div className="relative z-20">
         <UniversalHeader showOnHomePage />
+        <Link to="/missions" className="fixed bottom-24 left-4 z-30 rounded-full bg-emerald-900 px-5 py-3 font-semibold text-white shadow-lg focus-visible:ring-2 focus-visible:ring-white">Discover missions</Link>
       </div>
     </div>
   );
