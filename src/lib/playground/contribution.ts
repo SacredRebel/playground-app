@@ -1,8 +1,4 @@
-import {backend} from './client';
-export async function submitPrivateText(instanceId:string,revision:number,text:string){
- if(!backend)throw Error('Preview only');
- const trimmed=text.trim();
- if(trimmed.length<20||trimmed.length>10000)throw Error('Evidence must contain 20–10,000 characters.');
- const {data,error}=await backend.rpc('submit_text_evidence',{p_instance:instanceId,p_revision:revision,p_text:trimmed});
- if(error)throw error;return data;
-}
+import {backend} from './client';import {adapter} from './adapter';import type {EvidenceRef} from '../../../docs/missions/adapter-contract.v1';
+export async function rpc<T>(name:string,args:Record<string,unknown>){if(!backend)throw Error('Preview only');const {data,error}=await backend.rpc(name,args);if(error)throw Error(error.message);return data as T}
+export async function submitPrivateText(instanceId:string,revision:number,text:string){const clean=text.trim();if(clean.length<20||clean.length>10000)throw Error('Evidence must contain 20–10,000 characters.');const ref=await rpc<EvidenceRef>('stage_text',{p_instance:instanceId,p_revision:revision,p_text:clean});return adapter.submitEvidence(instanceId,revision,[ref],crypto.randomUUID())}
+export async function readTextFile(file:File){if(file.size>40000||!file.name.toLowerCase().endsWith('.txt')||(file.type&&file.type!=='text/plain'))throw Error('Only plain text (.txt), up to 40 KB. Photos and other files are disabled until safe server-side metadata removal is ready.');const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());if(text.includes('\0'))throw Error('Binary files are not accepted');return text}

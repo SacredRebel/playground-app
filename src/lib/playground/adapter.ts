@@ -14,7 +14,7 @@ export const PreviewAdapter:PlaygroundAdapter={
  async getMission(ref){const m=seed.missions.find(x=>x.id===ref.id&&x.version===ref.version);if(!m)throw new Error('Mission not found');return detail(m)},
  getMyMissions:unavailable,acceptMission:unavailable,submitEvidence:unavailable,getProgress:unavailable,getRewardStatus:unavailable
 };
-async function rpc<T>(name:string,args:Record<string,unknown>={}):Promise<T>{if(!backend)throw new Error('Backend unavailable');const {data,error}=await backend.rpc(name,args);if(error)throw error;return data as T}
+async function rpc<T>(name:string,args:Record<string,unknown>={}):Promise<T>{if(!backend)throw new Error('Backend unavailable');const {data,error}=await backend.rpc(name,args);if(error)throw error;if(data===null)throw Error('Published mission unavailable');return data as T}
 export const SupabaseAdapter:PlaygroundAdapter={
  listMissions:f=>rpc('list_missions',{p_filters:f}),getMission:r=>rpc('get_mission',{p_ref:r}),
  getMyMissions:cursor=>rpc('my_missions',{p_cursor:cursor??null}),
@@ -23,6 +23,7 @@ export const SupabaseAdapter:PlaygroundAdapter={
  getProgress:()=>rpc('get_progress'),getRewardStatus:i=>rpc('get_reward_status',{p_instance:i})
 };
 // No automatic fallback from a configured backend to pretend-live data.
+// Until the Phase 3 publishing gate is approved, deliberately use the draft-only catalog in every environment.
 export const adapter=backend?SupabaseAdapter:PreviewAdapter;
 export const isPreview=!backend;
 export const categories=[...new Set(seed.missions.map(m=>m.category))];
