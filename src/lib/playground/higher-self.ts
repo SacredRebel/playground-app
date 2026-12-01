@@ -6,3 +6,7 @@ export type Position={x:number;z:number};
 export function move(p:Position,dx:number,dz:number):Position{return {x:Math.max(-8,Math.min(8,p.x+dx)),z:Math.max(-8,Math.min(8,p.z+dz))}}
 export const STORAGE='playground-higher-self-preview-v1';
 export function readPreview():HigherSelf{try{const v=JSON.parse(localStorage.getItem(STORAGE)||'null');return v&&validateSelf(v)?v:defaultSelf}catch{return defaultSelf}}
+
+const portalIds=['soil','water','community','technology'];
+export function discoverPortal(visited:string[],id:string){return portalIds.includes(id)&&!visited.includes(id)?[...visited,id]:visited}
+export function explorerUnlocked(visited:string[]){return portalIds.every(id=>visited.includes(id))}
