@@ -13,7 +13,7 @@ interface Globe3DProps {
 }
 
 const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes }) => {
-  const fallbackNodes=useNodes();
+  const fallbackNodes=useNodes(nodes===undefined);
   const [globeReady, setGlobeReady] = useState(false);
   const { dark } = useTheme();
   const { settings } = useSettings();
