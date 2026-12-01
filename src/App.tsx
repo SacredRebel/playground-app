@@ -23,6 +23,7 @@ import WorldChallenges from "./pages/WorldChallenges";
 import LandAtlas from "./pages/LandAtlas";
 import Communities from "./pages/Communities";
 import CommunityAdmin from "./pages/CommunityAdmin";
+import PublicEmbed from "./pages/PublicEmbed";
 import Missions from "./pages/Missions";
 import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
@@ -44,6 +45,8 @@ import { useModal } from "./contexts/ModalContext";
 const queryClient = new QueryClient();
 
 const App = () => {
+  const path=window.location.pathname;
+  if(path==='/embed/globe'||path==='/embed/missions')return <ThemeProvider><SettingsProvider><PublicEmbed kind={path==='/embed/globe'?'globe':'missions'}/></SettingsProvider></ThemeProvider>;
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
