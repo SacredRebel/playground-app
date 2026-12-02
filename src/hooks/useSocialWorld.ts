@@ -15,7 +15,7 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  latest.current=position;blocks.current=blocked;
  const alias='Traveler '+id.slice(0,4);
  function voiceEvent(to:string,signal:Extract<RoomEvent,{kind:'voice'}>['signal']){send.current?.({kind:'voice',id,to,signal})}
- function stopVoice(notify=true){const other=target.current||pending.current;if(other&&notify)voiceEvent(other,{type:'end'});generation.current++;target.current=null;pending.current=null;ice.current=[];pc.current?.close();pc.current=null;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(audio.current){audio.current.pause();audio.current.srcObject=null;audio.current=null}setPartner(null);setInvite(null);setVoiceStatus('Voice off')}
+ function stopVoice(notify=true){offerRef.current=null;setCanConnect(false);const other=target.current||pending.current;if(other&&notify)voiceEvent(other,{type:'end'});generation.current++;target.current=null;pending.current=null;ice.current=[];pc.current?.close();pc.current=null;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(audio.current){audio.current.pause();audio.current.srcObject=null;audio.current=null}setPartner(null);setInvite(null);setVoiceStatus('Voice off')}
  async function prepare(other:string){
   if(!navigator.mediaDevices?.getUserMedia||typeof RTCPeerConnection==='undefined')throw Error('Voice unavailable on this device');
   const token=++generation.current;target.current=other;setPartner(other);setVoiceStatus('Requesting microphone');
@@ -24,7 +24,7 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   stream.current=mic;const conn=new RTCPeerConnection({iceServers:[]});pc.current=conn;mic.getTracks().forEach(t=>conn.addTrack(t,mic));
   conn.onicecandidate=e=>{if(e.candidate&&target.current===other)voiceEvent(other,{type:'ice',candidate:e.candidate.toJSON()})};
   conn.ontrack=e=>{if(token!==generation.current)return;const a=new Audio();a.srcObject=e.streams[0]??new MediaStream([e.track]);audio.current=a;void a.play().catch(()=>setVoiceStatus('Audio playback blocked; reconnect to retry'))};
-  conn.onconnectionstatechange=()=>{if(token!==generation.current)return;setVoiceStatus(conn.connectionState==='connected'?'Voice connected':conn.connectionState==='failed'?'Connection failed; relay may be required':'Voice '+conn.connectionState)};
+  conn.onconnectionstatechange=()=>{if(token!==generation.current)return;if(conn.connectionState==='failed'||conn.connectionState==='closed'){stopVoice();setVoiceStatus('Voice failed; relay may be required');return}setVoiceStatus(conn.connectionState==='connected'?'Voice connected':conn.connectionState==='failed'?'Connection failed; relay may be required':'Voice '+conn.connectionState)};
   return conn;
  }
  function requestVoice(other:string){if(!send.current||target.current||pending.current||!peersRef.current.some(p=>p.id===other&&nearby(latest.current,p))||blocks.current.includes(other))return;pending.current=other;setPartner(other);setVoiceStatus('Invitation sent; waiting for consent');voiceEvent(other,{type:'invite'})}
@@ -67,6 +67,6 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   return()=>{alive=false;send.current?.({kind:'leave',id});stopVoice();send.current=null;clearInterval(timer);cleanup()};
  },[room,enabled,online,uid,id,alias]);
  function chat(text:string){const clean=text.trim();if(!send.current||!clean||clean.length>280||Date.now()-lastChat.current<800)return false;lastChat.current=Date.now();send.current({kind:'chat',id,text:clean});setLines(v=>[...v,{id,name:'You',text:clean}].slice(-40));return true}
- function block(other:string){setBlocked(v=>[...v,other]);setPeers(v=>v.filter(p=>p.id!==other));peersRef.current=peersRef.current.filter(p=>p.id!==other);setLines(v=>v.filter(p=>p.id!==other));if(target.current===other||pending.current===other)stopVoice()}
+ function block(other:string){blocks.current=[...blocks.current,other];setBlocked(blocks.current);setPeers(v=>v.filter(p=>p.id!==other));peersRef.current=peersRef.current.filter(p=>p.id!==other);setLines(v=>v.filter(p=>p.id!==other));if(target.current===other||pending.current===other)stopVoice()}
  return {peers,lines,status,alias,chat,block,invite,partner,voiceStatus,requestVoice,acceptVoice,connectVoice,canConnect,stopVoice:()=>{offerRef.current=null;setCanConnect(false);stopVoice()},nearby:peers.filter(p=>nearby(position,p)),onlineAvailable:Boolean(backend&&uid&&import.meta.env.VITE_SOCIAL_WORLD_BETA==='true')};
 }
