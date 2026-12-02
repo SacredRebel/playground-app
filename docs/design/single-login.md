@@ -11,3 +11,6 @@ Existing public bridge and top-level account route remain unchanged. P1 domain u
 
 ## Beta
 25–50 invited testers approved (not sent). Start with two independent stewards, five reviewed existing pilot versions, private feedback, no real token rewards. Complete account, Higher Self, globe, community proposal/membership, mission, evidence, steward review, exactly-once XP, mobile and desktop. Do not duplicate prior local journey tests; hosted proof still pending. No new domain, provider, paid services, installation or publication authorized.
+
+## Durable storage candidate
+Private SQL tables and service-only invoker RPC now implement nonce consumption and one-to-one mapping transactionally. A server adapter maps the existing contract to these RPCs. Isolated Auth tests use synthetic remote issuer proofs, not live Lemuria accounts. Commit CLI-generated migration and remove fallback after passing CI. Server issuer verification, revocation race review, audit/retention, abuse controls and actual cross-origin handoff are not implemented. No hosted writes.

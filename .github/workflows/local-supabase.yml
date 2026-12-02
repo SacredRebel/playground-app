@@ -29,7 +29,11 @@ jobs:
           supabase --version
           supabase start --help
           supabase migration new --help
-          # Test only the committed migration chain, including community participation.
+          # Local identity store candidate: pin CLI-generated migration after first passing run.
+          if ! find supabase/migrations -name '*_shared_identity_store.sql' | grep -q .; then
+            supabase migration new shared_identity_store
+            cp supabase/schema-drafts/12-shared-identity-store.sql "$(find supabase/migrations -name '*_shared_identity_store.sql' | head -1)"
+          fi
           test -f supabase/migrations/20261201233459_community_participation.sql
           test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -ge 8
           find supabase/migrations -maxdepth 1 -name '*.sql' | sort
@@ -55,6 +59,7 @@ jobs:
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
             node scripts/test-local-community-participation.mjs
+            node scripts/test-local-shared-identity-store.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
       - name: Authenticated participant and steward browser journey

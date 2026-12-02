@@ -1,4 +1,4 @@
-// Server-only contract candidate. No HTTP endpoint, browser import, production issuer or storage.
+// Server-only contract candidate. No HTTP endpoint, browser import or production issuer.
 import {randomBytes,createHash} from 'node:crypto';
 const TTL=120000,FRESH=300000;
 const digest=value=>createHash('sha256').update(value,'utf8').digest('hex');
@@ -13,7 +13,7 @@ const same=(a,b)=>a.subject===b.subject&&a.sessionDigest===b.sessionDigest;
  * store.createChallenge, store.consumeAndLink, store.unlink must be durable atomic operations.
  * consumeAndLink must compare expected issuer subjects/session digests/expiry, atomically
  * consume the nonce, and enforce unique active links on both subjects. No memory fallback.
- * Only fixture storage is supplied by tests. No endpoint or production credentials exist.
+ * Isolated SQL store candidate exists; no endpoint or production credentials exist.
  */
 export function makeIdentityLinker({verifySession,store,clock=Date.now}){
  if(typeof verifySession!=='function'||!store||!['createChallenge','consumeAndLink','unlink'].every(k=>typeof store[k]==='function'))throw Error('Trusted verification and atomic store required');
