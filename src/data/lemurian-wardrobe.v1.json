@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "status": "material and asset specifications only; fitted meshes not yet available",
+  "materials": [
+    {
+      "id": "ivory",
+      "color": "#F7F5ED",
+      "roughness": 0.88,
+      "metalness": 0
+    },
+    {
+      "id": "emerald",
+      "color": "#10372E",
+      "roughness": 0.88,
+      "metalness": 0
+    },
+    {
+      "id": "turquoise",
+      "color": "#418F80",
+      "roughness": 0.88,
+      "metalness": 0
+    },
+    {
+      "id": "sandstone",
+      "color": "#EDE5D4",
+      "roughness": 0.88,
+      "metalness": 0
+    },
+    {
+      "id": "champagne-gold",
+      "color": "#DDC38A",
+      "roughness": 0.35,
+      "metalness": 0.72
+    }
+  ],
+  "slots": [
+    {
+      "id": "everyday",
+      "style": "linen",
+      "asset": null
+    },
+    {
+      "id": "temple",
+      "style": "ceremonial",
+      "asset": null
+    },
+    {
+      "id": "earth-steward",
+      "style": "steward",
+      "asset": null
+    },
+    {
+      "id": "pendant",
+      "style": "accessory",
+      "asset": null
+    }
+  ],
+  "rights": "Original color/material values. No claim of fitted geometry, third-party rights, or real-world certification."
+}
