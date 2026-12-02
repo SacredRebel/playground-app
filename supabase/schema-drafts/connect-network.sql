@@ -97,6 +97,7 @@ begin
  elsif p_action='leave' then
   select * into th from playground_private.connect_threads where id=tid and kind='group' for update;
   if not found then raise exception 'Group unavailable';end if;
+  if not exists(select 1 from playground_private.connect_members where thread=tid and uid=u) then raise exception 'Group unavailable';end if;
   if th.owner=u then raise exception 'Group owner cannot leave; operator closure required';end if;
   delete from playground_private.connect_members where thread=tid and uid=u;
  elsif p_action in ('send','read','delete_message') then
