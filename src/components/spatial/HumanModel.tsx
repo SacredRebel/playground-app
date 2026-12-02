@@ -1,14 +1,107 @@
-import {useEffect,useMemo,useRef} from 'react';
-import {useFrame} from '@react-three/fiber';
-import {AnimationMixer,Box3,Vector3,Group,MathUtils,Bone,Quaternion,Euler} from 'three';
-import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
-import {useHumanAvatar} from '../../contexts/HumanAvatarContext';
-import type {Position} from '../../lib/playground/higher-self';
-export function HumanModel({position={x:0,z:0},animated=false}:{position?:Position;animated?:boolean}){
- const {model}=useHumanAvatar();const root=useRef<Group>(null);
- const prepared=useMemo(()=>{if(!model)return null;const object=clone(model.gltf.scene);const box=new Box3().setFromObject(object);const size=box.getSize(new Vector3());const center=box.getCenter(new Vector3());const scale=1.8/size.y;object.scale.multiplyScalar(scale);object.position.sub(new Vector3(center.x,box.min.y,center.z).multiplyScalar(scale));const mixer=new AnimationMixer(object);const limbs:{bone:Bone;rest:Quaternion;side:number;arm:boolean}[]=[];object.traverse(o=>{if(!(o instanceof Bone))return;const n=o.name.toLowerCase().replace(/[^a-z]/g,'');const side=n.includes('left')?1:n.includes('right')?-1:0;const arm=n.endsWith('arm')&&!n.includes('forearm');const leg=n.endsWith('upleg')||n.endsWith('thigh');if(side&&(arm||leg))limbs.push({bone:o,rest:o.quaternion.clone(),side,arm})});const idle=model.gltf.animations.find(c=>/idle|stand/i.test(c.name));const walk=model.gltf.animations.find(c=>/walk/i.test(c.name));return {object,mixer,limbs,idle:idle?mixer.clipAction(idle):null,walk:walk?mixer.clipAction(walk):null}},[model]);
- useEffect(()=>()=>{if(prepared){prepared.mixer.stopAllAction();prepared.mixer.uncacheRoot(prepared.object)}},[prepared]);
- const moving=useRef<boolean|null>(null);useEffect(()=>{moving.current=null},[prepared]);
- useFrame((state,dt)=>{if(!root.current||!prepared)return;const g=root.current,dx=position.x-g.position.x,dz=position.z-g.position.z;const walking=animated&&Math.hypot(dx,dz)>.035;g.position.x=MathUtils.lerp(g.position.x,position.x,Math.min(1,dt*9));g.position.z=MathUtils.lerp(g.position.z,position.z,Math.min(1,dt*9));if(walking)g.rotation.y=Math.atan2(dx,dz);if(moving.current!==walking){moving.current=walking;const active=walking?prepared.walk??prepared.idle:prepared.idle;for(const action of [prepared.idle,prepared.walk])if(action&&action!==active)action.fadeOut(.18);active?.reset().fadeIn(.18).play()}prepared.mixer.update(Math.min(dt,.05));if(!prepared.walk){const amplitude=walking?Math.sin(state.clock.elapsedTime*9)*.32:0;for(const l of prepared.limbs)l.bone.quaternion.copy(l.rest).multiply(new Quaternion().setFromEuler(new Euler(amplitude*l.side*(l.arm?-.65:1),0,0))) }});
- return prepared?<group ref={root}><primitive object={prepared.object} dispose={null}/></group>:null
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { AnimationMixer, Bone, Box3, Group, MathUtils, Quaternion, Vector3, type AnimationAction } from 'three';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { useHumanAvatar } from '../../contexts/HumanAvatarContext';
+import type { Position } from '../../lib/playground/higher-self';
+
+const pitch = new Vector3(1, 0, 0);
+
+export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false }: {
+  position?: Position;
+  animated?: boolean;
+  sprint?: boolean;
+}) {
+  const { model } = useHumanAvatar();
+  const root = useRef<Group>(null);
+  const active = useRef<AnimationAction | null>(null);
+  const gait = useRef({ phase: 0, stride: 0 });
+  const swing = useMemo(() => new Quaternion(), []);
+
+  const prepared = useMemo(() => {
+    if (!model) return null;
+    const object = clone(model.gltf.scene);
+    const box = new Box3().setFromObject(object);
+    const scale = 1.8 / box.getSize(new Vector3()).y;
+    const center = box.getCenter(new Vector3());
+    object.scale.multiplyScalar(scale);
+    object.position.sub(new Vector3(center.x, box.min.y, center.z).multiplyScalar(scale));
+
+    const mixer = new AnimationMixer(object);
+    const limbs: { bone: Bone; rest: Quaternion; side: number; joint: 'arm' | 'thigh' | 'knee' }[] = [];
+    let chest: { bone: Bone; rest: Quaternion } | undefined;
+    object.traverse(bone => {
+      if (!(bone instanceof Bone)) return;
+      const name = bone.name.toLowerCase().replace(/[^a-z]/g, '');
+      const side = name.includes('left') || name.startsWith('bipl') ? 1
+        : name.includes('right') || name.startsWith('bipr') ? -1 : 0;
+      if (!chest && /(?:spine1|chest)$/.test(bone.name.toLowerCase().replace(/[^a-z0-9]/g, ''))) {
+        chest = { bone, rest: bone.quaternion.clone() };
+      }
+      const joint = /(?:upleg|thigh)$/.test(name) ? 'thigh'
+        : /(?:lowerleg|calf|leg)$/.test(name) ? 'knee'
+        : name.endsWith('arm') && !name.endsWith('forearm') ? 'arm' : null;
+      if (side && joint) limbs.push({ bone, rest: bone.quaternion.clone(), side, joint });
+    });
+    function action(pattern: RegExp) {
+      const clip = model.gltf.animations.find(candidate => pattern.test(candidate.name));
+      return clip ? mixer.clipAction(clip) : null;
+    }
+    return { object, mixer, limbs, chest, idle: action(/idle|stand/i), walk: action(/walk/i), run: action(/run|jog/i) };
+  }, [model]);
+
+  useEffect(() => {
+    active.current = null;
+    gait.current = { phase: 0, stride: 0 };
+    return () => {
+      if (!prepared) return;
+      prepared.mixer.stopAllAction();
+      prepared.mixer.uncacheRoot(prepared.object);
+    };
+  }, [prepared]);
+
+  useFrame(({ clock }, delta) => {
+    const group = root.current;
+    if (!group || !prepared) return;
+    const dt = Math.min(delta, 0.05);
+    const dx = position.x - group.position.x;
+    const dz = position.z - group.position.z;
+    const moving = animated && Math.hypot(dx, dz) > 0.035;
+    const running = moving && sprint;
+    group.position.x = MathUtils.damp(group.position.x, position.x, running ? 12 : 9, dt);
+    group.position.z = MathUtils.damp(group.position.z, position.z, running ? 12 : 9, dt);
+    if (moving) {
+      const angle = Math.atan2(dx, dz) - group.rotation.y;
+      group.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-14 * dt));
+    }
+
+    const movement = running ? prepared.run ?? prepared.walk : prepared.walk;
+    const next = moving ? movement ?? prepared.idle : prepared.idle;
+    if (next !== active.current) {
+      active.current?.fadeOut(0.18);
+      next?.reset().setEffectiveWeight(1).fadeIn(0.18).play();
+      active.current = next;
+    }
+    next?.setEffectiveTimeScale(running && next === prepared.walk ? 1.55 : 1);
+    prepared.mixer.update(dt);
+
+    if (!prepared.walk && !prepared.run) {
+      gait.current.phase += dt * (running ? 13 : 8);
+      gait.current.stride = MathUtils.damp(gait.current.stride, moving ? (running ? 0.54 : 0.32) : 0, 12, dt);
+      for (const limb of prepared.limbs) {
+        const swingPhase = Math.sin(gait.current.phase) * limb.side;
+        const bend = limb.joint === 'knee' ? Math.max(0, -swingPhase) * 0.7
+          : limb.joint === 'arm' ? -swingPhase * 0.65 : swingPhase;
+        const angle = bend * gait.current.stride;
+        limb.bone.quaternion.copy(limb.rest).multiply(swing.setFromAxisAngle(pitch, angle));
+      }
+    }
+    if (!next && prepared.chest) {
+      const { bone, rest } = prepared.chest;
+      const breath = Math.sin(clock.elapsedTime * 2.2) * 0.012;
+      bone.quaternion.copy(rest).multiply(swing.setFromAxisAngle(pitch, breath + gait.current.stride * 0.12));
+    }
+  });
+
+  return prepared ? <group ref={root}><primitive object={prepared.object} dispose={null} /></group> : null;
 }
