@@ -2,7 +2,7 @@ name: Playground phase gate
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/lemuria-member-dashboard]
 permissions:
   contents: read
 jobs:
