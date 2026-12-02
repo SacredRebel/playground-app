@@ -90,7 +90,7 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     prepared.mixer.update(dt);
     for(const m of prepared.morphs){const values=m.mesh.morphTargetInfluences;if(!values)continue;m.previous=values[m.index]??0;if(stockPreset&&model?.stockId===stockPreset.stockId)values[m.index]=MathUtils.clamp(m.previous+expressionOffset(m.name,stockPreset),0,1)}
 
-    if (!prepared.walk && !prepared.run && !next) {
+    if (!prepared.walk && !prepared.run && (animated || !next)) {
       gait.current.phase += dt * (running ? 13 : 8);
       gait.current.stride = MathUtils.damp(gait.current.stride, moving ? (running ? 0.54 : 0.32) : 0, 12, dt);
       for (const limb of prepared.limbs) {
