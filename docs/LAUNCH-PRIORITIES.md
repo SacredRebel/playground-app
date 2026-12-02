@@ -1,0 +1,16 @@
+# Two-track launch priorities — December 1 PST / December 2 UTC
+This is a read-only triage for Lemuria and a development checklist for Playground. Percentages are planning estimates, not audited completeness or probability of success.
+## A — Lemuria sale (target December 12, 12:12 PM PST)
+Website main 3a6663a5 latest production workflow successful 46590274796. Homepage public content accessible; actual authenticated mobile checkout not verified. On main lemuConfig verifiedOnChain=true, legalApproved=false, saleProgramVerified=false, paymentsEnabled=false. Latest technical checkpoint records prior Devnet purchase, wallet delivery, refund and exact founder-signature fixture passed; production preflight succeeded Nov 29, founder sole distribution/refund signatory decision recorded. These do not prove integrated production settlement or legal approval. Source: lemuria-life issue #24, docs/launch/BACKEND-RELEASE-CHECKPOINT-20261129.md, PRODUCTION-TREASURY-AUTHORIZATION.md, LEMU-READINESS-AND-DEMAND-BASELINE.md.
+- [ ] P0 owner: reconcile staged integrated claim/refund operator and actual eligibility enforcement with isolated QA proof (do not repeat successful independent fixtures). Confirm vesting mechanism fulfills registered terms; no assumption Streamflow is essential or ready.
+- [ ] P0 owner: actual iPhone/desktop account, eligibility, checkout, claim/refund and rejection/rollback browser evidence. Review existing PRs #25/#26 and release issue #24, no agent merge.
+- [ ] P0 counsel/founder: operative eligibility/jurisdiction/KYC policy, terms approval, verified signer authority, fee and refund liquidity, final security and time-gated release decision. No automatic sale opening.
+- [ ] P1 communications: approved teaser, outreach, Telegram and Living Earth newsletter, consent and actual qualified demand; no claims of endorsements or guaranteed funding. Republic application reported submitted; external platform acceptance not required for owned checkout.
+- [ ] Dec 8–10 go/no-go with actual evidence; postpone if mandatory gates fail. Playground enhancements are not sale dependencies. No Lemuria merges or new PRs before Dec 12; never touch sale/checkout/treasury/db/flags from this run.
+## B — Playground
+- [ ] P0 dedicated project access, exact ordered migrations, rollback-only tests, functions, private evidence bucket and auth origins. Connector returns permission denied; no SQL run on either Lemuria project.
+- [ ] P0 confirm reviewed pilot missions, consented real community records, Black Mountain proposal, steward account through database. Publish only authorized records. Import all 200 as drafts, not active quests.
+- [ ] P0 exact hosted participant/steward journey and screenshot series; no fabricated verification or impact.
+- [ ] P1 recover archived unified UX/realistic stock avatar/Future Earth/community branch on current main once sequential release constraints allow; one work branch, one PR. Personal likeness and geospatial AR separately scoped.
+- [ ] P2 reconcile devnet finance, Holochain contract and launch readiness phases only after prior gates. No mainnet, signing, custody or XP-token conversion. Real conductor, backup restore and operational/security review still required.
+- [ ] Post-sale Lemuria integration only under approved workflow; no new host/services.
