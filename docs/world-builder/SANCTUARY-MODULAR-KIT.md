@@ -1,0 +1,13 @@
+# Sanctuary modular kit — continuity / Dec 2 2026
+Base: PR #35 2ff9f27acf813a8b0f02e56e6419736205d49df7; existing Sanctuary source 19669f6165b31d34ad3e7dfe6a4d762f49f65b03. No duplicate routes, production merge, provider generation, DB writes or external upload.
+
+Ten actual GLBs extracted from existing original Sanctuary geometry, with centered horizontal origins for six individual structures, and zone-level path/vegetation assets. Embedded original procedural 32px base-color and roughness textures, UVs and source PBR factors; not photographic. Source GLB and original generator included; rebuild with node scripts/rebuild-sanctuary-kit.mjs. Original world collision, spawn, gathering and portals retained in manifest. Separate objects within a zone are batched by material; individual trees, bridges and houses and true photographic materials still need production. No LODs, browser/device or XR certification. The World Builder currently supports one imported type per session and normalizes to 3m; source dimensions must be retained for real scale. No automatic XP or LEMU, no real-world access.
+
+## Seven-world reuse
+1 Sanctuary: use existing source scene, then replace modules after visual QA. 2 Living Gardens: garden + path + vegetation. 3 Water Sanctuary: basin + paths, add bridges and wetland modules. 4 House of Wisdom: pavilion and wisdom gateway; add interiors. 5 Community Circle: community module and furniture; add accessible social interactions. 6 BMR concept: existing masterplan references, no invented survey or entitlement; geospatial base required. 7 Future Earth: climate-appropriate reusable kits, not generic Ojai vegetation worldwide.
+
+## Provider decision
+TRELLIS.2 (MIT model/code) 1024p $0.30 each; first choice. Hunyuan 3D 3.6 $1.40 textured single-view / $2 multiview, optional PBR and face target. Meshy 7.1 $0.80 base generation, PBR/config extras verify; retopology controls. Tripo H3.1 $0.30 standard textures/$0.40 HD, extra detail/quad fees; P2 $1.10 standard textures, topology controls. Rodin 2.5 $0.40 base, +$0.80 HighPack. All quality judgments are schema-based hypotheses; commercial output rights require account/provider terms and source rights. See fal model pages and github.com/microsoft/TRELLIS.2. Pilot JSON is an approval-gated recipe, not a runnable billing script. No jobs submitted.
+
+## QA
+Structural checks executed during extraction: source GLB magic/version/length; finite bounds, triangle alignment, static vertex ceiling 50k per module. Need Khronos glTF validation, browser import/export, desktop/mobile measurements, collision alignment for moved modules, material review, privacy and multiplayer integration. No claim of full release readiness.
