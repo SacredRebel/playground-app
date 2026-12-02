@@ -1,0 +1,3 @@
+import {describe,it,expect} from 'vitest';
+import manifest from '../src/data/component-kit.v1.json';
+describe('original component kit',()=>{it('uses stable unique IDs and bounded geometry',()=>{expect(manifest.assets).toHaveLength(13);expect(new Set(manifest.assets.map(a=>a.id)).size).toBe(13);for(const a of manifest.assets){expect(a.vertices).toBe(a.triangles*3);expect(a.vertices).toBeLessThan(50000);expect(a.lod1Triangles).toBeLessThanOrEqual(a.triangles);expect(a.bounds.min[1]).toBeGreaterThanOrEqual(-.001);expect(a.collision.width).toBeGreaterThan(0);expect(a.collision.depth).toBeGreaterThan(0)}})});

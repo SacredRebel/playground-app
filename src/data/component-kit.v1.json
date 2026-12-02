@@ -1,0 +1,412 @@
+{
+  "schema": "lemuria-component-kit/v1",
+  "units": "meters",
+  "up": "Y",
+  "origin": "grounded",
+  "status": "procedural_prototype",
+  "assets": [
+    {
+      "id": "ll-component-column",
+      "label": "Sandstone column",
+      "kind": "temple",
+      "file": "column.glb",
+      "triangles": 104,
+      "vertices": 312,
+      "bytes": 10192,
+      "bounds": {
+        "min": [
+          -0.34,
+          0,
+          -0.34
+        ],
+        "max": [
+          0.34,
+          2.8000000000000003,
+          0.34
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 0.68,
+        "depth": 0.68,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 56,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-wall",
+      "label": "Modular stone wall",
+      "kind": "home",
+      "file": "wall.glb",
+      "triangles": 228,
+      "vertices": 684,
+      "bytes": 27536,
+      "bounds": {
+        "min": [
+          -1.5,
+          0.007000000000000006,
+          -0.2
+        ],
+        "max": [
+          1.5,
+          2.56,
+          0.2
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 3,
+        "depth": 0.4,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 228,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-path",
+      "label": "Stone paving",
+      "kind": "learning",
+      "file": "path.glb",
+      "triangles": 216,
+      "vertices": 648,
+      "bytes": 25880,
+      "bounds": {
+        "min": [
+          -0.98,
+          0,
+          -1.49
+        ],
+        "max": [
+          0.98,
+          0.12,
+          1.49
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 1.96,
+        "depth": 2.98,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 216,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-stairs",
+      "label": "Garden stair",
+      "kind": "learning",
+      "file": "stairs.glb",
+      "triangles": 60,
+      "vertices": 180,
+      "bytes": 7920,
+      "bounds": {
+        "min": [
+          -0.9,
+          0,
+          -0.75
+        ],
+        "max": [
+          0.9,
+          0.8,
+          0.75
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 1.8,
+        "depth": 1.5,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 60,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-door",
+      "label": "Timber door",
+      "kind": "home",
+      "file": "door.glb",
+      "triangles": 188,
+      "vertices": 564,
+      "bytes": 19788,
+      "bounds": {
+        "min": [
+          -0.72,
+          0,
+          -0.13
+        ],
+        "max": [
+          0.72,
+          2.5,
+          0.13
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 1.44,
+        "depth": 0.26,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 140,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-bridge",
+      "label": "Timber footbridge",
+      "kind": "learning",
+      "file": "bridge.glb",
+      "triangles": 336,
+      "vertices": 1008,
+      "bytes": 39804,
+      "bounds": {
+        "min": [
+          -0.9199999999999999,
+          0.09,
+          -2
+        ],
+        "max": [
+          0.9199999999999999,
+          1.22,
+          2
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 1.8399999999999999,
+        "depth": 4,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 336,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-home",
+      "label": "Earthen solar home",
+      "kind": "home",
+      "file": "home.glb",
+      "triangles": 108,
+      "vertices": 324,
+      "bytes": 13052,
+      "bounds": {
+        "min": [
+          -3.25,
+          0,
+          -2.75
+        ],
+        "max": [
+          3.25,
+          3.38,
+          2.75
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 6.5,
+        "depth": 5.5,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 108,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-tree",
+      "label": "Oak-inspired tree",
+      "kind": "garden",
+      "file": "tree.glb",
+      "triangles": 1200,
+      "vertices": 3600,
+      "bytes": 90556,
+      "bounds": {
+        "min": [
+          -2.2,
+          0,
+          -2.2
+        ],
+        "max": [
+          2.25,
+          5.1,
+          1.65
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 4.45,
+        "depth": 3.85,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 272,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-plant",
+      "label": "Understory plant",
+      "kind": "garden",
+      "file": "plant.glb",
+      "triangles": 1792,
+      "vertices": 5376,
+      "bytes": 134332,
+      "bounds": {
+        "min": [
+          -0.3882131509385322,
+          0.0050000000000000044,
+          -0.3694841406800012
+        ],
+        "max": [
+          0.41000000000000003,
+          0.755,
+          0.3694841406800012
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 0.7982131509385322,
+        "depth": 0.7389682813600024,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 384,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-rock",
+      "label": "Landscape boulder",
+      "kind": "garden",
+      "file": "rock.glb",
+      "triangles": 448,
+      "vertices": 1344,
+      "bytes": 34436,
+      "bounds": {
+        "min": [
+          -0.75,
+          0,
+          -0.55
+        ],
+        "max": [
+          0.75,
+          0.78,
+          0.55
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 1.5,
+        "depth": 1.1,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 96,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-bench",
+      "label": "Stone and timber bench",
+      "kind": "learning",
+      "file": "bench.glb",
+      "triangles": 96,
+      "vertices": 288,
+      "bytes": 12128,
+      "bounds": {
+        "min": [
+          -0.9,
+          0,
+          -0.31
+        ],
+        "max": [
+          0.9,
+          1.06,
+          0.29000000000000004
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 1.8,
+        "depth": 0.6000000000000001,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 96,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-water-feature",
+      "label": "Circular water feature",
+      "kind": "water",
+      "file": "water-feature.glb",
+      "triangles": 560,
+      "vertices": 1680,
+      "bytes": 53836,
+      "bounds": {
+        "min": [
+          -1.3,
+          0,
+          -1.3
+        ],
+        "max": [
+          1.3,
+          0.9199999999999999,
+          1.3
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 2.6,
+        "depth": 2.6,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 368,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    },
+    {
+      "id": "ll-component-raised-bed",
+      "label": "Raised growing bed",
+      "kind": "garden",
+      "file": "raised-bed.glb",
+      "triangles": 2300,
+      "vertices": 6900,
+      "bytes": 174404,
+      "bounds": {
+        "min": [
+          -1.02,
+          0,
+          -2
+        ],
+        "max": [
+          1.02,
+          0.98,
+          2
+        ]
+      },
+      "collision": {
+        "kind": "conservative-aabb",
+        "width": 2.04,
+        "depth": 4,
+        "note": "Footprint for layout preview; not physics or structural data"
+      },
+      "lod1Triangles": 540,
+      "material": "Original PBR factors; no photographic texture maps",
+      "license": "Original project-authored procedural geometry; no third-party source assets",
+      "status": "prototype"
+    }
+  ]
+}
