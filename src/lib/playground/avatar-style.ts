@@ -10,6 +10,6 @@ export const options={
 export type StyleKey=keyof typeof options;
 export type AvatarStyle={ [K in StyleKey]:typeof options[K][number][0] };
 export const defaultStyle:AvatarStyle={hairStyle:'swept',faceShape:'balanced',ears:'human',eyeColor:'#493525',build:'balanced',clothing:'linen',accessory:'none'};
-export function normalizeStyle(v:unknown):AvatarStyle{const s=v&&typeof v==='object'?v as Record<string,unknown>:{};return Object.fromEntries(Object.entries(options).map(([k,c])=>[k,c.some(([id])=>id===s[k])?s[k]:defaultStyle[k as StyleKey]])) as AvatarStyle}
+export function normalizeStyle(v:unknown):AvatarStyle{const s=v&&typeof v==='object'?v as Record<string,unknown>:{};return Object.fromEntries(Object.entries(options).map(([k,c])=>[k,(c as readonly (readonly [string,string])[]).some(([id])=>id===s[k])?s[k]:defaultStyle[k as StyleKey]])) as AvatarStyle}
 export function styleKey(uid:string){return 'playground-avatar-style-v1:'+uid}
 export function readStyle(uid:string){try{return normalizeStyle(JSON.parse(localStorage.getItem(styleKey(uid))||'null'))}catch{return defaultStyle}}
