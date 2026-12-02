@@ -17,7 +17,7 @@ const same=(a,b)=>a.subject===b.subject&&a.sessionDigest===b.sessionDigest;
  */
 export function makeIdentityLinker({verifySession,store,clock=Date.now}){
  if(typeof verifySession!=='function'||!store||!['createChallenge','consumeAndLink','unlink'].every(k=>typeof store[k]==='function'))throw Error('Trusted verification and atomic store required');
- async function both(input){const now=clock();const [g,l]=await Promise.all([verifySession('playground',input.gameSession),verifySession('lemuria',input.lemuriaSession)]);return {game:proof(g,'playground',now),lemuria:proof(l,'lemuria',now)}}
+ async function both(input){const [g,l]=await Promise.all([verifySession('playground',input.gameSession),verifySession('lemuria',input.lemuriaSession)]);const now=clock();return {game:proof(g,'playground',now),lemuria:proof(l,'lemuria',now)}}
  return {
   async prepare(input){
    const binding=await both(input),issuedAt=clock(),nonce=randomBytes(32).toString('base64url');

@@ -1,17 +1,53 @@
--- Candidate only. Apply to disposable local database for review, not hosted.
+-- Review candidate: owner-only concept drafts, bounded storage and exact JSON.
+create function playground_private.valid_world_layout(d jsonb) returns boolean language plpgsql immutable security invoker set search_path='' as $$
+declare p jsonb; ids text[]:=array[]::text[];
+begin
+ if d is null or jsonb_typeof(d)<>'object' or octet_length(d::text)>64000 then return false;end if;
+ if not (d ?& array['version','status','name','pieces']) or (d - array['version','status','name','pieces']) <> '{}'::jsonb or d->'version'<>'1'::jsonb or d->>'status'<>'concept_only' or jsonb_typeof(d->'name')<>'string' or char_length(btrim(d->>'name')) not between 1 and 80 or char_length(d->>'name')>80 or jsonb_typeof(d->'pieces')<>'array' then return false;end if;
+ if jsonb_array_length(d->'pieces')>40 then return false;end if;
+ for p in select value from jsonb_array_elements(d->'pieces') loop
+  if jsonb_typeof(p)<>'object' or not(p ?& array['id','kind','x','z','rotation','scale']) or (p-array['id','kind','x','z','rotation','scale'])<>'{}'::jsonb then return false;end if;
+  if jsonb_typeof(p->'id')<>'string' or p->>'id' !~ '^[a-z0-9-]{1,64}$' or p->>'id'=any(ids) or p->>'kind' not in ('temple','garden','water','home','learning') or jsonb_typeof(p->'kind')<>'string' then return false;end if;
+  if jsonb_typeof(p->'x')<>'number' or jsonb_typeof(p->'z')<>'number' or jsonb_typeof(p->'rotation')<>'number' or jsonb_typeof(p->'scale')<>'number' then return false;end if;
+  if (p->>'x')::numeric not between -15 and 15 or (p->>'z')::numeric not between -15 and 15 or (p->>'rotation')::numeric not between -180 and 180 or (p->>'scale')::numeric not between .5 and 2 then return false;end if;
+  ids:=array_append(ids,p->>'id');
+ end loop;return true;
+end $$;
+revoke all on function playground_private.valid_world_layout(jsonb) from public,anon,authenticated;
+grant execute on function playground_private.valid_world_layout(jsonb) to authenticated,service_role;
 create table public.world_drafts (
  id uuid primary key,
  owner_id uuid not null references auth.users(id) on delete cascade,
- layout jsonb not null check (jsonb_typeof(layout)='object' and octet_length(layout::text)<=64000 and layout->>'status'='concept_only' and layout->>'version'='1' and jsonb_typeof(layout->'pieces')='array' and jsonb_array_length(layout->'pieces')<=40 and char_length(btrim(layout->>'name')) between 1 and 80),
- updated_at timestamptz not null default now()
+ slot smallint not null check(slot between 1 and 20),
+ layout jsonb not null check(playground_private.valid_world_layout(layout)),
+ updated_at timestamptz not null default now(),
+ unique(owner_id,slot)
 );
 create index world_drafts_owner_idx on public.world_drafts(owner_id,updated_at desc);
 alter table public.world_drafts enable row level security;
 revoke all on public.world_drafts from public,anon,authenticated;
-grant select,insert,update,delete on public.world_drafts to authenticated;
+grant select,delete on public.world_drafts to authenticated;
+grant insert(id,owner_id,layout,updated_at),update(id,owner_id,layout,updated_at) on public.world_drafts to authenticated;
 grant all on public.world_drafts to service_role;
 create policy own_world_read on public.world_drafts for select to authenticated using ((select playground_private.active_session()) and owner_id=(select auth.uid()));
 create policy own_world_insert on public.world_drafts for insert to authenticated with check ((select playground_private.active_session()) and owner_id=(select auth.uid()));
 create policy own_world_update on public.world_drafts for update to authenticated using ((select playground_private.active_session()) and owner_id=(select auth.uid())) with check ((select playground_private.active_session()) and owner_id=(select auth.uid()));
 create policy own_world_delete on public.world_drafts for delete to authenticated using ((select playground_private.active_session()) and owner_id=(select auth.uid()));
--- Before hosted release add exact piece validation, rate/storage quotas, audit and advisor checks.
+create function playground_private.world_slot() returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+ if tg_op='UPDATE' then
+  if new.owner_id<>old.owner_id or new.id<>old.id then raise exception 'World ownership is immutable';end if;
+  new.slot:=old.slot;
+ else
+  perform pg_advisory_xact_lock(hashtextextended(new.owner_id::text,821));
+  select slot into new.slot from public.world_drafts where id=new.id and owner_id=new.owner_id;
+  if new.slot is null then
+   select s into new.slot from generate_series(1,20) s where not exists(select 1 from public.world_drafts w where w.owner_id=new.owner_id and w.slot=s) order by s limit 1;
+  end if;
+  if new.slot is null then raise exception 'World library full';end if;
+ end if;
+ new.updated_at:=clock_timestamp();return new;
+end $$;
+revoke all on function playground_private.world_slot() from public,anon,authenticated;
+create trigger world_slot_guard before insert or update on public.world_drafts for each row execute function playground_private.world_slot();
+-- Unique owner/slot constraint caps concurrent inserts even when snapshots race.
