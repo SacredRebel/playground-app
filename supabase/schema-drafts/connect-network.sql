@@ -48,7 +48,7 @@ create function playground_private.connect_action(p_action text,p_data jsonb) re
 declare u uuid:=auth.uid(); t timestamptz:=clock_timestamp(); d playground_private.connect_directory%rowtype; c playground_private.connect_contacts%rowtype; th playground_private.connect_threads%rowtype; other uuid; target uuid; tid uuid; mid uuid; body text; contacts jsonb; threads jsonb; messages jsonb;
 begin
  if u is null or not coalesce(playground_private.active_session(),false) or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Sign in required';end if;
- if p_action is null or p_action not in ('list','rotate','request','accept','decline','dm','group','invite','join','leave','send','read','block','delete_message','unblock','remove_contact','close_group','preferences','channel','report_message') or p_data is null or jsonb_typeof(p_data)<>'object' or octet_length(p_data::text)>10000 then raise exception 'Invalid request';end if;
+ if p_action is null or p_action not in ('list','rotate','request','accept','decline','dm','group','invite','join','leave','send','read','block','delete_message','unblock','remove_contact','close_group','preferences','channel','report_message','remove_member') or p_data is null or jsonb_typeof(p_data)<>'object' or octet_length(p_data::text)>10000 then raise exception 'Invalid request';end if;
  insert into playground_private.connect_directory(uid) values(u) on conflict do nothing;
  update playground_private.connect_directory set last_seen=t,session_id=(auth.jwt()->>'session_id')::uuid where uid=u returning * into d;
  if p_action not in ('list','read') then
@@ -61,6 +61,11 @@ begin
   update playground_private.connect_directory set allow_requests=(p_data->>'allowRequests')::boolean,show_online=(p_data->>'showOnline')::boolean,notify_in_app=(p_data->>'notifyInApp')::boolean where uid=u returning * into d;
  elsif p_action='unblock' then
   delete from playground_private.social_blocks where owner=u and block_id=(p_data->>'block')::uuid;if not found then raise exception 'Block unavailable';end if;
+ elsif p_action='remove_member' then
+  select * into th from playground_private.connect_threads where id=tid and owner=u and kind in ('group','channel') for update;if not found then raise exception 'Group unavailable';end if;
+  select * into c from playground_private.connect_contacts where id=(p_data->>'contact')::uuid and u in(a,b);if not found then raise exception 'Contact unavailable';end if;
+  other:=case when c.a=u then c.b else c.a end;
+  delete from playground_private.connect_members where thread=tid and uid=other;if not found then raise exception 'Member unavailable';end if;
  elsif p_action='close_group' then
   delete from playground_private.connect_threads where id=tid and owner=u and kind in ('group','channel');if not found then raise exception 'Group unavailable';end if;tid:=null;
  elsif p_action='rotate' then update playground_private.connect_directory set code=gen_random_uuid() where uid=u returning * into d;
