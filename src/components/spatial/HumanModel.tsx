@@ -15,6 +15,7 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
 }) {
   const { model,previewAction,stockPreset } = useHumanAvatar();
   const root = useRef<Group>(null);
+  const initial = useRef<[number,number,number]>([position.x,0,position.z]);
   const active = useRef<AnimationAction | null>(null);
   const gait = useRef({ phase: 0, stride: 0 });
   const swing = useMemo(() => new Quaternion(), []);
@@ -109,5 +110,5 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     }
   });
 
-  return prepared ? <group ref={root}><group scale={stockPreset&&model?.stockId===stockPreset.stockId?[stockPreset.width,stockPreset.height/1.8,stockPreset.width]:[1,1,1]}><primitive object={prepared.object} dispose={null} /></group></group> : null;
+  return prepared ? <group ref={root} position={initial.current}><group scale={stockPreset&&model?.stockId===stockPreset.stockId?[stockPreset.width,stockPreset.height/1.8,stockPreset.width]:[1,1,1]}><primitive object={prepared.object} dispose={null} /></group></group> : null;
 }

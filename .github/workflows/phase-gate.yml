@@ -20,14 +20,14 @@ jobs:
       - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
       - run: node scripts/generate-lemuria-assets.mjs --check
       - run: python3 scripts/test_higher_self_preflight.py
-      - run: node scripts/validate-sanctuary-production.mjs
-      - run: npm run lint
+      - run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; node scripts/validate-sanctuary-production.mjs 2>&1 | tee artifacts/ci-diagnostics/sanctuary-assets.txt
+      - run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm run lint 2>&1 | tee artifacts/ci-diagnostics/lint.txt
         if: always()
-      - run: npm run typecheck
+      - run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm run typecheck 2>&1 | tee artifacts/ci-diagnostics/typecheck.txt
         if: always()
-      - run: npm test
+      - run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm test 2>&1 | tee artifacts/ci-diagnostics/unit.txt
         if: always()
-      - run: npm run build
+      - run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm run build 2>&1 | tee artifacts/ci-diagnostics/build.txt
         if: always()
       - run: npx playwright install --with-deps chromium
         if: always()
@@ -37,7 +37,9 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/playground-preview.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node scripts/validate-stock-avatars.mjs
-          TEST_STOCK_AVATARS=1 node scripts/phase1-browser.mjs
+          mkdir -p artifacts/ci-diagnostics
+          set -o pipefail
+          TEST_STOCK_AVATARS=1 node scripts/phase1-browser.mjs 2>&1 | tee artifacts/ci-diagnostics/browser.txt
       - name: Mission accessibility gate
         if: always()
         run: |
@@ -52,3 +54,8 @@ jobs:
         with:
           name: phase1-browser-screenshots
           path: artifacts/phase1/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-diagnostics
+          path: artifacts/ci-diagnostics/

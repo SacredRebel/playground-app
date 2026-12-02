@@ -56,6 +56,7 @@ jobs:
           echo "Local Auth health passed"
       - name: Identity integration gate when present
         run: |
+          mkdir -p artifacts/ci-diagnostics
           if test -f scripts/test-local-identity.mjs; then
             npm ci
             set -a
@@ -70,10 +71,18 @@ jobs:
             node scripts/test-local-community-applications.mjs
             node scripts/test-local-shared-identity-store.mjs
             node scripts/test-local-world-drafts.mjs
+            echo 'Starting canonical room security fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
             node scripts/test-local-world-room.mjs
+            echo 'PASS canonical room security fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
+            echo 'Starting Connect fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
             node scripts/test-local-social-network.mjs
+            echo 'PASS Connect fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
+            echo 'Starting shared-world revision fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
             node scripts/test-local-shared-world.mjs
+            echo 'PASS shared-world revision fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
+            echo 'Starting bounded sanctuary fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
             node scripts/test-local-sanctuary-beta.mjs
+            echo 'PASS bounded sanctuary fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
             node scripts/test-local-reward-qa.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
@@ -89,13 +98,23 @@ jobs:
           for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
           node scripts/test-local-browser-journey.mjs
           node scripts/test-local-community-browser.mjs
+          mkdir -p artifacts/ci-diagnostics
+          echo 'Starting desktop/mobile authenticated sanctuary' >> artifacts/ci-diagnostics/local-checkpoints.txt
           node scripts/test-local-sanctuary-browser.mjs
+          echo 'PASS desktop/mobile authenticated sanctuary' >> artifacts/ci-diagnostics/local-checkpoints.txt
+          echo 'Starting textured sanctuary browser fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
           node scripts/test-local-textured-sanctuary-browser.mjs
+          echo 'PASS textured sanctuary browser fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: authenticated-local-journey
           path: artifacts/journey/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-test-checkpoints
+          path: artifacts/ci-diagnostics/
       - name: Stop disposable stack
         if: always()
         run: supabase stop --no-backup
