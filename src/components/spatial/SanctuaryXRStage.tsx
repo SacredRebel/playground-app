@@ -49,7 +49,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
    marker.current.matrix.copy(mat);marker.current.matrixWorldNeedsUpdate=true;marker.current.visible=true;
   }else{
    const view=frame.getViewerPose(space);if(!view)return;head.current={x:view.transform.position.x,z:view.transform.position.z};fresh.current=performance.now();
-   const inputs=Array.from(frame.session.inputSources);const input=inputs.find(i=>i.targetRayMode==='tracked-pointer'||i.targetRayMode==='gaze');if(!input)return;
+   const inputs=Array.from((frame as XRFrame).session.inputSources);const input=inputs.find(i=>i.targetRayMode==='tracked-pointer'||i.targetRayMode==='gaze');if(!input)return;
    if(settings.current.smooth&&root.current){const controller=inputs.find(i=>i.handedness==='left'&&i.gamepad)||inputs.find(i=>i.gamepad);const o=view.transform.orientation;const forward=new Vector3(0,0,-1).applyQuaternion(new Quaternion(o.x,o.y,o.z,o.w));const step=stickVector(controller?.gamepad?.axes??[],dt,forward);const p={x:head.current.x-offset.current.x,z:head.current.z-offset.current.z};if((step.x||step.z)&&canWalk(manifest,p)){const next=walk(manifest,p,step.x,step.z);offset.current=teleportOffset(next,head.current);root.current.position.set(offset.current.x,0,offset.current.z);if(performance.now()-lastMotion.current>100){lastMotion.current=performance.now();settings.current.onTeleport(next)}}}
    const p=target(frame,input,space);if(!p)return;
    marker.current.matrix.makeTranslation(p.x+offset.current.x,.03,p.z+offset.current.z);marker.current.matrixWorldNeedsUpdate=true;marker.current.visible=true;

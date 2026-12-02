@@ -14,7 +14,8 @@ export function SanctuaryQuickLook(){
    const response=await fetch(sanctuaryRoot+'sanctuary.glb',{signal:c.signal,credentials:'same-origin'});if(!response.ok)throw Error('Sanctuary model unavailable');
    scene=(await new GLTFLoader().parseAsync(await response.arrayBuffer(),'')).scene;
    const miniature=new Group();miniature.add(scene);miniature.scale.setScalar(1/65);miniature.updateMatrixWorld(true);
-   const exporter=new USDZExporter();const bytes=await exporter.parseAsync(miniature,{quickLookCompatible:true} as Parameters<USDZExporter['parseAsync']>[1]);
+   // Installed Three.js runtime exports parseAsync; older @types/three lacks its declaration.
+   const exporter=new USDZExporter() as unknown as {parseAsync:(scene:Group,options:{quickLookCompatible:boolean})=>Promise<Uint8Array>};if(typeof exporter.parseAsync!=='function')throw Error('USDZ exporter unavailable');const bytes=await exporter.parseAsync(miniature,{quickLookCompatible:true});
    if(!alive.current||c.signal.aborted)return;const data=new Uint8Array(bytes);if(data[0]!==80||data[1]!==75)throw Error('USDZ archive export failed');
    if(objectUrl.current)URL.revokeObjectURL(objectUrl.current);objectUrl.current=URL.createObjectURL(new Blob([data],{type:mime}));setUrl(objectUrl.current)
   }catch(e){if(alive.current&&!c.signal.aborted)setError(e instanceof Error?e.message:'USDZ preparation failed.')}

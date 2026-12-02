@@ -16,3 +16,6 @@ Imported PR44 textured full GLB, generator, manifest, validation and tabletop ex
 
 ## Authored-scale editor
 Optional native meter-scale imports (maximum 32m dimension), default remains normalized. Each asset carries measured mesh width/depth; draft walk uses inverse-rotated conservative rectangle, scaled with piece transform, with swept movement samples to avoid crossing a thin proxy. Original detailed sanctuary still uses its hand-authored colliders. Draft interiors are blocked; precise per-mesh collision and overlap validation remain future work. Session-only assets and transforms of source geometry exported in GLB; layout saves do not persist binaries or import choices. Unit fixtures committed.
+
+## Private beta milestone
+See docs/world-regeneration-game/PRIVATE-SANCTUARY-BETA.md and #31. CI 46979203532 failed despite build/lint/GLB validation and mobile sanctuary rendering passing. Fixed stale seven-template fixture and XR/USDZ typing; reproducibility and browser timeout remain open. No remote flag or deployment changed.
