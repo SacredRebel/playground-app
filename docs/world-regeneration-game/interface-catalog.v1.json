@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "sourceCommit": "282d18420769ece0597b565045d51f8bc2fe7500",
+  "status": "review_not_production",
+  "designTokens": {
+    "emerald": "#10372E",
+    "turquoise": "#418F80",
+    "gold": "#DDC38A",
+    "sandstone": "#EDE5D4",
+    "ivory": "#F7F5ED"
+  },
+  "interfaces": [
+    {
+      "id": "home",
+      "title": "Globe and discovery",
+      "routes": [
+        "/"
+      ],
+      "sources": [
+        "src/pages/Home.tsx"
+      ],
+      "status": "implemented_review"
+    },
+    {
+      "id": "identity",
+      "title": "Higher Self and account",
+      "routes": [
+        "/higher-self",
+        "/avatar",
+        "/account"
+      ],
+      "sources": [
+        "src/pages/HigherSelf.tsx",
+        "src/components/avatar/AvatarStyleControls.tsx",
+        "src/components/avatar/HumanAvatarImport.tsx"
+      ],
+      "status": "implemented_review"
+    },
+    {
+      "id": "sanctuary",
+      "title": "Lemuria world portal",
+      "routes": [
+        "/world-portal"
+      ],
+      "sources": [
+        "src/pages/WorldPortal.tsx",
+        "src/components/spatial/LemuriaSanctuary.tsx",
+        "src/components/spatial/GlobalWorldWalk.tsx"
+      ],
+      "status": "implemented_review"
+    },
+    {
+      "id": "social",
+      "title": "Multiplayer and conversations",
+      "routes": [
+        "/world-portal",
+        "/worlds/future-earth"
+      ],
+      "sources": [
+        "src/components/spatial/WorldSocialPanel.tsx",
+        "src/hooks/useSocialWorld.ts"
+      ],
+      "status": "local_browser_verified_remote_gated"
+    },
+    {
+      "id": "future-earth",
+      "title": "Regional worlds and Black Mountain",
+      "routes": [
+        "/worlds",
+        "/worlds/future-earth",
+        "/worlds/black-mountain",
+        "/spatial"
+      ],
+      "sources": [
+        "src/components/spatial/FutureEarthExplorer.tsx",
+        "src/data/future-earth-world.v1.json"
+      ],
+      "status": "concept_review"
+    },
+    {
+      "id": "missions",
+      "title": "Missions and participation",
+      "routes": [
+        "/missions",
+        "/missions/:id",
+        "/my-missions"
+      ],
+      "sources": [
+        "src/pages/Missions.tsx",
+        "src/pages/MyMissions.tsx"
+      ],
+      "status": "implemented_review"
+    },
+    {
+      "id": "evolution",
+      "title": "Verified contribution progression",
+      "routes": [
+        "/progress"
+      ],
+      "sources": [
+        "src/pages/Progress.tsx"
+      ],
+      "status": "implemented_review"
+    },
+    {
+      "id": "communities",
+      "title": "Communities and applications",
+      "routes": [
+        "/communities",
+        "/community-applications",
+        "/land-atlas"
+      ],
+      "sources": [
+        "src/pages/Communities.tsx",
+        "src/pages/CommunityApplications.tsx"
+      ],
+      "status": "implemented_review"
+    },
+    {
+      "id": "collaboration",
+      "title": "Challenges and teams",
+      "routes": [
+        "/challenges",
+        "/team/:id"
+      ],
+      "sources": [
+        "src/pages/WorldChallenges.tsx",
+        "src/pages/CampaignMissions.tsx"
+      ],
+      "status": "implemented_review"
+    },
+    {
+      "id": "builder",
+      "title": "Concept editor and physical project dashboard",
+      "routes": [
+        "/world-builder",
+        "/build-future-earth"
+      ],
+      "sources": [
+        "src/pages/WorldBuilder.tsx",
+        "src/lib/playground/world-builder.ts"
+      ],
+      "status": "prototype_exact_ci_pending"
+    },
+    {
+      "id": "tools",
+      "title": "Creator workspace and modules",
+      "routes": [
+        "/tools",
+        "/create",
+        "/projects",
+        "/zomes"
+      ],
+      "sources": [
+        "src/pages/Tools.tsx",
+        "src/pages/Create.tsx",
+        "src/pages/Projects.tsx",
+        "src/pages/Zomes.tsx"
+      ],
+      "status": "existing_interfaces"
+    },
+    {
+      "id": "xr",
+      "title": "Immersive previews",
+      "routes": [
+        "/world-portal"
+      ],
+      "sources": [
+        "src/components/spatial/WorldXR.tsx"
+      ],
+      "status": "experimental_hardware_unverified"
+    },
+    {
+      "id": "wallet",
+      "title": "Restricted test-network assets",
+      "routes": [
+        "/wallet",
+        "/invest"
+      ],
+      "sources": [
+        "src/pages/DevnetWallet.tsx",
+        "src/pages/Invest.tsx"
+      ],
+      "status": "flag_gated_test_only"
+    },
+    {
+      "id": "settings",
+      "title": "Settings and support",
+      "routes": [
+        "/settings",
+        "/privacy",
+        "/help"
+      ],
+      "sources": [
+        "src/pages/Settings.tsx",
+        "src/pages/Privacy.tsx",
+        "src/pages/Help.tsx"
+      ],
+      "status": "implemented_review"
+    },
+    {
+      "id": "admin",
+      "title": "Authorized review and administration",
+      "routes": [
+        "/steward-review",
+        "/community-admin",
+        "/challenge-admin",
+        "/mission-editor"
+      ],
+      "sources": [
+        "src/pages/StewardReview.tsx",
+        "src/pages/CommunityAdmin.tsx",
+        "src/pages/ChallengeAdmin.tsx",
+        "src/pages/MissionEditor.tsx"
+      ],
+      "status": "role_gated_review"
+    }
+  ],
+  "navigation": {
+    "desktop": "left sidebar",
+    "mobile": "drawer and touch controls",
+    "primary": [
+      "Home",
+      "Higher Self",
+      "World portal",
+      "Missions",
+      "Future Earth",
+      "Communities",
+      "Learning",
+      "Create & build",
+      "Settings"
+    ]
+  },
+  "limits": [
+    "No actual face reconstruction",
+    "No hosted cross-device multiplayer",
+    "No confirmed physical XR support",
+    "No financial activation"
+  ]
+}
