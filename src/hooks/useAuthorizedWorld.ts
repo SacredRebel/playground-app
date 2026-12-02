@@ -13,6 +13,8 @@ function readSnapshot(v:unknown):Snapshot{
 const EMPTY:Snapshot={alias:'Traveler',position:{x:0,z:0},peers:[],lines:[]};
 export function useAuthorizedWorld(room:string,position:Position,enabled:boolean,uid?:string){
  const available=Boolean(backend&&uid&&import.meta.env.VITE_SOCIAL_WORLD_BETA==='true');
+ const scope=enabled&&available?room+':'+uid:'';
+ const [responseScope,setResponseScope]=useState('');
  const [state,setState]=useState<Snapshot>(EMPTY),[status,setStatus]=useState('Online beta unavailable'),[connected,setConnected]=useState(false);
  const latest=useRef(position), generation=useRef(0),inFlight=useRef<Promise<boolean>|null>(null),actionWaiting=useRef(false),leaving=useRef<Promise<void>|null>(null),last=useRef(0);
  latest.current=position;
@@ -22,7 +24,7 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
    const response=await backend.rpc('playground_world_action',{p_room:room,p_action:action,p_data:data});
    if(token!==generation.current)return false;
    if(response.error)throw Error('Room unavailable or request denied');
-   setState(readSnapshot(response.data));setConnected(true);setStatus('Authorized online beta · server-validated room');return true;
+   setState(readSnapshot(response.data));setResponseScope(scope);setConnected(true);setStatus('Authorized online beta · server-validated room');return true;
   }catch{if(token===generation.current&&action==='poll'){setConnected(false);setState(EMPTY);setStatus('Online room unavailable — access or network check required')}return false}
  }
  async function call(action:string,data:Record<string,unknown>){
@@ -51,7 +53,7 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
  }
  const poll=useRef(()=>{});poll.current=()=>{void call('poll',{x:latest.current.x,z:latest.current.z})};
  useEffect(()=>{
-  generation.current++;inFlight.current=null;actionWaiting.current=false;last.current=0;setState(EMPTY);setConnected(false);setStatus('Online beta unavailable');
+  generation.current++;inFlight.current=null;actionWaiting.current=false;last.current=0;setResponseScope('');setState(EMPTY);setConnected(false);setStatus('Online beta unavailable');
   if(!enabled||!available||!backend)return;
   setStatus('Connecting to authorized room');poll.current();
   const timer=window.setInterval(()=>poll.current(),1200);
@@ -72,7 +74,8 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
    void leave.then(()=>{if(leaving.current===leave)leaving.current=null});
   };
  },[room,enabled,available,uid]);
- return {...state,status,connected,nearby:state.peers.filter(p=>nearby(state.position,p)),onlineAvailable:available,
+ const visible=scope&&responseScope===scope&&connected?state:EMPTY;
+ return {...visible,status:scope&&responseScope!==scope&&connected?'Connecting to authorized room':status,connected:!!scope&&responseScope===scope&&connected,nearby:visible.peers.filter(p=>nearby(visible.position,p)),onlineAvailable:available,
  chat:(text:string,scope:ChatScope='nearby')=>call('chat',{id:crypto.randomUUID(),text,scope}),block:(id:string)=>call('block',{target:id}),report:(id:string,reason:string)=>call('report',{target:id,reason}),
  voiceStatus:'Online voice relay not configured',invite:null as string|null,partner:null as string|null,muted:false,canConnect:false,requestVoice:(_id:string)=>{},acceptVoice:async()=>{},connectVoice:async()=>{},stopVoice:()=>{},toggleMute:()=>{},voiceAvailable:false};
 }

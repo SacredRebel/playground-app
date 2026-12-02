@@ -121,6 +121,7 @@ jobs:
           echo 'PASS desktop/mobile authenticated sanctuary' >> artifacts/ci-diagnostics/local-checkpoints.txt
           echo 'Starting textured sanctuary browser fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
           node scripts/test-local-textured-sanctuary-browser.mjs
+          node scripts/test-local-gallery-multiplayer-browser.mjs
           echo 'PASS textured sanctuary browser fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
       - uses: actions/upload-artifact@v4
         if: always()
