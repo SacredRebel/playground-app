@@ -36,5 +36,9 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  assert.ok((await call(b.c,'poll',{x:1,z:0})).error);assert.deepEqual((await step(a.c,0,-1)).peers,[]);
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.s.access_token}}});check(await a.c.auth.signOut({scope:'global'}));assert.ok((await call(stale,'poll',{x:0,z:0})).error);
  sql("update playground_private.world_room_members set active=true where user_id='"+b.id+"'");assert.deepEqual((await step(b.c,1,0)).peers,[],'revoked session disappears immediately');
+ // Another session of the same account cannot steal or evict a live presence.
+ const email=check(await service.auth.admin.getUserById(b.id)).user.email;const link=check(await service.auth.admin.generateLink({type:'magiclink',email}));const b2=createClient(url,process.env.ANON_KEY,opts);check(await b2.auth.verifyOtp({type:'email',token_hash:link.properties.hashed_token}));
+ assert.ok((await call(b2,'poll',{x:0,z:0})).error);check(await call(b2,'leave'));await step(b.c,1,0);assert.ok((await call(b2,'poll',{x:0,z:0})).error);
+ check(await call(b.c,'leave'));assert.ok((await step(b2,0,0)).position);check(await call(b2,'leave'));
  console.log('PASS unified room authorization, movement, chat replay/spoof/rate, cooperative turns, leave and revocation');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}
