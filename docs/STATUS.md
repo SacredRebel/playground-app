@@ -6,3 +6,9 @@ Current work: integrate-pages. Backend code PR #23 merged at b3a9b790cd3ae852d53
 - Phase 8–10 archived, not merged; staged until integration and live flow gates. Earlier restore drill missing GraphQL function remains unvalidated. No real money, signing, automatic XP conversion or mainnet.
 - Lemuria sale separate, founder confirms integrated settlement, mobile checkout and legal/eligibility done; don't reassign or repeat. No Lemuria repository/database modifications.
 - Partner communication reconciliation in LAUNCH-PRIORITIES.md. No duplicate applications, no messages sent, no financial commitments.
+
+## Verified archive and campaign evidence
+- PR #24 now includes existing provider-neutral graph (35 entities / 48 edges), six-entity pilot export, private GIS intake and survey registration. New tests await exact-head CI; no claim of actual geographic coordinates or personal scan.
+- Archived phase 8 code previously passed phase gate 46746741972 and isolated DB 46746741987. Phase 9 passed phase gate 46746765617 and Rust domain reference 46746765723 (not a live conductor). Phase 10 passed phase gate 46746791907. Reconcile each scoped diff after journey acceptance; do not repeat already-passed historical fixtures as new work or claim current merged state.
+- Catalog verified 200 unique drafts, 20 per category, all with instructions/evidence/safety/permissions/criteria. Pilot publication still depends on real authorized community/steward and backend access.
+- Campaign reconciled in LAUNCH-PRIORITIES.md: Ecoversity application acknowledged and affiliate welcome received, Republic meeting confirmed, CoinList not compatible, Legion launch declined but follow-up already sent. No private email content or personal contact details stored; no new send.
