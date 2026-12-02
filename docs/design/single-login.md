@@ -14,3 +14,5 @@ Existing public bridge and top-level account route remain unchanged. P1 domain u
 
 ## Durable storage candidate
 Private SQL tables and service-only invoker RPC now implement nonce consumption and one-to-one mapping transactionally. A server adapter maps the existing contract to these RPCs. Isolated Auth tests use synthetic remote issuer proofs, not live Lemuria accounts. Commit CLI-generated migration and remove fallback after passing CI. Server issuer verification, revocation race review, audit/retention, abuse controls and actual cross-origin handoff are not implemented. No hosted writes.
+## Migration pin
+Run 46803298618 passed the durable-store fixtures and generated 20261202033240_shared_identity_store.sql; frontend gate 46803298616 also passed. Exact migration now committed and generation fallback removed. New head requires CI. No real issuer verification or hosted change.

@@ -29,13 +29,10 @@ jobs:
           supabase --version
           supabase start --help
           supabase migration new --help
-          # Local identity store candidate: pin CLI-generated migration after first passing run.
-          if ! find supabase/migrations -name '*_shared_identity_store.sql' | grep -q .; then
-            supabase migration new shared_identity_store
-            cp supabase/schema-drafts/12-shared-identity-store.sql "$(find supabase/migrations -name '*_shared_identity_store.sql' | head -1)"
-          fi
+          # Require the exact CLI-generated migration proven by isolated CI.
+          test -f supabase/migrations/20261202033240_shared_identity_store.sql
           test -f supabase/migrations/20261201233459_community_participation.sql
-          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -ge 8
+          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -ge 9
           find supabase/migrations -maxdepth 1 -name '*.sql' | sort
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
