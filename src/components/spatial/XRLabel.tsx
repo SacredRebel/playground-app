@@ -1,6 +1,6 @@
 import {useMemo,useEffect} from 'react';
 import {CanvasTexture,SRGBColorSpace} from 'three';
-export function XRLabel({text,position}:{text:string;position:[number,number,number]}){
- const texture=useMemo(()=>{const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');if(ctx){ctx.fillStyle='#153c34';ctx.fillRect(0,0,512,96);ctx.fillStyle='#f4e4bd';ctx.font='bold 30px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text.slice(0,48),256,48,480)}const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;return t},[text]);useEffect(()=>()=>texture.dispose(),[texture]);
- return <sprite position={position} scale={[1.7,.32,1]}><spriteMaterial map={texture} transparent depthTest toneMapped={false}/></sprite>;
+export function XRLabel({text,position,wide=false}:{text:string;position:[number,number,number];wide?:boolean}){
+ const texture=useMemo(()=>{const c=document.createElement('canvas');c.width=wide?1024:512;c.height=wide?256:96;const ctx=c.getContext('2d');if(ctx){ctx.fillStyle='#153c34';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#f4e4bd';ctx.font=wide?'bold 40px sans-serif':'bold 30px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';if(wide){const lines:string[]=[];let line='';for(const word of text.slice(0,280).split(/\s+/)){const next=line?line+' '+word:word;if(ctx.measureText(next).width>c.width-48&&line){lines.push(line);line=word}else line=next}if(line)lines.push(line);const shown=lines.slice(0,5);if(lines.length>5)shown[4]+='…';shown.forEach((v,i)=>ctx.fillText(v,c.width/2,c.height/2+(i-(shown.length-1)/2)*46,c.width-48))}else ctx.fillText(text.slice(0,48),256,48,480)}const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;return t},[text,wide]);useEffect(()=>()=>texture.dispose(),[texture]);
+ return <sprite position={position} scale={wide?[2.2,.55,1]:[1.7,.32,1]}><spriteMaterial map={texture} transparent depthTest toneMapped={false}/></sprite>;
 }
