@@ -14,9 +14,15 @@ permissions:
 jobs:
   local:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        install: [fresh, upgrade]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -37,7 +43,16 @@ jobs:
           if ! find supabase/migrations -name '*_integrator_social.sql' | grep -q .; then
             sleep 1
             supabase migration new integrator_social
-            cat supabase/schema-drafts/social-world.sql supabase/schema-drafts/connect-network.sql > "$(find supabase/migrations -name '*_integrator_social.sql' | head -1)"
+            target="$(find supabase/migrations -name '*_integrator_social.sql' | head -1)"
+            if test "${{ matrix.install }}" = upgrade; then
+              git show 60c087e576114a46211126d08453c3dab0ba64e2:supabase/schema-drafts/social-world.sql > "$target"
+              git show 60c087e576114a46211126d08453c3dab0ba64e2:supabase/schema-drafts/connect-network.sql >> "$target"
+              sleep 1
+              supabase migration new multiplayer_security_upgrade
+              cp supabase/schema-drafts/upgrades/pr35-to-pr50.sql "$(find supabase/migrations -name '*_multiplayer_security_upgrade.sql' | head -1)"
+            else
+              cat supabase/schema-drafts/social-world.sql supabase/schema-drafts/connect-network.sql > "$target"
+            fi
           fi
           test -f supabase/migrations/20261201233459_community_participation.sql
           test -f supabase/migrations/20261201205906_reward_qa.sql
@@ -62,6 +77,7 @@ jobs:
             set -a
             source /tmp/playground-local.env
             set +a
+            docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/multiplayer-upgrade-security.sql
             node scripts/test-local-disabled-legacy.mjs
             node scripts/test-local-identity.mjs
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
@@ -108,12 +124,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: authenticated-local-journey
+          name: authenticated-local-journey-${{ matrix.install }}
           path: artifacts/journey/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: isolated-test-checkpoints
+          name: isolated-test-checkpoints-${{ matrix.install }}
           path: artifacts/ci-diagnostics/
       - name: Stop disposable stack
         if: always()
