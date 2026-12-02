@@ -44,7 +44,7 @@ try{
   assert.equal(check(await service.from('higher_selves').select('name').eq('user_id',participant.id).single()).name,'Local explorer');
   await page.goto(app+'/');await page.getByRole('button',{name:'Discover'}).click();await page.getByLabel('Find a community').fill('Local journey fixture '+device);await page.getByRole('button',{name:new RegExp('Local journey fixture '+device)}).click();
   await page.getByRole('button',{name:'Join community',exact:true}).click();await page.getByText('Joined · private account membership only.').waitFor();await shot(page,'03-community');
-  await page.getByRole('link',{name:new RegExp(mission.title.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&'))}).click();await page.getByRole('button',{name:'Accept mission'}).click();await page.getByRole('heading',{name:'My missions & contributions'}).waitFor();
+  await page.getByRole('link',{name:mission.title,exact:false}).click();await page.getByRole('button',{name:'Accept mission'}).click();await page.getByRole('heading',{name:'My missions & contributions'}).waitFor();
   await page.getByRole('button',{name:'Submit private evidence'}).click();await page.getByLabel('Evidence for '+missionId).fill('Local synthetic evidence, demonstrating the consented test mission only. No personal or location information.');
   await page.getByLabel(/Optional JPEG evidence/).setInputFiles({name:'fixture.jpg',mimeType:'image/jpeg',buffer:photo});await shot(page,'04-evidence');await page.getByRole('button',{name:'Submit for review'}).click();
   await page.getByText('submitted · revision 1',{exact:true}).waitFor({timeout:30000});await shot(page,'05-submitted');

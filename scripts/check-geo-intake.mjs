@@ -1,0 +1,1 @@
+import {readFile} from 'node:fs/promises';import {inspectGeoIntake} from './lib/geo-intake.mjs';const [root,manifest]=process.argv.slice(2);if(!root||!manifest)throw Error('Usage: node scripts/check-geo-intake.mjs <restricted-directory> <manifest.json>');console.log(JSON.stringify(await inspectGeoIntake(root,JSON.parse(await readFile(manifest,'utf8'))),null,2));
