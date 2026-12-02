@@ -1,0 +1,23 @@
+# Permanent founder direction — Lemuria World Builder
+Approved Dec 1 PST / Dec 2 UTC 2026. Regenerate yourself (Higher Self); collaborate with humanity (Playground); regenerate Earth (Future Earth). The digital world is a playable blueprint for physical regeneration, not escape or a fantasy game. Ancient Lemurian-inspired temples are imagined creative concepts, not archaeological assertions. Natural recognizable people, optional subtle mystical styling, clean left navigation, emerald/turquoise/gold/stone/linen. One identity, optional wallet, free participation. Retain approved mission/reward/security/release decisions. All development through GitHub; Paul reviews/merges/deploys; no paid services, face uploads, real-money transactions or public releases without separate authorization.
+
+## Ten execution packages
+1. World Builder: editable local layout, modular meshes, camera, export JSON/GLB, prompt generation. Acceptance: create, edit, export, reimport layout and load GLB in target renderer. Initial code in this PR; tests pending.
+2. AI assets: evaluate World Labs Atlas (current world model; prior Marble retired creation), fal multi-model access, Meshy/Tripo/Rodin for objects, Blender for edit/rig/LOD. Compare one temple and one garden against reference, clean geometry, license, PBR, collision, mobile performance. No paid generation until approved. AI coding agent: Codex; Claude optional not required.
+3. Higher Self: optional own-face consent, near-likeness quality target not guarantee; licensed realistic rig with hair, face, skin, expressions and clothing; GLB, retarget, idle/walk/sit/gesture, LOD. Face source private, separate consent for sharing, deletion. Existing private model stays private.
+4. Walking/camera: add smooth locomotion, collisions, accessibility, interaction radius and shared coordinate system; verify desktop/touch.
+5. Multiplayer: authenticated server-bound rooms, bounded movement, rate limits, privacy, moderation; Supabase Realtime + server validation; text, voice via evaluated LiveKit/WebRTC with TURN, consent and mute/block/report. Existing local prototype only; no live room activation.
+6. Build Future Earth: stable project IDs matching Black Mountain geometry and existing mission IDs; proposed stages Concept/Research/Design/Approvals/Resources/Implementation/Verified completion. Concept dashboard in this PR. Never infer physical completion from XP. Durable stage changes require independently reviewed evidence, permissions, accountable role and audit event.
+7. Mission mapping: extend eight existing zone mappings to all applicable 200 drafts; distinct generic learning vs site-specific work; required permits, qualified roles, safety, dependencies, ecological metrics. No automatic publication or payment.
+8. Geographic twin: verify title, boundaries, DEM, CRS, existing assets and restrictions; Cesium candidate, Dan Mapes Spatial Web provider-neutral adapter and read-only six-entity sandbox; no invented geography.
+9. AR/VR: Three.js WebXR, hardware controller/comfort/placement/hit-test and fallback; actual site alignment only with survey and consent. No device certification until physical tests.
+10. Beta: private 25–50 participants, two stewards, five reviewed XP-only missions; verify real two-device session, avatar, social world, consent, contribution and audited physical progress. No real tokens or release without authorization.
+
+## Data and ownership
+GitHub canonical source plus versioned restricted Supabase copy in existing dedicated Playground project only. Project prxxjicrzhfosqggqtup permission denied on this turn. Do not write into Lemuria sale/testing DB or create duplicate project. SQL draft for durable versioned continuity and asset/project manifests is preparation only. Existing roles/RLS, data API grants, local CLI and advisors must be reviewed before migration. No hosted writes.
+
+## Asset acceptance
+Reference + rights + generation model/version + prompt + cost approval + editable source + GLB/LOD + collision proxy + scale/origin + texture budget + review + storage version. Generated art is not surveyed geometry. AI reconstruction is not an engineering drawing. No upload of confidential plans, real faces or private sites to external providers without approval. Start with one temple and one garden and a synthetic terrain, measure performance before expanding. No new subscription needed for the internal procedural editor.
+
+## Source tools
+https://worldlabs.ai/atlas ; https://docs.atlas.worldlabs.ai/quickstart ; https://fal.ai/3d-models ; https://docs.meshy.ai/en ; https://docs.blender.org/api/main/bpy.ops.export_scene.html ; https://openai.com/codex/ .

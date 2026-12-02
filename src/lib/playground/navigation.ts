@@ -5,7 +5,7 @@ export function destinations(role:string|null,finance:boolean):Destination[]{
  {path:'/account',label:'Me',detail:'Identity, avatar and evolution',icon:'user'},
  {path:'/missions',label:'Missions',detail:'Contribute to the real world',icon:'leaf'},
  {path:'/world-portal',label:'World Portal',detail:'Explore Lemurian sanctuary and worlds',icon:'worlds'},
- {path:'/projects',label:'Projects',detail:'Create and collaborate',icon:'projects'}];
+ {path:'/world-builder',label:'Create & build',detail:'Design worlds and collaborate',icon:'projects'}];
  if(finance)primary.push({path:'/wallet',label:'Wallet',detail:'Test network only',icon:'wallet'});
  if(role==='steward'||role==='admin')primary.push({path:'/steward-review',label:'Steward',detail:'Review and manage contributions',icon:'shield'});
  primary.push({path:'/settings',label:'Settings',detail:'Make Playground yours',icon:'settings'});return primary;
