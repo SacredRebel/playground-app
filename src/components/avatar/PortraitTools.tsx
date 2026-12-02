@@ -1,28 +1,18 @@
-import {SectionNav} from '../components/SectionNav';
-
-import React from 'react';
 import { motion } from 'framer-motion';
-import { UniversalHeader } from '../components/UniversalHeader';
-import { Link } from 'react-router-dom';
-import { AvatarPreview } from '../components/avatar/AvatarPreview';
-import { AvatarCreationMethods } from '../components/avatar/AvatarCreationMethods';
-import { AvatarCustomization } from '../components/avatar/AvatarCustomization';
+import { AvatarPreview } from './AvatarPreview';
+import { AvatarCreationMethods } from './AvatarCreationMethods';
+import { AvatarCustomization } from './AvatarCustomization';
 
-export default function Avatar() {
+export default function PortraitTools() {
   return (
-    <React.Fragment>
-      <div className="min-h-screen bg-background">
-        <UniversalHeader />
-        
-        <div className="pt-20 p-6">
-          <div className="max-w-7xl mx-auto space-y-4"><SectionNav kind="me"/>
+    <section className="space-y-4" aria-labelledby="portrait-tools">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="mb-8"
             >
-              <h1 className="text-4xl font-bold mb-2">Avatar Creation Studio</h1>
-              <p className="text-muted-foreground">Customize a portrait for your profile. Your walkable character lives in Higher Self.</p><Link className="mt-3 inline-block underline" to="/higher-self">Import a realistic human 3D model</Link>
+              <h2 id="portrait-tools" className="text-2xl font-bold mb-2">Avatar Creation Studio</h2>
+              <p className="text-muted-foreground">Customize a portrait for your profile.</p>
             </motion.div>
 
             {/* Avatar Creation Methods */}
@@ -56,9 +46,6 @@ export default function Avatar() {
                 <AvatarCustomization />
               </motion.div>
             </div>
-          </div>
-        </div>
-      </div>
-    </React.Fragment>
+    </section>
   );
 }

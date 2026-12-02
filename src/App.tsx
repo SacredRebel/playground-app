@@ -40,7 +40,6 @@ import Privacy from "./pages/Privacy";
 import Help from "./pages/Help";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
-import Avatar from "./pages/Avatar";
 import Worlds from "./pages/Worlds";
 import Tools from "./pages/Tools";
 import Create from "./pages/Create";
@@ -93,7 +92,7 @@ function AppRoutes() {
     <>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/avatar" element={<Avatar />} />
+        <Route path="/avatar" element={<Navigate to="/higher-self?tools=portrait" replace />} />
         <Route path="/worlds" element={<Worlds />} />
         <Route path="/world-portal" element={<WorldPortal />} />
         <Route path="/activity-studio" element={<ActivityStudio />} />
