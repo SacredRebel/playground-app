@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {createClient} from '@supabase/supabase-js';
+const url=process.env.API_URL;assert.equal(url,'http://127.0.0.1:54321');
+const opts={auth:{persistSession:false,autoRefreshToken:false}},service=createClient(url,process.env.SERVICE_ROLE_KEY,opts),guest=createClient(url,process.env.ANON_KEY,opts);
+const check=r=>{if(r.error)throw Error(r.error.message);return r.data};
+async function user(role){const email=crypto.randomUUID()+'@example.com',u=check(await service.auth.admin.createUser({email,email_confirm:true})).user,l=check(await service.auth.admin.generateLink({type:'magiclink',email}));const c=createClient(url,process.env.ANON_KEY,opts);check(await c.auth.verifyOtp({type:'email',token_hash:l.properties.hashed_token}));if(role)check(await service.from('roles').insert({user_id:u.id,role}));return {c,id:u.id}}
+const a=await user(),b=await user(),admin=await user('admin');
+const id=crypto.randomUUID(),args={p_id:id,p_name:'Local private fixture',p_region:'north-america',p_kind:'community-founder',p_summary:'Synthetic test proposal for private review only.',p_consent:true};
+assert.ok((await guest.rpc('submit_community_application',args)).error);
+assert.ok((await a.c.rpc('submit_community_application',{...args,p_consent:false})).error);
+assert.equal(check(await a.c.rpc('submit_community_application',args)),id);
+assert.equal(check(await a.c.rpc('submit_community_application',args)),id);
+assert.equal(check(await a.c.from('community_applications').select('id').eq('id',id)).length,1);
+assert.equal(check(await b.c.from('community_applications').select('id').eq('id',id)).length,0);
+assert.ok((await guest.from('community_applications').select('id')).error);
+assert.ok((await a.c.from('community_applications').update({status:'accepted_for_review'}).eq('id',id)).error);
+assert.ok((await b.c.rpc('decide_community_application',{p_id:id,p_decision:'withdrawn'})).error);
+assert.ok((await a.c.rpc('decide_community_application',{p_id:id,p_decision:'accepted_for_review'})).error);
+assert.equal(check(await admin.c.from('community_applications').select('id').eq('id',id)).length,1);
+check(await admin.c.rpc('decide_community_application',{p_id:id,p_decision:'accepted_for_review'}));
+assert.equal(check(await a.c.from('community_applications').select('status').eq('id',id).single()).status,'accepted_for_review');
+assert.ok((await admin.c.rpc('decide_community_application',{p_id:id,p_decision:'declined'})).error);
+assert.ok(!JSON.stringify(check(await guest.rpc('public_nodes'))).includes('Local private fixture'));
+const own={...args,p_id:crypto.randomUUID()};check(await admin.c.rpc('submit_community_application',own));assert.ok((await admin.c.rpc('decide_community_application',{p_id:own.p_id,p_decision:'accepted_for_review'})).error);
+check(await admin.c.rpc('decide_community_application',{p_id:own.p_id,p_decision:'withdrawn'}));
+console.log('PASS private application consent, owner isolation, admin review, no self-review, idempotency, withdrawal and no public node publication');
