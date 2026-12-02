@@ -29,6 +29,7 @@ try {
       if(label==='challenges') await page.getByRole('heading',{name:'Teams & seasonal challenges'}).waitFor();
       if(label==='review') await page.getByRole('heading',{name:'Steward review'}).waitFor();
       if (label==='wallet'||label==='trading') await page.getByText('Demo Data',{exact:true}).first().waitFor();
+      const width=await page.evaluate(()=>document.documentElement.scrollWidth);if(['home','missions','pilot','account','higherSelf','myMissions','futureEarth','blackMountain'].includes(label))assert.ok(width<=viewport.width+1,label+' horizontal overflow');
       await page.screenshot({path:'artifacts/phase1/'+name+'-'+label+'.png'});
       if (errors.length) throw new Error(label+': '+errors.join('; '));
       console.log(name, label, 'rendered');

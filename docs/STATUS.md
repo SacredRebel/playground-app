@@ -12,3 +12,7 @@ Current work: integrate-pages. Backend code PR #23 merged at b3a9b790cd3ae852d53
 - Archived phase 8 code previously passed phase gate 46746741972 and isolated DB 46746741987. Phase 9 passed phase gate 46746765617 and Rust domain reference 46746765723 (not a live conductor). Phase 10 passed phase gate 46746791907. Reconcile each scoped diff after journey acceptance; do not repeat already-passed historical fixtures as new work or claim current merged state.
 - Catalog verified 200 unique drafts, 20 per category, all with instructions/evidence/safety/permissions/criteria. Pilot publication still depends on real authorized community/steward and backend access.
 - Campaign reconciled in LAUNCH-PRIORITIES.md: Ecoversity application acknowledged and affiliate welcome received, Republic meeting confirmed, CoinList not compatible, Legion launch declined but follow-up already sent. No private email content or personal contact details stored; no new send.
+
+## Website polish
+- Existing PR #24: latest prior app gate 46787058423 PASS; first authenticated browser test mobile passed but desktop failed with reused global evidence text. New fixture uses unique text per device/mission, retaining duplicate-evidence protection. Current checks required.
+- Refined globe entry, common header, mission cards/filter layout, draft routing, avatar studio and contribution feedback, plus targeted mobile overflow assertions. No new routes, design system or finance changes. Website production not updated under Vercel author restriction.
