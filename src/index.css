@@ -159,3 +159,8 @@
 
 .immersive-world [aria-label='World social controls']{max-width:100%}
 @media(min-width:1024px){.immersive-world>div:nth-child(2)>div:nth-child(2){max-height:82dvh;overflow:auto}}
+
+/* Optional WebXR DOM overlay: leave camera surface visible and tappable. */
+.xr-overlay-root:xr-overlay { background: transparent !important; border: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; pointer-events: none; }
+.xr-overlay-root:xr-overlay > * { pointer-events: auto; background: rgba(15, 36, 30, .9); color: #fff4d9; padding: 6px; border-radius: 8px; }
+.xr-overlay-root:xr-overlay button { color: #173e36; background: #f4e4bd; }

@@ -1,6 +1,7 @@
 import Connect from './pages/Connect';
 import AssetStudio from './pages/AssetStudio';
 import CommunityDesign from './pages/CommunityDesign';
+import SanctuaryJourney from './components/spatial/SanctuaryJourney';
 import ActivityStudio from './pages/ActivityStudio';
 import MemberDashboard from './pages/MemberDashboard';
 import WorldBuilder,{BuildFutureEarth} from './pages/WorldBuilder';
@@ -96,6 +97,7 @@ function AppRoutes() {
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
         <Route path="/world-portal" element={<WorldPortal />} />
+        <Route path="/worlds/lemurian-sanctuary" element={<SanctuaryJourney />} />
         <Route path="/activity-studio" element={<ActivityStudio />} />
         <Route path="/community-design" element={<CommunityDesign />} />
         <Route path="/world-builder" element={<WorldBuilder />} />

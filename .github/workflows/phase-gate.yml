@@ -20,6 +20,11 @@ jobs:
       - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
       - run: node scripts/generate-lemuria-assets.mjs --check
       - run: python3 scripts/test_higher_self_preflight.py
+      - name: Sanctuary asset structural and reproducibility gate
+        run: |
+          node scripts/validate-sanctuary-production.mjs
+          node scripts/build-lemurian-sanctuary.mjs
+          git diff --exit-code -- public/worlds/lemurian-sanctuary
       - run: npm run lint
         if: always()
       - run: npm run typecheck
