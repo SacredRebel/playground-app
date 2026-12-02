@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {backend} from '../lib/playground/client';
+import {useAuthorizedWorld} from './useAuthorizedWorld';
 import {parseRoomEvent,roomTopic,nearby,canDisplayChat,type ChatScope,type RoomEvent,type Peer} from '../lib/playground/social-world';
 import type {Position} from '../lib/playground/higher-self';
 import {useIdentity} from '../contexts/IdentityContext';
@@ -7,7 +8,7 @@ import {useIdentity} from '../contexts/IdentityContext';
 type Line={id:string;name:string;text:string;scope:ChatScope;at:number};
 type Send=(e:RoomEvent)=>void;
 export function useSocialWorld(room:string,position:Position,enabled:boolean,online:boolean){
- const {session}=useIdentity();const uid=session?.user.id;
+ const {session}=useIdentity();const uid=session?.user.id;const remote=useAuthorizedWorld(room,position,enabled&&online,uid);
  const [id]=useState(()=>crypto.randomUUID()),[peers,setPeers]=useState<Peer[]>([]),[lines,setLines]=useState<Line[]>([]),[status,setStatus]=useState('Solo'),[blocked,setBlocked]=useState<string[]>([]);
  const [invite,setInvite]=useState<string|null>(null),[partner,setPartner]=useState<string|null>(null),[voiceStatus,setVoiceStatus]=useState('Voice off');
  const [muted,setMuted]=useState(false),[connected,setConnected]=useState(false);const incomingChat=useRef(new Map<string,number>());
@@ -52,15 +53,9 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  };
  useEffect(()=>{
   setConnected(false);incomingChat.current.clear();setPeers([]);peersRef.current=[];setLines([]);setBlocked([]);blocks.current=[];setCanConnect(false);offerRef.current=null;stopVoice(false);
-  if(!enabled){setStatus('Solo');return}
+  if(!enabled||online){setStatus('Solo');return}
   let alive=true,cleanup=()=>{};const announce=()=>send.current?.({kind:'position',id,name:alias,...latest.current});
-  if(online){
-   if(!backend||!uid||import.meta.env.VITE_SOCIAL_WORLD_BETA!=='true'){setStatus('Online beta unavailable — sign-in and authorized server configuration required');return}
-   setStatus('Connecting to private beta room');const client=backend;
-   const channel=client.channel(roomTopic(room),{config:{private:true,broadcast:{self:false}}});
-   channel.on('broadcast',{event:'world'},({payload})=>{if(alive)receive.current(payload)}).subscribe(s=>{if(!alive)return;if(s==='SUBSCRIBED'){send.current=e=>{void channel.send({type:'broadcast',event:'world',payload:e})};setConnected(true);setStatus('Private beta room · aliases unverified');announce()}else{send.current=null;setConnected(false);stopVoice(false);setStatus('Online room '+s.toLowerCase())}});
-   cleanup=()=>{void client.removeChannel(channel)};
-  }else{
+  {
    if(typeof BroadcastChannel==='undefined'){setStatus('Local room unsupported');return}
    const bus=new BroadcastChannel(roomTopic(room));bus.onmessage=e=>{if(alive)receive.current(e.data)};send.current=e=>bus.postMessage(e);setConnected(true);setStatus('Local preview · same browser only');announce();cleanup=()=>bus.close();
   }
@@ -70,5 +65,6 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  function chat(text:string,scope:ChatScope='nearby'){const clean=text.trim();if(!send.current||!clean||clean.length>280||(scope==='nearby'&&!peersRef.current.some(p=>nearby(latest.current,p)))||(scope==='room'&&!peersRef.current.length)||Date.now()-lastChat.current<800)return false;lastChat.current=Date.now();send.current({kind:'chat',id,text:clean,scope});setLines(v=>[...v,{id,name:'You',text:clean,scope,at:Date.now()}].slice(-80));return true}
  function block(other:string){blocks.current=[...blocks.current,other];setBlocked(blocks.current);setPeers(v=>v.filter(p=>p.id!==other));peersRef.current=peersRef.current.filter(p=>p.id!==other);setLines(v=>v.filter(p=>p.id!==other));if(target.current===other||pending.current===other)stopVoice()}
  function toggleMute(){const tracks=stream.current?.getAudioTracks();if(!tracks?.length)return;const next=tracks.some(t=>t.enabled);tracks.forEach(t=>{t.enabled=!next});setMuted(next)}
- return {peers,lines,status,alias,chat,block,invite,partner,voiceStatus,muted,toggleMute,connected,requestVoice,acceptVoice,connectVoice,canConnect,stopVoice:()=>{offerRef.current=null;setCanConnect(false);stopVoice()},nearby:peers.filter(p=>nearby(position,p)),onlineAvailable:Boolean(backend&&uid&&import.meta.env.VITE_SOCIAL_WORLD_BETA==='true')};
+ if(online)return remote;
+ return {peers,lines,status,alias,chat,block,report:(_id:string,_reason:string)=>false,position,voiceAvailable:true,invite,partner,voiceStatus,muted,toggleMute,connected,requestVoice,acceptVoice,connectVoice,canConnect,stopVoice:()=>{offerRef.current=null;setCanConnect(false);stopVoice()},nearby:peers.filter(p=>nearby(position,p)),onlineAvailable:Boolean(backend&&uid&&import.meta.env.VITE_SOCIAL_WORLD_BETA==='true')};
 }
