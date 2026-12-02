@@ -6,6 +6,16 @@ const a=await account(),b=await account(),outsider=await account(),room='lemuria
 function sql(query){execFileSync('docker',['exec','supabase_db_playground-app','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-c',query],{stdio:'pipe'})}
 try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into playground_private.world_room_members(room,user_id,alias) values('lemuria-sanctuary','"+a.id+"','Fixture A'),('lemuria-sanctuary','"+b.id+"','Fixture B')");
  const msg={p_room:room,p_id:id,p_body:'Fixture text only'};
+ const advance=(stage)=>({p_room:room,p_challenge:'food-garden',p_expected:stage});
+ assert.ok((await outsider.c.rpc('coop_read',{p_room:room})).error);assert.ok((await guest.rpc('coop_read',{p_room:room})).error);assert.ok((await a.c.rpc('coop_advance',advance(0))).error);
+ // Fixture positions only; production clients cannot write presence directly.
+ check(await a.c.rpc('world_room_step',{p_room:room,p_x:-5,p_z:-4}));check(await b.c.rpc('world_room_step',{p_room:room,p_x:-5,p_z:-4}));
+ assert.equal(check(await a.c.rpc('coop_advance',advance(0))).find(x=>x.id==='food-garden').stage,1);
+ assert.ok((await a.c.rpc('coop_advance',advance(1))).error);assert.ok((await b.c.rpc('coop_advance',advance(0))).error);
+ assert.equal(check(await b.c.rpc('coop_advance',advance(1))).find(x=>x.id==='food-garden').stage,2);
+ assert.equal(check(await a.c.rpc('coop_advance',advance(2))).find(x=>x.id==='food-garden').stage,3);
+ assert.ok((await a.c.rpc('coop_advance',advance(3))).error);
+ sql("delete from playground_private.world_room_presence; update playground_private.coop_projects set stage=0,last_actor=null;");
  const step=(x,z)=>({p_room:room,p_x:x,p_z:z});
  assert.ok((await guest.rpc('world_room_step',step(0,0))).error);assert.ok((await outsider.c.rpc('world_room_step',step(0,0))).error);assert.ok((await a.c.rpc('world_room_step',step(99,0))).error);
  assert.deepEqual(check(await a.c.rpc('world_room_step',step(0,-1))),[]);const peer=check(await b.c.rpc('world_room_step',step(2,0)))[0];assert.equal(peer.name,'Fixture A');assert.equal(peer.z,-1);assert.notEqual(peer.id,a.id);assert.ok(!JSON.stringify(peer).includes(a.id));

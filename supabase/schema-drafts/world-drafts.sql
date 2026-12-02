@@ -148,3 +148,43 @@ create function public.world_room_step(p_room text,p_x integer,p_z integer) retu
 create function public.world_room_leave(p_room text) returns void language sql security invoker set search_path='' as $$select playground_private.world_room_leave(p_room)$$;
 revoke all on function public.world_room_step(text,integer,integer),public.world_room_leave(text) from public,anon,authenticated;
 grant execute on function public.world_room_step(text,integer,integer),public.world_room_leave(text) to authenticated;
+
+-- Shared simulation, isolated from physical projects, mission proof and rewards.
+create table playground_private.coop_projects(
+ room text not null check(room='lemuria-sanctuary'),
+ challenge text not null check(challenge in ('food-garden','learning-pavilion')),
+ stage integer not null default 0 check(stage between 0 and 3),
+ last_actor uuid references auth.users(id) on delete set null,
+ updated_at timestamptz not null default now(),
+ primary key(room,challenge)
+);
+insert into playground_private.coop_projects(room,challenge) values ('lemuria-sanctuary','food-garden'),('lemuria-sanctuary','learning-pavilion');
+alter table playground_private.coop_projects enable row level security;
+revoke all on playground_private.coop_projects from public,anon,authenticated;
+grant all on playground_private.coop_projects to service_role;
+create function playground_private.coop_read(p_room text) returns jsonb language plpgsql security definer set search_path='' as $$
+declare result jsonb;
+begin
+ if not playground_private.active_session() or not exists(select 1 from playground_private.world_room_members m where m.room=p_room and m.user_id=auth.uid() and m.active) then raise exception 'Room unavailable';end if;
+ select coalesce(jsonb_agg(jsonb_build_object('id',c.challenge,'stage',c.stage,'myLastAction',coalesce(c.last_actor=auth.uid(),false)) order by c.challenge),'[]'::jsonb) into result from playground_private.coop_projects c where c.room=p_room;
+ return result;
+end $$;
+create function playground_private.coop_advance(p_room text,p_challenge text,p_expected integer) returns jsonb language plpgsql security definer set search_path='' as $$
+declare c playground_private.coop_projects%rowtype; tx integer; tz integer;
+begin
+ if not playground_private.active_session() or p_expected is null or p_expected not between 0 and 2 or not exists(select 1 from playground_private.world_room_members m where m.room=p_room and m.user_id=auth.uid() and m.active) then raise exception 'Room unavailable or invalid stage';end if;
+ if p_challenge='food-garden' then tx:=-5;tz:=-4;elsif p_challenge='learning-pavilion' then tx:=-5;tz:=4;else raise exception 'Unknown challenge';end if;
+ select * into c from playground_private.coop_projects where room=p_room and challenge=p_challenge for update;
+ if not found or c.stage<>p_expected then raise exception 'Refresh challenge';end if;
+ if c.last_actor=auth.uid() then raise exception 'A different member must take the next turn';end if;
+ if not exists(select 1 from playground_private.world_room_presence p where p.room=p_room and p.user_id=auth.uid() and p.seen_at>clock_timestamp()-interval '8 seconds' and (p.x-tx)^2+(p.z-tz)^2<1.35^2) then raise exception 'Walk to the project station first';end if;
+ if not exists(select 1 from playground_private.world_room_members m where m.room=p_room and m.user_id=auth.uid() and m.active) then raise exception 'Room unavailable';end if;
+ update playground_private.coop_projects set stage=stage+1,last_actor=auth.uid(),updated_at=clock_timestamp() where room=p_room and challenge=p_challenge;
+ return playground_private.coop_read(p_room);
+end $$;
+revoke all on function playground_private.coop_read(text),playground_private.coop_advance(text,text,integer) from public,anon,authenticated;
+grant execute on function playground_private.coop_read(text),playground_private.coop_advance(text,text,integer) to authenticated;
+create function public.coop_read(p_room text) returns jsonb language sql security invoker set search_path='' as $$select playground_private.coop_read(p_room)$$;
+create function public.coop_advance(p_room text,p_challenge text,p_expected integer) returns jsonb language sql security invoker set search_path='' as $$select playground_private.coop_advance(p_room,p_challenge,p_expected)$$;
+revoke all on function public.coop_read(text),public.coop_advance(text,text,integer) from public,anon,authenticated;
+grant execute on function public.coop_read(text),public.coop_advance(text,text,integer) to authenticated;
