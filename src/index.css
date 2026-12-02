@@ -152,3 +152,8 @@
 .lemuria-portal-hero{background:radial-gradient(ellipse at 90% 0,#38786b 0,transparent 55%),#173e36;color:#fff9ed;border:1px solid #4d7a69}
 @media(min-width:1024px){.lemuria-workspace{margin-left:224px}.lemuria-topbar{left:248px}}
 @media(prefers-reduced-motion:reduce){.lemuria-app-shell *{scroll-behavior:auto!important}}
+
+/* Optional WebXR DOM overlay: leave camera surface visible and tappable. */
+.xr-overlay-root:xr-overlay { background: transparent !important; border: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; pointer-events: none; }
+.xr-overlay-root:xr-overlay > * { pointer-events: auto; background: rgba(15, 36, 30, .9); color: #fff4d9; padding: 6px; border-radius: 8px; }
+.xr-overlay-root:xr-overlay button { color: #173e36; background: #f4e4bd; }
