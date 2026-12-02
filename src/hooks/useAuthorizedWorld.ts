@@ -14,27 +14,49 @@ const EMPTY:Snapshot={alias:'Traveler',position:{x:0,z:0},peers:[],lines:[]};
 export function useAuthorizedWorld(room:string,position:Position,enabled:boolean,uid?:string){
  const available=Boolean(backend&&uid&&import.meta.env.VITE_SOCIAL_WORLD_BETA==='true');
  const [state,setState]=useState<Snapshot>(EMPTY),[status,setStatus]=useState('Online beta unavailable'),[connected,setConnected]=useState(false);
- const latest=useRef(position), generation=useRef(0),busy=useRef(false),last=useRef(0);
+ const latest=useRef(position), generation=useRef(0),inFlight=useRef<Promise<boolean>|null>(null),actionWaiting=useRef(false),last=useRef(0);
  latest.current=position;
- async function call(action:string,data:Record<string,unknown>){
-  if(!enabled||!available||!backend||busy.current||Date.now()-last.current<250)return false;
-  const token=generation.current;busy.current=true;last.current=Date.now();
+ async function request(action:string,data:Record<string,unknown>,token:number){
+  if(!backend)return false;
   try{
    const response=await backend.rpc('playground_world_action',{p_room:room,p_action:action,p_data:data});
    if(token!==generation.current)return false;
    if(response.error)throw Error('Room unavailable or request denied');
    setState(readSnapshot(response.data));setConnected(true);setStatus('Authorized online beta · server-validated room');return true;
   }catch{if(token===generation.current&&action==='poll'){setConnected(false);setState(EMPTY);setStatus('Online room unavailable — access or network check required')}return false}
-  finally{if(token===generation.current)busy.current=false}
+ }
+ async function call(action:string,data:Record<string,unknown>){
+  if(!enabled||!available||!backend||actionWaiting.current)return false;
+  const token=generation.current;
+  const isPoll=action==='poll';
+  if(isPoll&&(inFlight.current||Date.now()-last.current<250))return false;
+  if(!isPoll)actionWaiting.current=true;
+  try{
+   if(!isPoll){
+    await inFlight.current;
+    const delay=250-(Date.now()-last.current);
+    if(delay>0)await new Promise<void>(resolve=>window.setTimeout(resolve,delay));
+    if(token!==generation.current)return false;
+   }
+   last.current=Date.now();
+   const pending=request(action,data,token);
+   inFlight.current=pending;
+   return await pending;
+  }finally{
+   if(token===generation.current){
+    inFlight.current=null;
+    if(!isPoll)actionWaiting.current=false;
+   }
+  }
  }
  const poll=useRef(()=>{});poll.current=()=>{void call('poll',{x:latest.current.x,z:latest.current.z})};
  useEffect(()=>{
-  generation.current++;busy.current=false;last.current=0;setState(EMPTY);setConnected(false);setStatus('Online beta unavailable');
+  generation.current++;inFlight.current=null;actionWaiting.current=false;last.current=0;setState(EMPTY);setConnected(false);setStatus('Online beta unavailable');
   if(!enabled||!available||!backend)return;
   setStatus('Connecting to authorized room');poll.current();
   const timer=window.setInterval(()=>poll.current(),1200);
   const client=backend;
-  return()=>{generation.current++;busy.current=false;window.clearInterval(timer);void client.rpc('playground_world_action',{p_room:room,p_action:'leave',p_data:{}})};
+  return()=>{generation.current++;inFlight.current=null;actionWaiting.current=false;window.clearInterval(timer);void client.rpc('playground_world_action',{p_room:room,p_action:'leave',p_data:{}})};
  },[room,enabled,available,uid]);
  return {...state,status,connected,nearby:state.peers.filter(p=>nearby(state.position,p)),onlineAvailable:available,
  chat:(text:string,scope:ChatScope='nearby')=>call('chat',{id:crypto.randomUUID(),text,scope}),block:(id:string)=>call('block',{target:id}),report:(id:string,reason:string)=>call('report',{target:id,reason}),
