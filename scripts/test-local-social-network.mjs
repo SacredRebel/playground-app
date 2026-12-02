@@ -7,7 +7,7 @@ const connect=(c,act,data={})=>c.rpc('playground_connect_action',{p_action:act,p
 const sql=s=>execFileSync('docker',['exec','-i','supabase_db_playground-app','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:s});
 try{
  const a=await account(),b=await account(),outsider=await account();
- sql("insert into playground_private.social_room_members(room,uid) values ('lemuria-sanctuary','"+a.id+"'),('lemuria-sanctuary','"+b.id+"');");
+ sql("insert into playground_private.world_room_members(room,user_id,alias) values ('lemuria-sanctuary','"+a.id+"','Fixture A'),('lemuria-sanctuary','"+b.id+"','Fixture B');");
  assert.ok((await world(guest,'poll',{x:0,z:0})).error);assert.ok((await world(outsider.c,'poll',{x:0,z:0})).error);
  assert.ok((await world(a.c,'poll',{x:0,z:0},'africa:world')).error);
  check(await world(a.c,'poll',{x:0,z:0}));const b0=check(await world(b.c,'poll',{x:0,z:0}));assert.equal(b0.peers.length,1);assert.notEqual(b0.peers[0].id,a.id);
