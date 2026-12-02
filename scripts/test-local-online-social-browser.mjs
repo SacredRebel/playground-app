@@ -12,7 +12,7 @@ try{
  const errs=[];for(const p of [pa,pb])p.on('pageerror',e=>errs.push(e.message));
  await Promise.all([signIn(pa,a),signIn(pb,b)]);
  const panel=p=>p.getByRole('complementary',{name:'World social controls'});
- for(const p of [pa,pb]){await p.goto(app+'/world-portal');await p.getByRole('button',{name:'Enter 3D world'}).click();await p.getByRole('button',{name:'Join local social preview'}).click();await p.getByRole('button',{name:'Online beta',exact:true}).click()}
+ for(const p of [pa,pb]){await p.goto(app+'/world-portal');await p.getByRole('button',{name:'Enter Lemuria',exact:true}).click();await p.getByRole('button',{name:'Join multiplayer world',exact:true}).click()}
  for(const p of [pa,pb])await panel(p).getByText('1 travelers',{exact:true}).waitFor({timeout:30000});
  await pb.getByRole('button',{name:'Move east'}).click();await pb.getByText(/position 1, 0/).waitFor({timeout:20000});
  await panel(pa).getByRole('button',{name:'People',exact:true}).click();await panel(pa).getByText(/1.0 world units/).waitFor({timeout:20000});await panel(pa).getByRole('button',{name:'Chat',exact:true}).click();

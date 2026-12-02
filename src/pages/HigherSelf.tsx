@@ -17,7 +17,7 @@ import {EvolutionPanel} from '../components/spatial/EvolutionPanel';
 import {paths} from '../lib/playground/higher-self';
 const referenceViews={front:[0,1,3.6],side:[3.6,1,0],back:[0,1,-3.6],perspective:[2.3,1.65,3.5]} as const;
 type ReferenceView=keyof typeof referenceViews;
-function ReferenceCamera({view,revision}:{view:ReferenceView;revision:number}){const {camera}=useThree();useEffect(()=>{camera.position.set(...referenceViews[view]);camera.lookAt(0,1,0);camera.updateMatrixWorld()},[camera,view,revision]);return null}
+function ReferenceCamera({view,revision}:{view:ReferenceView;revision:number}){const {camera}=useThree();useEffect(()=>{const [x,y,z]=referenceViews[view];camera.position.set(x,y,z);camera.lookAt(0,1,0);camera.updateMatrixWorld()},[camera,view,revision]);return null}
 export default function HigherSelf(){
  const {data:progress}=useVerifiedProgress();const {model}=useHumanAvatar();const [view,setView]=useState<ReferenceView>('perspective'),[revision,setRevision]=useState(0);
  const {value,setValue,loading,error,save,connected,signedIn}=useHigherSelf();const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
