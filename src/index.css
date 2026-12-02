@@ -152,3 +152,10 @@
 .lemuria-portal-hero{background:radial-gradient(ellipse at 90% 0,#38786b 0,transparent 55%),#173e36;color:#fff9ed;border:1px solid #4d7a69}
 @media(min-width:1024px){.lemuria-workspace{margin-left:224px}.lemuria-topbar{left:248px}}
 @media(prefers-reduced-motion:reduce){.lemuria-app-shell *{scroll-behavior:auto!important}}
+
+/* World-first viewport: no overlay navigation, explicitly entered, exit always visible. */
+.immersive-portal-shell{position:fixed;inset:0;z-index:60;overflow:auto;background:hsl(var(--background));padding:12px 16px 32px;overscroll-behavior:contain}
+.immersive-world{max-width:1600px;margin:auto}
+
+.immersive-world [aria-label='World social controls']{max-width:100%}
+@media(min-width:1024px){.immersive-world>div:nth-child(2)>div:nth-child(2){max-height:82dvh;overflow:auto}}

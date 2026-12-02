@@ -24,7 +24,7 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
    if(token!==generation.current)return false;
    if(response.error)throw Error('Room unavailable or request denied');
    setState(readSnapshot(response.data));setConnected(true);setStatus('Authorized online beta · server-validated room');return true;
-  }catch{if(token===generation.current){setConnected(false);setState(EMPTY);setStatus('Online room unavailable — access or network check required')}return false}
+  }catch{if(token===generation.current&&action==='poll'){setConnected(false);setState(EMPTY);setStatus('Online room unavailable — access or network check required')}return false}
   finally{if(token===generation.current)busy.current=false}
  }
  const poll=useRef(()=>{});poll.current=()=>{void call('poll',{x:latest.current.x,z:latest.current.z})};
@@ -37,6 +37,6 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
   return()=>{generation.current++;busy.current=false;window.clearInterval(timer);void client.rpc('playground_world_action',{p_room:room,p_action:'leave',p_data:{}})};
  },[room,enabled,available,uid]);
  return {...state,status,connected,nearby:state.peers.filter(p=>nearby(state.position,p)),onlineAvailable:available,
- chat:(text:string,scope:ChatScope='nearby')=>call('chat',{text,scope}),block:(id:string)=>call('block',{target:id}),report:(id:string,reason:string)=>call('report',{target:id,reason}),
+ chat:(text:string,scope:ChatScope='nearby')=>call('chat',{id:crypto.randomUUID(),text,scope}),block:(id:string)=>call('block',{target:id}),report:(id:string,reason:string)=>call('report',{target:id,reason}),
  voiceStatus:'Online voice relay not configured',invite:null as string|null,partner:null as string|null,muted:false,canConnect:false,requestVoice:(_id:string)=>{},acceptVoice:async()=>{},connectVoice:async()=>{},stopVoice:()=>{},toggleMute:()=>{},voiceAvailable:false};
 }
