@@ -1,3 +1,4 @@
+import AssetStudio from './pages/AssetStudio';
 import Connect from './pages/Connect';
 import MemberDashboard from './pages/MemberDashboard';
 import WorldBuilder,{BuildFutureEarth} from './pages/WorldBuilder';
@@ -122,6 +123,7 @@ function AppRoutes() {
         <Route path="/missions/:id" element={<Missions />} />
         <Route path="/dashboard" element={<MemberDashboard />} />
         <Route path="/connect" element={<Connect />} />
+        <Route path="/asset-studio" element={<AssetStudio />} />
         <Route path="/account" element={<Account />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/help" element={<Help />} />
