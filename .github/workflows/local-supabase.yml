@@ -71,6 +71,7 @@ jobs:
             node scripts/test-local-shared-identity-store.mjs
             node scripts/test-local-world-drafts.mjs
             node scripts/test-local-world-room.mjs
+            node scripts/test-local-sanctuary-beta.mjs
             node scripts/test-local-social-network.mjs
             node scripts/test-local-shared-world.mjs
             node scripts/test-local-reward-qa.mjs

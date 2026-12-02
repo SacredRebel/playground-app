@@ -1,0 +1,4 @@
+import {it,expect} from 'vitest';import {fromXYZ} from '../scripts/terrain-grid-from-xyz.mjs';import {terrainGrid,gridMesh} from '../src/lib/playground/terrain-grid';
+const meta={units:'m',source:'synthetic fixture',license:'test',date:'2026-12-02',horizontalCRS:'EPSG:26911',verticalDatum:'test',noData:-9999};
+it('converts north-first XYZ into southwest-origin grid',()=>{const g=terrainGrid(fromXYZ('100 202 12\n102 202 13\n100 200 10\n102 200 11',meta));expect(g.origin).toEqual({easting:100,northing:200});expect(g.heights).toEqual([10,11,12,13]);expect(gridMesh(g).indices).toHaveLength(6)});
+it('fails closed for duplicate, incomplete, non-metric and NoData inputs',()=>{for(const raw of ['100 200 10\n100 200 11','100 200 10\n102 200 11\n100 202 12','100 200 -9999'])expect(()=>fromXYZ(raw,meta)).toThrow();expect(()=>fromXYZ('100 200 10',{...meta,units:'degrees'})).toThrow()});

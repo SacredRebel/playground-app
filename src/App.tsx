@@ -98,6 +98,7 @@ function AppRoutes() {
         <Route path="/world-portal" element={<WorldPortal />} />
         <Route path="/activity-studio" element={<ActivityStudio />} />
         <Route path="/community-design" element={<CommunityDesign />} />
+        <Route path="/worlds/lemurian-sanctuary" element={<WorldPortal key="sanctuary" />} />
         <Route path="/world-builder" element={<WorldBuilder />} />
         <Route path="/build-future-earth" element={<BuildFutureEarth />} />
         <Route path="/worlds/future-earth" element={<Worlds />} />

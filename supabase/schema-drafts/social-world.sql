@@ -78,7 +78,7 @@ begin
   if found then
    if prior.sender<>u or prior.room<>p_room or prior.body is distinct from btrim(p_data->>'text') or prior.scope is distinct from (p_data->>'scope') then raise exception 'Message unavailable';end if;
    -- Exact replay cannot write a second message or bypass membership/active-presence checks.
-   if m.seen is null or t-m.seen>interval '15 seconds' then raise exception 'Join room first';end if;
+   if m.session_id is distinct from sid or m.seen is null or t-m.seen>interval '15 seconds' then raise exception 'Join room first';end if;
    p_action:='poll';p_data:=jsonb_build_object('x',m.x,'z',m.z);
   end if;
  end if;
@@ -88,6 +88,7 @@ begin
   if jsonb_typeof(p_data->'x') is distinct from 'number' or jsonb_typeof(p_data->'z') is distinct from 'number' then raise exception 'Invalid position';end if;
   tx:=(p_data->>'x')::double precision;tz:=(p_data->>'z')::double precision;
   if tx not between -8 and 8 or tz not between -7 and 7 then raise exception 'Invalid position';end if;
+  if p_room='sanctuary-circle-v02' and (tx not between -1.5 and 1.5 or tz not between -1.5 and 1.5) then raise exception 'Outside sanctuary beta gathering area';end if;
   -- Server bounds and caps motion per elapsed interval. No input can teleport; inactive players restart at center.
   if m.session_id is distinct from sid or m.seen is null or t-m.seen>interval '15 seconds' then m.x:=0;m.z:=0;allowed:=1;else allowed:=least(4,greatest(0,extract(epoch from t-m.seen)*5));end if;
   distance:=sqrt((tx-m.x)^2+(tz-m.z)^2);
@@ -141,7 +142,7 @@ begin
  select * into c from playground_private.coop_projects where room=p_room and challenge=p_challenge for update;
  if not found or c.stage<>p_expected then raise exception 'Refresh challenge';end if;
  if c.last_actor=auth.uid() then raise exception 'A different member must take the next turn';end if;
- if not exists(select 1 from playground_private.social_room_members p where p.room=p_room and p.uid=auth.uid() and p.enabled and p.seen>clock_timestamp()-interval '15 seconds' and (p.x-tx)^2+(p.z-tz)^2<1.35^2) then raise exception 'Walk to the project station first';end if;
+ if not exists(select 1 from playground_private.social_room_members p where p.room=p_room and p.uid=auth.uid() and p.session_id=(auth.jwt()->>'session_id')::uuid and p.enabled and p.seen>clock_timestamp()-interval '15 seconds' and (p.x-tx)^2+(p.z-tz)^2<1.35^2) then raise exception 'Walk to the project station first';end if;
  if not exists(select 1 from playground_private.world_room_members m where m.room=p_room and m.user_id=auth.uid() and m.active) then raise exception 'Room unavailable';end if;
  update playground_private.coop_projects set stage=stage+1,last_actor=auth.uid(),updated_at=clock_timestamp() where room=p_room and challenge=p_challenge;
  return playground_private.coop_read(p_room);
