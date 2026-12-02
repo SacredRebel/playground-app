@@ -6,7 +6,7 @@ import {canWalk,walk,type Point,type SanctuaryManifest} from '../../lib/playgrou
 import {freshHit,stickVector,raySelection,type SpatialTarget} from '../../lib/playground/spatial-controls';
 import {horizontalSurface,TABLETOP_SCALE,teleportDestination,teleportOffset} from '../../lib/playground/sanctuary-xr';
 
-export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABLETOP_SCALE,yaw=0,smooth=false,targets=[],onInteract,ruler=false,initialPosition}:{mode:WorldXRMode;manifest:SanctuaryManifest;onTeleport:(p:Point)=>void;children:ReactNode;arScale?:number;yaw?:number;smooth?:boolean;targets?:SpatialTarget[];onInteract?:(id:string)=>void;ruler?:boolean;initialPosition?:Point}){
+export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABLETOP_SCALE,yaw=0,smooth=false,targets=[],onInteract,ruler=false,initialPosition}:{mode:WorldXRMode;manifest:SanctuaryManifest;onTeleport:(p:Point)=>void;children:ReactNode;arScale?:number;yaw?:number;smooth?:boolean;targets?:SpatialTarget[];onInteract?:(id:string,position:Point)=>void;ruler?:boolean;initialPosition?:Point}){
  const {gl}=useThree(),root=useRef<Group>(null),marker=useRef<Group>(null),source=useRef<XRHitTestSource|null>(null);
  const start=useRef(initialPosition&&canWalk(manifest,initialPosition)?initialPosition:manifest.spawn);
  const hit=useRef<Matrix4|null>(null),fresh=useRef(0),head=useRef<Point|null>(null),offset=useRef<Point>({x:-start.current.x,z:-start.current.z});
@@ -30,7 +30,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
     if(!hit.current||!freshHit(performance.now(),fresh.current))return;
     root.current.matrix.copy(hit.current);root.current.matrixWorldNeedsUpdate=true;root.current.visible=true;
    }else if(head.current&&freshHit(performance.now(),fresh.current)){
-    const pose=event.frame.getPose(event.inputSource.targetRaySpace,space);if(!pose)return;const q=pose.transform.orientation;const dir=new Vector3(0,0,-1).applyQuaternion(new Quaternion(q.x,q.y,q.z,q.w));const selected=raySelection(pose.transform.position,dir,settings.current.targets,offset.current,head.current);if(selected){settings.current.onInteract?.(selected);return}const p=target(event.frame,event.inputSource,space);if(!p)return;
+    const pose=event.frame.getPose(event.inputSource.targetRaySpace,space);if(!pose)return;const q=pose.transform.orientation;const dir=new Vector3(0,0,-1).applyQuaternion(new Quaternion(q.x,q.y,q.z,q.w));const selected=raySelection(pose.transform.position,dir,settings.current.targets,offset.current,head.current);if(selected){settings.current.onInteract?.(selected,{x:head.current.x-offset.current.x,z:head.current.z-offset.current.z});return}const p=target(event.frame,event.inputSource,space);if(!p)return;
     offset.current=teleportOffset(p,head.current);root.current.position.set(offset.current.x,0,offset.current.z);settings.current.onTeleport(p);
    }
   };
