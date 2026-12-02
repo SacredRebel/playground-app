@@ -6,9 +6,10 @@ import {canWalk,walk,type Point,type SanctuaryManifest} from '../../lib/playgrou
 import {freshHit,stickVector,raySelection,type SpatialTarget} from '../../lib/playground/spatial-controls';
 import {horizontalSurface,TABLETOP_SCALE,teleportDestination,teleportOffset} from '../../lib/playground/sanctuary-xr';
 
-export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABLETOP_SCALE,yaw=0,smooth=false,targets=[],onInteract,ruler=false}:{mode:WorldXRMode;manifest:SanctuaryManifest;onTeleport:(p:Point)=>void;children:ReactNode;arScale?:number;yaw?:number;smooth?:boolean;targets?:SpatialTarget[];onInteract?:(id:string)=>void;ruler?:boolean}){
+export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABLETOP_SCALE,yaw=0,smooth=false,targets=[],onInteract,ruler=false,initialPosition}:{mode:WorldXRMode;manifest:SanctuaryManifest;onTeleport:(p:Point)=>void;children:ReactNode;arScale?:number;yaw?:number;smooth?:boolean;targets?:SpatialTarget[];onInteract?:(id:string)=>void;ruler?:boolean;initialPosition?:Point}){
  const {gl}=useThree(),root=useRef<Group>(null),marker=useRef<Group>(null),source=useRef<XRHitTestSource|null>(null);
- const hit=useRef<Matrix4|null>(null),fresh=useRef(0),head=useRef<Point|null>(null),offset=useRef<Point>({x:-manifest.spawn.x,z:-manifest.spawn.z});
+ const start=useRef(initialPosition&&canWalk(manifest,initialPosition)?initialPosition:manifest.spawn);
+ const hit=useRef<Matrix4|null>(null),fresh=useRef(0),head=useRef<Point|null>(null),offset=useRef<Point>({x:-start.current.x,z:-start.current.z});
  const ar=mode==='immersive-ar';const settings=useRef({smooth,targets,onInteract,onTeleport});settings.current={smooth,targets,onInteract,onTeleport};const lastMotion=useRef(0);
  function target(frame:XRFrame,input:XRInputSource,space:XRReferenceSpace){
   const pose=frame.getPose(input.targetRaySpace,space);
@@ -56,7 +57,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
   }
  });
  return <>
-  <group ref={root} visible={!ar} matrixAutoUpdate={!ar} position={ar?[0,0,0]:[-manifest.spawn.x,0,-manifest.spawn.z]}>
+  <group ref={root} visible={!ar} matrixAutoUpdate={!ar} position={ar?[0,0,0]:[-start.current.x,0,-start.current.z]}>
    <group scale={ar?arScale:1} rotation={[0,ar?yaw*Math.PI/180:0,0]}>{children}{!ar&&manifest.portals.map(p=><mesh key={p.id} position={[p.x,.05,p.z]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.65,.82,32]}/><meshBasicMaterial color="#d4ae66" side={DoubleSide}/></mesh>)}</group>{ar&&ruler&&<group position={[0,.025,0]}><mesh><boxGeometry args={[1,.018,.018]}/><meshBasicMaterial color="#fff3a0"/></mesh>{[-.5,.5].map(x=><mesh key={x} position={[x,0,0]}><boxGeometry args={[.018,.018,.1]}/><meshBasicMaterial color="#fff3a0"/></mesh>)}</group>}
   </group>
   <group ref={marker} matrixAutoUpdate={false} visible={false}><mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={ar?[.08,.105,32]:[.24,.35,32]}/><meshBasicMaterial color="#b6f4d1" side={DoubleSide}/></mesh></group>
