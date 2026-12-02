@@ -28,7 +28,7 @@ export function SanctuaryCampaign({ campaign, saved }: { campaign: Campaign; sav
                 <span>{activity.title}</span>
                 <span className={done ? 'font-medium' : 'text-muted-foreground'}>{done ? 'Complete' : 'Open'}</span>
               </div>
-              {done && mission && <Link className="mt-1 inline-block text-xs underline" to={mission}>{activity.missionTitle}</Link>}
+              {done && mission && <Link className="mt-1 inline-block text-xs underline" to={mission} aria-label={`Open field kit for ${activity.title}`}>Open field kit</Link>}
             </li>
           );
         })}
