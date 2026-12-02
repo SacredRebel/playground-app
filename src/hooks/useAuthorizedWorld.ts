@@ -55,10 +55,13 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
   if(!enabled||!available||!backend)return;
   setStatus('Connecting to authorized room');poll.current();
   const timer=window.setInterval(()=>poll.current(),1200);
+  const reconnect=()=>poll.current();
+  window.addEventListener('online',reconnect);
   const client=backend;
   return()=>{
    generation.current++;
    window.clearInterval(timer);
+   window.removeEventListener('online',reconnect);
    const outstanding=inFlight.current;
    const previousLeave=leaving.current;
    inFlight.current=null;

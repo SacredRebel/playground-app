@@ -72,6 +72,7 @@ jobs:
             node scripts/test-local-world-drafts.mjs
             node scripts/test-local-world-room.mjs
             node scripts/test-local-social-network.mjs
+            node scripts/test-local-shared-world.mjs
             node scripts/test-local-reward-qa.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
@@ -88,6 +89,7 @@ jobs:
           node scripts/test-local-browser-journey.mjs
           node scripts/test-local-community-browser.mjs
           node scripts/test-local-sanctuary-browser.mjs
+          node scripts/test-local-online-social-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

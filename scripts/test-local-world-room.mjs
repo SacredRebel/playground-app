@@ -33,7 +33,8 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  await pause(260);assert.ok((await call(b.c,'chat',{...payload,text:'Spoof'})).error);
  const lines=(await step(b.c,1,0)).lines;assert.equal(lines.filter(l=>l.text===payload.text).length,1);assert.equal(lines.find(l=>l.text===payload.text).name,'Fixture A');assert.ok(!JSON.stringify(lines).includes(a.id));
  sql("update playground_private.world_room_members set active=false where user_id='"+b.id+"'");
- assert.ok((await call(b.c,'poll',{x:1,z:0})).error);assert.deepEqual((await step(a.c,0,-1)).peers,[]);
+ assert.ok((await call(b.c,'poll',{x:1,z:0})).error);const revoked=await step(a.c,0,-1);assert.deepEqual(revoked.peers,[]);assert.ok(!revoked.lines.some(l=>l.name==='Fixture B'));
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.s.access_token}}});check(await a.c.auth.signOut({scope:'global'}));assert.ok((await call(stale,'poll',{x:0,z:0})).error);
+ sql("update playground_private.world_room_members set active=true where user_id='"+b.id+"'");assert.deepEqual((await step(b.c,1,0)).peers,[]);
  console.log('PASS unified room authorization, movement, chat replay/spoof/rate, cooperative turns, leave and revocation');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}
