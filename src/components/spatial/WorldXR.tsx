@@ -6,8 +6,9 @@ export function WorldXR({renderer,onMode,placement=false,modes=['immersive-vr','
  const [inputStatus,setInputStatus]=useState('No immersive input detected');const [supported,setSupported]=useState<WorldXRMode[]>([]),[active,setActive]=useState<XRSession|null>(null),[error,setError]=useState(''),[pending,setPending]=useState(false);
  const sessionRef=useRef<XRSession|null>(null),busy=useRef(false),mounted=useRef(false);
  useEffect(()=>{mounted.current=true;const xr=navigator.xr;if(window.isSecureContext&&xr)void Promise.all((['immersive-vr','immersive-ar'] as const).map(async mode=>await xr.isSessionSupported(mode).catch(()=>false)?mode:null)).then(items=>{if(mounted.current)setSupported(items.filter((x):x is WorldXRMode=>x!==null))});return()=>{mounted.current=false;void sessionRef.current?.end().catch(()=>{})}},[]);
+ useEffect(()=>{if(!overlay)return;const prevent=(e:Event)=>e.preventDefault();overlay.addEventListener('beforexrselect',prevent);return()=>overlay.removeEventListener('beforexrselect',prevent)},[overlay]);
  async function enter(mode:WorldXRMode){
-  if(!renderer||!navigator.xr||busy.current||sessionRef.current)return;
+  if(!renderer||!navigator.xr||busy.current||sessionRef.current||!modes.includes(mode))return;
   busy.current=true;setPending(true);setError('');let session:XRSession|null=null;
   try{
    const init:XRSessionInit={requiredFeatures:mode==='immersive-vr'?['local-floor']:placement?['local','hit-test']:['local'],optionalFeatures:mode==='immersive-vr'?['hand-tracking']:overlay?['dom-overlay']:[]};
