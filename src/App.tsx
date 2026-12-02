@@ -1,3 +1,5 @@
+import {LemuriaSidebar} from './components/LemuriaSidebar';
+import WorldPortal from './pages/WorldPortal';
 
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -63,7 +65,7 @@ const App = () => {
                 <Toaster />
                 <Sonner />
                 <BrowserRouter>
-                  <AppRoutes />
+                  <div className="lemuria-app-shell"><LemuriaSidebar/><div className="lemuria-workspace"><AppRoutes /></div></div>
                   <GlobalVoiceAgent />
                 </BrowserRouter>
               </TooltipProvider>
@@ -87,6 +89,7 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
+        <Route path="/world-portal" element={<WorldPortal />} />
         <Route path="/worlds/future-earth" element={<Worlds />} />
         <Route path="/worlds/black-mountain" element={<Worlds />} />
         <Route path="/tools" element={<Tools />} />

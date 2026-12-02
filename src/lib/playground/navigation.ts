@@ -4,11 +4,11 @@ export function destinations(role:string|null,finance:boolean):Destination[]{
  {path:'/',label:'Globe',detail:'Discover communities across Earth',icon:'globe'},
  {path:'/account',label:'Me',detail:'Identity, avatar and evolution',icon:'user'},
  {path:'/missions',label:'Missions',detail:'Contribute to the real world',icon:'leaf'},
- {path:'/worlds',label:'Worlds',detail:'Explore spatial experiences',icon:'worlds'},
+ {path:'/world-portal',label:'World Portal',detail:'Explore Lemurian sanctuary and worlds',icon:'worlds'},
  {path:'/projects',label:'Projects',detail:'Create and collaborate',icon:'projects'}];
  if(finance)primary.push({path:'/wallet',label:'Wallet',detail:'Test network only',icon:'wallet'});
  if(role==='steward'||role==='admin')primary.push({path:'/steward-review',label:'Steward',detail:'Review and manage contributions',icon:'shield'});
  primary.push({path:'/settings',label:'Settings',detail:'Make Playground yours',icon:'settings'});return primary;
 }
 export const personalLinks=[{path:'/account',label:'Profile'},{path:'/higher-self',label:'Higher Self'},{path:'/avatar',label:'Portrait'},{path:'/my-missions',label:'My missions'},{path:'/progress',label:'Evolution'}];
-export const worldLinks=[{path:'/worlds',label:'Worlds'},{path:'/worlds/future-earth',label:'Future Earth'},{path:'/spatial',label:'Spatial journey'},{path:'/communities',label:'Communities'},{path:'/land-atlas',label:'Land atlas'},{path:'/challenges',label:'Challenges'}];
+export const worldLinks=[{path:'/world-portal',label:'World Portal'},{path:'/worlds',label:'Worlds'},{path:'/worlds/future-earth',label:'Future Earth'},{path:'/spatial',label:'Spatial journey'},{path:'/communities',label:'Communities'},{path:'/land-atlas',label:'Land atlas'},{path:'/challenges',label:'Challenges'}];
