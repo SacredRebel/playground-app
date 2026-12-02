@@ -106,3 +106,6 @@ Add a private aspirational character, customizable 3D appearance, a controllable
 - Final privacy and terms text.
 - The designated founder signer for any real transfer.
 - Merging lemuria-life PRs (its `main` deploys the live site).
+
+## Execution checkpoint (Dec 2 UTC)
+See [STATUS.md](STATUS.md) and [BLOCKERS.md](BLOCKERS.md) for the live operational record. The seven initial phase implementations and backend readiness PR #23 are on main. Integrated local acceptance of the full authenticated participant/steward journey passed at b8000f6 in both 390px and desktop; current PR #24 repairs header overlap before merge. Phase 7 website integration is green on the existing Lemuria branch (83ea771), no merge before December 12. Phase 8–10 archived work remains unmerged under the explicit hosted acceptance gate. The older human-account setup bullets above are historical: dedicated Supabase and Vercel projects already exist; authorization and final domain are the outstanding items, not provisioning.
