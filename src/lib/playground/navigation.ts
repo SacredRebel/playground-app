@@ -2,7 +2,7 @@ export type Destination={path:string;label:string;detail:string;icon:'globe'|'us
 export function destinations(role:string|null,finance:boolean):Destination[]{
  const primary:Destination[]=[
  {path:'/',label:'Globe',detail:'Discover communities across Earth',icon:'globe'},
- {path:'/account',label:'Me',detail:'Identity, avatar and evolution',icon:'user'},
+ {path:'/dashboard',label:'Dashboard',detail:'Identity, avatar and evolution',icon:'user'},
  {path:'/missions',label:'Missions',detail:'Contribute to the real world',icon:'leaf'},
  {path:'/world-portal',label:'World Portal',detail:'Explore Lemurian sanctuary and worlds',icon:'worlds'},
  {path:'/world-builder',label:'Create & build',detail:'Design worlds and collaborate',icon:'projects'}];
