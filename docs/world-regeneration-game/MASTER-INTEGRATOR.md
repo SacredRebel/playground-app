@@ -31,3 +31,6 @@ Issue #15 is still the single infrastructure access request. Existing #31 next b
 
 ## Concurrent branch reconciliation
 Integrated PR34 head b9b22a9, preserving templates, editable asset import, contribution preferences, project mission guidance and GLB round-trip tests. The approved world_room_members allowlist is canonical; new presence state references it. Retire legacy text-only RPC grants and UI in the combined candidate, retain source and replace the old fixture with denial and session-revocation checks against the new transport. No duplicate active room membership.
+
+## Multiplayer security follow-up — 2026-12-02
+Exact head a04dfe5 failed isolated startup (SQLSTATE 42601) and phase gate (TS2307 project-guidance imports). Reconstructed one SQL candidate from the intended first body, restored legacy RPC revocation and corrected root-relative JSON imports. Active allowlist now filters peer snapshots as well as message delivery/history. Extended the existing disposable revocation fixture to assert immediate disappearance of revoked peers and their room messages. Exact-head CI required; no hosted access or deployment. Base dashboard branch advanced independently; do not blindly merge or overwrite its cooperative/asset changes. Reconcile legacy room transport with this authorized transport before integration.
