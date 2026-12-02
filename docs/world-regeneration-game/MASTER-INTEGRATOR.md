@@ -28,3 +28,6 @@ Create one original modular sanctuary and garden from /asset-studio briefs. Huma
 
 ## Next gate
 Issue #15 is still the single infrastructure access request. Existing #31 next batch stays authoritative. No duplicate project, financial activation, Vercel publish or paid tool. New code is a draft stacked review, not a live service.
+
+## Concurrent branch reconciliation
+Integrated PR34 head b9b22a9, preserving templates, editable asset import, contribution preferences, project mission guidance and GLB round-trip tests. The approved world_room_members allowlist is canonical; new presence state references it. Retire legacy text-only RPC grants and UI in the combined candidate, retain source and replace the old fixture with denial and session-revocation checks against the new transport. No duplicate active room membership.
