@@ -22,3 +22,7 @@ Canonical review candidate PR50, based on verified PR35 60c087e; preserve existi
 
 ## Hosted access and Auth policy verified
 G2 infrastructure access verified through Composio Playground; earlier permission-denied direct connection no longer blocks management. Existing hosted schema is PR35 baseline, 13 migrations, 48 RLS tables, 200 unpublished missions. Public sign-up now disabled and readback verified; email login enabled. G2 remains open for protected preview redirects and two approved real member accounts. G3 remains open for newer forward delta, green CI and hosted two-account verification. No real member invitations, hosted schema changes in this turn or production deployment.
+
+
+## GitHub-only delivery — 2026-12-02
+Owner explicitly directs Paul to deploy from GitHub; Vercel connection is not required here. PR50 remains sole candidate for review. Forward-only security upgrade and fresh/upgrade disposable CI: docs/world-regeneration-game/MULTIPLAYER-FORWARD-UPGRADE.md. Shared XR tracking/comfort, AR reset and all seven GLB worlds integrated, gallery at /worlds/gallery, see docs/design/XR-TRACKING-ACCEPTANCE.md and docs/world-builder/SEVEN-WORLDS-UNIFIED-XR.md. All 18 gallery gates reachable by sampled independent checks; physical device and exact CI not verified. Existing hosted baseline preserved, private signups disabled. Review and execute only approved SQL delta after green gates. No hosted changes or deployment in this batch. Latest prior candidate CI failed; do not treat this as release-ready.
