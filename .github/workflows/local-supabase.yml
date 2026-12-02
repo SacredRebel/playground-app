@@ -98,6 +98,7 @@ jobs:
             echo 'PASS shared-world revision fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
             echo 'Starting bounded sanctuary fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
             node scripts/test-local-sanctuary-beta.mjs
+            node scripts/test-local-seven-world-network.mjs
             echo 'PASS bounded sanctuary fixture' >> artifacts/ci-diagnostics/local-checkpoints.txt
             node scripts/test-local-reward-qa.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi

@@ -66,7 +66,11 @@ begin
  if p_room is null or p_room !~ '^[a-z0-9:-]{1,64}$' or p_action is null or p_action not in ('poll','chat','leave','block','report') or p_data is null or jsonb_typeof(p_data)<>'object' or octet_length(p_data::text)>2048 then raise exception 'Invalid world request';end if;
  if not exists(select 1 from playground_private.world_room_members a where a.room=p_room and a.user_id=u and a.active) then raise exception 'Room access not granted';end if;
  -- Serialize joins per room so simultaneous entrants cannot exceed the 25-player pilot cap.
+ -- Account lock precedes room lock for all actions. No simultaneous live presence in distinct worlds.
+ perform pg_advisory_xact_lock(hashtextextended(u::text,730));
  perform pg_advisory_xact_lock(hashtextextended(p_room,729));t:=clock_timestamp();sid:=(auth.jwt()->>'session_id')::uuid;
+ if not coalesce(playground_private.active_session(),false) or not exists(select 1 from playground_private.world_room_members a where a.room=p_room and a.user_id=u and a.active) then raise exception 'Room access not granted';end if;
+ if p_action<>'leave' and exists(select 1 from playground_private.social_room_members r join playground_private.world_room_members a on a.room=r.room and a.user_id=r.uid where r.uid=u and r.room<>p_room and r.enabled and a.active and r.seen>t-interval '15 seconds' and exists(select 1 from auth.sessions sess where sess.id=r.session_id and sess.user_id=u and (sess.not_after is null or sess.not_after>t))) then raise exception 'Leave the previous world first';end if;
  insert into playground_private.social_room_members(room,uid) values(p_room,u) on conflict do nothing;
  select * into m from playground_private.social_room_members where room=p_room and uid=u and enabled for update;
  if not found then raise exception 'Room access not granted';end if;
@@ -88,7 +92,8 @@ begin
   if jsonb_typeof(p_data->'x') is distinct from 'number' or jsonb_typeof(p_data->'z') is distinct from 'number' then raise exception 'Invalid position';end if;
   tx:=(p_data->>'x')::double precision;tz:=(p_data->>'z')::double precision;
   if tx not between -8 and 8 or tz not between -7 and 7 then raise exception 'Invalid position';end if;
-  if p_room='sanctuary-circle-v02' and (tx not between -1.5 and 1.5 or tz not between -1.5 and 1.5) then raise exception 'Outside sanctuary beta gathering area';end if;
+  if p_room in ('sanctuary-circle-v02','gallery-living-gardens-v1','gallery-water-sanctuary-v1','gallery-house-of-wisdom-v1','gallery-community-circle-v1','gallery-black-mountain-ranch-v1','gallery-future-earth-v1') and (tx not between -1.5 and 1.5 or tz not between -1.5 and 1.5) then raise exception 'Outside approved world gathering area';end if;
+  if p_room like 'gallery-%' and p_room not in ('sanctuary-circle-v02','gallery-living-gardens-v1','gallery-water-sanctuary-v1','gallery-house-of-wisdom-v1','gallery-community-circle-v1','gallery-black-mountain-ranch-v1','gallery-future-earth-v1') then raise exception 'Unknown gallery room';end if;
   -- Server bounds and caps motion per elapsed interval. No input can teleport; inactive players restart at center.
   if m.session_id is distinct from sid or m.seen is null or t-m.seen>interval '15 seconds' then m.x:=0;m.z:=0;allowed:=1;else allowed:=least(4,greatest(0,extract(epoch from t-m.seen)*5));end if;
   distance:=sqrt((tx-m.x)^2+(tz-m.z)^2);
