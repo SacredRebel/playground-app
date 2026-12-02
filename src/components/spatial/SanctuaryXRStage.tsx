@@ -6,11 +6,11 @@ import {canWalk,walk,type Point,type SanctuaryManifest} from '../../lib/playgrou
 import {freshHit,stickVector,raySelection,type SpatialTarget} from '../../lib/playground/spatial-controls';
 import {horizontalSurface,TABLETOP_SCALE,teleportDestination,teleportOffset} from '../../lib/playground/sanctuary-xr';
 
-export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABLETOP_SCALE,yaw=0,smooth=false,targets=[],onInteract,ruler=false,initialPosition}:{mode:WorldXRMode;manifest:SanctuaryManifest;onTeleport:(p:Point)=>void;children:ReactNode;arScale?:number;yaw?:number;smooth?:boolean;targets?:SpatialTarget[];onInteract?:(id:string,position:Point)=>void;ruler?:boolean;initialPosition?:Point}){
+export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABLETOP_SCALE,yaw=0,smooth=false,targets=[],onInteract,ruler=false,initialPosition,onTrack}:{mode:WorldXRMode;manifest:SanctuaryManifest;onTeleport:(p:Point)=>void;children:ReactNode;arScale?:number;yaw?:number;smooth?:boolean;targets?:SpatialTarget[];onInteract?:(id:string,position:Point)=>void;ruler?:boolean;initialPosition?:Point;onTrack?:(position:Point)=>void}){
  const {gl}=useThree(),root=useRef<Group>(null),marker=useRef<Group>(null),source=useRef<XRHitTestSource|null>(null);
  const start=useRef(initialPosition&&canWalk(manifest,initialPosition)?initialPosition:manifest.spawn);
  const hit=useRef<Matrix4|null>(null),fresh=useRef(0),head=useRef<Point|null>(null),offset=useRef<Point>({x:-start.current.x,z:-start.current.z});
- const ar=mode==='immersive-ar';const settings=useRef({smooth,targets,onInteract,onTeleport});settings.current={smooth,targets,onInteract,onTeleport};const lastMotion=useRef(0);
+ const ar=mode==='immersive-ar';const settings=useRef({smooth,targets,onInteract,onTeleport,onTrack});settings.current={smooth,targets,onInteract,onTeleport,onTrack};const lastMotion=useRef(0),lastTrack=useRef(0),aligned=useRef(false);
  function target(frame:XRFrame,input:XRInputSource,space:XRReferenceSpace){
   const pose=frame.getPose(input.targetRaySpace,space);
   if(!pose)return null;
@@ -50,6 +50,8 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
    marker.current.matrix.copy(mat);marker.current.matrixWorldNeedsUpdate=true;marker.current.visible=true;
   }else{
    const view=frame.getViewerPose(space);if(!view)return;head.current={x:view.transform.position.x,z:view.transform.position.z};fresh.current=performance.now();
+   if(!aligned.current&&root.current){aligned.current=true;offset.current=teleportOffset(start.current,head.current);root.current.position.set(offset.current.x,0,offset.current.z)}
+   const physical={x:head.current.x-offset.current.x,z:head.current.z-offset.current.z};if(settings.current.onTrack&&canWalk(manifest,physical)&&performance.now()-lastTrack.current>=100){lastTrack.current=performance.now();settings.current.onTrack(physical)}
    const xrFrame=frame as XRFrame;const inputs:XRInputSource[]=Array.from(xrFrame.session.inputSources);const input=inputs.find(i=>i.targetRayMode==='tracked-pointer'||i.targetRayMode==='gaze');if(!input)return;
    if(settings.current.smooth&&root.current){const controller=inputs.find(i=>i.handedness==='left'&&i.gamepad)||inputs.find(i=>i.gamepad);const o=view.transform.orientation;const forward=new Vector3(0,0,-1).applyQuaternion(new Quaternion(o.x,o.y,o.z,o.w));const step=stickVector(controller?.gamepad?.axes??[],dt,forward);const p={x:head.current.x-offset.current.x,z:head.current.z-offset.current.z};if((step.x||step.z)&&canWalk(manifest,p)){const next=walk(manifest,p,step.x,step.z);offset.current=teleportOffset(next,head.current);root.current.position.set(offset.current.x,0,offset.current.z);if(performance.now()-lastMotion.current>100){lastMotion.current=performance.now();settings.current.onTeleport(next)}}}
    const p=target(frame,input,space);if(!p)return;
