@@ -58,3 +58,53 @@ revoke all on public.member_contribution_preferences from public,anon,authentica
 grant select,insert,update,delete on public.member_contribution_preferences to authenticated;
 grant all on public.member_contribution_preferences to service_role;
 create policy own_preferences on public.member_contribution_preferences for all to authenticated using ((select playground_private.active_session()) and owner_id=(select auth.uid())) with check ((select playground_private.active_session()) and owner_id=(select auth.uid()));
+
+-- Authenticated, service-approved pilot text room. No automatic membership or public discovery.
+create table playground_private.world_room_members(
+ room text not null check(room='lemuria-sanctuary'),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ alias text not null check(char_length(btrim(alias)) between 1 and 32),
+ active boolean not null default true,
+ primary key(room,user_id),unique(room,alias)
+);
+create table playground_private.world_room_messages(
+ id uuid primary key,room text not null,sender uuid not null,
+ body text not null check(char_length(btrim(body)) between 1 and 280),
+ sent_at timestamptz not null default clock_timestamp(),
+ foreign key(room,sender) references playground_private.world_room_members(room,user_id) on delete cascade
+);
+create index world_room_message_time on playground_private.world_room_messages(room,sent_at desc);
+create index world_room_sender_time on playground_private.world_room_messages(sender,sent_at desc);
+alter table playground_private.world_room_members enable row level security;
+alter table playground_private.world_room_messages enable row level security;
+revoke all on playground_private.world_room_members,playground_private.world_room_messages from public,anon,authenticated;
+grant all on playground_private.world_room_members,playground_private.world_room_messages to service_role;
+create function playground_private.world_room_read(p_room text) returns jsonb language plpgsql security definer set search_path='' as $$
+declare result jsonb;
+begin
+ if not playground_private.active_session() or not exists(select 1 from playground_private.world_room_members m where m.room=p_room and m.user_id=auth.uid() and m.active) then raise exception 'Room unavailable';end if;
+ select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'alias',q.alias,'body',q.body,'sentAt',q.sent_at,'mine',q.sender=auth.uid()) order by q.sent_at,q.id),'[]'::jsonb) into result from (
+ select t.id,m.alias,t.body,t.sent_at,t.sender from playground_private.world_room_messages t join playground_private.world_room_members m on m.room=t.room and m.user_id=t.sender
+ where t.room=p_room and m.active and t.sent_at>now()-interval '24 hours' order by t.sent_at desc,t.id desc limit 50
+ )q;return result;
+end $$;
+create function playground_private.world_room_send(p_room text,p_id uuid,p_body text) returns uuid language plpgsql security definer set search_path='' as $$
+declare prior playground_private.world_room_messages%rowtype;
+begin
+ if not playground_private.active_session() or p_id is null or p_body is null or char_length(btrim(p_body)) not between 1 and 280 or not exists(select 1 from playground_private.world_room_members m where m.room=p_room and m.user_id=auth.uid() and m.active) then raise exception 'Room unavailable or invalid message';end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_room,481));
+ if not exists(select 1 from playground_private.world_room_members m where m.room=p_room and m.user_id=auth.uid() and m.active) then raise exception 'Room unavailable';end if;
+ select * into prior from playground_private.world_room_messages where id=p_id;
+ if found then if prior.sender=auth.uid() and prior.room=p_room and prior.body=btrim(p_body) then return prior.id;end if;raise exception 'Message unavailable';end if;
+ if exists(select 1 from playground_private.world_room_messages where sender=auth.uid() and sent_at>clock_timestamp()-interval '2 seconds') then raise exception 'Please wait before sending';end if;
+ delete from playground_private.world_room_messages where room=p_room and sent_at<now()-interval '24 hours';
+ if (select count(*) from playground_private.world_room_messages where room=p_room)>=500 then raise exception 'Room message limit reached';end if;
+ insert into playground_private.world_room_messages(id,room,sender,body) values(p_id,p_room,auth.uid(),btrim(p_body));return p_id;
+end $$;
+revoke all on function playground_private.world_room_read(text),playground_private.world_room_send(text,uuid,text) from public,anon,authenticated;
+grant execute on function playground_private.world_room_read(text),playground_private.world_room_send(text,uuid,text) to authenticated;
+create function public.world_room_read(p_room text) returns jsonb language sql security invoker set search_path='' as $$select playground_private.world_room_read(p_room)$$;
+create function public.world_room_send(p_room text,p_id uuid,p_body text) returns uuid language sql security invoker set search_path='' as $$select playground_private.world_room_send(p_room,p_id,p_body)$$;
+revoke all on function public.world_room_read(text),public.world_room_send(text,uuid,text) from public,anon,authenticated;
+grant execute on function public.world_room_read(text),public.world_room_send(text,uuid,text) to authenticated;
+-- Before hosted enablement: moderator review/report and deletion/retention operations, independent security review, real device testing.

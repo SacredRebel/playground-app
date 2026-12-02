@@ -65,6 +65,7 @@ jobs:
             node scripts/test-local-community-applications.mjs
             node scripts/test-local-shared-identity-store.mjs
             node scripts/test-local-world-drafts.mjs
+            node scripts/test-local-world-room.mjs
             node scripts/test-local-reward-qa.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
