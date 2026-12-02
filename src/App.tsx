@@ -1,5 +1,4 @@
 import Connect from './pages/Connect';
-import Play from './pages/Play';
 import SanctuaryJourney from './components/spatial/SanctuaryJourney';
 import AssetStudio from './pages/AssetStudio';
 import CommunityDesign from './pages/CommunityDesign';
@@ -99,7 +98,7 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
-        <Route path="/play" element={<Play />} />
+        <Route path="/play" element={<Navigate to="/world-portal" replace />} />
         <Route path="/world-portal" element={<WorldPortal />} />
         <Route path="/worlds/lemurian-sanctuary" element={<SanctuaryJourney />} />
         <Route path="/worlds/gallery" element={<main className="min-h-screen bg-background"><SpatialPageHeader/><div className="mx-auto max-w-7xl px-4 pt-24 pb-24"><SevenWorlds/></div></main>} />
