@@ -22,3 +22,13 @@ Future Earth is a living social portal: Enter World, walk, meet, speak, choose a
 6. Keep existing PR #24 hosted acceptance and PR #25/#28 sequencing; no Vercel publication, token changes, financial activation, migrations or paid generation in this branch.
 
 Status: candidate source committed; test and hardware/hosted acceptance pending. Existing dedicated hosted Supabase access was previously denied per docs/STATUS.md. Paul can review this stacked PR without merging or replacing the existing launch candidate.
+
+
+## Social workspace expansion — December 2 UTC
+The existing PR #29 is extended, not replaced. Other app-wide design work is intentionally untouched.
+- Desktop: world canvas plus right-hand Connect dock; mobile: stacked, touch-friendly controls. Emerald/turquoise/gold, restrained architecture. Live local minimap, clickable traveler labels, region-scoped rooms and stone-framed portals.
+- Connect tabs: Chat (Nearby and World room channels, timestamps, message count, connection feedback), People (distance, voice invitation and session block), Portals (distance and existing mission discovery).
+- Voice: explicit consent, mute/unmute, end/decline, nearby eligibility. Solo mode remains default. No direct private messaging claim, no persistent chat history, no recording. Room broadcasts including nearby messages remain observable by room members; client filters are not authorization.
+- Preserve the original tested solo spatial route and add a distinct Future Earth social entry in Higher Self.
+- Add bounded chat scope parser tests and a two-tab desktop/mobile browser fixture for actual local communication, movement, room-wide delivery beyond proximity, block/leave, region isolation and overflow. Existing browser gate invokes it; no workflow change.
+- Remaining: exact-head CI, cross-device authorized rooms, rate enforcement, moderation/reporting, persistent consented contacts/private conversations, TURN and headset controls, realistic likeness pipeline. Do not expose VITE_SOCIAL_WORLD_BETA until security and hosting gates are satisfied. No finance, hosted DB, deployment or unrelated navigation changes.
