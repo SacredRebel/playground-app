@@ -90,6 +90,7 @@ jobs:
           node scripts/test-local-browser-journey.mjs
           node scripts/test-local-community-browser.mjs
           node scripts/test-local-sanctuary-browser.mjs
+          node scripts/test-local-textured-sanctuary-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
