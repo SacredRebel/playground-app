@@ -11,4 +11,4 @@ export const memberSections=[
  {id:'account',title:'Account & privacy',detail:'Manage your private profile and account settings.',path:'/account'}
 ] as const;
 export function reviewSections(role:string|null){return role==='admin'?[{title:'Steward review',path:'/steward-review'},{title:'Community administration',path:'/community-admin'},{title:'Challenge administration',path:'/challenge-admin'},{title:'Private applications',path:'/community-applications'}]:role==='steward'?[{title:'Steward review',path:'/steward-review'}]:[]}
-export function accountReturn(search:string){const next=new URLSearchParams(search).get('next');return next==='dashboard'?'/dashboard':next==='sanctuary'?'/worlds/lemurian-sanctuary':'/account'}
+export function accountReturn(search:string){const next=new URLSearchParams(search).get('next');return next==='play'?'/play':next==='dashboard'?'/dashboard':next==='sanctuary'?'/worlds/lemurian-sanctuary':'/account'}
