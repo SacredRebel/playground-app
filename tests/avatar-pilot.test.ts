@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {readPilotGlb,buildHumanPilot,pilotClipNames} from '../src/lib/playground/avatar-pilot.mjs';
 function fixture(){
  const names=['Hips','Spine1','Head','LeftArm','RightArm','LeftForeArm','RightForeArm','LeftUpLeg','RightUpLeg','LeftLeg','RightLeg'];
- const nodes=Array.from({length:82},(_,i)=>({name:names[i]??'Joint'+i,translation:[0,0,0]}));
+ const nodes: {name:string;translation:number[];children?:number[];mesh?:number;skin?:number}[]=Array.from({length:82},(_,i)=>({name:names[i]??'Joint'+i,translation:[0,0,0]}));
  nodes[0].children=[1,7,8]; nodes[1].children=[2,3,4]; nodes[3].children=[5];nodes[4].children=[6];nodes[7].children=[9];nodes[8].children=[10];nodes[5].translation=[10,0,0];nodes[6].translation=[-10,0,0];
  Object.assign(nodes[80],{mesh:0,skin:0});
  const targetNames=['eyeBlinkLeft','eyeBlinkRight','mouthSmileLeft','mouthSmileRight',...Array.from({length:63},(_,i)=>'Target'+i)];
