@@ -1,0 +1,20 @@
+{
+  "bytes": 4709208,
+  "joints": 80,
+  "triangles": 8684,
+  "morphTargets": 67,
+  "clips": [
+    "Idle",
+    "Walk",
+    "Sit",
+    "Wave",
+    "Dance",
+    "Smile"
+  ],
+  "accessors": 304,
+  "images": 5,
+  "source": "https://github.com/927tanmay/react-ai-voice-avatar/blob/fc1398c2f8ba600c3676a5277684ed4f3e2731d7/assets/avatars/aarav.glb",
+  "sourceSha256": "ebe6b1596256f314d1356cfc2f42d28203b5bf1864d0bf139845cb9d13ee6500",
+  "sourceGitBlob": "e5d6c4c3319e0e45f7715b05605f695295849654",
+  "status": "Compiler executed on source bytes; structural checks only; binary not committed; no render/device check"
+}
