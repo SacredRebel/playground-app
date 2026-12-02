@@ -7,6 +7,8 @@ import MemberDashboard from './pages/MemberDashboard';
 import WorldBuilder,{BuildFutureEarth} from './pages/WorldBuilder';
 import {LemuriaSidebar} from './components/LemuriaSidebar';
 import WorldPortal from './pages/WorldPortal';
+import {SevenWorlds} from './components/spatial/SevenWorlds';
+import {PageHeader as SpatialPageHeader} from './components/PageHeader';
 
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -98,6 +100,7 @@ function AppRoutes() {
         <Route path="/worlds" element={<Worlds />} />
         <Route path="/world-portal" element={<WorldPortal />} />
         <Route path="/worlds/lemurian-sanctuary" element={<SanctuaryJourney />} />
+        <Route path="/worlds/gallery" element={<main className="min-h-screen bg-background"><SpatialPageHeader/><div className="mx-auto max-w-7xl px-4 pt-24 pb-24"><SevenWorlds/></div></main>} />
         <Route path="/activity-studio" element={<ActivityStudio />} />
         <Route path="/community-design" element={<CommunityDesign />} />
         <Route path="/world-builder" element={<WorldBuilder />} />
