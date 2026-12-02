@@ -14,7 +14,7 @@ const EMPTY:Snapshot={alias:'Traveler',position:{x:0,z:0},peers:[],lines:[]};
 export function useAuthorizedWorld(room:string,position:Position,enabled:boolean,uid?:string){
  const available=Boolean(backend&&uid&&import.meta.env.VITE_SOCIAL_WORLD_BETA==='true');
  const [state,setState]=useState<Snapshot>(EMPTY),[status,setStatus]=useState('Online beta unavailable'),[connected,setConnected]=useState(false);
- const latest=useRef(position), generation=useRef(0),inFlight=useRef<Promise<boolean>|null>(null),actionWaiting=useRef(false),last=useRef(0);
+ const latest=useRef(position), generation=useRef(0),inFlight=useRef<Promise<boolean>|null>(null),actionWaiting=useRef(false),leaving=useRef<Promise<void>|null>(null),last=useRef(0);
  latest.current=position;
  async function request(action:string,data:Record<string,unknown>,token:number){
   if(!backend)return false;
@@ -26,7 +26,7 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
   }catch{if(token===generation.current&&action==='poll'){setConnected(false);setState(EMPTY);setStatus('Online room unavailable — access or network check required')}return false}
  }
  async function call(action:string,data:Record<string,unknown>){
-  if(!enabled||!available||!backend||actionWaiting.current)return false;
+  if(!enabled||!available||!backend||actionWaiting.current||leaving.current)return false;
   const token=generation.current;
   const isPoll=action==='poll';
   if(isPoll&&(inFlight.current||Date.now()-last.current<250))return false;
@@ -56,7 +56,20 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
   setStatus('Connecting to authorized room');poll.current();
   const timer=window.setInterval(()=>poll.current(),1200);
   const client=backend;
-  return()=>{generation.current++;inFlight.current=null;actionWaiting.current=false;window.clearInterval(timer);void client.rpc('playground_world_action',{p_room:room,p_action:'leave',p_data:{}})};
+  return()=>{
+   generation.current++;
+   window.clearInterval(timer);
+   const outstanding=inFlight.current;
+   const previousLeave=leaving.current;
+   inFlight.current=null;
+   actionWaiting.current=false;
+   // Finish any prior presence write before leaving, so it cannot re-add the player.
+   const leave=Promise.all([outstanding,previousLeave]).then(async()=>{
+    await client.rpc('playground_world_action',{p_room:room,p_action:'leave',p_data:{}});
+   }).catch(()=>{});
+   leaving.current=leave;
+   void leave.then(()=>{if(leaving.current===leave)leaving.current=null});
+  };
  },[room,enabled,available,uid]);
  return {...state,status,connected,nearby:state.peers.filter(p=>nearby(state.position,p)),onlineAvailable:available,
  chat:(text:string,scope:ChatScope='nearby')=>call('chat',{id:crypto.randomUUID(),text,scope}),block:(id:string)=>call('block',{target:id}),report:(id:string,reason:string)=>call('report',{target:id,reason}),
