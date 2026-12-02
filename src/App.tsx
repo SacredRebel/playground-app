@@ -24,6 +24,7 @@ import WorldChallenges from "./pages/WorldChallenges";
 import LandAtlas from "./pages/LandAtlas";
 import Communities from "./pages/Communities";
 import CommunityAdmin from "./pages/CommunityAdmin";
+import CommunityApplications from "./pages/CommunityApplications";
 import PublicEmbed from "./pages/PublicEmbed";
 import Missions from "./pages/Missions";
 import Account from "./pages/Account";
@@ -108,6 +109,7 @@ function AppRoutes() {
         <Route path="/land-atlas" element={<LandAtlas />} />
         <Route path="/communities" element={<Communities />} />
         <Route path="/community-admin" element={<CommunityAdmin />} />
+        <Route path="/community-applications" element={<CommunityApplications />} />
         <Route path="/missions" element={<Missions />} />
         <Route path="/missions/:id" element={<Missions />} />
         <Route path="/account" element={<Account />} />
