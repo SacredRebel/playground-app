@@ -1,10 +1,9 @@
 name: Deploy to Vercel
 
-# Deploys with Paul's Vercel token, so commits by anyone with push access (Mark, agents) deploy on the free plan.
+# Deploys main only (pushes to main or a manual run), with Paul's Vercel token. No per-branch previews: the free plan allows 100 deploys a day.
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
