@@ -25,6 +25,9 @@ jobs:
           node scripts/validate-sanctuary-production.mjs
           node scripts/build-lemurian-sanctuary.mjs
           git diff --exit-code -- public/worlds/lemurian-sanctuary
+      - name: World and component binary integrity
+        if: always()
+        run: node scripts/validate-world-component-kit.mjs
       - run: npm run lint
         if: always()
       - run: npm run typecheck
