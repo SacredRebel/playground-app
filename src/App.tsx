@@ -28,6 +28,7 @@ import PublicEmbed from "./pages/PublicEmbed";
 import Missions from "./pages/Missions";
 import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
+import Help from "./pages/Help";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
@@ -111,6 +112,7 @@ function AppRoutes() {
         <Route path="/missions/:id" element={<Missions />} />
         <Route path="/account" element={<Account />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/help" element={<Help />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
