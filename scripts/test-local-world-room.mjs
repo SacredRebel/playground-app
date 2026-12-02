@@ -15,5 +15,6 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  sql("update playground_private.world_room_members set active=false where user_id='"+b.id+"'");assert.ok((await poll(b.c)).error);
  await pause();const revoked=check(await poll(a.c));assert.equal(revoked.peers.length,0);assert.ok(!revoked.lines.some(l=>l.text==='Revocation fixture'));
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.s.access_token}}});check(await a.c.auth.signOut({scope:'global'}));assert.ok((await poll(stale)).error);
+ sql("update playground_private.world_room_members set active=true where user_id='"+b.id+"'");await pause();const afterLogout=check(await poll(b.c));assert.equal(afterLogout.peers.length,0,'revoked session disappears immediately');
  console.log('PASS legacy RPC retirement, canonical room authorization, membership and session revocation');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}
