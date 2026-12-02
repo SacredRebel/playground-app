@@ -34,6 +34,12 @@ jobs:
             supabase migration new world_drafts
             cp supabase/schema-drafts/world-drafts.sql "$(find supabase/migrations -name '*_world_drafts.sql' | head -1)"
           fi
+          # Social network candidates: disposable stack only, after existing identity/world draft migrations.
+          if ! find supabase/migrations -name '*_integrator_social.sql' | grep -q .; then
+            sleep 1
+            supabase migration new integrator_social
+            cat supabase/schema-drafts/social-world.sql supabase/schema-drafts/connect-network.sql > "$(find supabase/migrations -name '*_integrator_social.sql' | head -1)"
+          fi
           test -f supabase/migrations/20261201233459_community_participation.sql
           test -f supabase/migrations/20261201205906_reward_qa.sql
           test -f supabase/migrations/20261202031741_community_applications.sql
@@ -65,6 +71,7 @@ jobs:
             node scripts/test-local-community-applications.mjs
             node scripts/test-local-shared-identity-store.mjs
             node scripts/test-local-world-drafts.mjs
+            node scripts/test-local-social-network.mjs
             node scripts/test-local-reward-qa.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
