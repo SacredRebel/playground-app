@@ -19,6 +19,7 @@ jobs:
       # Temporary pinned tooling until the lockfile can be regenerated and reviewed.
       - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
       - run: node scripts/generate-lemuria-assets.mjs --check
+      - run: python3 scripts/test_higher_self_preflight.py
       - run: npm run lint
         if: always()
       - run: npm run typecheck
