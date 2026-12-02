@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "provenance": "Original procedural geometry created for Lemuria; no upstream asset; project owner to confirm distribution license",
+  "material": "Champagne gold PBR factors; no image textures",
+  "fit": "Unfitted prototypes; attach to appropriate rig bone after scale/pose validation; not approved for multiplayer or wearable integration",
+  "assets": [
+    {
+      "id": "pendant",
+      "path": "public/assets/avatars/lemuria/pendant.glb",
+      "gitBlobSha": "29a321a933ed2702bcce3e1ad9def660b2eed1fa",
+      "bytes": 10328,
+      "vertices": 256,
+      "triangles": 512,
+      "bounds": [
+        [
+          -0.024999999999999998,
+          -0.024999999999999998,
+          -0.003
+        ],
+        [
+          0.024999999999999998,
+          0.024999999999999998,
+          0.003
+        ]
+      ]
+    },
+    {
+      "id": "cuff",
+      "path": "public/assets/avatars/lemuria/cuff.glb",
+      "gitBlobSha": "64014e7f08a1cd28ac0309176c6d17de93975e3b",
+      "bytes": 12624,
+      "vertices": 320,
+      "triangles": 640,
+      "bounds": [
+        [
+          -0.03900000000000001,
+          -0.004,
+          -0.03900000000000001
+        ],
+        [
+          0.03900000000000001,
+          0.004,
+          0.03900000000000001
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Original procedural accessory geometry created for this project. No third-party models, images or textures included. Intended for internal Lemuria development and review; the project owner must confirm redistribution licensing before publishing. Existing Microsoft Rocketbox assets retain their separate MIT terms.

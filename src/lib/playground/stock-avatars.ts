@@ -1,3 +1,4 @@
+import {buildHumanPilot} from './avatar-pilot.mjs';
 import manifest from '../../data/stock-human-avatars.v1.json';
 export const stockAvatars=manifest.assets;
 export async function downloadStockAvatar(id:string,signal?:AbortSignal):Promise<File>{
@@ -10,5 +11,6 @@ export async function downloadStockAvatar(id:string,signal?:AbortSignal):Promise
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',blob))).map(b=>b.toString(16).padStart(2,'0')).join('');
  if(digest!==a.gitBlobSha)throw Error('Stock model integrity verification failed.');
  const strong=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('');if(strong!==a.sha256)throw Error('Stock model SHA256 mismatch.');
- return new File([bytes],a.name,{type:'model/gltf-binary'});
+ const pilot=buildHumanPilot(bytes);
+ return new File([pilot.buffer as ArrayBuffer],a.name.replace(/\.glb$/i,'-pilot.glb'),{type:'model/gltf-binary'});
 }
