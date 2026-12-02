@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AnimationMixer, Bone, Box3, Group, MathUtils, Quaternion, Vector3, type AnimationAction } from 'three';
+import { AnimationMixer, Bone, Box3, Group, MathUtils, Quaternion, Vector3, Mesh, LoopOnce, LoopRepeat, type AnimationAction } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useHumanAvatar } from '../../contexts/HumanAvatarContext';
+import {expressionOffset} from '../../lib/playground/stock-preset.mjs';
 import type { Position } from '../../lib/playground/higher-self';
 
 const pitch = new Vector3(1, 0, 0);
@@ -12,7 +13,7 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
   animated?: boolean;
   sprint?: boolean;
 }) {
-  const { model } = useHumanAvatar();
+  const { model, previewAction, stockPreset } = useHumanAvatar();
   const root = useRef<Group>(null);
   const active = useRef<AnimationAction | null>(null);
   const gait = useRef({ phase: 0, stride: 0 });
@@ -47,7 +48,9 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
       const clip = model.gltf.animations.find(candidate => pattern.test(candidate.name));
       return clip ? mixer.clipAction(clip) : null;
     }
-    return { object, mixer, limbs, chest, idle: action(/idle|stand/i), walk: action(/walk/i), run: action(/run|jog/i) };
+    const actions=new Map(model.gltf.animations.map(clip=>[clip.name.toLowerCase(),mixer.clipAction(clip)]));
+    const morphs:{mesh:Mesh;index:number;name:string;previous:number}[]=[];object.traverse(o=>{if(!(o instanceof Mesh)||!o.morphTargetDictionary||!o.morphTargetInfluences)return;for(const name of ['mouthSmileLeft','mouthSmileRight','browInnerUp']){const index=o.morphTargetDictionary[name];if(index!==undefined)morphs.push({mesh:o,index,name,previous:o.morphTargetInfluences[index]??0})}});
+    return { object, mixer, limbs, chest, actions, morphs, idle: action(/idle|stand/i), walk: action(/walk/i), run: action(/run|jog/i) };
   }, [model]);
 
   useEffect(() => {
@@ -76,16 +79,18 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     }
 
     const movement = running ? prepared.run ?? prepared.walk : prepared.walk;
-    const next = moving ? movement ?? prepared.idle : prepared.idle;
+    for(const m of prepared.morphs)if(m.mesh.morphTargetInfluences)m.mesh.morphTargetInfluences[m.index]=m.previous;
+    const next = moving ? movement ?? prepared.idle : animated ? prepared.idle : prepared.actions.get(previewAction.toLowerCase()) ?? prepared.idle;
     if (next !== active.current) {
       active.current?.fadeOut(0.18);
-      next?.reset().setEffectiveWeight(1).fadeIn(0.18).play();
+      if(next){const loop=animated||/^(idle|walk|dance|run|meditation|speak)$/i.test(next.getClip().name);next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(.18).play()}
       active.current = next;
     }
     next?.setEffectiveTimeScale(running && next === prepared.walk ? 1.55 : 1);
     prepared.mixer.update(dt);
+    for(const m of prepared.morphs){const values=m.mesh.morphTargetInfluences;if(!values)continue;m.previous=values[m.index]??0;if(stockPreset&&model?.stockId===stockPreset.stockId)values[m.index]=MathUtils.clamp(m.previous+expressionOffset(m.name,stockPreset),0,1)}
 
-    if (!prepared.walk && !prepared.run) {
+    if (!prepared.walk && !prepared.run && !next) {
       gait.current.phase += dt * (running ? 13 : 8);
       gait.current.stride = MathUtils.damp(gait.current.stride, moving ? (running ? 0.54 : 0.32) : 0, 12, dt);
       for (const limb of prepared.limbs) {
@@ -103,5 +108,5 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     }
   });
 
-  return prepared ? <group ref={root}><primitive object={prepared.object} dispose={null} /></group> : null;
+  return prepared ? <group ref={root}><group scale={stockPreset&&model?.stockId===stockPreset.stockId?[stockPreset.width,stockPreset.height/1.8,stockPreset.width]:[1,1,1]}><primitive object={prepared.object} dispose={null}/></group></group> : null;
 }
