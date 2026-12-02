@@ -1,6 +1,6 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {Box3,Mesh,Vector3,LoadingManager,type Texture} from 'three';
+import {Box3,Mesh,MeshStandardMaterial,Vector3,LoadingManager,type Texture} from 'three';
 import {useIdentity} from './IdentityContext';
 import {downloadStockAvatar} from '../lib/playground/stock-avatars';
 import {inspectAvatarGlb,MAX_AVATAR_BYTES} from '../lib/playground/avatar-glb';
@@ -18,9 +18,9 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
  useEffect(()=>()=>{download.current?.abort();generation.current++;disposeModel(previous.current);previous.current=null},[]);
  async function importStock(id:string){
   download.current?.abort();const controller=new AbortController();download.current=controller;const request=++generation.current;setLoading(true);setError('');const timeout=setTimeout(()=>controller.abort(),30000);
-  try{const file=await downloadStockAvatar(id,controller.signal);if(request===generation.current)await importModel(file)}catch(e){if(request===generation.current)setError(e instanceof Error?e.message:'Stock model unavailable')}finally{clearTimeout(timeout);if(request===generation.current)setLoading(false);if(download.current===controller)download.current=null}
+  try{const file=await downloadStockAvatar(id,controller.signal);if(request===generation.current)await importModel(file,true)}catch(e){if(request===generation.current)setError(e instanceof Error?e.message:'Stock model unavailable')}finally{clearTimeout(timeout);if(request===generation.current)setLoading(false);if(download.current===controller)download.current=null}
  }
- async function importModel(file:File){
+ async function importModel(file:File,stock=false){
   const request=++generation.current;setLoading(true);setError('');
   let candidate:Model|null=null;
   try{
@@ -33,6 +33,14 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
    const size=new Box3().setFromObject(gltf.scene).getSize(new Vector3());
    if(tooLarge||vertices<1||vertices>250000||!Number.isFinite(size.y)||size.y<0.001)throw Error('Model is too large or has invalid geometry.');
    if(request!==generation.current){disposeModel(candidate);return}
+   if(stock)gltf.scene.traverse(object=>{
+    if(!(object instanceof Mesh))return;
+    for(const material of Array.isArray(object.material)?object.material:[object.material]){
+     // The pinned Rocketbox exports omit glTF's metallic factor, which defaults
+     // to fully metallic. Their skin and clothing need ordinary diffuse light.
+     if(material instanceof MeshStandardMaterial)material.metalness=0;
+    }
+   });
    setModel(candidate);candidate=null;
   }catch(e){disposeModel(candidate);if(request===generation.current)setError(e instanceof Error?e.message:'Could not load 3D model.')}
   finally{if(request===generation.current)setLoading(false)}

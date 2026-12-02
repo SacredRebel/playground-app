@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {createClient} from '@supabase/supabase-js';
-const url=process.env.API_URL,app='http://127.0.0.1:8080';assert.equal(url,'http://127.0.0.1:54321');
+const url=process.env.API_URL,app=process.env.PLAYGROUND_TEST_APP_URL||'http://127.0.0.1:8080';assert.match(app,/^http:\/\/127\.0\.0\.1:[0-9]+$/);assert.equal(url,'http://127.0.0.1:54321');
 const options={auth:{persistSession:false,autoRefreshToken:false}};
 const service=createClient(url,process.env.SERVICE_ROLE_KEY,options);
 const check=r=>{if(r.error)throw Error(r.error.message);return r.data};
@@ -23,7 +23,7 @@ async function signIn(page,user){
  await page.getByText(/Role: (participant|steward)/).waitFor();
  assert.equal(check(await service.from('profiles').select('id,public_opt_in').eq('id',user.id).single()).public_opt_in,false);
 }
-const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({executablePath:process.env.PLAYGROUND_CHROMIUM||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 await mkdir('artifacts/journey',{recursive:true});
 try{
  const admin=await account('admin'),steward=await account('steward');

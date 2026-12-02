@@ -1,5 +1,7 @@
-import AssetStudio from './pages/AssetStudio';
 import Connect from './pages/Connect';
+import AssetStudio from './pages/AssetStudio';
+import CommunityDesign from './pages/CommunityDesign';
+import ActivityStudio from './pages/ActivityStudio';
 import MemberDashboard from './pages/MemberDashboard';
 import WorldBuilder,{BuildFutureEarth} from './pages/WorldBuilder';
 import {LemuriaSidebar} from './components/LemuriaSidebar';
@@ -94,6 +96,8 @@ function AppRoutes() {
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
         <Route path="/world-portal" element={<WorldPortal />} />
+        <Route path="/activity-studio" element={<ActivityStudio />} />
+        <Route path="/community-design" element={<CommunityDesign />} />
         <Route path="/world-builder" element={<WorldBuilder />} />
         <Route path="/build-future-earth" element={<BuildFutureEarth />} />
         <Route path="/worlds/future-earth" element={<Worlds />} />

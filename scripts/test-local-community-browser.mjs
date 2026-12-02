@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createClient} from '@supabase/supabase-js';
-const url=process.env.API_URL,app='http://127.0.0.1:8080';assert.equal(url,'http://127.0.0.1:54321');
+const url=process.env.API_URL,app=process.env.PLAYGROUND_TEST_APP_URL||'http://127.0.0.1:8080';assert.match(app,/^http:\/\/127\.0\.0\.1:[0-9]+$/);assert.equal(url,'http://127.0.0.1:54321');
 const options={auth:{persistSession:false,autoRefreshToken:false}},service=createClient(url,process.env.SERVICE_ROLE_KEY,options);
 const check=r=>{if(r.error)throw Error('Synthetic fixture operation failed');return r.data};const users=[];
 async function account(role){const email='application-'+crypto.randomUUID()+'@example.com';const u=check(await service.auth.admin.createUser({email,email_confirm:true})).user;users.push(u.id);if(role)check(await service.from('roles').insert({user_id:u.id,role}));return {id:u.id,email}}
 async function signIn(page,u){const l=check(await service.auth.admin.generateLink({type:'magiclink',email:u.email,options:{redirectTo:app+'/account'}}));const link=new URL(l.properties.action_link);assert.ok(['127.0.0.1','localhost'].includes(link.hostname));assert.equal(link.port,'54321');try{await page.goto(link.href,{waitUntil:'domcontentloaded'});await page.getByText('Signed in as '+u.email,{exact:true}).waitFor({timeout:30000})}catch{throw Error('Synthetic sign-in failed')}}
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.PLAYGROUND_CHROMIUM||undefined});
 try{
  for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
   const a=await account(),b=await account(),admin=await account('admin'),name='Private browser fixture '+crypto.randomUUID();

@@ -8,7 +8,7 @@ on:
       - 'scripts/import-mission-drafts.mjs'
       - 'src/lib/playground/profile-bootstrap.ts'
   push:
-    branches: [main]
+    branches: [main, feat/lemuria-member-dashboard, feat/world-regeneration-integrator]
 permissions:
   contents: read
 jobs:
@@ -34,7 +34,6 @@ jobs:
             supabase migration new world_drafts
             cp supabase/schema-drafts/world-drafts.sql "$(find supabase/migrations -name '*_world_drafts.sql' | head -1)"
           fi
-          # Social network candidates: disposable stack only, after existing identity/world draft migrations.
           if ! find supabase/migrations -name '*_integrator_social.sql' | grep -q .; then
             sleep 1
             supabase migration new integrator_social
@@ -89,6 +88,7 @@ jobs:
           for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
           node scripts/test-local-browser-journey.mjs
           node scripts/test-local-community-browser.mjs
+          node scripts/test-local-sanctuary-browser.mjs
           node scripts/test-local-online-social-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()

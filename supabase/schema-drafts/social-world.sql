@@ -5,6 +5,9 @@ alter table playground_private.world_room_members drop constraint world_room_mem
 alter table playground_private.world_room_members add constraint world_room_members_room_check check(room ~ '^[a-z0-9:-]{1,64}$');
 revoke execute on function public.world_room_read(text),public.world_room_send(text,uuid,text) from authenticated;
 revoke execute on function playground_private.world_room_read(text),playground_private.world_room_send(text,uuid,text) from authenticated;
+-- Disable obsolete position endpoints: no second live presence authority.
+revoke execute on function public.world_room_step(text,integer,integer),public.world_room_leave(text) from authenticated;
+revoke execute on function playground_private.world_room_step(text,integer,integer),playground_private.world_room_leave(text) from authenticated;
 create table playground_private.social_room_members (
  room text not null check(room ~ '^[a-z0-9:-]{1,64}$'),
  uid uuid not null references auth.users(id) on delete cascade,
@@ -57,18 +60,28 @@ revoke all on function playground_private.social_blocked(uuid,uuid) from public,
 -- Internal privileged function: authenticated caller is derived, never supplied. Room membership provisioned by operator only.
 create function playground_private.social_world_action(p_room text,p_action text,p_data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare u uuid:=auth.uid(); sid uuid; m playground_private.social_room_members%rowtype; t timestamptz:=clock_timestamp(); dest uuid; msg uuid; tx double precision; tz double precision; distance double precision; allowed double precision; body text; scope text; peers jsonb; lines jsonb;
+declare u uuid:=auth.uid(); sid uuid; m playground_private.social_room_members%rowtype; t timestamptz:=clock_timestamp(); dest uuid; msg uuid; tx double precision; tz double precision; distance double precision; allowed double precision; body text; scope text; peers jsonb; lines jsonb; request_id uuid; prior playground_private.social_room_messages%rowtype;
 begin
  if u is null or not coalesce(playground_private.active_session(),false) or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Sign in required';end if;
  if p_room is null or p_room !~ '^[a-z0-9:-]{1,64}$' or p_action is null or p_action not in ('poll','chat','leave','block','report') or p_data is null or jsonb_typeof(p_data)<>'object' or octet_length(p_data::text)>2048 then raise exception 'Invalid world request';end if;
  if not exists(select 1 from playground_private.world_room_members a where a.room=p_room and a.user_id=u and a.active) then raise exception 'Room access not granted';end if;
- -- Serialize joins per room so simultaneous entrants cannot exceed the 25-player pilot cap.
  perform pg_advisory_xact_lock(hashtextextended(p_room,729));t:=clock_timestamp();sid:=(auth.jwt()->>'session_id')::uuid;
+ if sid is null then raise exception 'Sign in required';end if;
  insert into playground_private.social_room_members(room,uid) values(p_room,u) on conflict do nothing;
  select * into m from playground_private.social_room_members where room=p_room and uid=u and enabled for update;
  if not found then raise exception 'Room access not granted';end if;
  if p_action='leave' then update playground_private.social_room_members set seen=null,session_id=null where room=p_room and uid=u and session_id=sid;return '{}'::jsonb;end if;
  if m.seen is not null and m.seen>t-interval '15 seconds' and m.session_id is distinct from sid and exists(select 1 from auth.sessions sess where sess.id=m.session_id and sess.user_id=u and (sess.not_after is null or sess.not_after>t)) then raise exception 'Account already active in this room';end if;
+ if p_action='chat' and p_data ? 'id' then
+  request_id:=(p_data->>'id')::uuid;
+  select * into prior from playground_private.social_room_messages where id=request_id;
+  if found then
+   if prior.sender<>u or prior.room<>p_room or prior.body is distinct from btrim(p_data->>'text') or prior.scope is distinct from (p_data->>'scope') then raise exception 'Message unavailable';end if;
+   -- Exact replay cannot write a second message or bypass membership/active-presence checks.
+   if m.session_id is distinct from sid or m.seen is null or t-m.seen>interval '15 seconds' then raise exception 'Join room first';end if;
+   p_action:='poll';p_data:=jsonb_build_object('x',m.x,'z',m.z);
+  end if;
+ end if;
  if m.last_request is not null and t-m.last_request<interval '200 milliseconds' then raise exception 'Slow down';end if;
  if p_action='poll' then
   if (select count(*) from playground_private.social_room_members r join playground_private.world_room_members a on a.room=r.room and a.user_id=r.uid where r.room=p_room and r.uid<>u and r.enabled and a.active and r.seen>t-interval '15 seconds' and exists(select 1 from auth.sessions sess where sess.id=r.session_id and sess.user_id=r.uid and (sess.not_after is null or sess.not_after>t)))>=25 then raise exception 'Room full';end if;
@@ -86,12 +99,12 @@ begin
   if p_action='chat' then
    body:=btrim(p_data->>'text');scope:=p_data->>'scope';
    if body is null or char_length(body) not between 1 and 280 or scope is null or scope not in ('nearby','room') or (m.last_chat is not null and t-m.last_chat<interval '1 second') then raise exception 'Invalid or rate-limited chat';end if;
-   insert into playground_private.social_room_messages(room,sender,body,scope) values(p_room,u,body,scope) returning id into msg;
+   insert into playground_private.social_room_messages(id,room,sender,body,scope) values(coalesce(request_id,gen_random_uuid()),p_room,u,body,scope) returning id into msg;
    insert into playground_private.social_room_receipts(message,recipient) select msg,r.uid from playground_private.social_room_members r where r.room=p_room and r.enabled and exists(select 1 from playground_private.world_room_members a where a.room=r.room and a.user_id=r.uid and a.active) and r.seen>t-interval '15 seconds' and exists(select 1 from auth.sessions sess where sess.id=r.session_id and sess.user_id=r.uid and (sess.not_after is null or sess.not_after>t)) and not playground_private.social_blocked(u,r.uid) and (scope='room' or (r.x-m.x)^2+(r.z-m.z)^2<=16);
    update playground_private.social_room_members set last_chat=t where room=p_room and uid=u;
   else
    if coalesce(p_data->>'target','') !~ '^[a-f0-9-]{36}$' then raise exception 'Invalid traveler';end if;
-   select uid into dest from playground_private.social_room_members where room=p_room and alias_id=(p_data->>'target')::uuid and enabled and seen>t-interval '15 seconds' and exists(select 1 from playground_private.world_room_members a where a.room=p_room and a.user_id=playground_private.social_room_members.uid and a.active);
+   select uid into dest from playground_private.social_room_members where room=p_room and alias_id=(p_data->>'target')::uuid and enabled and seen>t-interval '15 seconds' and exists(select 1 from auth.sessions sess where sess.id=playground_private.social_room_members.session_id and sess.user_id=playground_private.social_room_members.uid and (sess.not_after is null or sess.not_after>t)) and exists(select 1 from playground_private.world_room_members a where a.room=p_room and a.user_id=playground_private.social_room_members.uid and a.active);
    if dest is null or dest=u then raise exception 'Traveler unavailable';end if;
    if p_action='block' then insert into playground_private.social_blocks(owner,target) values(u,dest) on conflict do nothing;
    else body:=btrim(p_data->>'reason');if body is null or char_length(body) not between 1 and 280 or exists(select 1 from playground_private.social_reports where reporter=u and created_at>t-interval '1 minute') then raise exception 'Invalid or rate-limited report';end if;
@@ -100,13 +113,13 @@ begin
   end if;
  end if;
  select coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) into peers from (
- select r.alias_id as id,'Traveler '||left(r.alias_id::text,4) as name,r.x,r.z,extract(epoch from r.seen)*1000 as seen
+ select r.alias_id as id,(select a.alias from playground_private.world_room_members a where a.room=r.room and a.user_id=r.uid) as name,r.x,r.z,extract(epoch from r.seen)*1000 as seen
  from playground_private.social_room_members r where r.room=p_room and r.uid<>u and r.enabled and exists(select 1 from playground_private.world_room_members a where a.room=r.room and a.user_id=r.uid and a.active) and r.seen>t-interval '15 seconds' and exists(select 1 from auth.sessions sess where sess.id=r.session_id and sess.user_id=r.uid and (sess.not_after is null or sess.not_after>t)) and not playground_private.social_blocked(u,r.uid) order by r.seen desc limit 24) q;
  select coalesce(jsonb_agg(to_jsonb(q) order by q.at),'[]'::jsonb) into lines from (
- select s.alias_id as id,case when s.uid=u then 'You' else 'Traveler '||left(s.alias_id::text,4) end as name,w.body as text,w.scope,extract(epoch from w.created_at)*1000 as at
+ select s.alias_id as id,case when s.uid=u then 'You' else (select a.alias from playground_private.world_room_members a where a.room=s.room and a.user_id=s.uid) end as name,w.body as text,w.scope,extract(epoch from w.created_at)*1000 as at
  from playground_private.social_room_receipts rec join playground_private.social_room_messages w on w.id=rec.message join playground_private.social_room_members s on s.uid=w.sender and s.room=w.room
- where rec.recipient=u and w.room=p_room and s.enabled and exists(select 1 from playground_private.world_room_members a where a.room=s.room and a.user_id=s.uid and a.active) and w.created_at>t-interval '10 minutes' and not playground_private.social_blocked(u,w.sender) order by w.created_at desc,w.id limit 80) q;
- return jsonb_build_object('alias','Traveler '||left(m.alias_id::text,4),'position',jsonb_build_object('x',m.x,'z',m.z),'peers',peers,'lines',lines);
+ where rec.recipient=u and w.room=p_room and s.enabled and exists(select 1 from playground_private.world_room_members a where a.room=s.room and a.user_id=s.uid and a.active) and exists(select 1 from auth.sessions sess where sess.id=s.session_id and sess.user_id=s.uid and (sess.not_after is null or sess.not_after>t)) and w.created_at>t-interval '10 minutes' and not playground_private.social_blocked(u,w.sender) order by w.created_at desc,w.id limit 80) q;
+ return jsonb_build_object('alias',(select a.alias from playground_private.world_room_members a where a.room=p_room and a.user_id=u),'position',jsonb_build_object('x',m.x,'z',m.z),'peers',peers,'lines',lines);
 end $$;
 revoke all on function playground_private.social_world_action(text,text,jsonb) from public,anon,authenticated;
 grant execute on function playground_private.social_world_action(text,text,jsonb) to authenticated;
@@ -118,3 +131,18 @@ revoke all on function public.playground_world_action(text,text,jsonb) from publ
 grant execute on function public.playground_world_action(text,text,jsonb) to authenticated;
 -- Operator: provision only approved test users in existing world_room_members. No open join or voice signaling.
 -- Retention: reads bounded to ten minutes; schedule reviewed purge of expired room messages/receipts before hosted beta.
+
+-- Cooperative actions now use exactly the same authoritative position used for rendering and text recipients.
+create or replace function playground_private.coop_advance(p_room text,p_challenge text,p_expected integer) returns jsonb language plpgsql security definer set search_path='' as $$
+declare c playground_private.coop_projects%rowtype; tx integer; tz integer;
+begin
+ if not playground_private.active_session() or p_expected is null or p_expected not between 0 and 2 or not exists(select 1 from playground_private.world_room_members m where m.room=p_room and m.user_id=auth.uid() and m.active) then raise exception 'Room unavailable or invalid stage';end if;
+ if p_challenge='food-garden' then tx:=-5;tz:=-4;elsif p_challenge='learning-pavilion' then tx:=-5;tz:=4;else raise exception 'Unknown challenge';end if;
+ select * into c from playground_private.coop_projects where room=p_room and challenge=p_challenge for update;
+ if not found or c.stage<>p_expected then raise exception 'Refresh challenge';end if;
+ if c.last_actor=auth.uid() then raise exception 'A different member must take the next turn';end if;
+ if not exists(select 1 from playground_private.social_room_members p where p.room=p_room and p.uid=auth.uid() and p.session_id=(auth.jwt()->>'session_id')::uuid and p.enabled and p.seen>clock_timestamp()-interval '15 seconds' and (p.x-tx)^2+(p.z-tz)^2<1.35^2) then raise exception 'Walk to the project station first';end if;
+ if not exists(select 1 from playground_private.world_room_members m where m.room=p_room and m.user_id=auth.uid() and m.active) then raise exception 'Room unavailable';end if;
+ update playground_private.coop_projects set stage=stage+1,last_actor=auth.uid(),updated_at=clock_timestamp() where room=p_room and challenge=p_challenge;
+ return playground_private.coop_read(p_room);
+end $$;
