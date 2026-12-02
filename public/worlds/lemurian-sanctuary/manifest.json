@@ -1,7 +1,7 @@
 {
   "schema": "lemuria-world-asset/v1",
   "id": "lemurian-sanctuary",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "provenance": "fictional concept; not surveyed or entitled land",
   "units": "meters",
   "up": "Y",
@@ -36,6 +36,13 @@
       "x": 0,
       "z": 8,
       "category": "community"
+    },
+    {
+      "id": "wisdom",
+      "title": "House of Wisdom",
+      "x": -19,
+      "z": -16,
+      "category": "education"
     },
     {
       "id": "technology",
@@ -531,9 +538,11 @@
     }
   },
   "stats": {
-    "triangles": 29408,
+    "triangles": 29848,
     "meshPrimitives": 34,
-    "bufferBytes": 2117376
+    "bufferBytes": 3088968,
+    "embeddedTextures": 18,
+    "textureResolution": 64
   },
   "license": "Original procedural project geometry; no third-party assets"
 }

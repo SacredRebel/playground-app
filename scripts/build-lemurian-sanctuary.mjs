@@ -1,5 +1,5 @@
 function buildSanctuary(){
- const j={asset:{version:"2.0",generator:"Lemuria Sanctuary procedural v1"},scene:0,scenes:[{name:"Lemurian Sanctuary | concept",nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[{byteLength:0}]};
+ const j={asset:{version:"2.0",generator:"Lemuria Sanctuary textured concept v2"},scene:0,scenes:[{name:"Lemurian Sanctuary | concept",nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[{byteLength:0}]};
  const parts=[];let bytes=0,triangles=0,seed=82;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
  const mat=(name,c,r=0.9,metal=0)=>{const k=j.materials.length;j.materials.push({name,pbrMetallicRoughness:{baseColorFactor:[...c,1],roughnessFactor:r,metallicFactor:metal}});return k};
@@ -36,6 +36,9 @@ function buildSanctuary(){
  for(let i=0;i<4;i++)for(let s of [-1,1]){let x=-25+i*3.1,z=s*4.1;box("Gardens",m.wood,x,.22,z,2.5,.44,3.1);box("Gardens",m.soil,x,.45,z,2.32,.05,2.9);for(let a=0;a<3;a++)for(let b=0;b<3;b++)ell("Gardens",a%2?m.leaf2:m.shrub,x-.7+a*.7,.65+rand()*.18,z-.85+b*.85,.29,.30,.30,6,4)}
  // Pond with stone edge, on a side court so main path remains unobstructed.
  disk("Water",m.path,20,0,6.6,.045);lathe("Water",m.stone,20,0,[[5,.03],[5,.32],[4.5,.32],[4.5,.06]],48);disk("Water",m.water,20,0,4.49,.095,64);
+ // Modest recirculating fountain within existing pond collision envelope.
+ lathe("Water",m.stone,20,0,[[.72,.10],[.72,.28],[.35,.32],[.26,.85],[.50,.88],[.50,.99],[.36,1.01]],24);disk("Water",m.water,20,0,.35,1.02,24);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;for(let k=0;k<8;k++){const point=(t,side)=>[20+Math.cos(a)*(.33+1.05*t)+Math.sin(a)*side,1.02+.45*Math.sin(Math.PI*t)-.9*t,Math.sin(a)*(.33+1.05*t)-Math.cos(a)*side];quad("Water",m.water,point(k/8,-.025),point((k+1)/8,-.025),point((k+1)/8,.025),point(k/8,.025))}}
  // Wisdom and Future portal courts.
  for(const [id,x,z] of [["Wisdom",-19,-19],["Future",20,-19]]){disk(id,m.path,x,z,4,.045);for(let a of [-1,1]){box(id,m.stone,x+a*1.6,1.2,z-1.1,.7,2.4,.8);box(id,m.gold,x+a*1.6,2.45,z-1.1,.8,.16,.9)}box(id,m.wood,x,2.7,z-1.1,4.1,.42,.7);ring(id,m.gold,x,z,2.0,2.08,.056)}
  // Mature oaks around outer edges, no trunks on primary walkways.
@@ -45,9 +48,43 @@ function buildSanctuary(){
  function acc(values,position){let a=new Float32Array(values),b=new Uint8Array(a.buffer),view=j.bufferViews.length;j.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:b.length,target:34962});parts.push(b);bytes+=b.length;let k=j.accessors.length,o={bufferView:view,componentType:5126,count:a.length/3,type:"VEC3"};if(position){o.min=[Infinity,Infinity,Infinity];o.max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<a.length;i++){let k=i%3;o.min[k]=Math.min(o.min[k],a[i]);o.max[k]=Math.max(o.max[k],a[i])}}j.accessors.push(o);return k}
  const zoneNodes=new Map();
  for(const v of batches.values()){let k=zoneNodes.get(v.zone);if(k===undefined){k=j.nodes.length;j.nodes.push({name:v.zone,children:[]});j.scenes[0].nodes.push(k);zoneNodes.set(v.zone,k)}let mesh=j.meshes.length;j.meshes.push({name:v.zone+" / "+j.materials[v.material].name,primitives:[{attributes:{POSITION:acc(v.p,true),NORMAL:acc(v.n,false)},material:v.material}]});let node=j.nodes.length;j.nodes.push({name:j.meshes[mesh].name,mesh});j.nodes[k].children.push(node)}
+ // Self-contained tiled material maps. Deterministic, original procedural textures; no network or external imagery.
+ const catFor=name=>/water/i.test(name)?"water":/cedar/i.test(name)?"timber":/foliage|meadow/i.test(name)?"vegetation":/soil|growing/i.test(name)?"soil":/bronze/i.test(name)?"metal":"stone";
+ const concat=arrays=>{let b=new Uint8Array(arrays.reduce((n,a)=>n+a.length,0)),p=0;for(const a of arrays){b.set(a,p);p+=a.length}return b};
+ const be=n=>new Uint8Array([n>>>24,n>>>16,n>>>8,n]);
+ const png=(kind,cat)=>{const w=64,raw=new Uint8Array(w*(1+w*3));const tau=2*Math.PI;
+  const height=(x,y)=>{const a=tau*x/w,b=tau*y/w;const grain=Math.sin(a*7+b*5)*Math.cos(a*11-b*8)*.09;
+   if(cat==="timber")return .5+.17*Math.sin(a*11+.8*Math.sin(b*2))+.07*Math.sin(a*23+b)+grain;
+   if(cat==="water")return .5+.18*Math.sin(a*3+b*2)+.12*Math.cos(a*5-b*4);
+   if(cat==="vegetation")return .5+.15*Math.sin(a*9+b*5)*Math.cos(b*8-a*3)+grain;
+   if(cat==="soil")return .5+.18*Math.cos(a*13+b*9)*Math.sin(b*17-a*5)+grain;
+   return .5+.12*Math.sin(a*4+b*2)+.08*Math.cos(a*9-b*3)+grain};
+  const byte=v=>Math.max(0,Math.min(255,Math.round(v)));
+  for(let y=0;y<w;y++)for(let x=0;x<w;x++){const p=y*(1+w*3)+1+x*3,H=height(x,y);
+   if(kind==="normal"){const dx=(height(x+1,y)-height(x-1,y))*1.4,dy=(height(x,y+1)-height(x,y-1))*1.4,l=Math.hypot(dx,dy,1);raw.set([byte(127.5-dx/l*127.5),byte(127.5-dy/l*127.5),byte(127.5+127.5/l)],p)}
+   else if(kind==="roughness")raw.set([255,byte(cat==="water"?180+H*60:185+H*65),255],p);
+   else {const v=byte(205+H*45);raw.set(cat==="timber"?[v,byte(v*.94),byte(v*.84)]:cat==="vegetation"?[byte(v*.92),v,byte(v*.86)]:[v,v,v],p)}
+  }
+  let a=1,b=0;for(const x of raw){a=(a+x)%65521;b=(b+a)%65521}
+  const n=raw.length,z=concat([new Uint8Array([0x78,1,1,n&255,n>>>8,(~n)&255,((~n)>>>8)&255]),raw,be((b<<16)|a)]);
+  const chunk=(type,data)=>{const c=concat([new Uint8Array([...type].map(x=>x.charCodeAt(0))),data]);let crc=0xffffffff;for(const v of c){crc^=v;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}return concat([be(data.length),c,be((crc^0xffffffff)>>>0)])};
+  return concat([new Uint8Array([137,80,78,71,13,10,26,10]),chunk("IHDR",concat([be(w),be(w),new Uint8Array([8,2,0,0,0])])),chunk("IDAT",z),chunk("IEND",new Uint8Array())]);
+ };
+ function append(data,target){const index=j.bufferViews.length,pad=(4-data.length%4)%4;j.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:data.length,...(target?{target}:{})});parts.push(data,new Uint8Array(pad));bytes+=data.length+pad;return index}
+ j.images=[];j.textures=[];j.samplers=[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}];
+ const maps=new Map();
+ for(const material of j.materials){const cat=catFor(material.name);if(!maps.has(cat)){const indices={};for(const kind of ["color","roughness","normal"]){const index=j.images.length;j.images.push({name:cat+" "+kind,mimeType:"image/png",bufferView:append(png(kind,cat))});indices[kind]=j.textures.push({source:index,sampler:0})-1}maps.set(cat,indices)}
+  const t=maps.get(cat);material.doubleSided=true;material.pbrMetallicRoughness.baseColorTexture={index:t.color};material.pbrMetallicRoughness.metallicRoughnessTexture={index:t.roughness};material.normalTexture={index:t.normal,scale:cat==="water"?.5:.32};
+ }
+ for(const mesh of j.meshes)for(const p of mesh.primitives){const pa=j.accessors[p.attributes.POSITION],na=j.accessors[p.attributes.NORMAL],pv=j.bufferViews[pa.bufferView],nv=j.bufferViews[na.bufferView];
+  // Position/normal views have one source part per view before texture append.
+  const pos=new Float32Array(parts[pa.bufferView].buffer,parts[pa.bufferView].byteOffset,pa.count*3),nor=new Float32Array(parts[na.bufferView].buffer,parts[na.bufferView].byteOffset,na.count*3),uv=new Float32Array(pa.count*2);
+  for(let k=0;k<pa.count;k++){const i=k*3,ax=Math.abs(nor[i]),ay=Math.abs(nor[i+1]),az=Math.abs(nor[i+2]);uv[k*2]=(ay>=ax&&ay>=az?pos[i]:ax>=az?pos[i+2]:pos[i])*.65;uv[k*2+1]=(ay>=ax&&ay>=az?pos[i+2]:pos[i+1])*.65}
+  const view=append(new Uint8Array(uv.buffer),34962);p.attributes.TEXCOORD_0=j.accessors.push({bufferView:view,componentType:5126,count:pa.count,type:"VEC2"})-1;
+ }
  j.buffers[0].byteLength=bytes;
  const bin=new Uint8Array(bytes);let at=0;for(const p of parts){bin.set(p,at);at+=p.length}
- const manifest={schema:"lemuria-world-asset/v1",id:"lemurian-sanctuary",version:"0.1.0",provenance:"fictional concept; not surveyed or entitled land",units:"meters",up:"Y",spawn:{x:0,z:27},bounds:{minX:-27,maxX:27,minZ:-27,maxZ:28},portals:[{id:"soil",title:"Living Gardens",x:-20,z:0,category:"soil"},{id:"water",title:"Water Sanctuary",x:14,z:0,category:"water"},{id:"community",title:"Community Circle",x:0,z:8,category:"community"},{id:"technology",title:"Future Earth",x:20,z:-16,category:"technology"}],gathering:[{id:"sanctuary",x:0,z:-13,radius:4,capacityTarget:12},{id:"circle",x:0,z:8,radius:3,capacityTarget:8}],colliders:[...treeColliders,{kind:"circle",x:20,z:0,r:5.35},...[-2.6,2.6].map(x=>({kind:"box",x,z:24,w:1.18,d:1.18})),...Array.from({length:12},(_,i)=>({kind:"circle",x:6.2*Math.cos(i*Math.PI/6),z:-13+6.2*Math.sin(i*Math.PI/6),r:.45})),...Array.from({length:4},(_,i)=>[-1,1].map(s=>({kind:"box",x:-25+i*3.1,z:s*4.1,w:2.5,d:3.1}))).flat(),...Array.from({length:12},(_,i)=>i).filter(i=>i%3!==0).map(i=>({kind:"circle",x:4.5*Math.cos(i*Math.PI/6),z:8+4.5*Math.sin(i*Math.PI/6),r:1.1})),...[-19,20].flatMap(x=>[-1,1].map(s=>({kind:"box",x:x+s*1.6,z:-20.1,w:.8,d:.9})))],lighting:{hemisphere:{sky:"#fff0d9",ground:"#566647",intensity:1.5},sun:{position:[-22,35,14],intensity:2.1}},stats:{triangles,meshPrimitives:j.meshes.length,bufferBytes:bytes},license:"Original procedural project geometry; no third-party assets"};
+ const manifest={schema:"lemuria-world-asset/v1",id:"lemurian-sanctuary",version:"0.2.0",provenance:"fictional concept; not surveyed or entitled land",units:"meters",up:"Y",spawn:{x:0,z:27},bounds:{minX:-27,maxX:27,minZ:-27,maxZ:28},portals:[{id:"soil",title:"Living Gardens",x:-20,z:0,category:"soil"},{id:"water",title:"Water Sanctuary",x:14,z:0,category:"water"},{id:"community",title:"Community Circle",x:0,z:8,category:"community"},{id:"wisdom",title:"House of Wisdom",x:-19,z:-16,category:"education"},{id:"technology",title:"Future Earth",x:20,z:-16,category:"technology"}],gathering:[{id:"sanctuary",x:0,z:-13,radius:4,capacityTarget:12},{id:"circle",x:0,z:8,radius:3,capacityTarget:8}],colliders:[...treeColliders,{kind:"circle",x:20,z:0,r:5.35},...[-2.6,2.6].map(x=>({kind:"box",x,z:24,w:1.18,d:1.18})),...Array.from({length:12},(_,i)=>({kind:"circle",x:6.2*Math.cos(i*Math.PI/6),z:-13+6.2*Math.sin(i*Math.PI/6),r:.45})),...Array.from({length:4},(_,i)=>[-1,1].map(s=>({kind:"box",x:-25+i*3.1,z:s*4.1,w:2.5,d:3.1}))).flat(),...Array.from({length:12},(_,i)=>i).filter(i=>i%3!==0).map(i=>({kind:"circle",x:4.5*Math.cos(i*Math.PI/6),z:8+4.5*Math.sin(i*Math.PI/6),r:1.1})),...[-19,20].flatMap(x=>[-1,1].map(s=>({kind:"box",x:x+s*1.6,z:-20.1,w:.8,d:.9})))],lighting:{hemisphere:{sky:"#fff0d9",ground:"#566647",intensity:1.5},sun:{position:[-22,35,14],intensity:2.1}},stats:{triangles,meshPrimitives:j.meshes.length,bufferBytes:bytes,embeddedTextures:j.images.length,textureResolution:64},license:"Original procedural project geometry; no third-party assets"};
  const json=JSON.stringify(j),pad=(4-json.length%4)%4,total=12+8+json.length+pad+8+bin.length,glb=new Uint8Array(total),dv=new DataView(glb.buffer);dv.setUint32(0,0x46546c67,true);dv.setUint32(4,2,true);dv.setUint32(8,total,true);dv.setUint32(12,json.length+pad,true);dv.setUint32(16,0x4e4f534a,true);for(let i=0;i<json.length;i++)glb[20+i]=json.charCodeAt(i);glb.fill(32,20+json.length,20+json.length+pad);let o=20+json.length+pad;dv.setUint32(o,bin.length,true);dv.setUint32(o+4,0x004e4942,true);glb.set(bin,o+8);
  return {glb,manifest,j,bin};
 }
