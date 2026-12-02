@@ -31,7 +31,8 @@ jobs:
           supabase migration new --help
           # Test only the committed migration chain, including community participation.
           test -f supabase/migrations/20261201233459_community_participation.sql
-          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -ge 8
+          test -f supabase/migrations/20261201205906_reward_qa.sql
+          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -ge 9
           find supabase/migrations -maxdepth 1 -name '*.sql' | sort
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
@@ -55,6 +56,7 @@ jobs:
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
             node scripts/test-local-community-participation.mjs
+            node scripts/test-local-reward-qa.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
       - name: Authenticated participant and steward browser journey
