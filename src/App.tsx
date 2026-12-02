@@ -1,3 +1,4 @@
+import Connect from './pages/Connect';
 import MemberDashboard from './pages/MemberDashboard';
 import WorldBuilder,{BuildFutureEarth} from './pages/WorldBuilder';
 import {LemuriaSidebar} from './components/LemuriaSidebar';
@@ -120,6 +121,7 @@ function AppRoutes() {
         <Route path="/missions" element={<Missions />} />
         <Route path="/missions/:id" element={<Missions />} />
         <Route path="/dashboard" element={<MemberDashboard />} />
+        <Route path="/connect" element={<Connect />} />
         <Route path="/account" element={<Account />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/help" element={<Help />} />
