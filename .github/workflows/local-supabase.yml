@@ -74,6 +74,7 @@ jobs:
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" VITE_APP_ENV=development npm run dev -- --host 127.0.0.1 --port 8080 >/tmp/playground-local-app.log 2>&1 &
           for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
           node scripts/test-local-browser-journey.mjs
+          node scripts/test-local-community-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
