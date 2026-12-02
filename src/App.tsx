@@ -4,6 +4,7 @@ import MemberDashboard from './pages/MemberDashboard';
 import WorldBuilder,{BuildFutureEarth} from './pages/WorldBuilder';
 import {LemuriaSidebar} from './components/LemuriaSidebar';
 import WorldPortal from './pages/WorldPortal';
+import SanctuaryJourney from './components/spatial/SanctuaryJourney';
 
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -94,6 +95,7 @@ function AppRoutes() {
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
         <Route path="/world-portal" element={<WorldPortal />} />
+        <Route path="/worlds/lemurian-sanctuary" element={<SanctuaryJourney />} />
         <Route path="/world-builder" element={<WorldBuilder />} />
         <Route path="/build-future-earth" element={<BuildFutureEarth />} />
         <Route path="/worlds/future-earth" element={<Worlds />} />

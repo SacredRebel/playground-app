@@ -1,0 +1,42 @@
+import {Component,Suspense,useEffect,useRef,useState,type ReactNode} from 'react';
+import {Canvas,useFrame} from '@react-three/fiber';
+import {OrbitControls,useGLTF} from '@react-three/drei';
+import {Vector3,type WebGLRenderer} from 'three';
+import {WorldXR,type WorldXRMode} from './WorldXR';
+import {SanctuaryXRStage} from './SanctuaryXRStage';
+import {Link} from 'react-router-dom';
+import {PageHeader} from '../PageHeader';
+import {Button} from '../ui/button';
+import {Character} from './Character';
+import {useHigherSelf} from '../../hooks/useHigherSelf';
+import {useVerifiedProgress} from '../../hooks/useVerifiedProgress';
+import {EvolutionPanel} from './EvolutionPanel';
+import {discoverPortal,explorerUnlocked} from '../../lib/playground/higher-self';
+import {canWalk,walk,nearbyPortal,sanctuaryRoot,type Point,type SanctuaryManifest} from '../../lib/playground/sanctuary';
+class SceneBoundary extends Component<{children:ReactNode},{failed:boolean}>{
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true}}
+ render(){return this.state.failed?<div role="alert" className="p-6">3D is unavailable on this device. You can still explore the mission links below.</div>:this.props.children}
+}
+function Landscape(){const {scene}=useGLTF(sanctuaryRoot+'sanctuary.glb');return <primitive object={scene}/>}
+function Follow({p}:{p:Point}){const first=useRef(true);const desired=useRef(new Vector3());const target=useRef(new Vector3());useFrame(({camera},dt)=>{desired.current.set(p.x+4.5,5.8,p.z+8);target.current.set(p.x,1.3,p.z-2);if(first.current){camera.position.copy(desired.current);first.current=false}else camera.position.lerp(desired.current,Math.min(1,dt*5));camera.lookAt(target.current)});return null}
+const directions:Record<string,[number,number]>={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
+function Journey({m}:{m:SanctuaryManifest}){
+ const {value}=useHigherSelf();const {data:progress}=useVerifiedProgress();const [p,setP]=useState(m.spawn);const [visited,setVisited]=useState<string[]>([]);const [overview,setOverview]=useState(false);const [renderer,setRenderer]=useState<WebGLRenderer|null>(null);const [xr,setXR]=useState<WorldXRMode|null>(null);
+ const near=nearbyPortal(m,p);const found=explorerUnlocked(visited);
+ useEffect(()=>{if(near)setVisited(v=>discoverPortal(v,near.id))},[near]);
+ useEffect(()=>{if(xr)return;const keys=new Set<string>();let last=0,frame=0;const down=(e:KeyboardEvent)=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,button,a,[contenteditable=true]'))return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(directions[k]){e.preventDefault();keys.add(k)}};const up=(e:KeyboardEvent)=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key);const clear=()=>keys.clear();const loop=(t:number)=>{if(t-last>=50){last=t;let dx=0,dz=0;for(const k of keys){const d=directions[k];dx+=d[0];dz+=d[1]}const l=Math.hypot(dx,dz);if(l)setP(v=>walk(m,v,dx/l*.18,dz/l*.18))}frame=requestAnimationFrame(loop)};window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)}},[m,xr]);
+ const step=(dx:number,dz:number)=>{if(!xr)setP(v=>walk(m,v,dx*.8,dz*.8))};
+ return <main className="min-h-screen bg-background"><PageHeader/><section className="mx-auto max-w-6xl px-4 pt-24 pb-24 space-y-4">
+ <p className="text-xs uppercase tracking-widest text-muted-foreground">Lemuria Life · World 01 · concept preview</p><h1 className="text-3xl font-bold">Lemurian Sanctuary</h1><p>A quiet place to reconnect with land, water and one another. Single-player concept, not a surveyed development or live multiplayer room.</p>
+ <div className="h-[min(65vh,620px)] min-h-[280px] overflow-hidden rounded-2xl border bg-[#b5c9c2]"><SceneBoundary><Canvas dpr={[1,1.5]} camera={{position:[4.5,5.8,35],fov:55,near:.2,far:180}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>setRenderer(gl)}>{xr!=='immersive-ar'&&<><color attach="background" args={['#c4d4d0']}/><fog attach="fog" args={['#c4d4d0',50,125]}/></>}<hemisphereLight args={[m.lighting.hemisphere.sky,m.lighting.hemisphere.ground,m.lighting.hemisphere.intensity]}/><directionalLight position={m.lighting.sun.position} intensity={m.lighting.sun.intensity}/><Suspense fallback={null}>{xr?<SanctuaryXRStage mode={xr} manifest={m} onTeleport={setP}><Landscape/></SanctuaryXRStage>:<><Landscape/>
+ {m.portals.map(a=><group key={a.id} position={[a.x,.12,a.z]}><mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.65,.82,32]}/><meshBasicMaterial color="#d4ae66" toneMapped={false}/></mesh><mesh position={[0,.6,0]}><sphereGeometry args={[.11,10,8]}/><meshBasicMaterial color="#b2f0d0"/></mesh></group>)}
+ <group position={[m.spawn.x,.07,m.spawn.z]}><Character appearance={value} position={{x:p.x-m.spawn.x,z:p.z-m.spawn.z}} animated explorer={found} evolution={progress?.verifiedXp??0}/></group>
+ {overview?<OrbitControls target={[0,0,0]} minDistance={22} maxDistance={95} maxPolarAngle={Math.PI*.46}/>:<Follow p={p}/>}</>}</Suspense></Canvas></SceneBoundary></div>
+ <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">{value.name||'Your explorer'}</p><p className="text-sm text-muted-foreground">WASD / arrow keys or tap the directions.</p><p className="text-sm">Portals discovered: {visited.length} / {m.portals.length}</p></div><div className="grid grid-cols-3 gap-1"><span/><Button aria-label="Move north" onClick={()=>step(0,-1)}>↑</Button><span/><Button aria-label="Move west" onClick={()=>step(-1,0)}>←</Button><Button aria-label="Move south" onClick={()=>step(0,1)}>↓</Button><Button aria-label="Move east" onClick={()=>step(1,0)}>→</Button></div><div className="flex gap-2"><Button variant="outline" onClick={()=>setOverview(v=>!v)}>{overview?'Follow explorer':'Orbit view'}</Button><Button variant="outline" onClick={()=>setP(m.spawn)}>Return to arrival</Button></div></div>
+ <WorldXR renderer={renderer} onMode={setXR} placement/>
+ <p className="text-xs text-muted-foreground">AR: point at a level surface, then tap or select to place or reposition the miniature. VR: point a controller at the ground and select to teleport. Stay seated or within your safe boundary. No camera recording, location request, shared anchor or live multiplayer in this asset pilot.</p>
+ <div role="status" className="rounded-xl border p-4">{near?<><h2 className="font-semibold">{near.title}</h2><Link className="underline" to={'/missions?category='+encodeURIComponent(near.category)}>Explore related missions</Link></>:<p>Follow the paths to a gold portal marker.</p>}</div>
+ <div className="grid gap-2 sm:grid-cols-2">{m.portals.map(a=><Link key={a.id} className="rounded-xl border p-3 underline" to={'/missions?category='+encodeURIComponent(a.category)}>{a.title} · missions</Link>)}</div><p className="text-sm">Exploration is local practice only; no verified XP, LEMU, or physical access is granted. Gathering areas are designed for future multiplayer; no live presence is connected here.</p><EvolutionPanel data={progress}/><div className="flex gap-4 flex-wrap"><Link className="underline" to="/higher-self">Customize Higher Self</Link><Link className="underline" to="/world-portal">Return to social World Portal</Link><Link className="underline" to="/worlds">All worlds</Link><Link className="underline" to="/spatial">Original practice world</Link></div></section></main>
+}
+export default function SanctuaryJourney(){const [m,setM]=useState<SanctuaryManifest|null>(null);const [error,setError]=useState(false);useEffect(()=>{const c=new AbortController();fetch(sanctuaryRoot+'manifest.json',{signal:c.signal}).then(r=>{if(!r.ok)throw Error('Missing manifest');return r.json()}).then((x:SanctuaryManifest)=>{if(x.schema!=='lemuria-world-asset/v1'||!canWalk(x,x.spawn))throw Error('Invalid manifest');setM(x)}).catch(()=>{if(!c.signal.aborted)setError(true)});return()=>c.abort()},[]);return m?<Journey m={m}/>:<main><PageHeader/><section className="pt-24 px-4"><p role={error?'alert':'status'}>{error?'Sanctuary unavailable.':'Loading sanctuary…'}</p><Link className="underline" to="/spatial">Return to practice world</Link></section></main>}
