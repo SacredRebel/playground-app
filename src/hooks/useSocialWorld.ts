@@ -25,7 +25,7 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   stream.current=mic;const conn=new RTCPeerConnection({iceServers:[]});pc.current=conn;mic.getTracks().forEach(t=>conn.addTrack(t,mic));
   conn.onicecandidate=e=>{if(e.candidate&&target.current===other)voiceEvent(other,{type:'ice',candidate:e.candidate.toJSON()})};
   conn.ontrack=e=>{if(token!==generation.current)return;const a=new Audio();a.srcObject=e.streams[0]??new MediaStream([e.track]);audio.current=a;void a.play().catch(()=>setVoiceStatus('Audio playback blocked; reconnect to retry'))};
-  conn.onconnectionstatechange=()=>{if(token!==generation.current)return;if(conn.connectionState==='failed'||conn.connectionState==='closed'){stopVoice();setVoiceStatus('Voice failed; relay may be required');return}setVoiceStatus(conn.connectionState==='connected'?'Voice connected':conn.connectionState==='failed'?'Connection failed; relay may be required':'Voice '+conn.connectionState)};
+  conn.onconnectionstatechange=()=>{if(token!==generation.current)return;if(conn.connectionState==='failed'||conn.connectionState==='closed'){stopVoice();setVoiceStatus('Voice failed; relay may be required');return}setVoiceStatus(conn.connectionState==='connected'?'Voice connected':'Voice '+conn.connectionState)};
   return conn;
  }
  function requestVoice(other:string){if(!send.current||target.current||pending.current||!peersRef.current.some(p=>p.id===other&&nearby(latest.current,p))||blocks.current.includes(other))return;pending.current=other;setPartner(other);setVoiceStatus('Invitation sent; waiting for consent');voiceEvent(other,{type:'invite'})}
