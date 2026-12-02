@@ -35,5 +35,6 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  sql("update playground_private.world_room_members set active=false where user_id='"+b.id+"'");
  assert.ok((await call(b.c,'poll',{x:1,z:0})).error);assert.deepEqual((await step(a.c,0,-1)).peers,[]);
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.s.access_token}}});check(await a.c.auth.signOut({scope:'global'}));assert.ok((await call(stale,'poll',{x:0,z:0})).error);
+ sql("update playground_private.world_room_members set active=true where user_id='"+b.id+"'");await pause(300);const afterLogout=check(await call(b.c,'poll',{x:0,z:0}));assert.equal(afterLogout.peers.length,0,'revoked session disappears immediately');
  console.log('PASS unified room authorization, movement, chat replay/spoof/rate, cooperative turns, leave and revocation');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}

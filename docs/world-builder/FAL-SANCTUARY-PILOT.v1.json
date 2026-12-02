@@ -1,0 +1,40 @@
+{
+  "status": "awaiting_explicit_approval",
+  "currency": "USD",
+  "proposedMaximum": 2,
+  "estimatedTotal": 0.6,
+  "noAutomaticRetries": true,
+  "referencePolicy": "Two original neutral object references, no private land plans or people. Review before upload.",
+  "jobs": [
+    {
+      "asset": "LL-W001-A01",
+      "endpoint": "fal-ai/trellis-2",
+      "parameters": {
+        "resolution": 1024,
+        "decimation_target": 20000,
+        "texture_size": 1024,
+        "remesh": true,
+        "seed": 82
+      },
+      "requiredInput": "approved image_url",
+      "estimatedUSD": 0.3,
+      "prompt": "Isolated open circular sandstone colonnade with cedar roof and oculus, ground-level accessible entrance, subtle geometric inlay, warm stone and timber, neutral background, orthographic three-quarter view, no people or text."
+    },
+    {
+      "asset": "LL-W001-A02",
+      "endpoint": "fal-ai/trellis-2",
+      "parameters": {
+        "resolution": 1024,
+        "decimation_target": 20000,
+        "texture_size": 1024,
+        "remesh": true,
+        "seed": 83
+      },
+      "requiredInput": "approved image_url",
+      "estimatedUSD": 0.3,
+      "prompt": "Isolated modular timber raised garden bed with rich soil and varied edible plants, physically plausible construction, natural daylight, neutral background, no text or people."
+    }
+  ],
+  "pricingSource": "https://fal.ai/models/fal-ai/trellis-2",
+  "gate": "Check live settings and cost before submitting. Stop after two jobs; no third job or paid reference generation. Separate approval if estimated total exceeds cap."
+}

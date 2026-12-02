@@ -26,3 +26,6 @@ export const nearby=(a:Position,b:Position)=>Math.hypot(a.x-b.x,a.z-b.z)<=4;
 export const roomTopic=(region:string)=>'playground-world-v1:'+region;
 
 export function canDisplayChat(scope:ChatScope|undefined,listener:Position,sender:Position){return scope==='room'||nearby(listener,sender)}
+
+// Local voice attenuation, never a privacy or authorization boundary.
+export function voiceGain(distance:number):number {if(!Number.isFinite(distance)||distance>=4)return 0;return Math.max(0,Math.min(1,1-Math.max(0,distance-1)/3));}

@@ -1,4 +1,5 @@
 import Connect from './pages/Connect';
+import SanctuaryJourney from './components/spatial/SanctuaryJourney';
 import AssetStudio from './pages/AssetStudio';
 import CommunityDesign from './pages/CommunityDesign';
 import ActivityStudio from './pages/ActivityStudio';
@@ -96,6 +97,7 @@ function AppRoutes() {
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
         <Route path="/world-portal" element={<WorldPortal />} />
+        <Route path="/worlds/lemurian-sanctuary" element={<SanctuaryJourney />} />
         <Route path="/activity-studio" element={<ActivityStudio />} />
         <Route path="/community-design" element={<CommunityDesign />} />
         <Route path="/world-builder" element={<WorldBuilder />} />
