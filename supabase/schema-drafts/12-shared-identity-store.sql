@@ -33,6 +33,7 @@ language plpgsql security invoker set search_path='' as $$
 declare inserted uuid;
 begin
  if p_consent is distinct from 'shared-identity-v1' then return false;end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_game::text,317));
  delete from playground_private.identity_link_challenges where nonce_digest=p_nonce and game_subject=p_game and lemuria_subject=p_lemuria and game_session_digest=p_game_session and lemuria_session_digest=p_lemuria_session and expires_at>clock_timestamp();
  if not found then return false;end if;
  insert into playground_private.identity_links(game_subject,lemuria_subject,consent_version) values(p_game,p_lemuria,p_consent) on conflict do nothing returning game_subject into inserted;
