@@ -3,7 +3,7 @@ create function playground_private.valid_world_layout(d jsonb) returns boolean l
 declare p jsonb; ids text[]:=array[]::text[];
 begin
  if d is null or jsonb_typeof(d)<>'object' or octet_length(d::text)>64000 then return false;end if;
- if not (d ?& array['version','status','name','pieces']) or (d - array['version','status','name','pieces']) <> '{}'::jsonb or d->'version'<>'1'::jsonb or d->>'status'<>'concept_only' or jsonb_typeof(d->'name')<>'string' or char_length(btrim(d->>'name')) not between 1 and 80 or char_length(d->>'name')>80 or jsonb_typeof(d->'pieces')<>'array' then return false;end if;
+ if not (d ?& array['version','status','name','pieces']) or (d - array['version','status','name','pieces']) <> '{}'::jsonb or d->'version'<>'1'::jsonb or d->>'status' is distinct from 'concept_only' or jsonb_typeof(d->'name')<>'string' or char_length(btrim(d->>'name')) not between 1 and 80 or char_length(d->>'name')>80 or jsonb_typeof(d->'pieces')<>'array' then return false;end if;
  if jsonb_array_length(d->'pieces')>40 then return false;end if;
  for p in select value from jsonb_array_elements(d->'pieces') loop
   if jsonb_typeof(p)<>'object' or not(p ?& array['id','kind','x','z','rotation','scale']) or (p-array['id','kind','x','z','rotation','scale'])<>'{}'::jsonb then return false;end if;
@@ -51,3 +51,10 @@ end $$;
 revoke all on function playground_private.world_slot() from public,anon,authenticated;
 create trigger world_slot_guard before insert or update on public.world_drafts for each row execute function playground_private.world_slot();
 -- Unique owner/slot constraint caps concurrent inserts even when snapshots race.
+
+create table public.member_contribution_preferences(owner_id uuid primary key references auth.users(id) on delete cascade,specialties text[] not null default '{}' check(cardinality(specialties)<=8 and array_position(specialties,null) is null and specialties <@ array['grower','builder','guardian','engineer','guide','creator','connector','scholar']::text[]));
+alter table public.member_contribution_preferences enable row level security;
+revoke all on public.member_contribution_preferences from public,anon,authenticated;
+grant select,insert,update,delete on public.member_contribution_preferences to authenticated;
+grant all on public.member_contribution_preferences to service_role;
+create policy own_preferences on public.member_contribution_preferences for all to authenticated using ((select playground_private.active_session()) and owner_id=(select auth.uid())) with check ((select playground_private.active_session()) and owner_id=(select auth.uid()));
