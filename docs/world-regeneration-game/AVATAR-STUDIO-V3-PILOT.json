@@ -1,0 +1,40 @@
+{
+  "status": "NOT SUBMITTED; no personal data",
+  "endpoint": "speridlabs/idol/max",
+  "pricing": {
+    "baseUSD": 0.2,
+    "pbrUSD": 0.1,
+    "successfulRigUSD": 0.05,
+    "estimatedTotalUSD": 0.35,
+    "proposedMaximumUSD": 0.5,
+    "source": "https://fal.ai/models/speridlabs/idol/max",
+    "checked": "2026-12-02",
+    "additionalReferenceGeneration": "Not included; use an approved non-personal existing reference only"
+  },
+  "input": {
+    "image_url": "REQUIRED_APPROVED_SYNTHETIC_FRONT_IMAGE_URL",
+    "image_type": "synthetic",
+    "enable_pbr": true,
+    "rig": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run"
+    ],
+    "enable_usdz": false,
+    "mesh_resolution": 1024,
+    "num_gaussians": 262144,
+    "num_inference_steps": 50,
+    "guidance_scale": 3,
+    "seed": 1111,
+    "enable_safety_checker": true
+  },
+  "approval": "One call only; no retry, no upload of personal face, no additional charges authorized. Confirm source rights and current total before submission.",
+  "reference": "Single fictional adult fully clothed in ivory linen and emerald sash, neutral A-pose with visible hands and feet, neutral daylight plain backdrop. Same body from front/side/back for manual QA; only front sent to Idol.",
+  "acceptance": [
+    "GLB self-contained, rig success and requested clips",
+    "Inspect topology, eyes, hands, skin weights and animation",
+    "Fit mobile LOD <=15k triangles, <=2K maps and <=8 MB target; Idol output nominal 30k needs optimization",
+    "Document provider commercial terms and asset rights, no personal likeness claims"
+  ]
+}
