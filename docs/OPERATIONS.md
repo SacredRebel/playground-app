@@ -1,6 +1,6 @@
 # Playground operations — preview
 1. Keep main protected until every preceding PR passes. Stacked draft branches are implementation work, not live releases.
-2. Create a dedicated Playground Supabase project; never use Lemuria sale database. Configure public URL/key only in Vercel, server secrets in Supabase.
+2. Authorize access to existing dedicated Playground Supabase project; never create a duplicate or use Lemuria sale database. Configure public URL/key only in Vercel, server secrets in Supabase.
 3. Apply candidate SQL only to disposable local stack first, in numeric order; generate reviewed migrations, run RLS/advisor tests, never paste into hosted SQL editor untested.
 4. Stewards review all 200 draft missions, starting with five pilots; require specific instructions, access, accessibility, capacity, deadline, evidence retention and independent assignment. Private property requires written permission. No invented cultural claims.
 5. Incident: pause affected features, revoke compromised credentials, preserve audit records, notify operator, restore last verified build. Do not delete ledgers to resolve retries.
@@ -15,3 +15,5 @@
 5. Rollback app by Vercel previous deployment; pause reward control, preserve reservations and review history; never replay unknown financial transactions. Escalate privacy/security incidents to designated owner. No monitoring service is enabled by this document.
 
 The manual approved-domain smoke workflow is now included. It uses no secrets and must be run after the domain is live; no scheduled monitoring was enabled. See docs/design/launch-acceptance.md.
+## Beta readiness and public health
+See docs/launch/PRIVATE-BETA-RUNBOOK.md. Health uses the existing publishable-key header convention, validates privacy-suppressed count shape and rejects URL paths/ports. Still only an anonymous read probe; no deployment, monitoring subscription or hosted test. Backup restore, PWA and independent review remain pending.

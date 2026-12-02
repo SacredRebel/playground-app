@@ -1,0 +1,12 @@
+# Private beta operations — founder-approved preparation only
+25–50 invite-only participants; start with two independent stewards, five existing mission versions in private-beta.v1.json. The manifest is deliberately non-activating: no invitations, real accounts, tokens, publish writes, chosen capacity or deadlines. Do not convert this manifest into a seed or publication command. Actual operator signs off each mission's existing activation requirements.
+## Proposed operating sequence
+- Readiness: verify existing dedicated project and Vercel access; inventory exact migrations; isolated staging, final terms/privacy/retention, approved origins and permissions. Do not repurpose Lemuria projects.
+- Onboarding: private invitation after approval, explain free participation, consent, no physical access implied. Collect only necessary feedback. Never email or expose a tester list in GitHub.
+- First wave: proposed 5 internal testers then 20–45 invited testers, within approved total. Test account, Higher Self, globe, private community proposal, published mission, independent review, XP once, deletion and mobile accessibility. Two stewards with no self-review. No financial action.
+- Triage: critical privacy/auth or money exposure -> stop immediately; major blocker -> fix before expanding; usability issues -> record without private evidence or credentials. Check exact deployed commit and test date.
+- Exit: proposed zero unresolved critical/major blockers, all five mission flows reviewed, hosted two-account security gate and physical-device checks passed, operator sign-off. These are proposed criteria, not results.
+## Draft tester invitation (not sent)
+You are invited to help test Playground, Lemuria Life's regenerative world game. Explore Future Earth, create your Higher Self and try a reviewed mission. Participation is free and no wallet or token purchase is needed. This private beta is for feedback; please do not share personal information, sensitive site details or private evidence outside the approved review process. Access details will be provided after the environment is authorized.
+## Evidence and governance
+Use only aggregate counts in release records. Keep consent, tester contact information and private feedback in an approved restricted system. No automatic enrollment in newsletter. No public release or invites without separate authorization. P1 domain undecided. Existing PR24 local evidence and PR25 exact CI are not hosted evidence.
