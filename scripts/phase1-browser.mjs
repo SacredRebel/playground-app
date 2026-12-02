@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { mkdir,readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {checkLocalSocialWorld} from './test-local-social-world.mjs';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 await mkdir('artifacts/phase1', { recursive: true });
 try {
@@ -38,5 +39,6 @@ try {
       console.log(name, label, 'rendered');
     }
     await page.close();
+    await checkLocalSocialWorld(browser,viewport,name);
   }
 } finally { await browser.close(); }
