@@ -161,3 +161,102 @@ create function playground_private.purge_social_history() returns void language 
 $$;
 revoke all on function playground_private.purge_social_history() from public,anon,authenticated;
 grant execute on function playground_private.purge_social_history() to service_role;
+
+-- Shared world editing uses canonical world_drafts, never a duplicate world store.
+alter table public.world_drafts add column revision integer not null default 1 check(revision>0);
+create table playground_private.world_collaborators(
+ world uuid not null references public.world_drafts(id) on delete cascade,
+ uid uuid not null references auth.users(id) on delete cascade,
+ contact uuid not null references playground_private.connect_contacts(id) on delete cascade,
+ state text not null check(state in ('pending','active')),
+ primary key(world,uid)
+);
+create table playground_private.world_versions(
+ world uuid not null references public.world_drafts(id) on delete cascade,
+ revision integer not null, layout jsonb not null check(playground_private.valid_world_layout(layout)),
+ saved_at timestamptz not null default clock_timestamp(),primary key(world,revision)
+);
+alter table playground_private.world_collaborators enable row level security;
+alter table playground_private.world_versions enable row level security;
+revoke all on playground_private.world_collaborators,playground_private.world_versions from public,anon,authenticated;
+grant all on playground_private.world_collaborators,playground_private.world_versions to service_role;
+-- Once shared, the owner must also use compare-and-swap; legacy direct owner saves fail closed.
+create function playground_private.world_is_versioned(p_world uuid) returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select 1 from playground_private.world_versions where world=p_world)
+$$;
+revoke all on function playground_private.world_is_versioned(uuid) from public,anon,authenticated;
+grant execute on function playground_private.world_is_versioned(uuid) to authenticated;
+drop policy own_world_update on public.world_drafts;
+create policy own_world_update on public.world_drafts for update to authenticated using ((select playground_private.active_session()) and owner_id=(select auth.uid()) and not playground_private.world_is_versioned(id)) with check ((select playground_private.active_session()) and owner_id=(select auth.uid()) and not playground_private.world_is_versioned(id));
+create function playground_private.world_revision_guard() returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+ if current_user='authenticated' and playground_private.world_is_versioned(old.id) then raise exception 'Use shared world versioned save';end if;
+ new.revision:=old.revision+case when new.layout is distinct from old.layout then 1 else 0 end;
+ return new;
+end $$;
+revoke all on function playground_private.world_revision_guard() from public,anon,authenticated;
+create trigger world_revision_guard before update on public.world_drafts for each row execute function playground_private.world_revision_guard();
+create function playground_private.record_world_revision() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if new.revision<>old.revision and playground_private.world_is_versioned(new.id) then
+  insert into playground_private.world_versions(world,revision,layout) values(new.id,new.revision,new.layout);
+  delete from playground_private.world_versions where world=new.id and revision<=new.revision-50;
+ end if;return new;
+end $$;
+revoke all on function playground_private.record_world_revision() from public,anon,authenticated;
+create trigger record_world_revision after update on public.world_drafts for each row execute function playground_private.record_world_revision();
+create function playground_private.shared_world_action(p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=auth.uid(); wid uuid; w public.world_drafts%rowtype; c playground_private.connect_contacts%rowtype; other uuid; own boolean; member boolean; expected integer; requested integer;
+begin
+ if u is null or not coalesce(playground_private.active_session(),false) or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Sign in required';end if;
+ if p_action is null or p_action not in ('list','invite','accept','revoke','leave','open','save','history') or p_data is null or jsonb_typeof(p_data)<>'object' or octet_length(p_data::text)>70000 then raise exception 'Invalid shared world request';end if;
+ if p_action='list' then return coalesce((select jsonb_agg(to_jsonb(q)) from (
+  select d.id,d.layout->>'name' as name,d.revision,d.owner_id=u as owner,case when d.owner_id=u then 'active' else m.state end as state
+  from public.world_drafts d left join playground_private.world_collaborators m on m.world=d.id and m.uid=u
+  where d.owner_id=u or (m.uid=u and not playground_private.social_blocked(u,d.owner_id))
+  order by d.updated_at desc limit 100) q),'[]'::jsonb);end if;
+ wid:=(p_data->>'world')::uuid;
+ -- Lock the canonical row for invitation, revocation and compare-and-swap edits.
+ select * into w from public.world_drafts where id=wid for update;
+ if not found then raise exception 'World unavailable';end if;
+ own:=w.owner_id=u;
+ member:=exists(select 1 from playground_private.world_collaborators m where m.world=wid and m.uid=u and m.state='active') and not playground_private.social_blocked(u,w.owner_id);
+ if p_action in ('invite','revoke') then
+  if not own then raise exception 'World unavailable';end if;
+  select * into c from playground_private.connect_contacts where id=(p_data->>'contact')::uuid and u in(a,b) and state='accepted';
+  if not found then raise exception 'Contact unavailable';end if;
+  other:=case when c.a=u then c.b else c.a end;
+  if p_action='revoke' then delete from playground_private.world_collaborators where world=wid and uid=other;
+  else
+   if playground_private.social_blocked(u,other) or (select count(*) from playground_private.world_collaborators where world=wid)>=20 then raise exception 'Invitation unavailable';end if;
+   insert into playground_private.world_versions(world,revision,layout) values(wid,w.revision,w.layout) on conflict do nothing;
+   insert into playground_private.world_collaborators(world,uid,contact,state) values(wid,other,c.id,'pending') on conflict do nothing;
+  end if;return jsonb_build_object('ok',true);
+ elsif p_action='accept' then
+  if playground_private.social_blocked(u,w.owner_id) then raise exception 'Invitation unavailable';end if;
+  update playground_private.world_collaborators set state='active' where world=wid and uid=u and state='pending';if not found then raise exception 'Invitation unavailable';end if;
+  return jsonb_build_object('ok',true);
+ elsif p_action='leave' then
+  delete from playground_private.world_collaborators where world=wid and uid=u;if not found then raise exception 'Invitation unavailable';end if;return jsonb_build_object('ok',true);
+ end if;
+ if not own and not member then raise exception 'World unavailable';end if;
+ if p_action='save' then
+  if jsonb_typeof(p_data->'revision') is distinct from 'number' or not playground_private.valid_world_layout(p_data->'layout') then raise exception 'Invalid layout or revision';end if;
+  expected:=(p_data->>'revision')::integer;if expected<>w.revision then return jsonb_build_object('conflict',true,'revision',w.revision);end if;
+  if not playground_private.world_is_versioned(wid) then insert into playground_private.world_versions(world,revision,layout) values(wid,w.revision,w.layout);end if;
+  update public.world_drafts set layout=p_data->'layout' where id=wid returning * into w;
+ elsif p_action='history' then
+  -- History predating an editor's invitation is owner-only, to avoid revealing private earlier layouts.
+  if not own then raise exception 'Owner history only';end if;
+  if p_data ? 'revision' then requested:=(p_data->>'revision')::integer;return (select jsonb_build_object('revision',v.revision,'layout',v.layout) from playground_private.world_versions v where v.world=wid and v.revision=requested);end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('revision',v.revision,'savedAt',v.saved_at) order by v.revision desc) from playground_private.world_versions v where v.world=wid),'[]'::jsonb);
+ end if;
+ return jsonb_build_object('id',w.id,'layout',w.layout,'revision',w.revision,'owner',own,'members',case when own then coalesce((select jsonb_agg(jsonb_build_object('contact',m.contact,'state',m.state)) from playground_private.world_collaborators m where m.world=wid),'[]'::jsonb) else '[]'::jsonb end);
+end $$;
+revoke all on function playground_private.shared_world_action(text,jsonb) from public,anon,authenticated;
+grant execute on function playground_private.shared_world_action(text,jsonb) to authenticated;
+create function public.playground_shared_world_action(p_action text,p_data jsonb default '{}'::jsonb) returns jsonb language sql security invoker set search_path='' as $$
+ select playground_private.shared_world_action(p_action,p_data)
+$$;
+revoke all on function public.playground_shared_world_action(text,jsonb) from public,anon,authenticated;
+grant execute on function public.playground_shared_world_action(text,jsonb) to authenticated;

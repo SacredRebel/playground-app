@@ -30,6 +30,6 @@ try{
  await pause(650);check(await connect(b.c,'preferences',{allowRequests:false,showOnline:false,notifyInApp:false}));assert.ok((await connect(outsider.c,'request',{code:bDir.code})).error);
  await pause(650);assert.ok((await connect(b.c,'close_group',{thread:group})).error);await pause(650);check(await connect(a.c,'close_group',{thread:group}));assert.equal(check(await connect(b.c,'list',{thread:group})).messages.length,0);
  await pause(650);const channel=check(await connect(a.c,'channel',{title:'Water workshop',scheduledAt:new Date(Date.now()+3600000).toISOString()})).thread;assert.ok(check(await connect(a.c,'list')).threads.some(t=>t.id===channel&&t.kind==='channel'&&t.scheduledAt));assert.ok(!check(await connect(outsider.c,'list')).threads.some(t=>t.id===channel));
- sql("update playground_private.connect_messages set created_at=clock_timestamp()-interval '31 days'; select playground_private.purge_social_history();");assert.equal(sql("select 1").length>0,true);
+ sql("update playground_private.connect_messages set created_at=clock_timestamp()-interval '31 days'; select playground_private.purge_social_history();");assert.equal(sql("select count(*) from playground_private.connect_messages where created_at<clock_timestamp()-interval '30 days'").toString().trim().match(/\b0\b/)?.[0],'0');
  check(await world(a.c,'leave'));console.log('PASS authenticated world membership, movement, recipient chat, consented contacts, DM/group access, deletion and cross-service block');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}
