@@ -66,7 +66,7 @@ begin
   select * into c from playground_private.connect_contacts where id=(p_data->>'contact')::uuid and u in (a,b) for update;
   if not found then raise exception 'Contact unavailable';end if;
   other:=case when c.a=u then c.b else c.a end;
-  if p_action='block' then insert into playground_private.social_blocks values(u,other) on conflict do nothing;
+  if p_action='block' then insert into playground_private.social_blocks(owner,target) values(u,other) on conflict do nothing;
   elsif playground_private.social_blocked(u,other) then raise exception 'Contact unavailable';
   elsif p_action='accept' then
    if c.requester=u or c.state<>'pending' then raise exception 'No incoming request';end if;
