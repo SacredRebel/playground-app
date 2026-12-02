@@ -8,7 +8,7 @@ on:
       - 'scripts/import-mission-drafts.mjs'
       - 'src/lib/playground/profile-bootstrap.ts'
   push:
-    branches: [main, feat/lemuria-member-dashboard, feat/world-regeneration-integrator]
+    branches: [main, feat/lemuria-member-dashboard, feat/world-regeneration-integrator, feat/lemuria-master-integration]
 permissions:
   contents: read
 jobs:
