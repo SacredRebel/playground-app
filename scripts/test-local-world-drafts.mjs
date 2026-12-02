@@ -11,6 +11,10 @@ try{
  assert.ok((await a.c.from('member_contribution_preferences').update({specialties:['admin']}).eq('owner_id',a.id)).error);
  assert.ok((await guest.from('world_drafts').select('id')).error);
  check(await a.c.from('world_drafts').upsert(row).select('id').single());
+ const components={...layout,pieces:[{...layout.pieces[0],id:'bench',kind:'learning',componentId:'ll-component-bench'},{...layout.pieces[0],id:'bridge',kind:'learning',componentId:'ll-component-bridge'}]};
+ check(await a.c.from('world_drafts').update({layout:components}).eq('id',id).select('id').single());
+ assert.deepEqual(check(await a.c.from('world_drafts').select('layout').eq('id',id).single()).layout,components);
+ for(const componentId of [null,'https://untrusted.invalid/a.glb','ll-component-unknown','ll-component-column'])assert.ok((await a.c.from('world_drafts').update({layout:{...components,pieces:[{...components.pieces[0],componentId}]}}).eq('id',id)).error);
  assert.equal(check(await b.c.from('world_drafts').select('id').eq('id',id)).length,0);
  assert.equal(check(await b.c.from('world_drafts').delete().eq('id',id).select('id')).length,0);
  assert.ok((await b.c.from('world_drafts').insert({...row,id:crypto.randomUUID()})).error);

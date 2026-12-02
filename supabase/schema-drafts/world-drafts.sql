@@ -6,8 +6,26 @@ begin
  if not (d ?& array['version','status','name','pieces']) or (d - array['version','status','name','pieces']) <> '{}'::jsonb or d->'version'<>'1'::jsonb or d->>'status' is distinct from 'concept_only' or jsonb_typeof(d->'name')<>'string' or char_length(btrim(d->>'name')) not between 1 and 80 or char_length(d->>'name')>80 or jsonb_typeof(d->'pieces')<>'array' then return false;end if;
  if jsonb_array_length(d->'pieces')>40 then return false;end if;
  for p in select value from jsonb_array_elements(d->'pieces') loop
-  if jsonb_typeof(p)<>'object' or not(p ?& array['id','kind','x','z','rotation','scale']) or (p-array['id','kind','x','z','rotation','scale'])<>'{}'::jsonb then return false;end if;
+  if jsonb_typeof(p)<>'object' or not(p ?& array['id','kind','x','z','rotation','scale']) or (p-array['id','kind','x','z','rotation','scale','componentId'])<>'{}'::jsonb then return false;end if;
   if jsonb_typeof(p->'id')<>'string' or p->>'id' !~ '^[a-z0-9-]{1,64}$' or p->>'id'=any(ids) or p->>'kind' not in ('temple','garden','water','home','learning') or jsonb_typeof(p->'kind')<>'string' then return false;end if;
+  -- Only versioned, repository-owned catalog references; no arbitrary asset URLs or private uploads.
+  if p ? 'componentId' then
+   if jsonb_typeof(p->'componentId')<>'string' or (case p->>'componentId'
+    when 'll-component-column' then 'temple'
+    when 'll-component-wall' then 'home'
+    when 'll-component-path' then 'learning'
+    when 'll-component-stairs' then 'learning'
+    when 'll-component-door' then 'home'
+    when 'll-component-bridge' then 'learning'
+    when 'll-component-home' then 'home'
+    when 'll-component-tree' then 'garden'
+    when 'll-component-plant' then 'garden'
+    when 'll-component-rock' then 'garden'
+    when 'll-component-bench' then 'learning'
+    when 'll-component-water-feature' then 'water'
+    when 'll-component-raised-bed' then 'garden'
+    else null end) is distinct from p->>'kind' then return false;end if;
+  end if;
   if jsonb_typeof(p->'x')<>'number' or jsonb_typeof(p->'z')<>'number' or jsonb_typeof(p->'rotation')<>'number' or jsonb_typeof(p->'scale')<>'number' then return false;end if;
   if (p->>'x')::numeric not between -15 and 15 or (p->>'z')::numeric not between -15 and 15 or (p->>'rotation')::numeric not between -180 and 180 or (p->>'scale')::numeric not between .5 and 2 then return false;end if;
   ids:=array_append(ids,p->>'id');
