@@ -9,7 +9,11 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  for(const c of [guest,a.c,b.c,outsider.c]){assert.ok((await c.rpc('world_room_read',{p_room:room})).error);assert.ok((await c.rpc('world_room_send',msg)).error)}
  const poll=c=>c.rpc('playground_world_action',{p_room:room,p_action:'poll',p_data:{x:0,z:0}});
  check(await poll(a.c));check(await poll(b.c));assert.ok((await poll(outsider.c)).error);
+ const pause=()=>new Promise(r=>setTimeout(r,300));await pause();
+ const chat=await b.c.rpc('playground_world_action',{p_room:room,p_action:'chat',p_data:{text:'Revocation fixture',scope:'room'}});check(chat);
+ const visible=check(await poll(a.c));assert.equal(visible.peers.length,1);assert.ok(visible.lines.some(l=>l.text==='Revocation fixture'));
  sql("update playground_private.world_room_members set active=false where user_id='"+b.id+"'");assert.ok((await poll(b.c)).error);
+ await pause();const revoked=check(await poll(a.c));assert.equal(revoked.peers.length,0);assert.ok(!revoked.lines.some(l=>l.text==='Revocation fixture'));
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.s.access_token}}});check(await a.c.auth.signOut({scope:'global'}));assert.ok((await poll(stale)).error);
  console.log('PASS legacy RPC retirement, canonical room authorization, membership and session revocation');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}
