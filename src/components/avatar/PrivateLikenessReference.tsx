@@ -1,0 +1,18 @@
+import {useEffect,useRef,useState} from 'react';
+import {useIdentity} from '../../contexts/IdentityContext';
+import {useHumanAvatar} from '../../contexts/HumanAvatarContext';
+import {Button} from '../ui/button';
+type View='front'|'side'|'back';
+const views:View[]=['front','side','back'];
+// Reference only: no network, canvas capture, storage, inference, or recognition.
+export function PrivateLikenessReference(){const {session}=useIdentity();return <ReferenceSession key={session?.user.id??'guest'}/>;}
+function ReferenceSession(){
+ const {model,clear}=useHumanAvatar();const [consent,setConsent]=useState(false),[references,setReferences]=useState<Partial<Record<View,string>>>({}),[accepted,setAccepted]=useState(false),[error,setError]=useState('');
+ const urls=useRef<Partial<Record<View,string>>>({});
+ useEffect(()=>()=>{Object.values(urls.current).forEach(u=>{if(u)URL.revokeObjectURL(u)});urls.current={}},[]);
+ function remove(view:View){const u=urls.current[view];if(u)URL.revokeObjectURL(u);delete urls.current[view];setReferences({...urls.current});setAccepted(false)}
+ function reset(){for(const view of views){const u=urls.current[view];if(u)URL.revokeObjectURL(u)}urls.current={};setReferences({});setAccepted(false);setError('')}
+ function choose(view:View,file:File){if(!consent)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024||!file.size){setError('Choose a JPG, PNG or WebP reference up to 8 MB.');return}remove(view);urls.current[view]=URL.createObjectURL(file);setReferences({...urls.current});setError('')}
+ useEffect(()=>{setAccepted(false)},[model]);
+ return <section className="rounded-2xl border bg-card p-4 space-y-3"><h2 className="font-semibold">Private likeness comparison</h2><p className="text-sm text-muted-foreground">Compare your own reference views with an imported 3D model using the studio above. This is a manual reference review, not face reconstruction or identity verification. Photos stay in this tab and are never uploaded or saved.</p><label className="flex gap-2 text-sm"><input type="checkbox" checked={consent} onChange={e=>{setConsent(e.target.checked);if(!e.target.checked)reset()}}/>I have permission to use these references for this private comparison.</label>{consent&&<div className="grid gap-3 sm:grid-cols-3">{views.map(view=><div key={view} className="rounded-xl border p-2 space-y-2"><label className="block text-sm capitalize">{view} reference<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={view+' private reference'} className="block w-full text-xs" onChange={e=>{const f=e.target.files?.[0];if(f)choose(view,f);e.target.value=''}}/></label>{references[view]&&<><img className="w-full max-h-48 object-contain" src={references[view]} alt={view+' private reference'}/><Button type="button" variant="outline" size="sm" onClick={()=>remove(view)}>Delete {view}</Button></>}</div>)}</div>}{error&&<p role="alert">{error}</p>}<label className="flex gap-2 text-sm"><input type="checkbox" checked={accepted} disabled={!consent||!references.front||!model} onChange={e=>setAccepted(e.target.checked)}/>I have reviewed the loaded model against my reference; acceptance is local only.</label><p role="status" className="text-xs">{accepted?'Comparison accepted in this tab. No model or photos shared.':'Not accepted. No reconstruction or sharing enabled.'}</p><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={()=>{reset();setConsent(false)}}>Delete all references</Button><Button type="button" variant="outline" onClick={()=>{reset();setConsent(false);clear()}}>Delete references and private model</Button></div></section>
+}

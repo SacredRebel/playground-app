@@ -1,0 +1,82 @@
+{
+  "baseline": "193fc05491b97474e9c6c3abcc7aeb794ec64940",
+  "reports": [
+    {
+      "id": "aarav",
+      "sourceGitBlob": "e5d6c4c3319e0e45f7715b05605f695295849654",
+      "bytes": 4716076,
+      "triangles": 8684,
+      "joints": 80,
+      "morphs": 67,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Sit",
+        "Dance",
+        "Wave",
+        "Smile",
+        "Blink",
+        "Run",
+        "Meditation",
+        "Speak"
+      ],
+      "samples": 548,
+      "accessors": 340,
+      "deterministic": true
+    },
+    {
+      "id": "ananya",
+      "sourceGitBlob": "41e05337ee06a1b12dc9e76ecce07508ea7fdd1a",
+      "bytes": 4522232,
+      "triangles": 8308,
+      "joints": 80,
+      "morphs": 67,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Sit",
+        "Dance",
+        "Wave",
+        "Smile",
+        "Blink",
+        "Run",
+        "Meditation",
+        "Speak"
+      ],
+      "samples": 548,
+      "accessors": 346,
+      "deterministic": true
+    }
+  ],
+  "recipe": {
+    "status": "NOT SUBMITTED; synthetic full-body reference URL must be supplied and approved before any paid request",
+    "endpoint": "speridlabs/idol/max",
+    "publishedRateUSDPerUnit": 0.2,
+    "inputs": {
+      "image_type": "synthetic",
+      "rig": true,
+      "animations": [
+        "idle",
+        "walk",
+        "run"
+      ],
+      "enable_pbr": true,
+      "enable_usdz": false,
+      "seed": 1111,
+      "mesh_resolution": 1024,
+      "num_gaussians": 262144,
+      "num_inference_steps": 50,
+      "guidance_scale": 3,
+      "enable_safety_checker": true
+    },
+    "requiredMissingInput": "image_url",
+    "output": "rigged_character_glb",
+    "comparisonRatesUSDPerUnit": {
+      "speridlabs/idol/max/turbo": 0.1,
+      "fal-ai/trellis-2": 0.05,
+      "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d": 0.02
+    },
+    "referencePrompt": "Original fictional adult, realistic human anatomy, neutral A-pose, fully visible head/hands/feet, restrained linen ivory and emerald, neutral diffuse lighting, plain background, no jewelry occlusion. Consistent front, side, back reference views; only single front image goes to Idol Max. No real likeness.",
+    "notes": "Catalog unit rates are not guaranteed total run charges. No personal photos, no retries. Generated geometry, UV, deformation, facial morphs, license, GLB loader, texture budget and likeness all require independent acceptance."
+  }
+}

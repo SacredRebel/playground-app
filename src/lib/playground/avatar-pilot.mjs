@@ -17,7 +17,7 @@ export function readPilotGlb(bytes){
  if(doc.buffers?.length!==1||doc.buffers[0].uri||doc.buffers[0].byteLength> b.length-p-8)throw Error('Expected embedded buffer');
  return {doc,bin:b.slice(p+8,p+8+doc.buffers[0].byteLength)};
 }
-export const pilotClipNames=['Idle','Walk','Sit','Dance','Wave','Smile','Blink'];
+export const pilotClipNames=['Idle','Walk','Sit','Dance','Wave','Smile','Blink','Run','Meditation','Speak'];
 export function buildHumanPilot(bytes){
  const {doc:d,bin}=readPilotGlb(bytes);
  if(d.animations?.length||d.skins?.length!==1||d.skins[0].joints.length!==80||d.meshes?.length!==1||d.nodes?.length!==82)throw Error('Unsupported stock rig');
@@ -54,6 +54,10 @@ export function buildHumanPilot(bytes){
  clip('Wave',[0,.35,.7,1.05,1.4,1.75,2.1],(n,t,i)=>{if(n==='RightArm')return delta(n,Z,-armDown(n)*.95*(i===0||i===6?0:1));if(n==='RightForeArm')return delta(n,X,(i===0||i===6?0:.65+.18*Math.sin(i*Math.PI/2)));return base(n)});
  clip('Smile',[0,.4,1.4,2],n=>base(n),(n,t,i)=>n.startsWith('mouthSmile')&&(i===1||i===2)?.55:0);
  clip('Blink',[0,.12,.26],n=>base(n),(n,t,i)=>n.startsWith('eyeBlink')&&i===1?.9:0);
+ // In-place prototypes, not motion capture, lip sync or collision-aware seating.
+ clip('Run',[0,.15,.3,.45,.6],(n,t)=>{const s=Math.sin(t*2*Math.PI/.6)*side(n);if(n.endsWith('UpLeg'))return delta(n,X,.52*s);if(/^(Left|Right)Leg$/.test(n))return delta(n,X,.8*Math.max(0,-s));if(/^(Left|Right)Arm$/.test(n))return delta(n,X,-.35*s);if(n.endsWith('ForeArm'))return delta(n,X,.7);if(n==='Spine1')return delta(n,X,.09);return base(n)},null,t=>2.5*Math.sin(t*4*Math.PI/.6)**2);
+ clip('Meditation',[0,1.5,3,4.5,6],(n,t)=>{if(n.endsWith('UpLeg'))return delta(n,X,-1.15);if(/^(Left|Right)Leg$/.test(n))return delta(n,X,1.35);if(n==='Spine1')return delta(n,X,.025*Math.sin(t*Math.PI/3));if(n.endsWith('ForeArm'))return delta(n,X,.38);return base(n)},n=>n.startsWith('eyeBlink')?.9:0,()=>-30);
+ clip('Speak',[0,.15,.3,.45,.6,.75,.9],(n,t)=>n==='Head'?delta(n,Y,.035*Math.sin(t*Math.PI*2/.9)):base(n),(n,t,i)=>n==='jawOpen'?[0,.25,.08,.38,.12,.22,0][i]:n==='viseme_O'?[0,0,.2,0,.3,0,0][i]:0);
  d.animations=clips;d.buffers[0].byteLength=offset;d.asset.copyright='Copyright (c) 2020 Microsoft; MIT';d.asset.extras={...d.asset.extras,rocketboxLicense:"MIT License\n\nCopyright (c) 2020 Microsoft\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",lemuriaPilot:'Stock human; original experimental in-place motion; no likeness or motion capture claim'};
  if(d.accessors.length>512)throw Error('Avatar accessor budget exceeded');
  const json=JSON.stringify(d);if(/[^\x00-\x7f]/.test(json))throw Error('Non-ASCII metadata');
