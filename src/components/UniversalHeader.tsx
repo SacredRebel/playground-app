@@ -27,7 +27,7 @@ export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps
 
   return (
     <>
-      <div className="fixed top-6 left-6 right-6 flex justify-between items-center z-50 pointer-events-none">
+      <div className="fixed top-4 left-4 right-4 sm:top-6 sm:left-6 sm:right-6 flex justify-between items-center z-50 pointer-events-none">
         <motion.button
           className="p-3 rounded-full bg-primary text-white shadow-md pointer-events-auto"
           aria-label="Open menu"
@@ -38,7 +38,7 @@ export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps
           ☰
         </motion.button>
         <div className="pointer-events-auto flex items-center gap-2">
-          <Link to="/account" aria-label="My account" className="rounded-full border bg-background p-2">{profile?.avatar_url ? <img referrerPolicy="no-referrer" src={profile.avatar_url} alt="" className="h-6 w-6 rounded-full" /> : "Account"}</Link>
+          <Link to="/account" aria-label="My account" className="rounded-full border bg-background p-2">{profile?.avatar_url ? <img referrerPolicy="no-referrer" src={profile.avatar_url} alt="" className="h-6 w-6 rounded-full" /> : "Me"}</Link>
           <ThemeToggle />
         </div>
       </div>

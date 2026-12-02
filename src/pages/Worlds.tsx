@@ -1,4 +1,6 @@
-import {useNavigate,Link} from 'react-router-dom';
+import {FutureEarthExplorer} from '../components/spatial/FutureEarthExplorer';
+import {SectionNav} from '../components/SectionNav';
+import {useNavigate,Link,useLocation} from 'react-router-dom';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { UniversalHeader } from '../components/UniversalHeader';
@@ -8,11 +10,12 @@ import { Input } from '../components/ui/input';
 import { Search, ExternalLink } from 'lucide-react';
 
 export default function Worlds() {
-  const navigate=useNavigate();
+  const navigate=useNavigate();const location=useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [showMore, setShowMore] = useState(false);
 
   const worlds = [
+    {id:0,name:"Future Earth",description:"Explore the planet through your Higher Self, regional portals and the Black Mountain proposal",image:"🌍",ctaText:"Explore Earth",action:"future"},
     {
       id: 1,
       name: "My Worlds",
@@ -36,7 +39,7 @@ export default function Worlds() {
       description: "Interactive playground environments for exploration",
       image: "🗺️",
       ctaText: "Enter Portal",
-      action: "disabled"
+      action: "enter"
     },
     {
       id: 4,
@@ -98,26 +101,27 @@ export default function Worlds() {
   );
 
   const handleAction = (world: typeof worlds[number]) => {
-    if (world.action === "external" && world.url) {
+    if(world.action==="future"){navigate("/worlds/future-earth");} else if (world.action === "external" && world.url) {
       window.open(world.url, '_blank', 'noopener,noreferrer');
     } else if (world.action === "enter") {
       navigate('/spatial');
     }
   };
 
+  if(location.pathname!=="/worlds")return <main className="min-h-screen bg-background"><UniversalHeader/><div className="mx-auto max-w-6xl px-4 pt-24 pb-28"><FutureEarthExplorer/></div></main>;
   return (
     <div className="min-h-screen bg-background">
       <UniversalHeader />
       
       <div className="pt-20 p-6">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-7xl mx-auto"><div className="mb-5"><SectionNav kind="worlds"/></div>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-8"
           >
             <h1 className="text-4xl font-bold mb-2">Virtual Worlds</h1>
-            <p className="text-muted-foreground">Explore digital environments. External links do not imply partnerships or real-world access.</p><Link className="underline" to="/communities">Community directory</Link>
+            <p className="text-muted-foreground">Explore digital environments. External links do not imply partnerships or real-world access.</p><div className="flex flex-wrap gap-3 text-sm"><Link className="underline" to="/communities">Community directory</Link><Link className="underline" to="/tools">Creator tools</Link><Link className="underline" to="/create">Create & connect</Link><Link className="underline" to="/zomes">Zomes</Link></div>
           </motion.div>
 
           {/* Search Bar */}

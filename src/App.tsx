@@ -11,6 +11,7 @@ import { ChatProvider } from "./contexts/ChatContext";
 import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
 import { AvatarProvider } from "./contexts/AvatarContext";
 import { IdentityProvider } from "./contexts/IdentityContext";
+import { HumanAvatarProvider } from "./contexts/HumanAvatarContext";
 import HigherSelf from "./pages/HigherSelf";
 import SpatialJourney from "./pages/SpatialJourney";
 import MissionEditor from "./pages/MissionEditor";
@@ -53,6 +54,7 @@ const App = () => {
         <SettingsProvider>
           <AvatarProvider>
           <IdentityProvider>
+          <HumanAvatarProvider>
           <ChatProvider>
             <ModalProvider>
               <TooltipProvider>
@@ -65,6 +67,7 @@ const App = () => {
               </TooltipProvider>
             </ModalProvider>
           </ChatProvider>
+        </HumanAvatarProvider>
         </IdentityProvider>
         </AvatarProvider>
         </SettingsProvider>
@@ -82,6 +85,8 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
+        <Route path="/worlds/future-earth" element={<Worlds />} />
+        <Route path="/worlds/black-mountain" element={<Worlds />} />
         <Route path="/tools" element={<Tools />} />
         {FINANCE_PAGES && <Route path="/invest" element={<Invest />} />}
         <Route path="/create" element={<Create />} />

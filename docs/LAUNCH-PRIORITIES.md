@@ -14,3 +14,6 @@ Website main 3a6663a5 latest production workflow successful 46590274796. Homepag
 - [ ] P1 recover archived unified UX/realistic stock avatar/Future Earth/community branch on current main once sequential release constraints allow; one work branch, one PR. Personal likeness and geospatial AR separately scoped.
 - [ ] P2 reconcile devnet finance, Holochain contract and launch readiness phases only after prior gates. No mainnet, signing, custody or XP-token conversion. Real conductor, backup restore and operational/security review still required.
 - [ ] Post-sale Lemuria integration only under approved workflow; no new host/services.
+
+## Current campaign execution note (private operational summary, no email contents/credentials)
+Reviewed actual partner correspondence Dec 2 UTC. Republic discussion: ask about Solana SPL support, existing mint/USDC settlement, eligibility coverage, actual distribution and audience, fee structure, integration timeline and exclusivity. No chain migration or paid commitment agreed. CoinList requires Ethereum and upfront minimum; not a priority. Legion response is not launch acceptance. Ecoversity relationship already underway; no second application without evidence. Keep existing launch independent of these partner decisions.
