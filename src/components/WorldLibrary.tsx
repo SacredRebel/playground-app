@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {useIdentity} from '../contexts/IdentityContext';import {backend} from '../lib/playground/client';import {Button} from './ui/button';
 import {cleanDraft,validateDraft,type Draft} from '../lib/playground/world-builder';import {readLibrary,saveLocalWorld,removeLocalWorld,validWorldId,type SavedWorld} from '../lib/playground/world-library';
-export function WorldLibrary({draft,onOpen,onWalk}:{draft:Draft;onOpen:(d:Draft)=>void;onWalk:(d:Draft)=>void}){const {session}=useIdentity();const uid=session?.user.id;return <Library key={uid??'preview'} uid={uid} draft={draft} onOpen={onOpen} onWalk={onWalk}/>}
+export function WorldLibrary({draft,onOpen,onWalk,revision=0}:{draft:Draft;onOpen:(d:Draft)=>void;onWalk:(d:Draft)=>void;revision?:number}){const {session}=useIdentity();const uid=session?.user.id;return <Library key={(uid??'preview')+':'+revision} uid={uid} draft={draft} onOpen={onOpen} onWalk={onWalk}/>}
 function Library({uid,draft,onOpen,onWalk}:{uid?:string;draft:Draft;onOpen:(d:Draft)=>void;onWalk:(d:Draft)=>void}){
  const scope=uid??'preview';const [local,setLocal]=useState(()=>readLibrary(scope)),[cloud,setCloud]=useState<SavedWorld[]>([]),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[id,setId]=useState<string>(()=>crypto.randomUUID());
  useEffect(()=>{let alive=true;if(uid&&backend)backend.from('world_drafts').select('id,layout').order('updated_at',{ascending:false}).limit(20).then(({data,error})=>{if(!alive)return;if(error){setStatus('Account world storage is not available yet. Device saves remain available.');return}setCloud((data??[]).filter(r=>validWorldId(r.id)&&validateDraft(r.layout)).map(r=>({id:r.id,layout:cleanDraft(r.layout)})))});return()=>{alive=false}},[uid]);
