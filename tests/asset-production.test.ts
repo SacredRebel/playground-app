@@ -1,0 +1,2 @@
+import {describe,it,expect} from 'vitest';import {productionBriefs,productionPrompt,assetAcceptance} from '../src/lib/playground/asset-production';
+describe('asset briefs',()=>{it('has unique production IDs and GLB requirements',()=>{expect(new Set(productionBriefs.map(b=>b.id)).size).toBe(4);for(const b of productionBriefs)expect(productionPrompt(b.id)).toMatch(/GLB/)});it('requires license and device review',()=>{expect(assetAcceptance.join(' ')).toMatch(/license/);expect(assetAcceptance.join(' ')).toMatch(/Mobile/)});});
