@@ -18,5 +18,5 @@ export function readRuntimeConfig(env: PublicEnv): RuntimeConfig {
       } catch { throw new Error('Only public Supabase keys are allowed'); }
     }
   }
-  return { mode, backend: url ? { url, publicKey } : null, financePages: env.VITE_ENABLE_FINANCE_PAGES !== 'false' };
+  return { mode, backend: url ? { url, publicKey } : null, financePages: (mode === 'preview' || mode === 'development') && env.VITE_ENABLE_FINANCE_PAGES !== 'false' };
 }
