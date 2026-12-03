@@ -123,9 +123,17 @@ begin
   if th.kind='direct' and exists(select 1 from playground_private.connect_members m where m.thread=tid and playground_private.social_blocked(u,m.uid)) then raise exception 'Conversation unavailable';end if;
   if p_action='send' then
    body:=btrim(p_data->>'text');if body is null or char_length(body) not between 1 and 2000 then raise exception 'Invalid message';end if;
-   if (select count(*) from playground_private.connect_messages where sender=u and created_at>t-interval '1 minute')>=30 then raise exception 'Message limit';end if;
-   insert into playground_private.connect_messages(thread,sender,body) values(tid,u,body) returning id into mid;
-   insert into playground_private.connect_receipts(message,recipient) select mid,m.uid from playground_private.connect_members m where m.thread=tid and m.state='active' and not playground_private.social_blocked(u,m.uid);
+   -- Client request IDs make an ambiguous network response retry-safe while the message exists.
+   -- Membership and blocking checks above apply to replay as well as new writes.
+   mid:=coalesce((p_data->>'id')::uuid,gen_random_uuid());
+   if exists(select 1 from playground_private.connect_messages x where x.id=mid) then
+    if not exists(select 1 from playground_private.connect_messages x where x.id=mid and x.thread=tid and x.sender=u and x.body=btrim(p_data->>'text')) then raise exception 'Message unavailable';end if;
+   else
+    if (select count(*) from playground_private.connect_messages where sender=u and created_at>t-interval '1 minute')>=30 then raise exception 'Message limit';end if;
+    insert into playground_private.connect_messages(id,thread,sender,body) values(mid,tid,u,body) on conflict(id) do nothing;
+    if not found then raise exception 'Message unavailable';end if;
+    insert into playground_private.connect_receipts(message,recipient) select mid,m.uid from playground_private.connect_members m where m.thread=tid and m.state='active' and not playground_private.social_blocked(u,m.uid);
+   end if;
   elsif p_action='report_message' then
    body:=btrim(p_data->>'reason');select x.sender into target from playground_private.connect_messages x join playground_private.connect_receipts r on r.message=x.id and r.recipient=u where x.id=(p_data->>'message')::uuid and x.thread=tid and x.sender<>u and x.created_at>t-interval '30 days' and not playground_private.social_blocked(u,x.sender);
    if target is null or body is null or char_length(body) not between 1 and 280 or exists(select 1 from playground_private.social_reports where reporter=u and created_at>t-interval '1 minute') then raise exception 'Report unavailable';end if;
