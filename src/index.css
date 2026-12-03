@@ -164,3 +164,7 @@
 .xr-overlay-root:xr-overlay { background: transparent !important; border: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; pointer-events: none; }
 .xr-overlay-root:xr-overlay > * { pointer-events: auto; background: rgba(15, 36, 30, .9); color: #fff4d9; padding: 6px; border-radius: 8px; }
 .xr-overlay-root:xr-overlay button { color: #173e36; background: #f4e4bd; }
+/* Two-finger AR gestures: transparent, full-screen, beneath the controls; one-finger taps still reach WebXR. */
+.xr-gesture-layer { display: none; }
+.xr-overlay-root:xr-overlay > .xr-gesture-layer { display: block; position: fixed; inset: 0; z-index: 0; background: transparent !important; padding: 0; border-radius: 0; touch-action: none; }
+.xr-overlay-root:xr-overlay > :not(.xr-gesture-layer) { position: relative; z-index: 1; }
