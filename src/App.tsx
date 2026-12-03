@@ -1,18 +1,21 @@
+import Connect from './pages/Connect';
+import AssetStudio from './pages/AssetStudio';
+import MemberDashboard from './pages/MemberDashboard';
+import WorldBuilder from './pages/WorldBuilder';
 
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ModalProvider } from "./contexts/ModalContext";
 import { SettingsProvider } from "./contexts/SettingsContext";
 import { ChatProvider } from "./contexts/ChatContext";
-import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
 import { AvatarProvider } from "./contexts/AvatarContext";
 import { IdentityProvider } from "./contexts/IdentityContext";
+import { HumanAvatarProvider } from "./contexts/HumanAvatarContext";
 import HigherSelf from "./pages/HigherSelf";
-import SpatialJourney from "./pages/SpatialJourney";
 import MissionEditor from "./pages/MissionEditor";
 import MyMissions from "./pages/MyMissions";
 import StewardReview from "./pages/StewardReview";
@@ -23,10 +26,12 @@ import WorldChallenges from "./pages/WorldChallenges";
 import LandAtlas from "./pages/LandAtlas";
 import Communities from "./pages/Communities";
 import CommunityAdmin from "./pages/CommunityAdmin";
+import CommunityApplications from "./pages/CommunityApplications";
 import PublicEmbed from "./pages/PublicEmbed";
 import Missions from "./pages/Missions";
 import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
+import Help from "./pages/Help";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
@@ -34,7 +39,7 @@ import Worlds from "./pages/Worlds";
 import Tools from "./pages/Tools";
 import Create from "./pages/Create";
 import Invest from "./pages/Invest";
-import Wallet from "./pages/Wallet";
+import Wallet from "./pages/DevnetWallet";
 import { FINANCE_PAGES } from "./lib/flags";
 import Zomes from "./pages/Zomes";
 import Projects from "./pages/Projects";
@@ -53,6 +58,7 @@ const App = () => {
         <SettingsProvider>
           <AvatarProvider>
           <IdentityProvider>
+          <HumanAvatarProvider>
           <ChatProvider>
             <ModalProvider>
               <TooltipProvider>
@@ -60,11 +66,11 @@ const App = () => {
                 <Sonner />
                 <BrowserRouter>
                   <AppRoutes />
-                  <GlobalVoiceAgent />
                 </BrowserRouter>
               </TooltipProvider>
             </ModalProvider>
           </ChatProvider>
+        </HumanAvatarProvider>
         </IdentityProvider>
         </AvatarProvider>
         </SettingsProvider>
@@ -82,6 +88,9 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
+        <Route path="/node/:id" element={<NodeCardRoute />} />
+        {["/world-portal", "/play", "/activity-studio", "/community-design", "/build-future-earth", "/spatial", "/regenerate", "/worlds/*"].map(path => <Route key={path} path={path} element={<Navigate to="/node/lemuria" replace />} />)}
+        <Route path="/world-builder" element={<WorldBuilder />} />
         <Route path="/tools" element={<Tools />} />
         {FINANCE_PAGES && <Route path="/invest" element={<Invest />} />}
         <Route path="/create" element={<Create />} />
@@ -90,7 +99,6 @@ function AppRoutes() {
         <Route path="/projects" element={<Projects />} />
         <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? "/wallet" : "/"} replace />} />
         <Route path="/higher-self" element={<HigherSelf />} />
-        <Route path="/spatial" element={<SpatialJourney />} />
         <Route path="/mission-editor" element={<MissionEditor />} />
         <Route path="/my-missions" element={<MyMissions />} />
         <Route path="/steward-review" element={<StewardReview />} />
@@ -102,16 +110,26 @@ function AppRoutes() {
         <Route path="/land-atlas" element={<LandAtlas />} />
         <Route path="/communities" element={<Communities />} />
         <Route path="/community-admin" element={<CommunityAdmin />} />
+        <Route path="/community-applications" element={<CommunityApplications />} />
         <Route path="/missions" element={<Missions />} />
         <Route path="/missions/:id" element={<Missions />} />
+        <Route path="/dashboard" element={<MemberDashboard />} />
+        <Route path="/connect" element={<Connect />} />
+        <Route path="/asset-studio" element={<AssetStudio />} />
         <Route path="/account" element={<Account />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/help" element={<Help />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       {activeId && <NodeDetail id={activeId} onClose={close} />}
     </>
   );
+}
+
+function NodeCardRoute() {
+  const {id}=useParams(); const navigate=useNavigate();
+  return <><Home />{id&&<NodeDetail id={id} onClose={()=>navigate('/',{replace:true})}/>}</>;
 }
 
 export default App;

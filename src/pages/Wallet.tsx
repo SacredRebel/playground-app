@@ -125,7 +125,7 @@ export default function Wallet() {
     <div className="min-h-screen bg-background overflow-auto">
       <PageHeader />
       
-      <div className="pt-20 p-6">
+      <div className="px-4 pt-24 pb-24 md:px-6 md:pt-28">
         <div className="max-w-7xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}

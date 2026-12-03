@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "status": "requirements_not_verified",
+  "layers": [
+    {
+      "id": "parcel",
+      "required": "Current parcel identifiers and legally authoritative boundary geometry",
+      "format": "GeoJSON/GPKG or survey CAD with CRS",
+      "status": "awaiting_verified_source",
+      "owner": "land/GIS/design team",
+      "publicRelease": false
+    },
+    {
+      "id": "terrain",
+      "required": "Licensed elevation model, resolution, CRS and vertical datum",
+      "format": "DEM/GeoTIFF",
+      "status": "awaiting_verified_source",
+      "owner": "land/GIS/design team",
+      "publicRelease": false
+    },
+    {
+      "id": "existing",
+      "required": "Surveyed existing features, restricted/public classification",
+      "format": "GIS/CAD",
+      "status": "awaiting_verified_source",
+      "owner": "land/GIS/design team",
+      "publicRelease": false
+    },
+    {
+      "id": "constraints",
+      "required": "Current entitlement, easement, slope, fire, hydrology, habitat sources",
+      "format": "GIS with dated authority",
+      "status": "awaiting_verified_source",
+      "owner": "land/GIS/design team",
+      "publicRelease": false
+    },
+    {
+      "id": "phase-design",
+      "required": "Approved design version and existing/proposed distinction",
+      "format": "CAD/BIM/glTF/3D Tiles",
+      "status": "awaiting_verified_source",
+      "owner": "land/GIS/design team",
+      "publicRelease": false
+    },
+    {
+      "id": "viewer",
+      "required": "Mobile renderer, camera calibration, source attribution, 2D fallback",
+      "format": "Approved viewer URL/asset manifest",
+      "status": "awaiting_verified_source",
+      "owner": "land/GIS/design team",
+      "publicRelease": false
+    }
+  ],
+  "notes": "No geometry, actual asset URL, approval or current ownership asserted. No private data in public repo."
+}

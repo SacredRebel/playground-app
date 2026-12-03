@@ -1,54 +1,23 @@
-
-import React, { useEffect } from 'react';
+import {useEffect,useState} from 'react';
 import Globe3D from '../components/Globe3D';
-import { UniversalHeader } from '../components/UniversalHeader';
-import { useModal } from '../contexts/ModalContext';
-import { motion } from 'framer-motion';
-import { useIdentity } from '../contexts/IdentityContext';
-import { Link } from 'react-router-dom';
+import {UniversalHeader} from '../components/UniversalHeader';
+import {useModal} from '../contexts/ModalContext';
+import {useIdentity} from '../contexts/IdentityContext';
+import {Link} from 'react-router-dom';
 import {useNodeCatalog} from '../hooks/useNodes';
-import { useTheme } from '../contexts/ThemeContext';
-
-export default function Home() {
-  const {nodes,status}=useNodeCatalog();
-  const { open } = useModal();
-  const { dark } = useTheme();
-  const { profile } = useIdentity();
-
-  useEffect(() => {
-    document.body.classList.add('home-page');
-    document.body.style.overflow = 'hidden';
-    
-    return () => {
-      document.body.classList.remove('home-page');
-      document.body.style.overflow = 'auto';
-    };
-  }, []);
-
-  return (
-    <div className="w-full h-screen relative overflow-hidden">
-      {/* Fixed Background */}
-      <div 
-        className="fixed inset-0 w-full h-full"
-        style={{
-          background: dark 
-            ? 'radial-gradient(ellipse at center, rgba(20, 25, 40, 0.9) 0%, rgba(5, 10, 25, 0.95) 50%, rgba(0, 0, 10, 1) 100%)'
-            : 'linear-gradient(135deg, #FDF8F0 0%, #F5F0E8 50%, #EDE8D8 100%)',
-          zIndex: 0
-        }}
-      />
-      
-      {/* Globe Container */}
-      <div className="absolute inset-0 z-10">
-        <Globe3D onSelect={open} nodes={nodes} />
-        <div className="absolute top-24 left-4 right-4 z-20 flex flex-wrap justify-center gap-2 pointer-events-auto"><Link className="rounded-full bg-primary px-4 py-2 text-primary-foreground text-sm" to="/higher-self">Create your Higher Self</Link><Link className="rounded-full border bg-background px-4 py-2 text-sm" to="/spatial">Enter spatial world</Link><Link className="rounded-full border bg-background px-4 py-2 text-sm" to="/missions">Missions</Link><Link className="rounded-full border bg-background px-4 py-2 text-sm" to="/communities">Communities</Link><Link className="rounded-full border bg-background px-4 py-2 text-sm" to="/land-atlas">Land discovery</Link></div>
-        {profile?.avatar_url && <Link to="/account" className="absolute bottom-16 left-4 z-20 flex items-center gap-2 rounded-xl bg-background/90 p-2"><img referrerPolicy="no-referrer" src={profile.avatar_url} alt="Your saved avatar" className="h-10 w-10 rounded-full"/><span className="text-xs">Your identity · private overlay</span></Link>}
-        <p className="absolute bottom-4 left-4 z-20 max-w-[65%] rounded bg-background/90 px-2 py-1 text-xs text-foreground pointer-events-none">{status==='published'?'Published directory · region markers, not live presence':status==='loading'?'Loading community directory…':'Preview globe · illustrative locations, not verified community activity'}</p>
-      </div>
-      
-      <div className="relative z-20">
-        <UniversalHeader showOnHomePage />
-      </div>
-    </div>
-  );
+import {useTheme} from '../contexts/ThemeContext';
+import {Button} from '../components/ui/button';
+import {Input} from '../components/ui/input';
+import {Sheet,SheetContent,SheetHeader,SheetTitle,SheetDescription} from '../components/ui/sheet';
+import {Globe,Leaf,UserRound,Compass,Search} from 'lucide-react';
+export default function Home(){
+ const {nodes,status}=useNodeCatalog();const {open}=useModal();const {dark}=useTheme();const {profile,session}=useIdentity();const [directory,setDirectory]=useState(false),[q,setQ]=useState(''),[region,setRegion]=useState('all');
+ useEffect(()=>{document.body.classList.add('home-page');const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.classList.remove('home-page');document.body.style.overflow=old}},[]);
+ function selectNode(id:string){open(id)}
+ const results=nodes.filter(n=>(region==='all'||n.region===region)&&[n.name,n.region,n.description||''].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
+ return <main className="relative h-[100dvh] w-full overflow-hidden"><div className="absolute inset-0" style={{background:dark?'radial-gradient(ellipse at center, rgba(20, 25, 40, 0.9) 0%, rgba(5, 10, 25, 0.95) 50%, rgba(0, 0, 10, 1) 100%)':'linear-gradient(135deg, #FDF8F0 0%, #F5F0E8 50%, #EDE8D8 100%)'}}/><div className="absolute inset-0"><Globe3D onSelect={selectNode} nodes={nodes}/></div><UniversalHeader showOnHomePage/>
+ <div className="pointer-events-none absolute inset-x-4 top-20 sm:top-28 text-center"><p className="text-xs uppercase tracking-[.22em] text-foreground/75">Playground · Community network</p><h1 className="mt-1 text-2xl font-bold sm:text-4xl">The world is your Playground.</h1><p className="mt-1 text-sm text-muted-foreground">Explore Earth, find your community and make a difference.</p><Link className="pointer-events-auto mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md focus-visible:ring-2 focus-visible:ring-ring" to="/communities"><Compass className="h-4 w-4"/> Discover communities</Link></div>
+ <div className="absolute inset-x-3 bottom-3 z-20 mx-auto max-w-2xl space-y-3 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur sm:bottom-5 sm:p-4"><div className="flex flex-wrap items-center justify-between gap-2 px-1"><div><p className="text-sm font-semibold">{session?'Continue your journey':'Begin your journey'}</p><p className="text-xs text-muted-foreground">{session?'Explore, contribute and evolve.':'Create your Higher Self or explore first.'}</p></div><Button asChild size="sm" variant="outline"><Link to="/higher-self">{session?'Higher Self':'Create avatar'}</Link></Button></div><p role="status" className="border-t pt-2 text-center text-xs text-muted-foreground">{status==='published'?'Community directory':status==='loading'?'Loading community directory…':status==='unavailable'?'Directory unavailable · Demo markers only':'Demo globe · Concept locations, not live activity'}</p><div className="grid grid-cols-4 gap-1"><Button variant="ghost" onClick={()=>setDirectory(true)} className="h-auto min-h-12 flex-col gap-1 px-1"><Search className="h-5 w-5"/><span className="text-xs">Discover</span></Button><Button asChild variant="ghost" className="h-auto min-h-12 flex-col gap-1 px-1"><Link to="/account">{profile?.avatar_url?<img src={profile.avatar_url} referrerPolicy="no-referrer" alt="" className="h-5 w-5 rounded-full"/>:<UserRound className="h-5 w-5"/>}<span className="text-xs">Me</span></Link></Button><Button asChild variant="ghost" className="h-auto min-h-12 flex-col gap-1 px-1"><Link to="/missions"><Leaf className="h-5 w-5"/><span className="text-xs">Missions</span></Link></Button><Button asChild className="h-auto min-h-12 flex-col gap-1 px-1"><Link to="/communities"><Compass className="h-5 w-5"/><span className="text-xs">Communities</span></Link></Button></div></div>
+ <Sheet open={directory} onOpenChange={setDirectory}><SheetContent side="bottom" className="z-[100] max-h-[80dvh] overflow-y-auto rounded-t-2xl"><SheetHeader className="text-left"><SheetTitle className="flex items-center gap-2"><Globe className="h-5 w-5"/>Discover Earth</SheetTitle><SheetDescription>Find communities and explore their cards. Regional markers do not authorize physical access.</SheetDescription></SheetHeader><div className="mt-4 grid gap-3 sm:grid-cols-2"><Input aria-label="Find a community" placeholder="Search places" value={q} onChange={e=>setQ(e.target.value)}/><select aria-label="Filter region" className="min-h-10 rounded-md border bg-background px-3" value={region} onChange={e=>setRegion(e.target.value)}>{['all','global','africa','asia','europe','north-america','south-america','oceania'].map(r=><option key={r} value={r}>{r==='all'?'All regions':r.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</option>)}</select></div><div className="mt-4 space-y-2">{status==='loading'?<p role="status">Loading communities…</p>:results.length?results.map(n=><button key={n.id} onClick={()=>{setDirectory(false);open(n.id)}} className="flex w-full min-h-14 items-center justify-between gap-2 rounded-xl border bg-card p-3 text-left focus-visible:ring-2 focus-visible:ring-ring"><span className="min-w-0"><strong className="block">{n.name}</strong><span className="text-xs text-muted-foreground capitalize">{n.region} · {n.status}</span></span><Compass className="h-5 w-5 shrink-0"/></button>):<p role="status">No matching communities.</p>}</div><div className="mt-4 flex flex-wrap gap-3"><Link to="/communities" className="underline">Full directory</Link><Link to="/land-atlas" className="underline">Land atlas</Link><Link to="/missions" className="underline">All missions</Link></div></SheetContent></Sheet>
+ </main>
 }

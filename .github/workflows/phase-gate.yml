@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       # Temporary pinned tooling until the lockfile can be regenerated and reviewed.
       - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
+      - run: python3 scripts/test_higher_self_preflight.py
       - run: npm run lint
         if: always()
       - run: npm run typecheck
@@ -33,7 +34,8 @@ jobs:
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/playground-preview.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-          node scripts/phase1-browser.mjs
+          node scripts/validate-stock-avatars.mjs
+          TEST_STOCK_AVATARS=1 node scripts/phase1-browser.mjs
       - name: Mission accessibility gate
         if: always()
         run: |

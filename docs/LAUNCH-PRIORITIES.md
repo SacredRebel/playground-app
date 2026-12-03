@@ -1,16 +1,19 @@
 # Two-track launch priorities — December 1 PST / December 2 UTC
-This is a read-only triage for Lemuria and a development checklist for Playground. Percentages are planning estimates, not audited completeness or probability of success.
-## A — Lemuria sale (target December 12, 12:12 PM PST)
-Website main 3a6663a5 latest production workflow successful 46590274796. Homepage public content accessible; actual authenticated mobile checkout not verified. On main lemuConfig verifiedOnChain=true, legalApproved=false, saleProgramVerified=false, paymentsEnabled=false. Latest technical checkpoint records prior Devnet purchase, wallet delivery, refund and exact founder-signature fixture passed; production preflight succeeded Nov 29, founder sole distribution/refund signatory decision recorded. These do not prove integrated production settlement or legal approval. Source: lemuria-life issue #24, docs/launch/BACKEND-RELEASE-CHECKPOINT-20261129.md, PRODUCTION-TREASURY-AUTHORIZATION.md, LEMU-READINESS-AND-DEMAND-BASELINE.md.
-- [ ] P0 owner: reconcile staged integrated claim/refund operator and actual eligibility enforcement with isolated QA proof (do not repeat successful independent fixtures). Confirm vesting mechanism fulfills registered terms; no assumption Streamflow is essential or ready.
-- [ ] P0 owner: actual iPhone/desktop account, eligibility, checkout, claim/refund and rejection/rollback browser evidence. Review existing PRs #25/#26 and release issue #24, no agent merge.
-- [ ] P0 counsel/founder: operative eligibility/jurisdiction/KYC policy, terms approval, verified signer authority, fee and refund liquidity, final security and time-gated release decision. No automatic sale opening.
-- [ ] P1 communications: approved teaser, outreach, Telegram and Living Earth newsletter, consent and actual qualified demand; no claims of endorsements or guaranteed funding. Republic application reported submitted; external platform acceptance not required for owned checkout.
-- [ ] Dec 8–10 go/no-go with actual evidence; postpone if mandatory gates fail. Playground enhancements are not sale dependencies. No Lemuria merges or new PRs before Dec 12; never touch sale/checkout/treasury/db/flags from this run.
-## B — Playground
-- [ ] P0 dedicated project access, exact ordered migrations, rollback-only tests, functions, private evidence bucket and auth origins. Connector returns permission denied; no SQL run on either Lemuria project.
-- [ ] P0 confirm reviewed pilot missions, consented real community records, Black Mountain proposal, steward account through database. Publish only authorized records. Import all 200 as drafts, not active quests.
-- [ ] P0 exact hosted participant/steward journey and screenshot series; no fabricated verification or impact.
-- [ ] P1 recover archived unified UX/realistic stock avatar/Future Earth/community branch on current main once sequential release constraints allow; one work branch, one PR. Personal likeness and geospatial AR separately scoped.
-- [ ] P2 reconcile devnet finance, Holochain contract and launch readiness phases only after prior gates. No mainnet, signing, custody or XP-token conversion. Real conductor, backup restore and operational/security review still required.
-- [ ] Post-sale Lemuria integration only under approved workflow; no new host/services.
+Operational record, not a release certification. Do not reassign completed requirements. The Lemuria repository and database are off limits for this work.
+## Lemuria sale — December 12, 12:12 PM PST
+- [x] Founder confirms integrated treasury settlement, mobile checkout, purchaser eligibility and legal requirements complete. Founder confirmation supersedes outdated tasks; no repeated test or approval requested. Latest recorded website production deployment 46590274796 succeeded.
+- [x] Scheduled TGE already recorded in Supabase: 2026-12-12 20:12 UTC. Sale enabled=false at last verified read; opening is a future founder-authorized action, not a setup task. No activation here.
+- [x] Republic application and meeting arrangement: confirmed Dec 2 noon Pacific. CoinList, Legion, Solanium and Fjord contacted. No new application needed.
+- [x] Ecoversity partner application acknowledged and affiliate welcome received. Terms, compensation and specific collaboration not assumed approved. Do not resubmit.
+- [x] Media/community outreach sent to Solana, Superteam, Global Ecovillage Network, Foundation for Intentional Community, Regen Network, Regeneration International, CoinDesk, Decrypt, The Defiant, The Block and others. Do not duplicate pitches.
+- [ ] Progress existing conversations: Republic ask Solana SPL support, existing mint/USDC settlement, actual distribution, timeline, eligibility coverage, costs and exclusivity. CoinList Passage is Ethereum-only and requires upfront minimum; not a fit with current strategy. Legion declined a launch now but invited further discussion; follow-up already sent. No other platform acceptance assumed.
+- [ ] Publish approved campaign assets and communications via authorized channels only where not already published; no new spend, guarantee, endorsement or distribution commitment. Existing sale is independent of partner acceptance and Playground.
+- [ ] Founder opening authorization at scheduled time; no automated activation.
+## Playground
+- [ ] Dedicated project access: direct get_project permission denied again. Inspect actual migration/function/bucket/seed inventory before any write.
+- [x] Backend code PR #23 merged; main phase gate and isolated DB passed.
+- [ ] PR #24 unified globe, avatar, worlds and community, new authenticated browser journey and recovered spatial pilot: exact-head checks required. No hosted sign-in or role assignment yet.
+- [x] Mission seed structural audit: 200 distinct IDs, ten categories with 20 each, every entry contains steps, success criteria, safety notes, evidence and permission requirements. Drafts, not approved active missions. Do not rebuild catalog.
+- [ ] Rebase and test phase 8,9,10 in order after integrated journey gate; archived gates passed but new combined code unverified. No real money, signing, custody, automatic XP conversion or mainnet. Actual Holochain conductor, restore drill and hosted operations still require validation.
+- [ ] Real geographic model and personal likeness: no licensed survey/DEM, approved scans or partner SDK delivered. Existing concept viewer, private model import and new spatial pilot export/intake tools only.
+- [ ] Lemuria site integration after December 12 per owner instructions. No new PR, merge, sale/checkout/treasury/flag/database changes before then.

@@ -1,0 +1,60 @@
+// Loopback-only authenticated integration; no real accounts, external mail or production data.
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {createClient} from '@supabase/supabase-js';
+const url=process.env.API_URL,app=process.env.PLAYGROUND_TEST_APP_URL||'http://127.0.0.1:8080';assert.match(app,/^http:\/\/127\.0\.0\.1:[0-9]+$/);assert.equal(url,'http://127.0.0.1:54321');
+const options={auth:{persistSession:false,autoRefreshToken:false}};
+const service=createClient(url,process.env.SERVICE_ROLE_KEY,options);
+const check=r=>{if(r.error)throw Error(r.error.message);return r.data};
+const photo=Buffer.from('/9j/4QAbRXhpZgAAUFJJVkFURV9HUFNfRklYVFVSRf/gABBKRklGAAEBAAABAAEAAP/bAEMACAYGBwYFCAcHBwkJCAoMFA0MCwsMGRITDxQdGh8eHRocHCAkLicgIiwjHBwoNyksMDE0NDQfJzk9ODI8LjM0Mv/bAEMBCQkJDAsMGA0NGDIhHCEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMv/AABEIAAQABAMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/xAC1EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/AKlFFFcx82f/2Q==','base64');
+const users=[],nodes=[];
+async function account(role){
+ const email='journey-'+crypto.randomUUID()+'@example.com';
+ const u=check(await service.auth.admin.createUser({email,email_confirm:true})).user;users.push(u.id);
+ if(role)check(await service.from('roles').insert({user_id:u.id,role}));
+ return {id:u.id,email};
+}
+async function signIn(page,user){
+ const l=check(await service.auth.admin.generateLink({type:'magiclink',email:user.email,options:{redirectTo:app+'/account'}}));
+ const link=new URL(l.properties.action_link);assert.ok(['127.0.0.1','localhost'].includes(link.hostname));assert.equal(link.port,'54321');
+ // Never print the magic link/token or attach browser traces.
+ try{await page.goto(link.href,{waitUntil:'domcontentloaded'});await page.getByText('Signed in as '+user.email,{exact:true}).waitFor({timeout:30000})}catch{throw Error('Local browser magic-link sign-in failed')}
+ await page.getByText(/Role: (participant|steward)/).waitFor();
+ assert.equal(check(await service.from('profiles').select('id,public_opt_in').eq('id',user.id).single()).public_opt_in,false);
+}
+const browser=await chromium.launch({executablePath:process.env.PLAYGROUND_CHROMIUM||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+await mkdir('artifacts/journey',{recursive:true});
+try{
+ const admin=await account('admin'),steward=await account('steward');
+ const l=check(await service.auth.admin.generateLink({type:'magiclink',email:admin.email}));const a=createClient(url,process.env.ANON_KEY,options);check(await a.auth.verifyOtp({type:'email',token_hash:l.properties.hashed_token}));
+ for(const [device,viewport,missionId] of [['mobile',{width:390,height:844},'education-03'],['desktop',{width:1440,height:900},'technology-01']]){
+  const participant=await account(),node='journey-'+device;
+  const mission=check(await service.from('missions').select('id,version,title,xp').eq('id',missionId).eq('version',1).single());
+  check(await a.from('missions').update({status:'published',capacity:10,ends_at:'2099-01-01'}).eq('id',missionId).eq('version',1));
+  check(await service.from('nodes').insert({id:node,name:'Local journey fixture '+device,description:'Synthetic test community. No real-world access.',region:'north-america',status:'verified',source_url:'https://example.com',consent_confirmed:true,verification_confirmed:true,public_opt_in:true,node_type:'community'}));nodes.push(node);
+  check(await a.rpc('set_community_mission',{p_node:node,p_mission:missionId,p_version:1,p_link:true}));
+  const context=await browser.newContext({viewport}),staffContext=await browser.newContext({viewport});const page=await context.newPage(),review=await staffContext.newPage(),errors=[];
+  // Block unrelated third-party requests; local auth/API/asset server only.
+  for(const ctx of [context,staffContext])await ctx.route('**/*',route=>{const u=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(u.hostname)?route.continue():route.abort()});
+  for(const pg of [page,review])pg.on('pageerror',e=>errors.push(e.message));
+  const shot=async(pg,label)=>{const width=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(width<=viewport.width+1,'Horizontal overflow: '+label);await pg.screenshot({path:'artifacts/journey/'+device+'-'+label+'.png'})};
+  await signIn(page,participant);await shot(page,'01-account');await page.getByRole('link',{name:'Create your Higher Self'}).click();
+  await page.getByLabel('Character name').fill('Local explorer');await page.getByRole('button',{name:'Save Higher Self'}).click();await page.getByText('Higher Self saved to your account.').waitFor();await shot(page,'02-avatar');
+  assert.equal(check(await service.from('higher_selves').select('name').eq('user_id',participant.id).single()).name,'Local explorer');
+  await page.goto(app+'/');await page.getByRole('button',{name:'Discover'}).click();await page.getByLabel('Find a community').fill('Local journey fixture '+device);await page.getByRole('button',{name:new RegExp('Local journey fixture '+device)}).click();
+  await page.getByRole('button',{name:'Join community',exact:true}).click();await page.getByText('Joined · private account membership only.').waitFor();await shot(page,'03-community');
+  await page.getByRole('link',{name:mission.title,exact:false}).click();await page.getByRole('button',{name:'Accept mission'}).click();await page.getByRole('heading',{name:'My missions & contributions'}).waitFor();
+  await page.getByRole('button',{name:'Submit private evidence'}).click();await page.getByLabel('Evidence for '+missionId).fill('Local synthetic evidence for '+missionId+' on '+device+', demonstrating the consented test mission only. No personal or location information.');
+  await page.getByLabel(/Optional JPEG evidence/).setInputFiles({name:'fixture.jpg',mimeType:'image/jpeg',buffer:photo});await shot(page,'04-evidence');await page.getByRole('button',{name:'Submit for review'}).click();
+  try{await page.getByText('submitted · revision 1',{exact:true}).waitFor({timeout:30000})}catch{await shot(page,'submission-failed');const alert=await page.getByRole('alert').allTextContents();throw Error('Synthetic submission did not reach submitted: '+alert.join(' ').slice(0,300))};await shot(page,'05-submitted');
+  const instance=check(await service.from('mission_instances').select('id').eq('participant',participant.id).eq('mission_id',missionId).single());
+  check(await a.rpc('assign_review',{p_instance:instance.id,p_reviewer:steward.id}));
+  await signIn(review,steward);await review.goto(app+'/steward-review');await review.getByRole('button',{name:missionId+' · submitted · revision 1'}).click();await review.getByRole('button',{name:'View private photo, if attached'}).click();await review.getByRole('img',{name:'Private submitted evidence'}).waitFor();await shot(review,'06-steward-evidence');await review.getByLabel('Review reason').fill('Independent synthetic fixture review; criteria satisfied.');await review.getByRole('button',{name:'verified',exact:true}).click();await review.getByText('Saved.',{exact:true}).waitFor();await shot(review,'07-approved');
+  await page.goto(app+'/progress');await page.getByText(/First Step/).waitFor();await page.getByText(new RegExp(' · '+mission.xp+' XP')).first().waitFor();await shot(page,'08-progress');
+  await page.goto(app+'/account');await page.getByText('Local journey fixture '+device,{exact:true}).waitFor();await page.getByText(new RegExp(' · '+mission.xp+' XP')).first().waitFor();await shot(page,'09-profile');
+  await page.goto(app+'/');await page.getByRole('button',{name:'Discover'}).click();await page.getByLabel('Find a community').fill('Local journey fixture '+device);await page.getByRole('button',{name:new RegExp('Local journey fixture '+device)}).click();await page.getByText('Your mission status: verified',{exact:true}).waitFor();await shot(page,'10-community-progress');
+  assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);
+  assert.equal(errors.length,0,'Unexpected uncaught browser error');await context.close();await staffContext.close();console.log('PASS authenticated participant/steward browser journey',device);
+ }
+}finally{await browser.close();/* Disposable database is discarded by the existing CI cleanup. */}

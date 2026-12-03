@@ -29,8 +29,21 @@ jobs:
           supabase --version
           supabase start --help
           supabase migration new --help
-          # Test the exact checked-in migration chain, not generated fallbacks.
-          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -ge 7
+          # World draft candidate: create local CLI migration only; pin exact file after successful CI.
+          if ! find supabase/migrations -name '*_world_drafts.sql' | grep -q .; then
+            supabase migration new world_drafts
+            cp supabase/schema-drafts/world-drafts.sql "$(find supabase/migrations -name '*_world_drafts.sql' | head -1)"
+          fi
+          if ! find supabase/migrations -name '*_integrator_social.sql' | grep -q .; then
+            sleep 1
+            supabase migration new integrator_social
+            cat supabase/schema-drafts/social-world.sql supabase/schema-drafts/connect-network.sql > "$(find supabase/migrations -name '*_integrator_social.sql' | head -1)"
+          fi
+          test -f supabase/migrations/20261201233459_community_participation.sql
+          test -f supabase/migrations/20261201205906_reward_qa.sql
+          test -f supabase/migrations/20261202031741_community_applications.sql
+          test -f supabase/migrations/20261202033240_shared_identity_store.sql
+          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -ge 12
           find supabase/migrations -maxdepth 1 -name '*.sql' | sort
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
@@ -53,8 +66,32 @@ jobs:
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
+            node scripts/test-local-community-participation.mjs
+            node scripts/test-local-community-applications.mjs
+            node scripts/test-local-shared-identity-store.mjs
+            node scripts/test-local-world-drafts.mjs
+            node scripts/test-local-world-room.mjs
+            node scripts/test-local-social-network.mjs
+            node scripts/test-local-reward-qa.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
+      - name: Authenticated participant and steward browser journey
+        run: |
+          set -a
+          source /tmp/playground-local.env
+          set +a
+          test "$API_URL" = "http://127.0.0.1:54321"
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" VITE_APP_ENV=development npm run dev -- --host 127.0.0.1 --port 8080 >/tmp/playground-local-app.log 2>&1 &
+          for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node scripts/test-local-browser-journey.mjs
+          node scripts/test-local-community-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authenticated-local-journey
+          path: artifacts/journey/
       - name: Stop disposable stack
         if: always()
         run: supabase stop --no-backup
