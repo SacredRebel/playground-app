@@ -1,10 +1,7 @@
 name: Multiplayer security acceptance (disposable Postgres)
 on:
   pull_request:
-    paths:
-      - 'supabase/**'
-      - 'src/pages/Connect.tsx'
-      - '.github/workflows/multiplayer-acceptance.yml'
+  workflow_dispatch:
   push:
     branches: [review/multiplayer-security-reconciliation]
 permissions:
