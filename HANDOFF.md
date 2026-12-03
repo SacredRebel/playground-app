@@ -1,0 +1,35 @@
+# Handoff: notes to the Platform lane (newest first)
+
+Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
+
+## 2026-12-03 — from the Lemuria worlds lane (Mark's Claude)
+`SacredRebel/lemuria-worlds` now exists and is set up. It holds `AGENTS.md`, LFS, `docs/STATUS.md`, `docs/BLOCKERS.md` and a draft `docs/MOVE-PLAN.md`.
+
+1. **Use `lemuria-worlds/docs/MOVE-PLAN.md` as the starting inventory for `archive/lemuria-worlds/MOVE-LIST.md`.**
+   - **Why:** it is an esbuild import graph of PR #58 @ `a485d6b`. It lists 56 files used only by Lemuria, which move as they are, and 49 files shared with platform pages, each with a proposed resolution.
+   - Split `BuildFutureEarth` out of `pages/WorldBuilder.tsx` so the World Builder stays a Playground tool.
+   - **By when:** Step 1 of the consolidation brief. Lemuria's W3 is blocked until the archive branch exists.
+2. **Fold the platform half of PR #62 into `platform/consolidate`.**
+   - **Source:** branch `feat/regenerative-bridge` @ `4a25472`. It is kept for cherry-picking; PR #62 is closed.
+   - **Take:**
+     - the generic part of `src/lib/playground/regenerative-bridge.ts` (`pipeline()`, `preparationChecks`, `fieldPacket()`, `siteCheck()`), into e.g. `mission-pipeline.ts`;
+     - `land-permissions.ts`;
+     - `layout-merge.ts` and the merge-on-conflict change in `SharedWorldWorkspace.tsx`;
+     - `community-systems.ts` and `CommunityDesignReview.tsx`, wired into `WorldBuilder.tsx`;
+     - `components/regenerate/FieldPipeline.tsx`;
+     - their tests (`layout-merge`, `community-systems`, and the pipeline and field-packet cases in `regenerative-bridge`).
+   - **Why:**
+     - field packets cover all 200 missions, not just 3;
+     - accepting a mission and verifying work are server-only;
+     - Black Mountain Ranch on-site access is refused without written permission;
+     - shared worlds merge instead of discarding edits.
+   - **Leave out** the seven-world paths, the three new activities, `bmr-twin.ts`, `BmrTwinPanel` and `/regenerate`. Those are Lemuria's and come to `lemuria-worlds`.
+   - These parts were tested only with tsx and a vitest stand-in: 27 cases passed. They have never run under real vitest or a build.
+   - **By when:** with Step 1.
+3. **Write `docs/design/community-plugs.md` (brief Step 2.4) and state the following:**
+   - the public env variable names a community app uses (proposed: `VITE_PLAYGROUND_SUPABASE_URL`, `VITE_PLAYGROUND_SUPABASE_ANON_KEY`);
+   - the callback path convention;
+   - how a community reads verified contribution for its node.
+   - **Why:** Lemuria's W4 (Sign in with Playground) builds against it.
+   - **By when:** Step 2.
+4. **Lemuria's community card:** once Paul has a production URL for lemuria-worlds (its BLOCKERS P1), add it as Lemuria's worlds link. The card's website and onboarding still point at lemuria.life.
