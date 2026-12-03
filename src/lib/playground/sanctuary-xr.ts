@@ -17,3 +17,11 @@ export function trackedWalk(m:SanctuaryManifest,last:Point,head:Point,offset:Poi
  const requested={x:head.x-offset.x,z:head.z-offset.z};if(![head.x,head.z,offset.x,offset.z].every(Number.isFinite)||!canWalk(m,last))return {position:m.spawn,offset:teleportOffset(m.spawn,{x:0,z:0}),corrected:true};
  const dx=requested.x-last.x,dz=requested.z-last.z;const position=Math.hypot(dx,dz)>1.5?last:walk(m,last,dx,dz);const corrected=Math.hypot(position.x-requested.x,position.z-requested.z)>.001;return {position,offset:corrected?teleportOffset(position,head):offset,corrected};
 }
+
+// Conservative ground-plane clearance for nearby controller interactions; no action through virtual walls.
+export function clearInteractionPath(m:SanctuaryManifest,from:Point,to:Point,maxDistance=2.4):boolean{
+ if(!canWalk(m,from)||!canWalk(m,to)||!Number.isFinite(maxDistance)||maxDistance<=0||maxDistance>4)return false;
+ const dx=to.x-from.x,dz=to.z-from.z,d=Math.hypot(dx,dz);if(d>=maxDistance)return false;
+ const steps=Math.max(1,Math.ceil(d/.1));for(let i=1;i<=steps;i++)if(!canWalk(m,{x:from.x+dx*i/steps,z:from.z+dz*i/steps}))return false;
+ return true;
+}
