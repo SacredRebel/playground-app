@@ -6,14 +6,15 @@ import type {useSocialWorld} from '../../hooks/useSocialWorld';
 import type {ChatScope} from '../../lib/playground/social-world';
 import type {Position} from '../../lib/playground/higher-self';
 import type {Portal} from '../../lib/playground/global-world';
-type Props={allowOnline?:boolean;world:ReturnType<typeof useSocialWorld>;social:boolean;online:boolean;setSocial:(v:boolean)=>void;setOnline:(v:boolean)=>void;position:Position;portals:Portal[];onDiscover:(p:Portal)=>void;selected:string|null;onSelect:(id:string|null)=>void};
-export function WorldSocialPanel({world,social,online,setSocial,setOnline,position,portals,onDiscover,selected,onSelect,allowOnline=true}:Props){
+type Props={requestedView?:'chat'|'people'|'portals';viewRequest?:number;allowOnline?:boolean;world:ReturnType<typeof useSocialWorld>;social:boolean;online:boolean;setSocial:(v:boolean)=>void;setOnline:(v:boolean)=>void;position:Position;portals:Portal[];onDiscover:(p:Portal)=>void;selected:string|null;onSelect:(id:string|null)=>void};
+export function WorldSocialPanel({world,social,online,setSocial,setOnline,position,portals,onDiscover,selected,onSelect,allowOnline=true,requestedView,viewRequest}:Props){
  const [tab,setTab]=useState<'chat'|'people'|'portals'>('chat'),[scope,setScope]=useState<ChatScope>('nearby'),[message,setMessage]=useState(''),[notice,setNotice]=useState('');
  const log=useRef<HTMLDivElement>(null);
  const lines=world.lines.filter(l=>l.scope===scope),count=scope==='nearby'?world.nearby.length:world.peers.length;
  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight},[world.lines,scope,tab]);
  useEffect(()=>{setMessage('');setNotice('')},[social,online]);
  useEffect(()=>{if(selected){setTab('people')}},[selected]);
+ useEffect(()=>{if(requestedView&&viewRequest)setTab(requestedView)},[requestedView,viewRequest]);
  return <aside className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#d0c6ab]/50 bg-card" aria-label="World social controls">
  <header className="bg-[#133d35] px-4 py-4 text-[#f4efdf]"><div className="flex items-center gap-2"><Radio className="h-4 w-4 text-[#8bd4c0]"/><p className="text-xs uppercase tracking-[.2em] text-[#b4d7ca]">The living network</p></div><h3 className="mt-1 text-lg font-semibold">Connect & explore</h3><p className="mt-1 text-xs text-[#b4d7ca]" role="status">{social?world.status:'Solo · your presence is private'}</p></header>
  <div className="p-3 border-b space-y-2"><div className="flex items-center justify-between gap-2 text-sm"><span className="font-medium">{social?world.alias:'Your Higher Self'}</span><span className="text-xs text-muted-foreground">{world.peers.length} travelers</span></div><Button className="w-full" variant={social?'outline':'default'} onClick={()=>{setSocial(!social);onSelect(null)}}>{social?<><LogOut className="mr-2 h-4 w-4"/>Leave social room</>:'Join local social preview'}</Button>{social&&allowOnline&&<div className="grid grid-cols-2 gap-1"><Button size="sm" variant={!online?'secondary':'ghost'} aria-pressed={!online} onClick={()=>setOnline(false)}>Local preview</Button><Button size="sm" variant={online?'secondary':'ghost'} aria-pressed={online} disabled={!world.onlineAvailable} onClick={()=>setOnline(true)}>Online beta</Button></div>}</div>
