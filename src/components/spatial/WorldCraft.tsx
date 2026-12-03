@@ -38,12 +38,12 @@ export function buildWorldCraftParts(id:string,scene:THREE.Object3D,battery:bool
    }
   });
   // Sanctuary geometry is merged; decorate only outside its existing walkable envelope.
-  if(!crowns.length)for(let i=0;i<24;i++){const a=i*Math.PI*2/24;const x=Math.cos(a)*42,z=Math.sin(a)*42;crowns.push({x,y:3.1,z,size:1.25});trunks.push({x,y:1.55,z,sx:.18,sy:3.1,sz:.18,angle:0,color:'#76583c'})}
+  if(!crowns.length)for(let i=0;i<24;i++){const a=i*Math.PI*2/24;const x=Math.cos(a)*42,z=Math.sin(a)*42;if(Math.hypot(x-39,z-9)<6||Math.hypot(x+39,z+13)<6)continue;crowns.push({x,y:3.1,z,size:1.25});trunks.push({x,y:1.55,z,sx:.18,sy:3.1,sz:.18,angle:0,color:'#76583c'})}
   crowns.forEach(t=>{for(let j=0;j<(battery?4:10);j++){
    const a=j*2.39996,rr=t.size*(.24+r()*.59)*style.spread,sz=t.size*(.28+r()*.24);
    leaves.push({x:t.x+Math.cos(a)*rr,y:t.y+.5+r()*1.2,z:t.z+Math.sin(a)*rr,sx:sz*style.spread,sy:sz*style.vertical,sz,angle:a,color:style.foliage[j%style.foliage.length]});
   }});
-  if(!battery)for(let i=0;i<144;i++){const side=i%2?1:-1,x=side*(39+r()*3),z=-30+r()*60,y=.12+r()*.2;flowers.push({x,y,z,sx:.10+r()*.12,sy:.13+r()*.15,sz:.10+r()*.12,angle:r()*6.28,color:style.flowers[i%style.flowers.length]})}
+  if(!battery)for(let i=0;i<144;i++){const side=i%2?1:-1,x=side*(44+r()*3),z=-30+r()*60,y=.12+r()*.2;flowers.push({x,y,z,sx:.10+r()*.12,sy:.13+r()*.15,sz:.10+r()*.12,angle:r()*6.28,color:style.flowers[i%style.flowers.length]})}
   return {leaves,flowers,trim,trunks};
 }
 // Static geometry for portable GLB/USDZ exports. Merge per category using shared instance transforms for rendering; portable export uses ordinary meshes for compatibility.
