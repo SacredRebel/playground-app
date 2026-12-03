@@ -1,0 +1,412 @@
+{
+  "capturedAt": "2026-12-03",
+  "main": "2dc00f04b25b3aa38867ca3492f464690e468445",
+  "branches": [
+    {
+      "branch": "feat/avatar-rig-animation-pilot-v1",
+      "sha": "193fc05491b97474e9c6c3abcc7aeb794ec64940"
+    },
+    {
+      "branch": "feat/higher-self-avatar-studio-v2",
+      "sha": "7d4eaf933173516af7273a079480b6da7f06f672"
+    },
+    {
+      "branch": "feat/higher-self-human-pilot",
+      "sha": "46efa985f7813c22b96af1614ee3a6b6b386d902"
+    },
+    {
+      "branch": "feat/higher-self-portable-presets-v3",
+      "sha": "4b1ec7353fc2a683413d39b258dbeb2e556c2ca5"
+    },
+    {
+      "branch": "feat/lemuria-master-integration",
+      "sha": "dff149569fbc57074e8b3fbfab2da957c5ef440a"
+    },
+    {
+      "branch": "feat/lemuria-member-dashboard",
+      "sha": "cd97a481bb4b2ab1315cbbb7759f03a48df6df84"
+    },
+    {
+      "branch": "feat/lemuria-world-builder",
+      "sha": "282d18420769ece0597b565045d51f8bc2fe7500"
+    },
+    {
+      "branch": "feat/lemurian-sanctuary-v1",
+      "sha": "19669f6165b31d34ad3e7dfe6a4d762f49f65b03"
+    },
+    {
+      "branch": "feat/private-community-applications",
+      "sha": "f6e3f6618aeef57f50df421b8e0dba906a161d69"
+    },
+    {
+      "branch": "feat/regenerative-bridge",
+      "sha": "4a254727eb397766e75a468e2595d1c8a1d7e485"
+    },
+    {
+      "branch": "feat/sanctuary-modular-kit-fal-pilot",
+      "sha": "5453765e4a25e0ad46fe5e90a894e808e03c4733"
+    },
+    {
+      "branch": "feat/seven-worlds-3d-ar",
+      "sha": "dc8d8c5722dbbe5c5cdc5db7757c3e9f90210fff"
+    },
+    {
+      "branch": "feat/shared-identity-contract",
+      "sha": "e4ac0d10f8bf96e4a0b4532265d6da4a387a028e"
+    },
+    {
+      "branch": "feat/spatial-builder-digital-earth",
+      "sha": "4a235682ab684e3bce9d329b2cc81bce5c00d0e5"
+    },
+    {
+      "branch": "feat/spatial-xr-comfort-ar-placement",
+      "sha": "5e9ac41120dba7ee2f96f692b843e3b7437d5a4c"
+    },
+    {
+      "branch": "feat/spatial-xr-sanctuary-pilot",
+      "sha": "10fa4263d389119719f5adcd6a80f25c24c55200"
+    },
+    {
+      "branch": "feat/world-regeneration-integrator",
+      "sha": "60c087e576114a46211126d08453c3dab0ba64e2"
+    },
+    {
+      "branch": "review/claude-integration-batch1",
+      "sha": "9c1a11bf2fc3f805ff8872ec6a6f48fb95481649"
+    },
+    {
+      "branch": "review/combined-launch-candidate",
+      "sha": "0ca991a59a92b113f95fcddf9b1a10cac5be2578"
+    },
+    {
+      "branch": "review/higher-self-v4-production",
+      "sha": "431d1b16b97c69ade6636a4bb6f054affb04c088"
+    },
+    {
+      "branch": "review/lemuria-clean-portal-ux",
+      "sha": "8eb73a08cab258300043499c3a4d8b5f110f61c0"
+    },
+    {
+      "branch": "review/lemuria-unified-private-beta",
+      "sha": "a485d6b79248d3212512a2d7e1039c3db938b885"
+    },
+    {
+      "branch": "review/lemuria-world-portal-hud",
+      "sha": "3d80cef0955920addb803d973c9b440480d14901"
+    },
+    {
+      "branch": "review/multiplayer-security-reconciliation",
+      "sha": "faf0b6d3be2268c139373e61f422d5b92ac0d4d3"
+    },
+    {
+      "branch": "review/multiplayer-social-hardening-v1",
+      "sha": "676dfdca1fcedd3095b2d889a0ffed14719122b7"
+    },
+    {
+      "branch": "review/playground-final-integration",
+      "sha": "7aedd62585fc7ad890d2c16dd28d664aaa624103"
+    },
+    {
+      "branch": "review/playground-guided-game-beta",
+      "sha": "63a3a2ef5deb7902c523e0a6a27b86c9d4746313"
+    },
+    {
+      "branch": "review/playground-private-beta-release",
+      "sha": "9dedf61757b34384a33b94a821d42471a556acf4"
+    },
+    {
+      "branch": "review/pr50-live-multiplayer-hardening",
+      "sha": "8a3b680991874e6701d5b649cce7359edac4f97a"
+    },
+    {
+      "branch": "review/sanctuary-production-materials-v1",
+      "sha": "3edd39fee931d0d70f67e9a012a7923f9adef9f1"
+    },
+    {
+      "branch": "review/sanctuary-unified-asset-xr-v1",
+      "sha": "bcd1a0e726c163e07aab5e9ac818eb98df44a178"
+    },
+    {
+      "branch": "review/seven-worlds-consolidation-v1",
+      "sha": "b3019343d553460f1cb0c8901a9d8c374c241f46"
+    },
+    {
+      "branch": "review/seven-worlds-visual-production",
+      "sha": "9869308cc6d834276affe1fe605959549f59496b"
+    },
+    {
+      "branch": "review/spatial-consolidated-handoff",
+      "sha": "c91ce5b43a90d97afe92a79de211f6fafd53402b"
+    },
+    {
+      "branch": "review/world-architecture-detail-pass",
+      "sha": "85c9a51a0ac1d6000ceddcd7a4d25960476cd15a"
+    },
+    {
+      "branch": "review/world-regeneration-game-archive",
+      "sha": "af7650344694576c3eb9b2eefb278134710d2501"
+    },
+    {
+      "branch": "review/xr-device-readiness",
+      "sha": "5fd929cd0eb0d3ff8dd41fe45c824a958c8ce886"
+    },
+    {
+      "branch": "review/xr-final-integration",
+      "sha": "1ce468d93759b71c0d8ca2a8c91bc8508e61ae69"
+    },
+    {
+      "branch": "work/integrate-pages",
+      "sha": "7b52b94f8a1b844c9d105177f794dad20d041fc3"
+    },
+    {
+      "branch": "work/lemuria-social-world",
+      "sha": "d972e53627ba6a3a654e6dd1b7cf217d07ed4f2d"
+    },
+    {
+      "branch": "work/staged-phases-8-10",
+      "sha": "568f62267b93879afce35115c534f3e6368e9e34"
+    }
+  ],
+  "pullRequests": [
+    {
+      "pr": 65,
+      "branch": "review/multiplayer-security-reconciliation",
+      "sha": "faf0b6d3be2268c139373e61f422d5b92ac0d4d3",
+      "destination": "archive/realtime-xr"
+    },
+    {
+      "pr": 64,
+      "branch": "feat/spatial-xr-comfort-ar-placement",
+      "sha": "5e9ac41120dba7ee2f96f692b843e3b7437d5a4c",
+      "destination": "archive/realtime-xr"
+    },
+    {
+      "pr": 63,
+      "branch": "review/xr-final-integration",
+      "sha": "1ce468d93759b71c0d8ca2a8c91bc8508e61ae69",
+      "destination": "archive/realtime-xr"
+    },
+    {
+      "pr": 62,
+      "branch": "feat/regenerative-bridge",
+      "sha": "4a254727eb397766e75a468e2595d1c8a1d7e485",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 61,
+      "branch": "review/xr-device-readiness",
+      "sha": "5fd929cd0eb0d3ff8dd41fe45c824a958c8ce886",
+      "destination": "archive/realtime-xr"
+    },
+    {
+      "pr": 60,
+      "branch": "review/claude-integration-batch1",
+      "sha": "9c1a11bf2fc3f805ff8872ec6a6f48fb95481649",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 58,
+      "branch": "review/lemuria-unified-private-beta",
+      "sha": "a485d6b79248d3212512a2d7e1039c3db938b885",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 57,
+      "branch": "review/lemuria-world-portal-hud",
+      "sha": "3d80cef0955920addb803d973c9b440480d14901",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 56,
+      "branch": "review/playground-private-beta-release",
+      "sha": "9dedf61757b34384a33b94a821d42471a556acf4",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 55,
+      "branch": "review/seven-worlds-visual-production",
+      "sha": "9869308cc6d834276affe1fe605959549f59496b",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 54,
+      "branch": "review/pr50-live-multiplayer-hardening",
+      "sha": "8a3b680991874e6701d5b649cce7359edac4f97a",
+      "destination": "archive/realtime-xr"
+    },
+    {
+      "pr": 53,
+      "branch": "review/world-architecture-detail-pass",
+      "sha": "85c9a51a0ac1d6000ceddcd7a4d25960476cd15a",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 52,
+      "branch": "review/higher-self-v4-production",
+      "sha": "431d1b16b97c69ade6636a4bb6f054affb04c088",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 51,
+      "branch": "review/playground-guided-game-beta",
+      "sha": "63a3a2ef5deb7902c523e0a6a27b86c9d4746313",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 50,
+      "branch": "review/playground-final-integration",
+      "sha": "7aedd62585fc7ad890d2c16dd28d664aaa624103",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 49,
+      "branch": "feat/lemuria-master-integration",
+      "sha": "dff149569fbc57074e8b3fbfab2da957c5ef440a",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 48,
+      "branch": "review/seven-worlds-consolidation-v1",
+      "sha": "b3019343d553460f1cb0c8901a9d8c374c241f46",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 47,
+      "branch": "feat/seven-worlds-3d-ar",
+      "sha": "dc8d8c5722dbbe5c5cdc5db7757c3e9f90210fff",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 46,
+      "branch": "review/spatial-consolidated-handoff",
+      "sha": "c91ce5b43a90d97afe92a79de211f6fafd53402b",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 45,
+      "branch": "feat/higher-self-portable-presets-v3",
+      "sha": "4b1ec7353fc2a683413d39b258dbeb2e556c2ca5",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 44,
+      "branch": "review/sanctuary-production-materials-v1",
+      "sha": "3edd39fee931d0d70f67e9a012a7923f9adef9f1",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 43,
+      "branch": "review/sanctuary-unified-asset-xr-v1",
+      "sha": "bcd1a0e726c163e07aab5e9ac818eb98df44a178",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 42,
+      "branch": "feat/higher-self-avatar-studio-v2",
+      "sha": "7d4eaf933173516af7273a079480b6da7f06f672",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 41,
+      "branch": "feat/spatial-builder-digital-earth",
+      "sha": "4a235682ab684e3bce9d329b2cc81bce5c00d0e5",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 40,
+      "branch": "review/multiplayer-social-hardening-v1",
+      "sha": "676dfdca1fcedd3095b2d889a0ffed14719122b7",
+      "destination": "archive/realtime-xr"
+    },
+    {
+      "pr": 39,
+      "branch": "feat/avatar-rig-animation-pilot-v1",
+      "sha": "193fc05491b97474e9c6c3abcc7aeb794ec64940",
+      "destination": "platform candidate + archive history"
+    },
+    {
+      "pr": 38,
+      "branch": "feat/sanctuary-modular-kit-fal-pilot",
+      "sha": "5453765e4a25e0ad46fe5e90a894e808e03c4733",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 37,
+      "branch": "feat/spatial-xr-sanctuary-pilot",
+      "sha": "10fa4263d389119719f5adcd6a80f25c24c55200",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 36,
+      "branch": "feat/higher-self-human-pilot",
+      "sha": "46efa985f7813c22b96af1614ee3a6b6b386d902",
+      "destination": "platform candidate + archive history"
+    },
+    {
+      "pr": 35,
+      "branch": "feat/world-regeneration-integrator",
+      "sha": "60c087e576114a46211126d08453c3dab0ba64e2",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 34,
+      "branch": "feat/lemuria-member-dashboard",
+      "sha": "cd97a481bb4b2ab1315cbbb7759f03a48df6df84",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 33,
+      "branch": "review/world-regeneration-game-archive",
+      "sha": "af7650344694576c3eb9b2eefb278134710d2501",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 32,
+      "branch": "feat/lemuria-world-builder",
+      "sha": "282d18420769ece0597b565045d51f8bc2fe7500",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 30,
+      "branch": "review/lemuria-clean-portal-ux",
+      "sha": "8eb73a08cab258300043499c3a4d8b5f110f61c0",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 29,
+      "branch": "work/lemuria-social-world",
+      "sha": "d972e53627ba6a3a654e6dd1b7cf217d07ed4f2d",
+      "destination": "archive/lemuria-worlds + platform extraction"
+    },
+    {
+      "pr": 28,
+      "branch": "review/combined-launch-candidate",
+      "sha": "0ca991a59a92b113f95fcddf9b1a10cac5be2578",
+      "destination": "platform candidate + archive history"
+    },
+    {
+      "pr": 27,
+      "branch": "feat/shared-identity-contract",
+      "sha": "e4ac0d10f8bf96e4a0b4532265d6da4a387a028e",
+      "destination": "platform candidate + archive history"
+    },
+    {
+      "pr": 26,
+      "branch": "feat/private-community-applications",
+      "sha": "f6e3f6618aeef57f50df421b8e0dba906a161d69",
+      "destination": "platform candidate + archive history"
+    },
+    {
+      "pr": 25,
+      "branch": "work/staged-phases-8-10",
+      "sha": "568f62267b93879afce35115c534f3e6368e9e34",
+      "destination": "platform candidate + archive history"
+    },
+    {
+      "pr": 24,
+      "branch": "work/integrate-pages",
+      "sha": "7b52b94f8a1b844c9d105177f794dad20d041fc3",
+      "destination": "platform candidate + archive history"
+    }
+  ]
+}
