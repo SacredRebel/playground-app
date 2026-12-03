@@ -12,3 +12,8 @@ Feature freeze; ECOSYSTEM.md governs. PR #67 is the only open platform PR, base 
 
 ## Next
 Verify exact PR head's phase, isolated Supabase and Rust checks; correct any failure and merge only after green. Then perform the one-time Lemuria repository transfer according to ORGANIZE-PROMPT.md.
+
+## Exact-head CI follow-up — 3 December
+- At `66b08896a58f533950b23e58ea608946b8da7407`, phase gate [47218494583](https://github.com/SacredRebel/playground-app/actions/runs/47218494583) passed lint (23 warnings, zero errors), TypeScript, 92 tests across 31 files, build and Lighthouse mission accessibility (1.0). Browser smoke failed on mobile World Builder GLB download (30-second timeout at line 17). Isolated Supabase gate 47218494566 and Rust gate 47218494434 passed. Screenshot artifact [15780731918](https://github.com/SacredRebel/playground-app/actions/runs/47218494583/artifacts/15780731918) is partial, not acceptance evidence.
+- `747d8ff` gates the GLB export on a mounted scene, displays export progress and mounts the download anchor before clicking; `f0bff21` retains binary header/length and import/walk checks, requires success status, and captures screenshot and status diagnostics on failure. These are candidate corrections; exact-head CI has not yet verified them.
+- Keep PR #67 unmerged until all gates and both complete screenshot sets pass. The one-time Lemuria transfer, its licensing/LFS and independent build verification, and archive deletion remain gated. Do not change hosted data, deploy, activate finance or touch lemuria-life. Existing human-dependent blockers in BLOCKERS.md remain unchanged; CI failure is engineering work, not an owner task.
