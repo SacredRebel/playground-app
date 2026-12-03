@@ -1,0 +1,22 @@
+# Spatial XR device readiness — December 3, 2026
+
+Base: #53 exact 85c9a51a0ac1d6000ceddcd7a4d25960476cd15a. #50 advanced to 7aedd62585fc7ad890d2c16dd28d664aaa624103 (both phase and isolated gates failed). #55 visual branch advanced independently to 9869308cc6d834276affe1fe605959549f59496b; reconcile its gallery changes rather than replacing them. No assets, migrations, hosted configuration or external service changed.
+
+## Implemented
+- Sanctuary Quick Look keyed by AR scale/yaw and receives actual selected values. Static USDZ remains distinct from immersive gameplay.
+- Shared WorldXR reports negotiated DOM overlay, uses latest lifecycle callbacks, checks stale renderer before attaching, and reports flat fallback after denial.
+- Stage clears hit/head freshness on visibility change and every frame; rebase on regain. Conservative controller clearance samples walkable ground between user and target. Targets are glowing markers; select nearby station to inspect; select nearby portal to end VR and then transition worlds. Re-enter VR separately. No immersive social claim.
+- Sanctuary movement disabled during session request; social presence leaves on XR transition. Builder guards pending/active external draft edits/imports, while existing in-overlay transform controls remain.
+- Added Vitest regression cases for range, invalid input, thin wall and station limits.
+
+## Observed results
+Local Node 22.16.0 and tsc strict compilation of two manually reconstructed exact Git-blob-verified pure sources: sanctuary.ts 9e1a2e316d862af3795405a55721689f52daf5f7 and sanctuary-xr.ts 87d031bc4a34c3842804d351dadb68a6d79c608d. Nine assertions passed: clear nearby target, remote rejection, NaN rejection, thin-wall rejection, exact station boundary rejection, inside station acceptance, tracking jump reanchor, horizontal hit, out-of-bounds teleport. Synthetic fixture only, not full app/browser/device test. git ls-remote from execution environment failed DNS for github.com; no physical devices. No screenshots or hardware claims. 
+
+## Claude / Paul implementation and testing assignment
+1. Clone the actual repo using authorized GitHub access. Fetch the draft XR branch and latest #50/#51/#53/#55 heads. Resolve overlaps on a fresh reviewed integration branch, retaining visual/landmark layers and existing multiplayer foundation. Do not merge/deploy.
+2. Run npm ci, npm run lint, npm run typecheck, npm test, npm run build and existing browser fixtures, including gallery screenshots and isolated fresh/upgrade DB gates. Fix exact failures, no test weakening. Test native XR lifecycle with controlled mock: denied request, renderer replaced while pending/attaching, session ended during startup, overlay supported/absent, hidden and visible transitions, exit/reentry. Test station inspection and portal selection ends session before changing world; verify real portals near colliders. Preserve prior 24 route tests. Verify editor guards and imported kit GLB.
+3. With authorized private HTTPS preview, record Android Chrome ARCore placement, rotation, scaling, repositioning, tracking loss, permission denial and World Builder selected kit asset. On iPhone Safari prepare actual sanctuary and composed world USDZ at two transforms, open native Quick Look, verify scale/material integrity. On physical Quest 3 test controller, teleport, interaction targets, rebase, slow stick and portal exit. No physical boundary substitution. Human with hardware must execute; do not mark based on emulation.
+4. Attach actual screenshots/recordings, USDZ archive, device/OS/browser, commit, expected/observed, pass/fail and logs to the PR. Distinguish desktop/mobile emulation and physical hardware. Do not disclose credentials or personal camera details.
+5. Hand Paul the verified incremental commit, CI logs, unresolved blockers and device evidence. Do not apply hosted DB migration, deploy to production, purchase services or claim immersive multiplayer. Review prior acceptance handoff #53 comment 7365912055.
+
+Unverified: React/Three integration build, real browser rendering, negotiated overlays, controller selection, exact portal/session sequencing, native USDZ, physical tracking and headset performance. Guard against renderer replacement during async setSession and ensure no stale callbacks, and check interaction marker visibility in headset; these need actual integration tests. No UI or device evidence fabricated.
