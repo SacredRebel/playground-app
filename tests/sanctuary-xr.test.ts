@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import manifest from '../public/worlds/lemurian-sanctuary/manifest.json';
 import {canWalk,walk,type SanctuaryManifest} from '../src/lib/playground/sanctuary';
-import {horizontalSurface,teleportDestination,teleportOffset,TABLETOP_SCALE,trackedWalk} from '../src/lib/playground/sanctuary-xr';
+import {horizontalSurface,teleportDestination,teleportOffset,TABLETOP_SCALE,trackedWalk,clearInteractionPath} from '../src/lib/playground/sanctuary-xr';
 const m=manifest as SanctuaryManifest;
 describe('sanctuary spatial pilot',()=>{
  it('reuses a valid asset spawn and blocks water and out of bounds',()=>{expect(canWalk(m,m.spawn)).toBe(true);expect(canWalk(m,{x:20,z:0})).toBe(false);expect(canWalk(m,{x:100,z:0})).toBe(false);expect(walk(m,{x:14,z:0},6,0).x).toBeLessThan(15)});
@@ -11,3 +11,5 @@ describe('sanctuary spatial pilot',()=>{
 });
 
 describe('tracking comfort and placement',()=>{it('rejects malformed surface transforms',()=>{const a=[1,0,0,0,0,1,0,0,0,0,1,0,1,0,-1,1];a[4]=2;expect(horizontalSurface(a)).toBe(false);a[4]=0;a[15]=2;expect(horizontalSurface(a)).toBe(false)});it('reanchors a tracking jump without moving the virtual avatar',()=>{const p={x:0,z:8};const r=trackedWalk(m,p,{x:4,z:0},{x:0,z:-8});expect(r.position).toEqual(p);expect(r.offset).toEqual({x:4,z:-8});expect(r.corrected).toBe(true)});it('clamps physical tracking against the pond collision',()=>{const p={x:14,z:0};const r=trackedWalk(m,p,{x:1,z:0},{x:-14,z:0});expect(canWalk(m,r.position)).toBe(true);expect(r.position.x).toBeLessThan(14.31);expect(r.corrected).toBe(true)});it('preserves a small clear tracked step',()=>{const r=trackedWalk(m,{x:0,z:8},{x:.2,z:0},{x:0,z:-8});expect(r.position.x).toBeCloseTo(.2);expect(r.corrected).toBe(false)})});
+
+describe('XR controller interaction clearance',()=>{const open={...m,bounds:{minX:-5,maxX:5,minZ:-5,maxZ:5},colliders:[]};it('accepts a nearby clear target and rejects remote or invalid targets',()=>{expect(clearInteractionPath(open,{x:0,z:0},{x:1,z:0})).toBe(true);expect(clearInteractionPath(open,{x:0,z:0},{x:3,z:0})).toBe(false);expect(clearInteractionPath(open,{x:0,z:0},{x:NaN,z:0})).toBe(false)});it('rejects a target across a thin wall even when both endpoints are walkable',()=>{const wall={...open,colliders:[{kind:'box' as const,x:0,z:0,w:.1,d:3}]};expect(clearInteractionPath(wall,{x:-1,z:0},{x:1,z:0})).toBe(false)});it('keeps station interaction below two meters',()=>{expect(clearInteractionPath(open,{x:0,z:0},{x:2,z:0},2)).toBe(false);expect(clearInteractionPath(open,{x:0,z:0},{x:1.9,z:0},2)).toBe(true)})});
