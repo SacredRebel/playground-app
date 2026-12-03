@@ -40,6 +40,12 @@ try{
     await page.waitForTimeout(700);
     await canvas.screenshot({path:root+'/'+profile+'-'+w.id+'-close.png'});
     row.close=await sample();
+    if(w.id==='lemurian-sanctuary'){
+     const download=page.waitForEvent('download',{timeout:15000});
+     await page.getByRole('button',{name:'Capture world photo'}).click();
+     const photo=await download;const bytes=await readFile(await photo.path());
+     assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    }
     for(const mode of ['golden','dawn']){
      await page.getByRole('combobox',{name:'Time of day'}).selectOption(mode);
      await page.waitForTimeout(450);
