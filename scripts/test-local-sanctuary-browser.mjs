@@ -19,7 +19,12 @@ try{const a=await user('Sanctuary Alpha'),b=await user('Sanctuary Beta');const c
  // Wait for actual presence heartbeat via peer list before sending game mutations.
  await pb.getByRole('list',{name:'Shared world travelers'}).getByText('Sanctuary Alpha · position -5, -4',{exact:true}).waitFor({timeout:15000});await pa.getByRole('list',{name:'Shared world travelers'}).getByText('Sanctuary Beta · position -5, -4',{exact:true}).waitFor({timeout:15000});
  await projectA.getByRole('button',{name:'Prepare a concept plan'}).click();await projectB.getByRole('button',{name:'Plant the shared garden'}).waitFor({timeout:15000});assert.ok(await projectA.getByRole('button',{name:'Plant the shared garden'}).isDisabled());await projectB.getByRole('button',{name:'Plant the shared garden'}).click();await projectA.getByRole('button',{name:'Review the virtual garden'}).click({timeout:15000});await projectB.getByRole('link',{name:'Explore physical mission'}).waitFor({timeout:15000});
+ mkdirSync('artifacts/journey',{recursive:true});
+ await projectA.scrollIntoViewIfNeeded();
+ await projectB.scrollIntoViewIfNeeded();
+ await pa.screenshot({path:'artifacts/journey/sanctuary-desktop.png',fullPage:true});
+ await pb.screenshot({path:'artifacts/journey/sanctuary-mobile.png',fullPage:true});
  await pb.getByRole('button',{name:'Leave shared world'}).click();await pa.getByRole('list',{name:'Shared world travelers'}).getByText(/Sanctuary Beta/).waitFor({state:'detached',timeout:15000});
- mkdirSync('artifacts/journey',{recursive:true});await pa.screenshot({path:'artifacts/journey/sanctuary-desktop.png',fullPage:true});await pb.screenshot({path:'artifacts/journey/sanctuary-mobile.png',fullPage:true});await pa.getByRole('button',{name:'Exit world',exact:true}).click();await pa.getByRole('heading',{name:'The World Portal',exact:true}).waitFor();console.log('PASS two independent authenticated browser contexts, desktop/mobile shared sanctuary, movement, text and leave');
+ await pa.getByRole('button',{name:'Exit world',exact:true}).click();await pa.getByRole('heading',{name:'The World Portal',exact:true}).waitFor();console.log('PASS two independent authenticated browser contexts, desktop/mobile shared sanctuary, movement, text and leave');
  }finally{await ca.close();await cb.close()}
 }finally{await browser.close();for(const id of users)check(await service.auth.admin.deleteUser(id))}

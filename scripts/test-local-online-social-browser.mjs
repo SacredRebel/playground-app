@@ -16,9 +16,9 @@ try{
  for(const p of [pa,pb])await panel(p).getByText('1 travelers',{exact:true}).waitFor({timeout:30000});
  await pb.getByRole('button',{name:'Move east'}).click();await pb.getByText(/position 1, 0/).waitFor({timeout:20000});
  await panel(pa).getByRole('button',{name:'People',exact:true}).click();await panel(pa).getByText(/1.0 world units/).waitFor({timeout:20000});await panel(pa).getByRole('button',{name:'Chat',exact:true}).click();
- // Poll requests can occupy the transport briefly; retry only the unacknowledged send.
+ // Foreground sends wait for in-flight polls; submit once and verify actual delivery.
  await pa.getByRole('textbox',{name:'World message'}).fill('Independent browser sanctuary');
- for(let i=0;i<6;i++){await pa.getByRole('button',{name:'Send message'}).click();if(await pa.getByRole('textbox',{name:'World message'}).inputValue()==='')break;await pa.waitForTimeout(350)}
+ await pa.getByRole('button',{name:'Send message',exact:true}).click();
  await pb.getByRole('log').getByText('Independent browser sanctuary',{exact:true}).waitFor({timeout:20000});
  await pa.screenshot({path:'artifacts/journey/online-sanctuary-desktop.png'});await pb.screenshot({path:'artifacts/journey/online-sanctuary-mobile.png'});
  await pb.getByRole('button',{name:'Leave social room'}).click();await panel(pa).getByText('0 travelers',{exact:true}).waitFor({timeout:20000});
