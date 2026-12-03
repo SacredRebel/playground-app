@@ -1,11 +1,11 @@
 export const options={
  hairStyle:[['short','Short'],['swept','Swept back'],['long','Long flowing'],['braids','Braids'],['bun','Tied bun'],['shaved','Shaved']],
  faceShape:[['balanced','Balanced'],['oval','Oval'],['round','Round'],['angular','Angular']],
- ears:[['human','Natural human'],['subtle','Subtle Lemurian']],
+ ears:[['human','Natural human'],['subtle','Subtle variation']],
  eyeColor:[['#493525','Brown'],['#426b70','Blue'],['#56724d','Green'],['#9a773e','Hazel'],['#53585e','Grey']],
  build:[['balanced','Balanced'],['slender','Slender'],['broad','Broad']],
- clothing:[['linen','Natural linen'],['steward','Earth steward'],['ceremonial','Temple attire']],
- accessory:[['none','None'],['pendant','Gold pendant'],['headband','Fine headband']],
+ clothing:[['linen','Basic'],['steward','Casual']],
+ accessory:[['none','None']],
 } as const;
 export type StyleKey=keyof typeof options;
 export type AvatarStyle={ [K in StyleKey]:typeof options[K][number][0] };

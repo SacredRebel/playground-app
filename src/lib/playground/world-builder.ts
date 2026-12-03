@@ -1,4 +1,3 @@
-import world from '../../data/future-earth-world.v1.json';
 export const vision='Use the virtual world to organize and create a better physical reality. Regenerate yourself, collaborate with humanity, regenerate Earth.';
 export const stages=['Concept','Research','Design','Approvals','Resources','Implementation','Verified completion'] as const;
 export const kinds=['temple','garden','water','home','learning'] as const;
@@ -9,7 +8,6 @@ export const initialDraft:Draft={version:1,name:'Example community layout',statu
 const num=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 export function validateDraft(v:unknown):v is Draft{if(!v||typeof v!=='object')return false;const d=v as Draft;return d.version===1&&d.status==='concept_only'&&typeof d.name==='string'&&d.name.trim().length>0&&d.name.length<=80&&Array.isArray(d.pieces)&&d.pieces.length<=40&&new Set(d.pieces.map(p=>p?.id)).size===d.pieces.length&&d.pieces.every(p=>p&&typeof p.id==='string'&&/^[a-z0-9-]{1,64}$/.test(p.id)&&kinds.includes(p.kind)&&num(p.x,-15,15)&&num(p.z,-15,15)&&num(p.rotation,-180,180)&&num(p.scale,.5,2))}
 export function cleanDraft(d:Draft):Draft{if(!validateDraft(d))throw Error('Invalid concept layout');return{version:1,status:'concept_only',name:d.name.trim(),pieces:d.pieces.map(({id,kind,x,z,rotation,scale})=>({id,kind,x,z,rotation,scale}))}}
-export const developmentProjects=world.portals.map(p=>({id:p.entityId,title:p.title,zone:p.id,phase:p.modelPhase,missionIds:p.missionIds,status:'concept_only' as const}));
 const descriptions:Record<Kind,string>={temple:'Accessible gathering pavilion with human-scale colonnades',garden:'Regenerative food garden with timber raised beds, diverse planting and accessible pathways',water:'Shallow water feature with basin and ecological planting; conceptual only',home:'Small landscape-integrated home of rammed earth, stone and timber with passive shade',learning:'Open-air learning pavilion with roof, columns and seating'};
 export const anchor='Community-neutral architectural concept, natural human scale, realistic daylight, appropriate materials and vegetation. No exaggerated fantasy or theme-park aesthetic.';
 export function assetPrompt(kind:Kind){return anchor+' Create one isolated modular 3D asset: '+descriptions[kind]+'. Separate editable geometry, clean topology, meter scale, grounded origin, PBR textures, no text, no people, no baked background. GLB export, mobile LOD and separate collision proxy. Concept not engineering or construction documentation.'}

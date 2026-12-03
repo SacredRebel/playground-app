@@ -28,7 +28,7 @@ export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps
 
   return (
     <>
-      <div className="lemuria-topbar fixed top-4 left-4 right-4 sm:top-6 sm:left-6 sm:right-6 flex justify-between items-center z-50 pointer-events-none">
+      <div className="fixed top-4 left-4 right-4 sm:top-6 sm:left-6 sm:right-6 flex justify-between items-center z-50 pointer-events-none">
         <motion.button
           className="p-3 rounded-full bg-primary text-primary-foreground shadow-md pointer-events-auto"
           aria-label="Open menu"
