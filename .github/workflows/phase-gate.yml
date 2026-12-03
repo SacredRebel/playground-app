@@ -1,6 +1,7 @@
 name: Playground phase gate
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main, feat/lemuria-member-dashboard, feat/world-regeneration-integrator, review/playground-final-integration, review/playground-guided-game-beta, review/world-architecture-detail-pass, review/playground-private-beta-release]
 permissions:
@@ -15,50 +16,127 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - name: Install locked dependencies
+        id: dependencies
+        run: |
+          mkdir -p artifacts/ci-diagnostics
+          node --version
+          npm --version
+          set -o pipefail
+          npm ci 2>&1 | tee artifacts/ci-diagnostics/npm-ci.txt
       # Temporary pinned tooling until the lockfile can be regenerated and reviewed.
-      - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
-      - run: node scripts/generate-lemuria-assets.mjs --check
-      - run: node scripts/build-world-detail.mjs --check
-      - run: node scripts/gallery-architecture-qa.mjs
-      - run: python3 scripts/test_higher_self_preflight.py
-      - run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; node scripts/validate-sanctuary-production.mjs 2>&1 | tee artifacts/ci-diagnostics/sanctuary-assets.txt
-      - run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm run lint 2>&1 | tee artifacts/ci-diagnostics/lint.txt
+      - name: Install pinned test tools
+        id: test_tools
+        run: |
+          set -o pipefail
+          npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1 2>&1 | tee artifacts/ci-diagnostics/test-tools.txt
+      - name: generated assets
+        id: generated_assets
+        run: |
+          mkdir -p artifacts/ci-diagnostics
+          set -o pipefail
+          node scripts/generate-lemuria-assets.mjs --check 2>&1 | tee artifacts/ci-diagnostics/generated_assets.txt
+      - name: world detail
+        id: world_detail
+        run: |
+          mkdir -p artifacts/ci-diagnostics
+          set -o pipefail
+          node scripts/build-world-detail.mjs --check 2>&1 | tee artifacts/ci-diagnostics/world_detail.txt
+      - name: gallery qa
+        id: gallery_qa
+        run: |
+          mkdir -p artifacts/ci-diagnostics
+          set -o pipefail
+          node scripts/gallery-architecture-qa.mjs 2>&1 | tee artifacts/ci-diagnostics/gallery_qa.txt
+      - name: avatar preflight
+        id: avatar_preflight
+        run: |
+          mkdir -p artifacts/ci-diagnostics
+          set -o pipefail
+          python3 scripts/test_higher_self_preflight.py 2>&1 | tee artifacts/ci-diagnostics/avatar_preflight.txt
+      - name: sanctuary-assets
+        id: sanctuary
+        run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; node scripts/validate-sanctuary-production.mjs 2>&1 | tee artifacts/ci-diagnostics/sanctuary-assets.txt
+      - name: lint
+        id: lint
+        run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm run lint 2>&1 | tee artifacts/ci-diagnostics/lint.txt
         if: always()
-      - run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm run typecheck 2>&1 | tee artifacts/ci-diagnostics/typecheck.txt
+      - name: typecheck
+        id: types
+        run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm run typecheck 2>&1 | tee artifacts/ci-diagnostics/typecheck.txt
         if: always()
-      - run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm test 2>&1 | tee artifacts/ci-diagnostics/unit.txt
+      - name: unit
+        id: unit
+        run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm test 2>&1 | tee artifacts/ci-diagnostics/unit.txt
         if: always()
-      - run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm run build 2>&1 | tee artifacts/ci-diagnostics/build.txt
+      - name: build
+        id: build
+        run: mkdir -p artifacts/ci-diagnostics; set -o pipefail; npm run build 2>&1 | tee artifacts/ci-diagnostics/build.txt
         if: always()
-      - run: npx playwright install --with-deps chromium
-        if: always()
+      - name: Install Chromium
+        id: chromium
+        if: ${{ !cancelled() && steps.test_tools.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          npx playwright install --with-deps chromium 2>&1 | tee artifacts/ci-diagnostics/chromium.txt
       - name: Browser smoke and screenshots
-        if: always()
+        id: browser
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/playground-preview.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-          node scripts/validate-stock-avatars.mjs
+          mkdir -p artifacts/ci-diagnostics
+          curl -fsS http://127.0.0.1:4173/ >/dev/null || { cp /tmp/playground-preview.log artifacts/ci-diagnostics/preview.txt; exit 1; }
+          set -o pipefail
+          node scripts/validate-stock-avatars.mjs 2>&1 | tee artifacts/ci-diagnostics/stock-models.txt
           mkdir -p artifacts/ci-diagnostics
           set -o pipefail
           node scripts/verify-human-pilot.mjs artifacts/phase1/higher-self-v4/models artifacts/phase1/stock-models 2>&1 | tee artifacts/ci-diagnostics/higher-self-models.txt
           TEST_STOCK_AVATARS=1 node scripts/phase1-browser.mjs 2>&1 | tee artifacts/ci-diagnostics/browser.txt
       - name: Higher Self V4 browser acceptance
-        if: always()
+        id: higher_self
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: |
           mkdir -p artifacts/ci-diagnostics
           set -o pipefail
           curl -fsS http://127.0.0.1:4173/ >/dev/null
           node scripts/test-higher-self-v4-browser.mjs 2>&1 | tee artifacts/ci-diagnostics/higher-self-browser.txt
       - name: Mission accessibility gate
-        if: always()
+        id: accessibility
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
         run: |
           if test -f src/pages/MissionEditor.tsx; then
             npm run preview -- --host 127.0.0.1 --port 4174 >/tmp/lh-preview.log 2>&1 &
             for i in {1..30}; do curl -fsS http://127.0.0.1:4174/ >/dev/null && break; sleep 1; done
+            curl -fsS http://127.0.0.1:4174/missions >/dev/null
             npx --yes lighthouse@12.2.0 http://127.0.0.1:4174/missions --chrome-flags='--headless --no-sandbox' --only-categories=accessibility --output=json --output-path=artifacts/phase1/mission-lighthouse.json --quiet
             node -e "const s=require('./artifacts/phase1/mission-lighthouse.json').categories.accessibility.score; console.log('Mission accessibility score:',s); if(s<0.9)process.exit(1)"
           fi
+      - name: Record exact revision and gate outcomes
+        if: always()
+        run: |
+          mkdir -p artifacts/ci-diagnostics
+          {
+          echo "## Release verification"
+          echo "Commit: $(git rev-parse HEAD)"
+          echo '| Check | Outcome |'
+          echo '| --- | --- |'
+          echo '| dependencies | ${{ steps.dependencies.outcome }} |'
+          echo '| test_tools | ${{ steps.test_tools.outcome }} |'
+          echo '| generated_assets | ${{ steps.generated_assets.outcome }} |'
+          echo '| world_detail | ${{ steps.world_detail.outcome }} |'
+          echo '| gallery_qa | ${{ steps.gallery_qa.outcome }} |'
+          echo '| avatar_preflight | ${{ steps.avatar_preflight.outcome }} |'
+          echo '| sanctuary | ${{ steps.sanctuary.outcome }} |'
+          echo '| lint | ${{ steps.lint.outcome }} |'
+          echo '| types | ${{ steps.types.outcome }} |'
+          echo '| unit | ${{ steps.unit.outcome }} |'
+          echo '| build | ${{ steps.build.outcome }} |'
+          echo '| chromium | ${{ steps.chromium.outcome }} |'
+          echo '| browser | ${{ steps.browser.outcome }} |'
+          echo '| higher_self | ${{ steps.higher_self.outcome }} |'
+          echo '| accessibility | ${{ steps.accessibility.outcome }} |'
+          } | tee artifacts/ci-diagnostics/gate-summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
