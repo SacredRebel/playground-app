@@ -1,12 +1,8 @@
 name: Isolated Supabase gate
 on:
+  # Authenticated browser and security regression gate also covers frontend-only PRs.
   pull_request:
-    paths:
-      - 'supabase/**'
-      - '.github/workflows/local-supabase.yml'
-      - 'scripts/test-local-*.mjs'
-      - 'scripts/import-mission-drafts.mjs'
-      - 'src/lib/playground/profile-bootstrap.ts'
+  workflow_dispatch:
   push:
     branches: [main, review/multiplayer-security-reconciliation, feat/lemuria-member-dashboard, feat/world-regeneration-integrator, review/playground-final-integration, review/playground-guided-game-beta, review/world-architecture-detail-pass]
 permissions:
