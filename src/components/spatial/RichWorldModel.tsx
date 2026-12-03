@@ -12,7 +12,7 @@ export function classifySurface(name:string):SurfaceKind|undefined{
  if(/cedar|wood|timber|bark/.test(n))return 'wood';
  if(/foliage|leaf|sage$/.test(n))return 'leaf';
  if(/grass|meadow|soil|mulch|terrain/.test(n))return 'ground';
- if(/stone|plaster|paving|path|limestone|boulder/.test(n))return 'stone';
+ if(/stone|plaster|paving|path|limestone|boulder|ivory|^sand$/.test(n))return 'stone';
  return undefined;
 }
 const mode:Record<SurfaceKind,number>={stone:1,wood:2,ground:3,leaf:4,water:5,metal:6,glass:7};
