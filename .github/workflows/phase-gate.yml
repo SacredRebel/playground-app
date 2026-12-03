@@ -2,7 +2,7 @@ name: Playground phase gate
 on:
   pull_request:
   push:
-    branches: [main, feat/lemuria-member-dashboard, feat/world-regeneration-integrator, review/playground-final-integration, review/playground-guided-game-beta, review/world-architecture-detail-pass]
+    branches: [main, feat/lemuria-member-dashboard, feat/world-regeneration-integrator, review/playground-final-integration, review/playground-guided-game-beta, review/world-architecture-detail-pass, review/playground-private-beta-release]
 permissions:
   contents: read
 jobs:
@@ -41,7 +41,15 @@ jobs:
           node scripts/validate-stock-avatars.mjs
           mkdir -p artifacts/ci-diagnostics
           set -o pipefail
+          node scripts/verify-human-pilot.mjs artifacts/phase1/higher-self-v4/models artifacts/phase1/stock-models 2>&1 | tee artifacts/ci-diagnostics/higher-self-models.txt
           TEST_STOCK_AVATARS=1 node scripts/phase1-browser.mjs 2>&1 | tee artifacts/ci-diagnostics/browser.txt
+      - name: Higher Self V4 browser acceptance
+        if: always()
+        run: |
+          mkdir -p artifacts/ci-diagnostics
+          set -o pipefail
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+          node scripts/test-higher-self-v4-browser.mjs 2>&1 | tee artifacts/ci-diagnostics/higher-self-browser.txt
       - name: Mission accessibility gate
         if: always()
         run: |
