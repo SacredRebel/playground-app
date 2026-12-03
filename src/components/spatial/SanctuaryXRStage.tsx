@@ -4,7 +4,7 @@ import {Group,Matrix4,Quaternion,Vector3,DoubleSide} from 'three';
 import type {WorldXRMode} from './WorldXR';
 import {canWalk,walk,type Point,type SanctuaryManifest} from '../../lib/playground/sanctuary';
 import {freshHit,stickVector,raySelection,type SpatialTarget} from '../../lib/playground/spatial-controls';
-import {horizontalSurface,TABLETOP_SCALE,teleportDestination,teleportOffset,trackedWalk} from '../../lib/playground/sanctuary-xr';
+import {horizontalSurface,TABLETOP_SCALE,teleportDestination,teleportOffset,trackedWalk,clearInteractionPath} from '../../lib/playground/sanctuary-xr';
 
 export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABLETOP_SCALE,yaw=0,smooth=false,targets=[],onInteract,ruler=false,initialPosition,resetPlacement=0,onTrackingStatus}:{mode:WorldXRMode;manifest:SanctuaryManifest;onTeleport:(p:Point)=>void;children:ReactNode;arScale?:number;yaw?:number;smooth?:boolean;targets?:SpatialTarget[];onInteract?:(id:string)=>void;ruler?:boolean;initialPosition?:Point;resetPlacement?:number;onTrackingStatus?:(status:string)=>void}){
  const {gl}=useThree(),root=useRef<Group>(null),marker=useRef<Group>(null),source=useRef<XRHitTestSource|null>(null);
@@ -22,26 +22,27 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
  useEffect(()=>{
   const session=gl.xr.getSession();if(!session)return;
   let disposed=false;const space=gl.xr.getReferenceSpace();const reset=()=>{hit.current=null;fresh.current=0;head.current=null;needsRebase.current=true;if(ar){placed.current=false;if(root.current)root.current.visible=false}status('Tracking origin changed; scan again or re-center.');};space?.addEventListener('reset',reset);
+  const visibility=()=>{hit.current=null;fresh.current=0;head.current=null;needsRebase.current=true;if(marker.current)marker.current.visible=false;if(session.visibilityState!=='visible'){if(ar&&root.current)root.current.visible=false;status('Immersive view paused.')}else status('Reacquiring tracking.');};session.addEventListener('visibilitychange',visibility);
   if(ar){
    void (async()=>{try{const viewer=await session.requestReferenceSpace('viewer');if(disposed)return;const next=await session.requestHitTestSource?.({space:viewer});if(next){if(disposed)next.cancel();else source.current=next}else if(!disposed)status('Surface detection unavailable. Use desktop or Apple Quick Look.')}catch{if(!disposed)status('Surface detection unavailable. Use desktop or Apple Quick Look.')}})();
   }
   const select=(event:XRInputSourceEvent)=>{
-   const space=gl.xr.getReferenceSpace();if(!space||!root.current||session.visibilityState!=='visible')return;
+   const space=gl.xr.getReferenceSpace();if(!space||!root.current||session.visibilityState!=='visible'||event.frame.session!==session)return;
    if(ar){
     if(!hit.current||!freshHit(performance.now(),fresh.current))return;
     root.current.matrix.copy(hit.current);root.current.matrixWorldNeedsUpdate=true;root.current.visible=true;placed.current=true;status('Model placed. Select another level surface to reposition.');
    }else if(head.current&&freshHit(performance.now(),fresh.current)){
-    const pose=event.frame.getPose(event.inputSource.targetRaySpace,space);if(!pose)return;const q=pose.transform.orientation;const dir=new Vector3(0,0,-1).applyQuaternion(new Quaternion(q.x,q.y,q.z,q.w));const selected=raySelection(pose.transform.position,dir,settings.current.targets,offset.current,head.current);if(selected){settings.current.onInteract?.(selected);return}const p=target(event.frame,event.inputSource,space);if(!p)return;
+    const pose=event.frame.getPose(event.inputSource.targetRaySpace,space);if(!pose)return;const q=pose.transform.orientation;const dir=new Vector3(0,0,-1).applyQuaternion(new Quaternion(q.x,q.y,q.z,q.w));const selected=raySelection(pose.transform.position,dir,settings.current.targets.filter(t=>clearInteractionPath(manifest,lastSafe.current,t,t.id==='station'?2:2.4)),offset.current,head.current);if(selected){settings.current.onInteract?.(selected);return}const p=target(event.frame,event.inputSource,space);if(!p)return;
     offset.current=teleportOffset(p,head.current);root.current.position.set(offset.current.x,0,offset.current.z);lastSafe.current=p;settings.current.onTeleport(p);
    }
   };
   session.addEventListener('select',select);
-  return()=>{disposed=true;session.removeEventListener('select',select);space?.removeEventListener('reset',reset);source.current?.cancel();source.current=null;hit.current=null;head.current=null;fresh.current=0};
+  return()=>{disposed=true;session.removeEventListener('select',select);session.removeEventListener('visibilitychange',visibility);space?.removeEventListener('reset',reset);source.current?.cancel();source.current=null;hit.current=null;head.current=null;fresh.current=0};
  // Mode, manifest and renderer are immutable for this session; target uses only mutable refs.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[gl,mode,manifest]);
  useFrame((_,dt,frame)=>{
-  if(!marker.current)return;marker.current.visible=false;hit.current=null;head.current=null;
+  if(!marker.current)return;marker.current.visible=false;hit.current=null;head.current=null;fresh.current=0;
   const space=gl.xr.getReferenceSpace();if(!frame||!space)return;const session=(frame as XRFrame).session;if(session.visibilityState!=='visible'){fresh.current=0;needsRebase.current=true;if(ar&&root.current)root.current.visible=false;status('Immersive view paused.');return;}
   if(ar){
    if(!frame.getViewerPose(space)){if(root.current)root.current.visible=false;status('Tracking lost. Hold still and scan your surroundings.');return;}if(root.current)root.current.visible=placed.current;
@@ -60,7 +61,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
  });
  return <>
   <group ref={root} visible={!ar} matrixAutoUpdate={!ar} position={ar?[0,0,0]:[-manifest.spawn.x,0,-manifest.spawn.z]}>
-   <group scale={ar?arScale:1} rotation={[0,ar?yaw*Math.PI/180:0,0]}>{children}{!ar&&manifest.portals.map(p=><mesh key={p.id} position={[p.x,.05,p.z]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.65,.82,32]}/><meshBasicMaterial color="#d4ae66" side={DoubleSide}/></mesh>)}</group>{ar&&ruler&&<group position={[0,.025,0]}><mesh><boxGeometry args={[1,.018,.018]}/><meshBasicMaterial color="#fff3a0"/></mesh>{[-.5,.5].map(x=><mesh key={x} position={[x,0,0]}><boxGeometry args={[.018,.018,.1]}/><meshBasicMaterial color="#fff3a0"/></mesh>)}</group>}
+   <group scale={ar?arScale:1} rotation={[0,ar?yaw*Math.PI/180:0,0]}>{children}{!ar&&targets.map(t=><mesh key={'target-'+t.id} position={[t.x,t.y,t.z]}><sphereGeometry args={[.14,12,8]}/><meshBasicMaterial color="#b6f4d1" toneMapped={false}/></mesh>)}{!ar&&manifest.portals.map(p=><mesh key={p.id} position={[p.x,.05,p.z]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.65,.82,32]}/><meshBasicMaterial color="#d4ae66" side={DoubleSide}/></mesh>)}</group>{ar&&ruler&&<group position={[0,.025,0]}><mesh><boxGeometry args={[1,.018,.018]}/><meshBasicMaterial color="#fff3a0"/></mesh>{[-.5,.5].map(x=><mesh key={x} position={[x,0,0]}><boxGeometry args={[.018,.018,.1]}/><meshBasicMaterial color="#fff3a0"/></mesh>)}</group>}
   </group>
   <group ref={marker} matrixAutoUpdate={false} visible={false}><mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={ar?[.08,.105,32]:[.24,.35,32]}/><meshBasicMaterial color="#b6f4d1" side={DoubleSide}/></mesh></group>
  </>;
