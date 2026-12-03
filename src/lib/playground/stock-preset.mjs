@@ -1,5 +1,5 @@
 // Portable, non-biometric stock character preferences. Never a raw face or private GLB.
-export const stockIds=['aarav','ananya'];
+export const stockIds=['aarav','ananya','higher-self-masculine','higher-self-feminine'];
 export const presetLimits={height:[1.5,2],width:[.85,1.15],smile:[0,.45],brow:[0,.35]};
 export function defaultStockPreset(stockId){if(!stockIds.includes(stockId))throw Error('Unknown stock avatar');return {version:1,stockId,height:1.8,width:1,smile:0,brow:0}}
 export function parseStockPreset(value){

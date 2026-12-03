@@ -37,6 +37,7 @@ jobs:
           for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node scripts/validate-stock-avatars.mjs
           node scripts/verify-human-pilot.mjs artifacts/phase1/higher-self-v4/models artifacts/phase1/stock-models
+          node scripts/build-higher-self-avatars.mjs artifacts/phase1/stock-models --check
           TEST_STOCK_AVATARS=1 node scripts/phase1-browser.mjs
           node scripts/test-higher-self-v4-browser.mjs
       - name: Mission accessibility gate

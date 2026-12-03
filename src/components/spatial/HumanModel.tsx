@@ -84,7 +84,7 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     for(const m of prepared.morphs)if(m.mesh.morphTargetInfluences)m.mesh.morphTargetInfluences[m.index]=m.previous;
     if (next !== active.current) {
       active.current?.fadeOut(0.18);
-      if(next){const loop=/^(idle|walk|dance|run|meditation|speak)$/i.test(next.getClip().name)||animated;next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(0.18).play();}
+      if(next){const loop=/^(idle|walk|dance|run|meditation|speak|gesture|listen)$/i.test(next.getClip().name)||animated;next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(0.18).play();}
       active.current = next;
     }
     next?.setEffectiveTimeScale(running && next === prepared.walk ? 1.55 : 1);

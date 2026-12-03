@@ -1,0 +1,77 @@
+{
+ "schemaVersion": 1,
+ "license": "Body, face and rig: Microsoft Rocketbox, MIT (see public/assets/rocketbox-license.txt). Motion, linen texture pass, cord and fitting: original Lemuria work. Pendant and cuff: Lemuria accessory generator v1 (rights review noted in its manifest).",
+ "build": "node scripts/build-higher-self-avatars.mjs <dir with pinned aarav.glb and ananya.glb>",
+ "assets": [
+  {
+   "id": "higher-self-masculine",
+   "label": "Higher Self · masculine",
+   "name": "higher-self-masculine.glb",
+   "path": "/assets/avatars/higher-self/higher-self-masculine.glb",
+   "sourceModel": "Male_Adult_04",
+   "sourceSha256": "ebe6b1596256f314d1356cfc2f42d28203b5bf1864d0bf139845cb9d13ee6500",
+   "size": 4993056,
+   "sha256": "190b06a3d36a94d7485406ffba4bf9a7826f56297d35335506326a09fbae31d5",
+   "gitBlobSha": "d20fa340dec93bd34c837e6baf6c929c7da6965f",
+   "clips": [
+    "Idle",
+    "Walk",
+    "Sit",
+    "Dance",
+    "Wave",
+    "Smile",
+    "Blink",
+    "Run",
+    "Meditation",
+    "Speak",
+    "Gesture",
+    "Listen",
+    "HeartGreeting"
+   ],
+   "accessors": 469,
+   "triangles": 10604,
+   "joints": 80,
+   "morphTargets": 67,
+   "fit": {
+    "pendantY": 1.314397,
+    "cuffScale": 1.457594,
+    "wristRadius": 0.041185
+   }
+  },
+  {
+   "id": "higher-self-feminine",
+   "label": "Higher Self · feminine",
+   "name": "higher-self-feminine.glb",
+   "path": "/assets/avatars/higher-self/higher-self-feminine.glb",
+   "sourceModel": "Female_Adult_07",
+   "sourceSha256": "da87409e17292434ce468113888e40e1ce2259ccfe27214a775f8b1cd58066dd",
+   "size": 4762216,
+   "sha256": "73f05815188983f8c66f18d652e3bcb9c0e0a2ba28e6367fd37f8e408d78f564",
+   "gitBlobSha": "d7d52a7f18dd7ef03db583df0c3d29c374222798",
+   "clips": [
+    "Idle",
+    "Walk",
+    "Sit",
+    "Dance",
+    "Wave",
+    "Smile",
+    "Blink",
+    "Run",
+    "Meditation",
+    "Speak",
+    "Gesture",
+    "Listen",
+    "HeartGreeting"
+   ],
+   "accessors": 475,
+   "triangles": 10228,
+   "joints": 80,
+   "morphTargets": 67,
+   "fit": {
+    "pendantY": 1.296877,
+    "cuffScale": 1.700086,
+    "wristRadius": 0.048703
+   }
+  }
+ ]
+}

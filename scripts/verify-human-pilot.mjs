@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {buildHumanPilot,readPilotGlb,pilotClipNames} from '../src/lib/playground/avatar-pilot.mjs';
+import {buildHumanPilot,readPilotGlb,pilotClipNames,higherSelfClipNames} from '../src/lib/playground/avatar-pilot.mjs';
 const manifest=JSON.parse(await readFile(new URL('../src/data/stock-human-avatars.v1.json',import.meta.url),'utf8'));
 const outDir=process.argv[2],sourceDir=process.argv[3];
 for(const a of manifest.assets){
@@ -13,7 +13,9 @@ for(const a of manifest.assets){
  assert.equal(createHash('sha256').update(original).digest('hex'),a.sha256);
  assert.equal(createHash('sha1').update('blob '+a.size+'\0').update(original).digest('hex'),a.gitBlobSha);
  const result=buildHumanPilot(original),{doc,bin}=readPilotGlb(result);
- assert.deepEqual(doc.animations.map(x=>x.name),pilotClipNames);
+ assert.deepEqual(doc.animations.map(x=>x.name),higherSelfClipNames);
+ assert.deepEqual(higherSelfClipNames.slice(0,10),pilotClipNames,'the ten original clip names stay first and unchanged');
+ assert.ok(doc.accessors.length<=512,'private import accessor budget');
  assert.ok(doc.materials.every(m=>m.pbrMetallicRoughness?.metallicFactor===0));
  assert.deepEqual(result,buildHumanPilot(original));
  assert.equal(doc.skins[0].joints.length,80);
@@ -30,6 +32,6 @@ for(const a of manifest.assets){
  }
  const triangles=doc.meshes[0].primitives.reduce((n,p)=>n+doc.accessors[p.indices].count/3,0);
  assert.ok(triangles<=20000);
- console.log(JSON.stringify({id:a.id,bytes:result.length,triangles,joints:80,morphTargets:67,clips:pilotClipNames,sha256:createHash('sha256').update(result).digest('hex')}));
+ console.log(JSON.stringify({id:a.id,bytes:result.length,triangles,joints:80,morphTargets:67,clips:higherSelfClipNames,accessors:doc.accessors.length,sha256:createHash('sha256').update(result).digest('hex')}));
  if(outDir){await mkdir(outDir,{recursive:true});await writeFile(join(outDir,a.id+'-pilot.glb'),result);}
 }

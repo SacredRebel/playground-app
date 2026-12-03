@@ -1,0 +1,372 @@
+{
+ "renderer": "Chromium SwiftShader (software); not physical phone/headset performance",
+ "three": "0.176.0",
+ "assets": [
+  {
+   "id": "higher-self-masculine",
+   "sha256": "190b06a3d36a94d7485406ffba4bf9a7826f56297d35335506326a09fbae31d5"
+  },
+  {
+   "id": "higher-self-feminine",
+   "sha256": "73f05815188983f8c66f18d652e3bcb9c0e0a2ba28e6367fd37f8e408d78f564"
+  }
+ ],
+ "shots": [
+  {
+   "device": "mobile",
+   "clip": "Idle",
+   "t": 0,
+   "path": "mobile-Idle-0.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Idle",
+   "t": 2.4,
+   "path": "mobile-Idle-2.4.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Walk",
+   "t": 0,
+   "path": "mobile-Walk-0.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Walk",
+   "t": 0.28,
+   "path": "mobile-Walk-0.28.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Walk",
+   "t": 0.55,
+   "path": "mobile-Walk-0.55.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Walk",
+   "t": 0.83,
+   "path": "mobile-Walk-0.83.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Sit",
+   "t": 0.7,
+   "path": "mobile-Sit-0.7.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Sit",
+   "t": 2,
+   "path": "mobile-Sit-2.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Dance",
+   "t": 0.3,
+   "path": "mobile-Dance-0.3.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Dance",
+   "t": 1.5,
+   "path": "mobile-Dance-1.5.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Wave",
+   "t": 1,
+   "path": "mobile-Wave-1.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Smile",
+   "t": 1,
+   "path": "mobile-Smile-1.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Blink",
+   "t": 0.14,
+   "path": "mobile-Blink-0.14.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Run",
+   "t": 0,
+   "path": "mobile-Run-0.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Run",
+   "t": 0.17,
+   "path": "mobile-Run-0.17.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Run",
+   "t": 0.34,
+   "path": "mobile-Run-0.34.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Run",
+   "t": 0.51,
+   "path": "mobile-Run-0.51.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Meditation",
+   "t": 0,
+   "path": "mobile-Meditation-0.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Meditation",
+   "t": 3,
+   "path": "mobile-Meditation-3.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Speak",
+   "t": 0.3,
+   "path": "mobile-Speak-0.3.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Speak",
+   "t": 1.2,
+   "path": "mobile-Speak-1.2.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Gesture",
+   "t": 0.8,
+   "path": "mobile-Gesture-0.8.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Gesture",
+   "t": 2.4,
+   "path": "mobile-Gesture-2.4.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Listen",
+   "t": 1.6,
+   "path": "mobile-Listen-1.6.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "HeartGreeting",
+   "t": 0.6,
+   "path": "mobile-HeartGreeting-0.6.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "HeartGreeting",
+   "t": 1.4,
+   "path": "mobile-HeartGreeting-1.4.png"
+  },
+  {
+   "device": "mobile",
+   "clip": "Idle",
+   "path": "mobile-face.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Idle",
+   "t": 0,
+   "path": "desktop-Idle-0.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Idle",
+   "t": 2.4,
+   "path": "desktop-Idle-2.4.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Walk",
+   "t": 0,
+   "path": "desktop-Walk-0.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Walk",
+   "t": 0.28,
+   "path": "desktop-Walk-0.28.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Walk",
+   "t": 0.55,
+   "path": "desktop-Walk-0.55.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Walk",
+   "t": 0.83,
+   "path": "desktop-Walk-0.83.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Sit",
+   "t": 0.7,
+   "path": "desktop-Sit-0.7.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Sit",
+   "t": 2,
+   "path": "desktop-Sit-2.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Dance",
+   "t": 0.3,
+   "path": "desktop-Dance-0.3.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Dance",
+   "t": 1.5,
+   "path": "desktop-Dance-1.5.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Wave",
+   "t": 1,
+   "path": "desktop-Wave-1.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Smile",
+   "t": 1,
+   "path": "desktop-Smile-1.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Blink",
+   "t": 0.14,
+   "path": "desktop-Blink-0.14.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Run",
+   "t": 0,
+   "path": "desktop-Run-0.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Run",
+   "t": 0.17,
+   "path": "desktop-Run-0.17.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Run",
+   "t": 0.34,
+   "path": "desktop-Run-0.34.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Run",
+   "t": 0.51,
+   "path": "desktop-Run-0.51.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Meditation",
+   "t": 0,
+   "path": "desktop-Meditation-0.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Meditation",
+   "t": 3,
+   "path": "desktop-Meditation-3.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Speak",
+   "t": 0.3,
+   "path": "desktop-Speak-0.3.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Speak",
+   "t": 1.2,
+   "path": "desktop-Speak-1.2.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Gesture",
+   "t": 0.8,
+   "path": "desktop-Gesture-0.8.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Gesture",
+   "t": 2.4,
+   "path": "desktop-Gesture-2.4.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Listen",
+   "t": 1.6,
+   "path": "desktop-Listen-1.6.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "HeartGreeting",
+   "t": 0.6,
+   "path": "desktop-HeartGreeting-0.6.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "HeartGreeting",
+   "t": 1.4,
+   "path": "desktop-HeartGreeting-1.4.png"
+  },
+  {
+   "device": "desktop",
+   "clip": "Idle",
+   "path": "desktop-face.png"
+  }
+ ],
+ "live": [
+  {
+   "device": "mobile",
+   "clip": "Walk",
+   "samples": 80,
+   "p50Ms": 116.69999999999982,
+   "p95Ms": 150.10000000000036
+  },
+  {
+   "device": "mobile",
+   "clip": "Meditation",
+   "samples": 80,
+   "p50Ms": 116.60000000000036,
+   "p95Ms": 166.6999999999989
+  },
+  {
+   "device": "desktop",
+   "clip": "Walk",
+   "samples": 80,
+   "p50Ms": 183.29999999999927,
+   "p95Ms": 233.20000000000073
+  },
+  {
+   "device": "desktop",
+   "clip": "Meditation",
+   "samples": 80,
+   "p50Ms": 183.39999999999964,
+   "p95Ms": 250
+  }
+ ],
+ "videos": [
+  "higher-self-masculine-motion.webm",
+  "higher-self-feminine-motion.webm"
+ ]
+}
