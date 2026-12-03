@@ -1,0 +1,65 @@
+Local test run, 2026-12-03, base 9c1a11b (PR #60 head) + this branch.
+Runner: tsx + a minimal vitest-compatible shim (npm install is blocked in the agent sandbox, so real vitest could not be installed).
+Before/after comparison: identical results for every pre-existing test file; the only difference is the four new files.
+
+== AFTER (this branch)
+tests/asset-production.test.ts :: 2 passed, 0 failed
+tests/avatar-glb.test.ts :: 3 passed, 0 failed
+tests/avatar-pilot.test.ts :: 3 passed, 0 failed
+tests/avatar-style.test.ts :: 3 passed, 0 failed
+tests/bmr-twin.test.ts :: 4 passed, 0 failed
+tests/community-planning.test.ts :: 2 passed, 0 failed
+tests/community-systems.test.ts :: 7 passed, 0 failed
+tests/concept-journey.test.ts :: 2 passed, 0 failed
+tests/concept-registration.test.ts :: 2 passed, 0 failed
+tests/contribution-guidance.test.ts :: 2 passed, 0 failed
+tests/cooperative-world.test.ts :: 2 passed, 0 failed
+tests/devnet-message.test.ts :: 1 passed, 0 failed
+tests/devnet-receipt.test.ts :: 3 passed, 1 failed
+tests/foundation.test.ts :: 4 passed, 1 failed
+tests/gallery-camera.test.ts :: 3 passed, 0 failed
+tests/gallery-route.test.ts :: 3 passed, 0 failed
+tests/game-start.test.ts :: 4 passed, 0 failed
+tests/garden-challenge.test.ts :: 1 passed, 0 failed
+tests/global-world.test.ts :: 3 passed, 0 failed
+tests/health.test.ts :: 1 passed, 4 failed
+tests/higher-self.test.ts :: 3 passed, 0 failed
+tests/holochain-contract.test.ts :: 1 passed, 1 failed
+tests/holochain-launcher.test.ts :: 0 passed, 2 failed
+tests/land-atlas.test.ts :: 1 passed, 0 failed
+tests/layout-merge.test.ts :: 7 passed, 0 failed
+tests/member-dashboard.test.ts :: 3 passed, 0 failed
+tests/missions.test.ts :: 3 passed, 0 failed
+tests/navigation.test.ts :: 1 passed, 0 failed
+tests/play-entry.test.ts :: 3 passed, 0 failed
+tests/private-beta.test.ts :: 2 passed, 0 failed
+tests/profile-bootstrap.test.ts :: 0 passed, 3 failed
+tests/public-bridge.test.ts :: 1 passed, 1 failed
+tests/ranks.test.ts :: 2 passed, 0 failed
+tests/regenerative-bridge.test.ts :: 9 passed, 0 failed
+tests/rewards.test.ts :: 3 passed, 0 failed
+tests/sanctuary-gathering.test.ts :: 2 passed, 0 failed
+tests/sanctuary-movement.test.ts :: 3 passed, 0 failed
+tests/sanctuary-tabletop.test.ts :: 1 passed, 0 failed
+tests/sanctuary-unified.test.ts :: 3 passed, 0 failed
+tests/sanctuary-xr.test.ts :: 8 passed, 0 failed
+tests/seven-world-network.test.ts :: 3 passed, 0 failed
+tests/seven-worlds.test.ts :: 2 passed, 0 failed
+tests/shared-identity.test.ts :: 0 passed, 5 failed
+tests/social-world.test.ts :: 6 passed, 0 failed
+tests/spatial-controls.test.ts :: 4 passed, 0 failed
+tests/spatial-read.test.ts :: 6 passed, 0 failed
+tests/spatial-sandbox.test.ts :: 0 passed, 1 failed
+tests/spatial-voice.test.ts :: 1 passed, 0 failed
+tests/stock-preset.test.ts :: 3 passed, 0 failed
+tests/terrain-converter.test.ts :: 2 passed, 0 failed
+tests/world-activities.test.ts :: 3 passed, 0 failed
+tests/world-asset-catalog.test.ts :: 3 passed, 0 failed
+tests/world-builder.test.ts :: 4 passed, 0 failed
+tests/world-detail.test.ts :: 3 passed, 0 failed
+tests/world-footprints.test.ts :: 2 passed, 0 failed
+tests/world-library.test.ts :: 2 passed, 0 failed
+tests/world-templates.test.ts :: 1 passed, 0 failed
+tests/geo-intake.test.ts :: could not load under the shim (same before and after)
+
+== Pre-existing failures are environment-only (missing node_modules such as @supabase/supabase-js, vi.mock) and identical on the base commit.

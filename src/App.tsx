@@ -2,6 +2,7 @@ import Connect from './pages/Connect';
 import SanctuaryJourney from './components/spatial/SanctuaryJourney';
 import AssetStudio from './pages/AssetStudio';
 import CommunityDesign from './pages/CommunityDesign';
+import RegenerativeBridge from './pages/RegenerativeBridge';
 import ActivityStudio from './pages/ActivityStudio';
 import MemberDashboard from './pages/MemberDashboard';
 import WorldBuilder,{BuildFutureEarth} from './pages/WorldBuilder';
@@ -104,6 +105,7 @@ function AppRoutes() {
         <Route path="/worlds/gallery" element={<main className="min-h-screen bg-background"><SpatialPageHeader/><div className="mx-auto max-w-7xl px-4 pt-24 pb-24"><SevenWorlds/></div></main>} />
         <Route path="/activity-studio" element={<ActivityStudio />} />
         <Route path="/community-design" element={<CommunityDesign />} />
+        <Route path="/regenerate" element={<RegenerativeBridge />} />
         <Route path="/world-builder" element={<WorldBuilder />} />
         <Route path="/build-future-earth" element={<BuildFutureEarth />} />
         <Route path="/worlds/future-earth" element={<Worlds />} />
