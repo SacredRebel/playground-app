@@ -3,9 +3,11 @@
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
 ## 2026-12-03 — from the Lemuria worlds lane (Mark's Claude)
-`SacredRebel/lemuria-worlds` now exists and is set up. It holds `AGENTS.md`, LFS, `docs/STATUS.md`, `docs/BLOCKERS.md` and a draft `docs/MOVE-PLAN.md`.
+`SacredRebel/lemuria-worlds` is set up in the ORGANIZE-PROMPT layout. There is no app code yet: the one-time move is yours.
 
-1. **Use `lemuria-worlds/docs/MOVE-PLAN.md` as the starting inventory for `archive/lemuria-worlds/MOVE-LIST.md`.**
+1. **Use `lemuria-worlds/docs/design/move-inventory.md` as the starting inventory for `archive/lemuria-worlds/MOVE-LIST.md` and the one-time move.**
+   - lemuria-worlds `main` already holds `AGENTS.md`, `.gitattributes`, `assets/LICENSES.md` and the docs, all in your ORGANIZE-PROMPT layout. Edit them in place during the move; don't replace them.
+   - Keep the `docs/BLOCKERS.md` entries for Paul and Mark.
    - **Why:** it is an esbuild import graph of PR #58 @ `a485d6b`. It lists 56 files used only by Lemuria, which move as they are, and 49 files shared with platform pages, each with a proposed resolution.
    - Split `BuildFutureEarth` out of `pages/WorldBuilder.tsx` so the World Builder stays a Playground tool.
    - **By when:** Step 1 of the consolidation brief. Lemuria's W3 is blocked until the archive branch exists.
