@@ -9,5 +9,11 @@ for(const i of j.images){const v=j.bufferViews[i.bufferView],png=bin.subarray(v.
 const valid=p=>{const r=.35,b=m.bounds;return p.x>=b.minX+r&&p.x<=b.maxX-r&&p.z>=b.minZ+r&&p.z<=b.maxZ-r&&!m.colliders.some(c=>c.kind==='circle'?Math.hypot(p.x-c.x,p.z-c.z)<c.r+r:Math.abs(p.x-c.x)<c.w/2+r&&Math.abs(p.z-c.z)<c.d/2+r)};
 assert.ok(valid(m.spawn));const queue=[m.spawn],seen=new Set([m.spawn.x+','+m.spawn.z]);for(let i=0;i<queue.length;i++)for(const [x,z] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){const p={x:queue[i].x+x,z:queue[i].z+z},key=p.x+','+p.z;if(!seen.has(key)&&valid(p)){seen.add(key);queue.push(p)}}
 for(const p of m.portals)assert.ok(queue.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.7),'Unreachable '+p.id);
+assert.equal(m.districts.length,4);
+assert.equal(new Set(m.districts.map(d=>d.id)).size,m.districts.length);
+for(const district of m.districts){
+ assert.ok(valid(district),'Blocked village marker '+district.id);
+ assert.ok(queue.some(q=>Math.hypot(district.x-q.x,district.z-q.z)<1),'Unreachable village district '+district.id);
+}
 const kitRoot=new URL('../public/worlds/sanctuary-kit/',import.meta.url),kit=JSON.parse(readFileSync(new URL('manifest.json',kitRoot)));assert.equal(kit.assets.length,10);for(const a of kit.assets){const b=readFileSync(new URL(a.file,kitRoot));assert.equal(b.readUInt32LE(0),0x46546c67);assert.equal(b.readUInt32LE(8),b.length);assert.equal(b.length,a.bytes);assert.ok(a.vertices<=50_000)}
-console.log('PASS GLB structure, embedded PNG decoding, accessors, budget, five reachable portals, ten kit assets');
+console.log('PASS GLB structure, embedded PNG decoding, accessors, budget, reachable portals and village districts, ten kit assets');
