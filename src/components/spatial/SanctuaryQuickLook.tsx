@@ -1,18 +1,17 @@
 import {useEffect,useRef,useState} from 'react';
-import {Group} from 'three';
+import {Group,LoadingManager} from 'three';
 import {Button} from '../ui/button';
 import {sanctuaryRoot} from '../../lib/playground/sanctuary';
 import {disposeAsset} from '../../lib/playground/world-asset';
 const mime='model/vnd.usdz+zip';
-export function SanctuaryQuickLook({modelUrl=sanctuaryRoot+'sanctuary.glb',scale=1/65,yaw=0,filename='lemurian-sanctuary-miniature.usdz'}:{modelUrl?:string;scale?:number;yaw?:number;filename?:string}={}){
+export function SanctuaryQuickLook({modelUrl=sanctuaryRoot+'sanctuary.glb',scale=1/65,yaw=0,filename='lemurian-sanctuary-miniature.usdz',detailUrl}:{modelUrl?:string;scale?:number;yaw?:number;filename?:string;detailUrl?:string}={}){
  const [url,setUrl]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');const alive=useRef(false),active=useRef(false),objectUrl=useRef(''),abort=useRef<AbortController|null>(null);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;abort.current?.abort();if(objectUrl.current)URL.revokeObjectURL(objectUrl.current);objectUrl.current=''}},[]);
  async function prepare(){
   if(active.current)return;active.current=true;setBusy(true);setError('');const c=new AbortController();abort.current=c;let scene:Group|undefined;
   try{
    const [{GLTFLoader},{USDZExporter}]=await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'),import('three/examples/jsm/exporters/USDZExporter.js')]);
-   const response=await fetch(modelUrl,{signal:c.signal,credentials:'same-origin'});if(!response.ok)throw Error('Sanctuary model unavailable');
-   scene=(await new GLTFLoader().parseAsync(await response.arrayBuffer(),'')).scene;
+   scene=new Group();const manager=new LoadingManager();manager.setURLModifier(v=>{if(!v.startsWith('blob:')&&!v.startsWith('data:'))throw Error('External model resources denied');return v});for(const path of detailUrl?[modelUrl,detailUrl]:[modelUrl]){if(!path.startsWith('/worlds/')||path.includes('..'))throw Error('Invalid model path');const response=await fetch(path,{signal:c.signal,credentials:'same-origin',redirect:'error'});if(!response.ok)throw Error('World model unavailable');const bytes=await response.arrayBuffer();if(bytes.byteLength>6000000)throw Error('World model too large');scene.add((await new GLTFLoader(manager).parseAsync(bytes,'')).scene);if(c.signal.aborted)return}
    const miniature=new Group();miniature.add(scene);if(!Number.isFinite(scale)||scale<=0||scale>.2||!Number.isFinite(yaw))throw Error('Invalid miniature transform');miniature.scale.setScalar(scale);miniature.rotation.y=yaw*Math.PI/180;miniature.updateMatrixWorld(true);
    // Installed Three.js runtime exports parseAsync; older @types/three lacks its declaration.
    const exporter=new USDZExporter() as unknown as {parseAsync:(scene:Group,options:{quickLookCompatible:boolean})=>Promise<Uint8Array>};if(typeof exporter.parseAsync!=='function')throw Error('USDZ exporter unavailable');const bytes=await exporter.parseAsync(miniature,{quickLookCompatible:true});
