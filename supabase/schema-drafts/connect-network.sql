@@ -45,11 +45,13 @@ alter table playground_private.connect_receipts enable row level security;
 revoke all on playground_private.connect_directory,playground_private.connect_contacts,playground_private.connect_threads,playground_private.connect_members,playground_private.connect_messages,playground_private.connect_receipts from public,anon,authenticated;
 grant select,insert,update,delete on playground_private.connect_directory,playground_private.connect_contacts,playground_private.connect_threads,playground_private.connect_members,playground_private.connect_messages,playground_private.connect_receipts to service_role;
 create function playground_private.connect_action(p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
-declare u uuid:=auth.uid(); t timestamptz:=clock_timestamp(); d playground_private.connect_directory%rowtype; c playground_private.connect_contacts%rowtype; th playground_private.connect_threads%rowtype; other uuid; target uuid; tid uuid; mid uuid; body text; contacts jsonb; threads jsonb; messages jsonb;
+declare u uuid:=auth.uid(); t timestamptz:=clock_timestamp(); d playground_private.connect_directory%rowtype; c playground_private.connect_contacts%rowtype; th playground_private.connect_threads%rowtype; other uuid; target uuid; tid uuid; mid uuid; request_id uuid; prior playground_private.connect_messages%rowtype; body text; contacts jsonb; threads jsonb; messages jsonb;
 begin
  if u is null or not coalesce(playground_private.active_session(),false) or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Sign in required';end if;
  if p_action is null or p_action not in ('list','rotate','request','accept','decline','dm','group','invite','join','leave','send','read','block','delete_message','unblock','remove_contact','close_group','preferences','channel','report_message','remove_member') or p_data is null or jsonb_typeof(p_data)<>'object' or octet_length(p_data::text)>10000 then raise exception 'Invalid request';end if;
  insert into playground_private.connect_directory(uid) values(u) on conflict do nothing;
+ select * into d from playground_private.connect_directory where uid=u for update;
+ t:=clock_timestamp();if not coalesce(playground_private.active_session(),false) then raise exception 'Sign in required';end if;
  update playground_private.connect_directory set last_seen=t,session_id=(auth.jwt()->>'session_id')::uuid where uid=u returning * into d;
  if p_action not in ('list','read') then
   if d.last_write is not null and t-d.last_write<interval '600 milliseconds' then raise exception 'Slow down';end if;
@@ -107,7 +109,7 @@ begin
   insert into playground_private.connect_threads(owner,kind,title,scheduled_at) values(u,p_action,body,(p_data->>'scheduledAt')::timestamptz) returning id into tid;
   insert into playground_private.connect_members(thread,uid,state) values(tid,u,'active');
  elsif p_action='join' then
-  select * into th from playground_private.connect_threads where id=tid and kind in ('group','channel');
+  select * into th from playground_private.connect_threads where id=tid and kind in ('group','channel') for update;
   if not found or playground_private.social_blocked(u,th.owner) then raise exception 'Group unavailable';end if;
   update playground_private.connect_members set state='active',joined_at=t,last_read=t where thread=tid and uid=u and state='pending';
   if not found then raise exception 'Invitation unavailable';end if;
@@ -118,14 +120,28 @@ begin
   if th.owner=u then raise exception 'Group owner cannot leave; operator closure required';end if;
   delete from playground_private.connect_members where thread=tid and uid=u;
  elsif p_action in ('send','read','delete_message','report_message') then
-  select * into th from playground_private.connect_threads where id=tid;
+  select * into th from playground_private.connect_threads where id=tid for update;
   if not found or not exists(select 1 from playground_private.connect_members where thread=tid and uid=u and state='active') then raise exception 'Conversation unavailable';end if;
   if th.kind='direct' and exists(select 1 from playground_private.connect_members m where m.thread=tid and playground_private.social_blocked(u,m.uid)) then raise exception 'Conversation unavailable';end if;
   if p_action='send' then
    body:=btrim(p_data->>'text');if body is null or char_length(body) not between 1 and 2000 then raise exception 'Invalid message';end if;
-   if (select count(*) from playground_private.connect_messages where sender=u and created_at>t-interval '1 minute')>=30 then raise exception 'Message limit';end if;
-   insert into playground_private.connect_messages(thread,sender,body) values(tid,u,body) returning id into mid;
-   insert into playground_private.connect_receipts(message,recipient) select mid,m.uid from playground_private.connect_members m where m.thread=tid and m.state='active' and not playground_private.social_blocked(u,m.uid);
+   if p_data ? 'id' then
+    if jsonb_typeof(p_data->'id') is distinct from 'string' then raise exception 'Invalid message';end if;
+    request_id:=(p_data->>'id')::uuid;
+   end if;
+   select * into prior from playground_private.connect_messages where id=request_id;
+   if found then
+    if prior.sender<>u or prior.thread<>tid or prior.body is distinct from body then raise exception 'Message unavailable';end if;
+   else
+    if (select count(*) from playground_private.connect_messages where sender=u and created_at>t-interval '1 minute')>=30 then raise exception 'Message limit';end if;
+    insert into playground_private.connect_messages(id,thread,sender,body) values(coalesce(request_id,gen_random_uuid()),tid,u,body) on conflict(id) do nothing returning id into mid;
+    if mid is null then
+     select * into prior from playground_private.connect_messages where id=request_id;
+     if not found or prior.sender<>u or prior.thread<>tid or prior.body is distinct from body then raise exception 'Message unavailable';end if;
+    else
+     insert into playground_private.connect_receipts(message,recipient) select mid,m.uid from playground_private.connect_members m where m.thread=tid and m.state='active' and not playground_private.social_blocked(u,m.uid);
+    end if;
+   end if;
   elsif p_action='report_message' then
    body:=btrim(p_data->>'reason');select x.sender into target from playground_private.connect_messages x join playground_private.connect_receipts r on r.message=x.id and r.recipient=u where x.id=(p_data->>'message')::uuid and x.thread=tid and x.sender<>u and x.created_at>t-interval '30 days' and not playground_private.social_blocked(u,x.sender);
    if target is null or body is null or char_length(body) not between 1 and 280 or exists(select 1 from playground_private.social_reports where reporter=u and created_at>t-interval '1 minute') then raise exception 'Report unavailable';end if;
@@ -223,7 +239,7 @@ begin
  wid:=(p_data->>'world')::uuid;
  -- Lock the canonical row for invitation, revocation and compare-and-swap edits.
  select * into w from public.world_drafts where id=wid for update;
- if not found then raise exception 'World unavailable';end if;
+ if not found or not coalesce(playground_private.active_session(),false) then raise exception 'World unavailable';end if;
  own:=w.owner_id=u;
  member:=exists(select 1 from playground_private.world_collaborators m where m.world=wid and m.uid=u and m.state='active') and not playground_private.social_blocked(u,w.owner_id);
  if p_action in ('invite','revoke') then
