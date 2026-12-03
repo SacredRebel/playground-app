@@ -6,7 +6,14 @@ try{
  const a=await account(),b=await account(),outsider=await account(),world=crypto.randomUUID(),layout={version:1,status:'concept_only',name:'Shared sanctuary',pieces:[]};const bDir=check(await conn(b.c,'list'));const req=check(await conn(a.c,'request',{code:bDir.code})),contact=req.contacts[0].id;check(await conn(b.c,'accept',{contact}));
  check(await a.c.from('world_drafts').insert({id:world,owner_id:a.id,layout}));assert.ok((await share(guest,'list')).error);assert.ok((await share(outsider.c,'open',{world})).error);assert.ok((await share(b.c,'open',{world})).error);
  check(await share(a.c,'invite',{world,contact}));assert.ok(check(await share(b.c,'list')).some(x=>x.id===world&&x.state==='pending'));assert.ok((await share(b.c,'save',{world,revision:1,layout})).error);check(await share(b.c,'accept',{world}));assert.equal(check(await share(b.c,'open',{world})).revision,1);
- const saved=check(await share(b.c,'save',{world,revision:1,layout:{...layout,name:'Garden co-design'}}));assert.equal(saved.revision,2);assert.equal(check(await share(a.c,'save',{world,revision:1,layout})).conflict,true);
+ const candidates=[{...layout,name:'Garden co-design A'},{...layout,name:'Garden co-design B'}];
+ const results=(await Promise.all([share(a.c,'save',{world,revision:1,layout:candidates[0]}),share(b.c,'save',{world,revision:1,layout:candidates[1]})])).map(check);
+ assert.equal(results.filter(x=>x.conflict===true).length,1);
+ assert.equal(results.filter(x=>!x.conflict&&x.revision===2).length,1);
+ const winner=results.findIndex(x=>!x.conflict);
+ assert.deepEqual(check(await share(a.c,'open',{world})).layout,candidates[winner]);
+ assert.deepEqual(check(await share(b.c,'open',{world})).layout,candidates[winner]);
+ assert.equal(check(await share(a.c,'save',{world,revision:1,layout})).conflict,true);
  assert.equal(check(await a.c.from('world_drafts').update({layout}).eq('id',world).select('id')).length,0);
  assert.ok((await share(b.c,'history',{world})).error);assert.equal(check(await share(a.c,'history',{world})).length,2);assert.equal(check(await share(a.c,'history',{world,revision:1})).layout.name,layout.name);
  assert.ok((await share(outsider.c,'invite',{world,contact})).error);check(await share(a.c,'revoke',{world,contact}));assert.ok((await share(b.c,'open',{world})).error);assert.ok((await share(b.c,'save',{world,revision:2,layout})).error);
