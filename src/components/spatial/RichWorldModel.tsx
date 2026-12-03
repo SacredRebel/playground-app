@@ -12,7 +12,7 @@ export function classifySurface(name:string):SurfaceKind|undefined{
  if(/cedar|wood|timber|bark/.test(n))return 'wood';
  if(/foliage|leaf|sage$/.test(n))return 'leaf';
  if(/grass|meadow|soil|mulch|terrain/.test(n))return 'ground';
- if(/stone|plaster|paving|path|limestone|boulder/.test(n))return 'stone';
+ if(/stone|plaster|paving|path|limestone|boulder|ivory|^sand$/.test(n))return 'stone';
  return undefined;
 }
 const mode:Record<SurfaceKind,number>={stone:1,wood:2,ground:3,leaf:4,water:5,metal:6,glass:7};
@@ -49,11 +49,25 @@ if(lemuriaKind<1.5){
  diffuseColor.rgb*=.88+.18*coarse;
 }
 `;
+const relief=`
+float lemuriaHeight=0.0;
+if(lemuriaKind<1.5)lemuriaHeight=(coarse*.018+fine*.003);
+else if(lemuriaKind<2.5)lemuriaHeight=sin(lp.x*42.0+lp.z*31.0+coarse*3.0)*.0018;
+else if(lemuriaKind<4.5)lemuriaHeight=coarse*.012+fine*.006;
+else if(lemuriaKind<5.5)lemuriaHeight=sin(lp.x*6.8+lp.z*3.7+lemuriaTime*.9)*.012+sin(lp.z*9.1-lp.x*2.8-lemuriaTime*.7)*.007;
+vec3 ldx=dFdx(-vViewPosition),ldy=dFdy(-vViewPosition);
+vec3 lr1=cross(ldy,normal),lr2=cross(normal,ldx);
+float ldet=dot(ldx,lr1);
+if(abs(ldet)>1e-8){
+ vec3 lgradient=sign(ldet)*(dFdx(lemuriaHeight)*lr1+dFdy(lemuriaHeight)*lr2);
+ normal=normalize(abs(ldet)*normal-lgradient);
+}
+`;
 // Existing GLB geometry, UVs, maps and original material factors stay intact.
 // A cloned material receives only a world-space micro-detail layer; never mutate the GLTF cache.
 export function RichWorldModel({url,enabled}:{url:string;enabled:boolean}){
  const {scene}=useGLTF(url);
- const clock=useMemo(()=>({value:0}),[]);
+ const clock=useMemo(()=>({value:0}),[]);const motion=useMemo(()=>window.matchMedia('(prefers-reduced-motion: reduce)'),[]);
  const prepared=useMemo(()=>{
   const object=scene.clone(true),materials=new Map<THREE.Material,THREE.Material>();
   object.traverse(node=>{
@@ -66,9 +80,9 @@ export function RichWorldModel({url,enabled}:{url:string;enabled:boolean}){
      next.onBeforeCompile=shader=>{
       shader.uniforms.lemuriaTime=clock;shader.uniforms.lemuriaKind={value:mode[kind]};
       shader.vertexShader='varying vec3 lemuriaWorld;\n'+shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n lemuriaWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
-      shader.fragmentShader=glsl+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+detail);
+      shader.fragmentShader=glsl+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+detail).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+relief);
      };
-     next.customProgramCacheKey=()=> 'lemuria-surface-v1-'+kind;
+     next.customProgramCacheKey=()=> 'lemuria-surface-v2-'+kind;
      if(kind==='water'){next.roughness=.25;next.metalness=.08;}
      if(kind==='metal'){next.roughness=.42;}
     }
@@ -79,6 +93,6 @@ export function RichWorldModel({url,enabled}:{url:string;enabled:boolean}){
   return {object,materials};
  },[scene,enabled,clock]);
  useEffect(()=>()=>{prepared.materials.forEach(m=>m.dispose())},[prepared]);
- useFrame((_,delta)=>{if(enabled)clock.value=(clock.value+Math.min(delta,.1))%10000});
+ useFrame((_,delta)=>{if(enabled&&!motion.matches)clock.value=(clock.value+Math.min(delta,.1))%10000});
  return <primitive object={prepared.object} dispose={null}/>;
 }
