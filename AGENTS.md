@@ -8,6 +8,8 @@ This is **Playground App** (`SacredRebel/playground-app`, private), the Playgrou
 - It **feeds lemuria.life** (`SacredRebel/lemuria-life`) through links, a shared contract and, later, one shared login. It also stands alone: it keeps its own data in its own Supabase project.
 - The long-term backend is **Playground OS v2** (`SacredRebel/Playground-Os`, Rust on Holochain 0.6, Paul's repo). This app talks to its data through the adapter contract in `docs/missions/adapter-contract.v1.ts`, so the backend can switch from Supabase to Holochain later without rebuilding the app.
 
+**Read `docs/ECOSYSTEM.md` first: Playground is the neutral platform, each community (Lemuria first) is its own repo. It wins over every other doc.**
+
 Read next, in order: `docs/ARCHITECTURE.md`, then `docs/PLAN.md`, then `docs/missions/RUNBOOK-FROM-LEMURIA-PR29.md`.
 
 ## Hard rules
