@@ -1,2 +1,3 @@
-# Land discovery (Phase 3/6 extension)
-Black Mountain Ranch in the Ojai region is the sole project-backed proposal (project executive summary, location only); six continental regions are suggested research areas, not verified leads. No exact parcels, sacred sites or private coordinates. Google Maps URLs: https://developers.google.com/maps/documentation/urls/get-started ; Earth CSV import: https://developers.google.com/maps/documentation/earth/quick-reference . Earth is not embeddable; licensed 3D tiles require separate approval. Screening: public assessor/planning records, USGS PAD-US, USDA soil survey, flood/fire hazards, water rights and cultural consultation. Exact candidate data belongs in a restricted register. No site access without written consent.
+# Land discovery atlas
+
+Six broad continental research regions, not verified leads or site permissions. No exact parcels, sacred sites or private coordinates. Existing node cards are read from the community registry. Export research-region CSV for external research only. Exact candidate data belongs in a restricted register. No site access without written permission.
