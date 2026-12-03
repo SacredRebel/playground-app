@@ -4,14 +4,16 @@ import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepea
 import {expressionOffset} from '../../lib/playground/stock-preset.mjs';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useHumanAvatar } from '../../contexts/HumanAvatarContext';
+import type {PilotClip} from '../../lib/playground/avatar-pilot.mjs';
 import type { Position } from '../../lib/playground/higher-self';
 
 const pitch = new Vector3(1, 0, 0);
 
-export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false }: {
+export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle' }: {
   position?: Position;
   animated?: boolean;
   sprint?: boolean;
+  worldAction?: PilotClip;
 }) {
   const { model,previewAction,stockPreset } = useHumanAvatar();
   const root = useRef<Group>(null);
@@ -82,10 +84,10 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
 
     const movement = running ? prepared.run ?? prepared.walk : prepared.walk;
     for(const m of prepared.morphs)if(m.mesh.morphTargetInfluences)m.mesh.morphTargetInfluences[m.index]=m.previous;
-    const next = moving ? movement ?? prepared.idle : animated ? prepared.idle : prepared.actions.get(previewAction.toLowerCase())??prepared.idle;
+    const next = moving ? movement ?? prepared.idle : animated ? prepared.actions.get(worldAction.toLowerCase())??prepared.idle : prepared.actions.get(previewAction.toLowerCase())??prepared.idle;
     if (next !== active.current) {
       active.current?.fadeOut(0.18);
-      if(next){const loop=animated||/^(idle|walk|dance|run|meditation|speak)$/i.test(next.getClip().name);next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(.18).play()}
+      if(next){const loop=/^(idle|walk|dance|run|meditation|speak)$/i.test(next.getClip().name);next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(.18).play()}
       active.current = next;
     }
     next?.setEffectiveTimeScale(running && next === prepared.walk ? 1.55 : 1);
