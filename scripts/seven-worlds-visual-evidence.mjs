@@ -40,6 +40,13 @@ try{
     await page.waitForTimeout(700);
     await canvas.screenshot({path:root+'/'+profile+'-'+w.id+'-close.png'});
     row.close=await sample();
+    for(const mode of ['golden','dawn']){
+     await page.getByRole('combobox',{name:'Time of day'}).selectOption(mode);
+     await page.waitForTimeout(450);
+     await canvas.screenshot({path:root+'/'+profile+'-'+w.id+'-'+mode+'.png'});
+    }
+    await page.getByRole('combobox',{name:'Time of day'}).selectOption('day');
+    await page.locator('summary').filter({hasText:'Explorer journal'}).waitFor();
     await page.getByRole('combobox',{name:'Rendering quality'}).selectOption('battery');
     await page.waitForTimeout(400);
     row.battery=await sample();
@@ -50,6 +57,17 @@ try{
    }catch(e){row.failure=String(e);await page.screenshot({path:root+'/'+profile+'-'+w.id+'-failure.png'}).catch(()=>{})}
    finally{row.errors=errors;row.failedRequests=failed;results.push(row);await writeFile(root+'/measurements.json',JSON.stringify({engine:'Chromium SwiftShader; emulated viewports, not physical GPU/device benchmarks',results},null,2));await page.close()}
   }
+  const journal=await context.newPage();
+  await journal.goto(base+'/worlds/gallery',{waitUntil:'domcontentloaded'});
+  const summary=journal.locator('summary').filter({hasText:'Explorer journal'});
+  await summary.waitFor();
+  assert.match(await summary.innerText(),/7\/7 worlds/);
+  await summary.click();
+  await journal.getByRole('button',{name:'Clear local discoveries'}).click();
+  assert.match(await summary.innerText(),/0\/7 worlds/);
+  await journal.reload();
+  await summary.waitFor();
+  assert.match(await summary.innerText(),/0\/7 worlds/);
   await context.close();
  }
 }finally{await browser.close()}
