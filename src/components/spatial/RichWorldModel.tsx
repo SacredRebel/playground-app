@@ -67,7 +67,7 @@ if(abs(ldet)>1e-8){
 // A cloned material receives only a world-space micro-detail layer; never mutate the GLTF cache.
 export function RichWorldModel({url,enabled}:{url:string;enabled:boolean}){
  const {scene}=useGLTF(url);
- const clock=useMemo(()=>({value:0}),[]);
+ const clock=useMemo(()=>({value:0}),[]);const motion=useMemo(()=>window.matchMedia('(prefers-reduced-motion: reduce)'),[]);
  const prepared=useMemo(()=>{
   const object=scene.clone(true),materials=new Map<THREE.Material,THREE.Material>();
   object.traverse(node=>{
@@ -93,6 +93,6 @@ export function RichWorldModel({url,enabled}:{url:string;enabled:boolean}){
   return {object,materials};
  },[scene,enabled,clock]);
  useEffect(()=>()=>{prepared.materials.forEach(m=>m.dispose())},[prepared]);
- useFrame((_,delta)=>{if(enabled&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)clock.value=(clock.value+Math.min(delta,.1))%10000});
+ useFrame((_,delta)=>{if(enabled&&!motion.matches)clock.value=(clock.value+Math.min(delta,.1))%10000});
  return <primitive object={prepared.object} dispose={null}/>;
 }
