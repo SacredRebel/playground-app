@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "status": "preparation_only",
+  "releaseAuthorized": false,
+  "cohort": {
+    "minimum": 25,
+    "maximum": 50,
+    "minimumIndependentStewards": 2
+  },
+  "missions": [
+    {
+      "id": "water-01",
+      "version": 1,
+      "reviewStatus": "pending",
+      "capacity": null,
+      "endsAt": null
+    },
+    {
+      "id": "energy-04",
+      "version": 1,
+      "reviewStatus": "pending",
+      "capacity": null,
+      "endsAt": null
+    },
+    {
+      "id": "community-04",
+      "version": 1,
+      "reviewStatus": "pending",
+      "capacity": null,
+      "endsAt": null
+    },
+    {
+      "id": "education-03",
+      "version": 1,
+      "reviewStatus": "pending",
+      "capacity": null,
+      "endsAt": null
+    },
+    {
+      "id": "technology-01",
+      "version": 1,
+      "reviewStatus": "pending",
+      "capacity": null,
+      "endsAt": null
+    }
+  ],
+  "gates": [
+    "dedicated_backend_access",
+    "exact_hosted_migrations",
+    "approved_domain_and_deployment",
+    "two_account_hosted_acceptance",
+    "privacy_terms_and_retention",
+    "steward_assignment_and_permissions",
+    "owner_beta_publication_authorization",
+    "incident_response_and_private_feedback"
+  ],
+  "finance": {
+    "realMoney": false,
+    "tokenRewards": false,
+    "walletRequired": false
+  },
+  "source": "docs/missions/mission-seed.v3.json"
+}

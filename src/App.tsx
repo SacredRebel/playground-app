@@ -1,3 +1,11 @@
+import Connect from './pages/Connect';
+import AssetStudio from './pages/AssetStudio';
+import CommunityDesign from './pages/CommunityDesign';
+import ActivityStudio from './pages/ActivityStudio';
+import MemberDashboard from './pages/MemberDashboard';
+import WorldBuilder,{BuildFutureEarth} from './pages/WorldBuilder';
+import {LemuriaSidebar} from './components/LemuriaSidebar';
+import WorldPortal from './pages/WorldPortal';
 
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -11,6 +19,7 @@ import { ChatProvider } from "./contexts/ChatContext";
 import { GlobalVoiceAgent } from "./components/GlobalVoiceAgent";
 import { AvatarProvider } from "./contexts/AvatarContext";
 import { IdentityProvider } from "./contexts/IdentityContext";
+import { HumanAvatarProvider } from "./contexts/HumanAvatarContext";
 import HigherSelf from "./pages/HigherSelf";
 import SpatialJourney from "./pages/SpatialJourney";
 import MissionEditor from "./pages/MissionEditor";
@@ -23,10 +32,12 @@ import WorldChallenges from "./pages/WorldChallenges";
 import LandAtlas from "./pages/LandAtlas";
 import Communities from "./pages/Communities";
 import CommunityAdmin from "./pages/CommunityAdmin";
+import CommunityApplications from "./pages/CommunityApplications";
 import PublicEmbed from "./pages/PublicEmbed";
 import Missions from "./pages/Missions";
 import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
+import Help from "./pages/Help";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
@@ -34,7 +45,7 @@ import Worlds from "./pages/Worlds";
 import Tools from "./pages/Tools";
 import Create from "./pages/Create";
 import Invest from "./pages/Invest";
-import Wallet from "./pages/Wallet";
+import Wallet from "./pages/DevnetWallet";
 import { FINANCE_PAGES } from "./lib/flags";
 import Zomes from "./pages/Zomes";
 import Projects from "./pages/Projects";
@@ -53,18 +64,20 @@ const App = () => {
         <SettingsProvider>
           <AvatarProvider>
           <IdentityProvider>
+          <HumanAvatarProvider>
           <ChatProvider>
             <ModalProvider>
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
                 <BrowserRouter>
-                  <AppRoutes />
+                  <div className="lemuria-app-shell"><LemuriaSidebar/><div className="lemuria-workspace"><AppRoutes /></div></div>
                   <GlobalVoiceAgent />
                 </BrowserRouter>
               </TooltipProvider>
             </ModalProvider>
           </ChatProvider>
+        </HumanAvatarProvider>
         </IdentityProvider>
         </AvatarProvider>
         </SettingsProvider>
@@ -82,6 +95,13 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/worlds" element={<Worlds />} />
+        <Route path="/world-portal" element={<WorldPortal />} />
+        <Route path="/activity-studio" element={<ActivityStudio />} />
+        <Route path="/community-design" element={<CommunityDesign />} />
+        <Route path="/world-builder" element={<WorldBuilder />} />
+        <Route path="/build-future-earth" element={<BuildFutureEarth />} />
+        <Route path="/worlds/future-earth" element={<Worlds />} />
+        <Route path="/worlds/black-mountain" element={<Worlds />} />
         <Route path="/tools" element={<Tools />} />
         {FINANCE_PAGES && <Route path="/invest" element={<Invest />} />}
         <Route path="/create" element={<Create />} />
@@ -102,10 +122,15 @@ function AppRoutes() {
         <Route path="/land-atlas" element={<LandAtlas />} />
         <Route path="/communities" element={<Communities />} />
         <Route path="/community-admin" element={<CommunityAdmin />} />
+        <Route path="/community-applications" element={<CommunityApplications />} />
         <Route path="/missions" element={<Missions />} />
         <Route path="/missions/:id" element={<Missions />} />
+        <Route path="/dashboard" element={<MemberDashboard />} />
+        <Route path="/connect" element={<Connect />} />
+        <Route path="/asset-studio" element={<AssetStudio />} />
         <Route path="/account" element={<Account />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/help" element={<Help />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
