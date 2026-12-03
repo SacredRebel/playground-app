@@ -1,0 +1,97 @@
+{
+  "schema": "lemuria-ar-miniatures/v1",
+  "purpose": "Static tabletop miniatures for Android Scene Viewer. Concept scenery only; not geographic.",
+  "generator": "scripts/build-ar-miniatures.mjs",
+  "worlds": [
+    {
+      "id": "lemurian-sanctuary",
+      "layers": [
+        "public/worlds/lemurian-sanctuary/sanctuary.glb",
+        "public/worlds/landmarks/lemurian-sanctuary.glb"
+      ],
+      "scale": 0.015,
+      "bytes": 3341876,
+      "inputBytes": 4306568,
+      "triangles": 40792,
+      "sha": "6cf9998e65e17f122bf99d9037ffe48a8513092b"
+    },
+    {
+      "id": "living-gardens",
+      "layers": [
+        "public/worlds/seven-worlds/living-gardens.glb",
+        "public/worlds/detail/living-gardens.glb",
+        "public/worlds/landmarks/living-gardens.glb"
+      ],
+      "scale": 0.018,
+      "bytes": 991396,
+      "inputBytes": 1271780,
+      "triangles": 13028,
+      "sha": "34ff81476d78eaba9f19bdb9ef04fa5085e6cbf9"
+    },
+    {
+      "id": "water-sanctuary",
+      "layers": [
+        "public/worlds/seven-worlds/water-sanctuary.glb",
+        "public/worlds/detail/water-sanctuary.glb",
+        "public/worlds/landmarks/water-sanctuary.glb"
+      ],
+      "scale": 0.018,
+      "bytes": 693988,
+      "inputBytes": 993524,
+      "triangles": 9700,
+      "sha": "62b7538b2ea2b3a1c7e9208f959918bab07ca675"
+    },
+    {
+      "id": "house-of-wisdom",
+      "layers": [
+        "public/worlds/seven-worlds/house-of-wisdom.glb",
+        "public/worlds/detail/house-of-wisdom.glb",
+        "public/worlds/landmarks/house-of-wisdom.glb"
+      ],
+      "scale": 0.018,
+      "bytes": 893440,
+      "inputBytes": 1225044,
+      "triangles": 11856,
+      "sha": "3e63f1df68e0861672596ac28df3159c5fbfd012"
+    },
+    {
+      "id": "community-circle",
+      "layers": [
+        "public/worlds/seven-worlds/community-circle.glb",
+        "public/worlds/detail/community-circle.glb",
+        "public/worlds/landmarks/community-circle.glb"
+      ],
+      "scale": 0.018,
+      "bytes": 645400,
+      "inputBytes": 890012,
+      "triangles": 9056,
+      "sha": "2b536cbb266422930983d8940e8b46032be37acf"
+    },
+    {
+      "id": "black-mountain-ranch",
+      "layers": [
+        "public/worlds/seven-worlds/black-mountain-ranch.glb",
+        "public/worlds/detail/black-mountain-ranch.glb",
+        "public/worlds/landmarks/black-mountain-ranch.glb"
+      ],
+      "scale": 0.018,
+      "bytes": 599124,
+      "inputBytes": 837884,
+      "triangles": 8372,
+      "sha": "4914e86c89e4bee871ea3241e9cb2d438b71285b"
+    },
+    {
+      "id": "future-earth",
+      "layers": [
+        "public/worlds/seven-worlds/future-earth.glb",
+        "public/worlds/detail/future-earth.glb",
+        "public/worlds/landmarks/future-earth.glb"
+      ],
+      "scale": 0.018,
+      "bytes": 1177136,
+      "inputBytes": 1639008,
+      "triangles": 16128,
+      "sha": "754dcf41df6c9acf5c06e86bd71af209ba09a025"
+    }
+  ]
+}

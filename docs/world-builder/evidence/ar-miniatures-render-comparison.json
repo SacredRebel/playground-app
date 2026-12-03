@@ -1,0 +1,86 @@
+[
+ {
+  "id": "lemurian-sanctuary",
+  "sourceTris": 40792,
+  "miniatureTris": 40792,
+  "miniatureSizeMeters": [
+   1.56,
+   0.123,
+   1.56
+  ],
+  "changedPixels": 0,
+  "maxChannelDelta": 1
+ },
+ {
+  "id": "living-gardens",
+  "sourceTris": 19756,
+  "miniatureTris": 19756,
+  "miniatureSizeMeters": [
+   2.337,
+   0.3,
+   2.357
+  ],
+  "changedPixels": 0,
+  "maxChannelDelta": 1
+ },
+ {
+  "id": "water-sanctuary",
+  "sourceTris": 14532,
+  "miniatureTris": 14532,
+  "miniatureSizeMeters": [
+   2.337,
+   0.3,
+   2.357
+  ],
+  "changedPixels": 0,
+  "maxChannelDelta": 1
+ },
+ {
+  "id": "house-of-wisdom",
+  "sourceTris": 15252,
+  "miniatureTris": 15252,
+  "miniatureSizeMeters": [
+   2.337,
+   0.3,
+   2.357
+  ],
+  "changedPixels": 0,
+  "maxChannelDelta": 1
+ },
+ {
+  "id": "community-circle",
+  "sourceTris": 12452,
+  "miniatureTris": 12452,
+  "miniatureSizeMeters": [
+   2.337,
+   0.3,
+   2.357
+  ],
+  "changedPixels": 0,
+  "maxChannelDelta": 1
+ },
+ {
+  "id": "black-mountain-ranch",
+  "sourceTris": 13084,
+  "miniatureTris": 13084,
+  "miniatureSizeMeters": [
+   2.337,
+   0.3,
+   2.357
+  ],
+  "changedPixels": 0,
+  "maxChannelDelta": 1
+ },
+ {
+  "id": "future-earth",
+  "sourceTris": 21304,
+  "miniatureTris": 21304,
+  "miniatureSizeMeters": [
+   2.337,
+   0.3,
+   2.357
+  ],
+  "changedPixels": 0,
+  "maxChannelDelta": 1
+ }
+]

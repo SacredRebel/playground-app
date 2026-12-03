@@ -7,6 +7,8 @@ on:
       - 'scripts/seven-worlds-visual-evidence.mjs'
       - 'scripts/world-landmark-generator.mjs'
       - 'scripts/validate-world-landmarks.mjs'
+      - 'scripts/build-ar-miniatures.mjs'
+      - 'scripts/validate-ar-miniatures.mjs'
       - '.github/workflows/seven-worlds-visual-evidence.yml'
   workflow_dispatch:
 permissions:
@@ -26,6 +28,7 @@ jobs:
           mkdir -p artifacts/seven-worlds-visual
           set -o pipefail
           node scripts/validate-world-landmarks.mjs 2>&1 | tee artifacts/seven-worlds-visual/landmarks.log
+          node scripts/validate-ar-miniatures.mjs 2>&1 | tee artifacts/seven-worlds-visual/ar-miniatures.log
       - run: npm ci
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - run: node scripts/gallery-architecture-qa.mjs

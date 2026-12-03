@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>GLB evidence renderer</title>
+<style>body{margin:0;background:#e9e4d6;font:12px system-ui}canvas{display:block}</style>
+<canvas id="c" width="560" height="420"></canvas>
+<script>
+// Minimal glTF 2.0 (GLB) renderer for evidence only: node TRS, indexed/unindexed triangles,
+// baseColorFactor × COLOR_0, Lambert light. Textures are ignored (the worlds use 32–64 px tiles).
+const C={SCALAR:1,VEC2:2,VEC3:3,VEC4:4},T={5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5121:Uint8Array};
+function parse(buf){const dv=new DataView(buf);const jl=dv.getUint32(12,true);const json=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl)));const bin=new Uint8Array(buf,28+jl,dv.getUint32(20+jl,true));return{json,bin}}
+function acc(g,i){const a=g.json.accessors[i],v=g.json.bufferViews[a.bufferView],K=T[a.componentType],n=a.count*C[a.type];const off=g.bin.byteOffset+(v.byteOffset||0)+(a.byteOffset||0);const arr=new K(g.bin.buffer.slice(off,off+n*K.BYTES_PER_ELEMENT));if(a.normalized){const d=K===Uint8Array?255:65535;return{c:C[a.type],d:Float32Array.from(arr,x=>x/d)}}return{c:C[a.type],d:arr}}
+const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
+function trs(n){if(n.matrix)return Float32Array.from(n.matrix);const [x,y,z,w]=n.rotation||[0,0,0,1],[sx,sy,sz]=n.scale||[1,1,1],[tx,ty,tz]=n.translation||[0,0,0];
+ return Float32Array.from([(1-2*(y*y+z*z))*sx,2*(x*y+z*w)*sx,2*(x*z-y*w)*sx,0,2*(x*y-z*w)*sy,(1-2*(x*x+z*z))*sy,2*(y*z+x*w)*sy,0,2*(x*z+y*w)*sz,2*(y*z-x*w)*sz,(1-2*(x*x+y*y))*sz,0,tx,ty,tz,1])}
+function triangles(g,extra){const out={p:[],n:[],c:[]};const I=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ const walk=(ni,m)=>{const n=g.json.nodes[ni];const w=mul(m,trs(n));if(n.mesh!==undefined)for(const p of g.json.meshes[n.mesh].primitives){if((p.mode??4)!==4)continue;const P=acc(g,p.attributes.POSITION),N=p.attributes.NORMAL!==undefined?acc(g,p.attributes.NORMAL):null,K=p.attributes.COLOR_0!==undefined?acc(g,p.attributes.COLOR_0):null;const idx=p.indices!==undefined?acc(g,p.indices).d:null;const mat=g.json.materials?.[p.material]?.pbrMetallicRoughness?.baseColorFactor||[1,1,1,1];const cnt=idx?idx.length:P.d.length/3;
+  for(let q=0;q<cnt;q++){const v=idx?idx[q]:q;const x=P.d[v*3],y=P.d[v*3+1],z=P.d[v*3+2];out.p.push(w[0]*x+w[4]*y+w[8]*z+w[12],w[1]*x+w[5]*y+w[9]*z+w[13],w[2]*x+w[6]*y+w[10]*z+w[14]);
+   const a=N?N.d[v*3]:0,b=N?N.d[v*3+1]:1,cz=N?N.d[v*3+2]:0;let nx=w[0]*a+w[4]*b+w[8]*cz,ny=w[1]*a+w[5]*b+w[9]*cz,nz=w[2]*a+w[6]*b+w[10]*cz;const l=Math.hypot(nx,ny,nz)||1;out.n.push(nx/l,ny/l,nz/l);
+   const k=K?K.c:0;out.c.push(mat[0]*(K?K.d[v*k]:1),mat[1]*(K?K.d[v*k+1]:1),mat[2]*(K?K.d[v*k+2]:1))}}
+  for(const ch of n.children||[])walk(ch,w)};
+ const root=extra||I;for(const r of g.json.scenes[g.json.scene||0].nodes)walk(r,root);return out}
+function render(geoms){const gl=document.getElementById('c').getContext('webgl',{preserveDrawingBuffer:true,antialias:false});
+ const vs=`attribute vec3 p,n,c;uniform mat4 m;varying vec3 vc;void main(){gl_Position=m*vec4(p,1.);float l=max(dot(normalize(n),normalize(vec3(.4,.9,.3))),0.)*.75+.3;vc=c*l;}`,fs=`precision mediump float;varying vec3 vc;void main(){gl_FragColor=vec4(vc,1.);}`;
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+ const all={p:geoms.flatMap(g=>g.p),n:geoms.flatMap(g=>g.n),c:geoms.flatMap(g=>g.c)};let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<all.p.length;i+=3)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],all.p[i+k]);mx[k]=Math.max(mx[k],all.p[i+k])}
+ const ctr=mn.map((v,k)=>(v+mx[k])/2),r=Math.hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2;
+ // fixed 3/4 view from the south-east: standard lookAt + orthographic projection fitted to the bounding sphere
+ const yaw=Math.PI/4,pit=.6,asp=560/420;const d=[Math.cos(pit)*Math.sin(yaw),Math.sin(pit),Math.cos(pit)*Math.cos(yaw)];const eye=ctr.map((v,k)=>v+d[k]*r*2);
+ const f=d.map(v=>-v),up=[0,1,0];const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];const norm=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};
+ const sx=norm(cross(f,up)),ux=cross(sx,f);const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const view=Float32Array.from([sx[0],ux[0],-f[0],0,sx[1],ux[1],-f[1],0,sx[2],ux[2],-f[2],0,-dot(sx,eye),-dot(ux,eye),dot(f,eye),1]);
+ const n=r*.5,fa=r*3.5,h=r*1.05;const proj=Float32Array.from([1/(h*asp),0,0,0,0,1/h,0,0,0,0,-2/(fa-n),0,0,0,-(fa+n)/(fa-n),1]);
+ const M=mul(proj,view);
+ gl.uniformMatrix4fv(gl.getUniformLocation(pr,'m'),false,M);for(const [name,data] of [['p',all.p],['n',all.n],['c',all.c]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,0,0)}
+ gl.viewport(0,0,560,420);gl.clearColor(.914,.894,.839,1);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,all.p.length/3);
+ const px=new Uint8Array(560*420*4);gl.readPixels(0,0,560,420,gl.RGBA,gl.UNSIGNED_BYTE,px);return{tris:all.p.length/9,bounds:{mn,mx},px}}
+window.show=async(urls,scale)=>{const gs=[];for(const u of urls){const g=parse(await (await fetch(u)).arrayBuffer());gs.push(triangles(g,scale?Float32Array.from([scale,0,0,0,0,scale,0,0,0,0,scale,0,0,0,0,1]):null))}const r=render(gs);window.lastPx=r.px;return{tris:r.tris,bounds:r.bounds}};
+window.diff=(a,b)=>{let n=0,max=0;for(let i=0;i<a.length;i+=4){const d=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));if(d>2)n++;max=Math.max(max,d)}return{changedPixels:n,maxChannelDelta:max}};
+</script>
