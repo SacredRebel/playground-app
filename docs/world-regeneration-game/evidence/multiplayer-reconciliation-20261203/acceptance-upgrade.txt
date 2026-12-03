@@ -1,0 +1,30 @@
+== upgrade: accounts A=c2d2071b B=0732ebb0 outsider X=4655fd2b
+PASS  [session] anonymous visitor rejected at privilege layer — anon role has no EXECUTE on world/Connect/shared/coop RPCs
+PASS  [session] forged/unknown session id rejected — valid sub with unknown session_id denied everywhere
+PASS  [session] account spoofing and anonymous-auth tokens rejected — session must belong to the subject; anonymous-auth tokens refused
+PASS  [session] private tables unreachable except through checked RPCs — 20 private tables: direct SELECT denied for signed-in clients
+PASS  [presence] two members share live presence — A and B see each other by alias only; no account UUIDs in payloads
+PASS  [rooms] unauthorized account rejected from room — signed-in outsider without grant cannot enter, act or appear
+PASS  [rooms] only operator-authorized rooms are reachable — unlisted and malformed room names rejected
+PASS  [rooms] no simultaneous presence in distinct worlds — one account cannot be live in two worlds at once
+PASS  [presence] server-authoritative movement — teleport request clamped to 3.67 units; out-of-bounds rejected
+PASS  [reconnection] duplicate live session blocked, clean hand-over after leave — second live session refused; after leave the new device takes over cleanly
+PASS  [reconnection] sign-out revokes immediately; re-authentication reconnects — old JWT dead across all 4 RPC families; presence vanishes; re-login rejoins
+PASS  [rooms] room grant revocation — operator revocation removes access and visibility at once
+PASS  [nearby chat] proximity-scoped delivery — nearby reaches within radius only; room scope reaches everyone present
+PASS  [nearby chat] retry-safe room chat and spoof rejection — exact replay → 1 line; changed payload, foreign sender and non-string id rejected
+PASS  [nearby chat] chat rate limit — second chat inside 1 s rejected
+PASS  [direct messages] contact consent before any conversation — no DM before recipient consents; requester and outsider cannot self-accept
+PASS  [direct messages] private delivery, replay and outsider denial — delivered once; replay idempotent; tamper/foreign replay/outsider read+write rejected
+PASS  [direct messages] simultaneous duplicate send — two simultaneous retries → exactly 1 message stored (responses: ['Slow down', 'ok'])
+PASS  [direct messages] delete + retry cannot resurrect (new tombstone) — only sender may delete; a late retry cannot resurrect a deleted message
+PASS  [group communication] invite-only groups — invite → pending (no read/write) → join; replay-safe; outsider cannot join/read/report
+PASS  [community gatherings] scheduled gathering channel lifecycle — scheduled gathering: past dates refused, invite/join, owner-only close, owner removal
+PASS  [session] per-account write serialization — per-account write lock: concurrent burst → 1 accepted, 1 "Slow down"
+PASS  [cooperative construction] turn-based shared build — food-garden stage 0→2: station proximity, alternating turns, stale stage refused
+PASS  [cooperative construction] simultaneous construction race — simultaneous advance from both members → exactly one applied (stage 0→1)
+PASS  [simultaneous editing] compare-and-swap shared world — concurrent CAS saves → 1 winner ("Garden A"), 1 conflict at rev 2; both editors converge; no bypass
+PASS  [blocking] block applies across DM, world, chat and shared editing — block hides DM, presence (both directions), nearby chat, shared world; only blocker can unblock
+PASS  [blocking] in-world alias block — block by in-world alias works without revealing identity; outsider cannot act
+PASS  [simultaneous editing] collaborator revocation — revoked collaborator loses read and write immediately
+== upgrade: 28/28 checks passed

@@ -77,6 +77,7 @@ begin
  if p_action='leave' then update playground_private.social_room_members set seen=null,session_id=null where room=p_room and uid=u and session_id=sid;return '{}'::jsonb;end if;
  if m.seen is not null and m.seen>t-interval '15 seconds' and m.session_id is distinct from sid and exists(select 1 from auth.sessions sess where sess.id=m.session_id and sess.user_id=u and (sess.not_after is null or sess.not_after>t)) then raise exception 'Account already active in this room';end if;
  if p_action='chat' and p_data ? 'id' then
+  if jsonb_typeof(p_data->'id') is distinct from 'string' then raise exception 'Invalid or rate-limited chat';end if;
   request_id:=(p_data->>'id')::uuid;
   select * into prior from playground_private.social_room_messages where id=request_id;
   if found then

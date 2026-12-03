@@ -1,0 +1,212 @@
+{
+ "meta": {
+  "label": "upgrade",
+  "postgres": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+  "accounts": {
+   "A": "member",
+   "B": "member",
+   "X": "signed-in, unauthorized"
+  },
+  "generated": "2026-12-03T17:00:27Z",
+  "passed": 28,
+  "total": 28
+ },
+ "results": [
+  {
+   "area": "session",
+   "check": "anonymous visitor rejected at privilege layer",
+   "result": "PASS",
+   "detail": "anon role has no EXECUTE on world/Connect/shared/coop RPCs",
+   "seconds": 0.14
+  },
+  {
+   "area": "session",
+   "check": "forged/unknown session id rejected",
+   "result": "PASS",
+   "detail": "valid sub with unknown session_id denied everywhere",
+   "seconds": 0.11
+  },
+  {
+   "area": "session",
+   "check": "account spoofing and anonymous-auth tokens rejected",
+   "result": "PASS",
+   "detail": "session must belong to the subject; anonymous-auth tokens refused",
+   "seconds": 0.06
+  },
+  {
+   "area": "session",
+   "check": "private tables unreachable except through checked RPCs",
+   "result": "PASS",
+   "detail": "20 private tables: direct SELECT denied for signed-in clients",
+   "seconds": 0.54
+  },
+  {
+   "area": "presence",
+   "check": "two members share live presence",
+   "result": "PASS",
+   "detail": "A and B see each other by alias only; no account UUIDs in payloads",
+   "seconds": 0.71
+  },
+  {
+   "area": "rooms",
+   "check": "unauthorized account rejected from room",
+   "result": "PASS",
+   "detail": "signed-in outsider without grant cannot enter, act or appear",
+   "seconds": 0.42
+  },
+  {
+   "area": "rooms",
+   "check": "only operator-authorized rooms are reachable",
+   "result": "PASS",
+   "detail": "unlisted and malformed room names rejected",
+   "seconds": 0.07
+  },
+  {
+   "area": "rooms",
+   "check": "no simultaneous presence in distinct worlds",
+   "result": "PASS",
+   "detail": "one account cannot be live in two worlds at once",
+   "seconds": 0.33
+  },
+  {
+   "area": "presence",
+   "check": "server-authoritative movement",
+   "result": "PASS",
+   "detail": "teleport request clamped to 3.67 units; out-of-bounds rejected",
+   "seconds": 0.68
+  },
+  {
+   "area": "reconnection",
+   "check": "duplicate live session blocked, clean hand-over after leave",
+   "result": "PASS",
+   "detail": "second live session refused; after leave the new device takes over cleanly",
+   "seconds": 1.44
+  },
+  {
+   "area": "reconnection",
+   "check": "sign-out revokes immediately; re-authentication reconnects",
+   "result": "PASS",
+   "detail": "old JWT dead across all 4 RPC families; presence vanishes; re-login rejoins",
+   "seconds": 0.87
+  },
+  {
+   "area": "rooms",
+   "check": "room grant revocation",
+   "result": "PASS",
+   "detail": "operator revocation removes access and visibility at once",
+   "seconds": 0.81
+  },
+  {
+   "area": "nearby chat",
+   "check": "proximity-scoped delivery",
+   "result": "PASS",
+   "detail": "nearby reaches within radius only; room scope reaches everyone present",
+   "seconds": 6.41
+  },
+  {
+   "area": "nearby chat",
+   "check": "retry-safe room chat and spoof rejection",
+   "result": "PASS",
+   "detail": "exact replay \u2192 1 line; changed payload, foreign sender and non-string id rejected",
+   "seconds": 5.0
+  },
+  {
+   "area": "nearby chat",
+   "check": "chat rate limit",
+   "result": "PASS",
+   "detail": "second chat inside 1 s rejected",
+   "seconds": 1.37
+  },
+  {
+   "area": "direct messages",
+   "check": "contact consent before any conversation",
+   "result": "PASS",
+   "detail": "no DM before recipient consents; requester and outsider cannot self-accept",
+   "seconds": 2.18
+  },
+  {
+   "area": "direct messages",
+   "check": "private delivery, replay and outsider denial",
+   "result": "PASS",
+   "detail": "delivered once; replay idempotent; tamper/foreign replay/outsider read+write rejected",
+   "seconds": 3.54
+  },
+  {
+   "area": "direct messages",
+   "check": "simultaneous duplicate send",
+   "result": "PASS",
+   "detail": "two simultaneous retries \u2192 exactly 1 message stored (responses: ['Slow down', 'ok'])",
+   "seconds": 0.72
+  },
+  {
+   "area": "direct messages",
+   "check": "delete + retry cannot resurrect (new tombstone)",
+   "result": "PASS",
+   "detail": "only sender may delete; a late retry cannot resurrect a deleted message",
+   "seconds": 2.08
+  },
+  {
+   "area": "group communication",
+   "check": "invite-only groups",
+   "result": "PASS",
+   "detail": "invite \u2192 pending (no read/write) \u2192 join; replay-safe; outsider cannot join/read/report",
+   "seconds": 6.25
+  },
+  {
+   "area": "community gatherings",
+   "check": "scheduled gathering channel lifecycle",
+   "result": "PASS",
+   "detail": "scheduled gathering: past dates refused, invite/join, owner-only close, owner removal",
+   "seconds": 4.22
+  },
+  {
+   "area": "session",
+   "check": "per-account write serialization",
+   "result": "PASS",
+   "detail": "per-account write lock: concurrent burst \u2192 1 accepted, 1 \"Slow down\"",
+   "seconds": 0.68
+  },
+  {
+   "area": "cooperative construction",
+   "check": "turn-based shared build",
+   "result": "PASS",
+   "detail": "food-garden stage 0\u21922: station proximity, alternating turns, stale stage refused",
+   "seconds": 5.53
+  },
+  {
+   "area": "cooperative construction",
+   "check": "simultaneous construction race",
+   "result": "PASS",
+   "detail": "simultaneous advance from both members \u2192 exactly one applied (stage 0\u21921)",
+   "seconds": 3.65
+  },
+  {
+   "area": "simultaneous editing",
+   "check": "compare-and-swap shared world",
+   "result": "PASS",
+   "detail": "concurrent CAS saves \u2192 1 winner (\"Garden A\"), 1 conflict at rev 2; both editors converge; no bypass",
+   "seconds": 0.36
+  },
+  {
+   "area": "blocking",
+   "check": "block applies across DM, world, chat and shared editing",
+   "result": "PASS",
+   "detail": "block hides DM, presence (both directions), nearby chat, shared world; only blocker can unblock",
+   "seconds": 7.36
+  },
+  {
+   "area": "blocking",
+   "check": "in-world alias block",
+   "result": "PASS",
+   "detail": "block by in-world alias works without revealing identity; outsider cannot act",
+   "seconds": 2.06
+  },
+  {
+   "area": "simultaneous editing",
+   "check": "collaborator revocation",
+   "result": "PASS",
+   "detail": "revoked collaborator loses read and write immediately",
+   "seconds": 0.72
+  }
+ ]
+}

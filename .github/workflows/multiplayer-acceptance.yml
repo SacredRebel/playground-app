@@ -1,0 +1,29 @@
+name: Multiplayer security acceptance (disposable Postgres)
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'src/pages/Connect.tsx'
+      - '.github/workflows/multiplayer-acceptance.yml'
+  push:
+    branches: [review/multiplayer-security-reconciliation]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # hosted baseline blobs are read by hash
+      - name: Fresh + forward-upgrade parity and three-account acceptance
+        run: |
+          sudo systemctl stop postgresql || true
+          sudo chmod 1777 /tmp
+          sudo -E bash supabase/tests/acceptance/run-disposable.sh artifacts/multiplayer-acceptance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multiplayer-acceptance-evidence
+          path: artifacts/multiplayer-acceptance/

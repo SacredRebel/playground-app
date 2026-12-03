@@ -44,6 +44,14 @@ alter table playground_private.connect_messages enable row level security;
 alter table playground_private.connect_receipts enable row level security;
 revoke all on playground_private.connect_directory,playground_private.connect_contacts,playground_private.connect_threads,playground_private.connect_members,playground_private.connect_messages,playground_private.connect_receipts from public,anon,authenticated;
 grant select,insert,update,delete on playground_private.connect_directory,playground_private.connect_contacts,playground_private.connect_threads,playground_private.connect_members,playground_private.connect_messages,playground_private.connect_receipts to service_role;
+-- Deleted message IDs stay reserved so an ambiguous retry cannot resurrect a message the sender deleted.
+create table playground_private.connect_message_tombstones (
+ id uuid primary key, sender uuid not null references auth.users(id) on delete cascade,
+ deleted_at timestamptz not null default clock_timestamp()
+);
+alter table playground_private.connect_message_tombstones enable row level security;
+revoke all on playground_private.connect_message_tombstones from public,anon,authenticated;
+grant select,insert,update,delete on playground_private.connect_message_tombstones to service_role;
 create function playground_private.connect_action(p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); t timestamptz:=clock_timestamp(); d playground_private.connect_directory%rowtype; c playground_private.connect_contacts%rowtype; th playground_private.connect_threads%rowtype; other uuid; target uuid; tid uuid; mid uuid; request_id uuid; prior playground_private.connect_messages%rowtype; body text; contacts jsonb; threads jsonb; messages jsonb;
 begin
@@ -129,6 +137,7 @@ begin
     if jsonb_typeof(p_data->'id') is distinct from 'string' then raise exception 'Invalid message';end if;
     request_id:=(p_data->>'id')::uuid;
    end if;
+   if request_id is not null and exists(select 1 from playground_private.connect_message_tombstones z where z.id=request_id) then raise exception 'Message unavailable';end if;
    select * into prior from playground_private.connect_messages where id=request_id;
    if found then
     if prior.sender<>u or prior.thread<>tid or prior.body is distinct from body then raise exception 'Message unavailable';end if;
@@ -147,7 +156,8 @@ begin
    if target is null or body is null or char_length(body) not between 1 and 280 or exists(select 1 from playground_private.social_reports where reporter=u and created_at>t-interval '1 minute') then raise exception 'Report unavailable';end if;
    insert into playground_private.social_reports(reporter,target,room,reason) values(u,target,'connect',body);
   elsif p_action='read' then update playground_private.connect_members set last_read=t where thread=tid and uid=u;
-  else delete from playground_private.connect_messages where id=(p_data->>'message')::uuid and thread=tid and sender=u;if not found then raise exception 'Message unavailable';end if;
+  else delete from playground_private.connect_messages where id=(p_data->>'message')::uuid and thread=tid and sender=u returning id into mid;if not found then raise exception 'Message unavailable';end if;
+   insert into playground_private.connect_message_tombstones(id,sender) values(mid,u) on conflict(id) do nothing;
   end if;
  end if;
  select coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) into contacts from (
@@ -178,6 +188,7 @@ grant execute on function public.playground_connect_action(text,jsonb) to authen
 -- Operator-only retention task; schedule only after approved staging/retention review.
 create function playground_private.purge_social_history() returns void language sql security invoker set search_path='' as $$
  delete from playground_private.connect_messages where created_at<clock_timestamp()-interval '30 days';
+ delete from playground_private.connect_message_tombstones where deleted_at<clock_timestamp()-interval '30 days';
  delete from playground_private.social_room_messages where created_at<clock_timestamp()-interval '10 minutes';
 $$;
 revoke all on function playground_private.purge_social_history() from public,anon,authenticated;

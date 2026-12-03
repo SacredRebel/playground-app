@@ -1,0 +1,1 @@
+select n.nspname||'.'||p.proname as fn, md5(pg_get_functiondef(p.oid)) as def_md5 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','playground_private') and p.proname in ('connect_action','social_world_action','coop_advance','coop_read','active_session','playground_world_action','playground_connect_action') order by 1;

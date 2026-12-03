@@ -1,0 +1,15 @@
+[fresh] applied 20261201180501_identity.sql
+[fresh] applied 20261201182705_higher_self.sql
+[fresh] applied 20261201183432_missions.sql
+[fresh] applied 20261201184749_contribution.sql
+[fresh] applied 20261201185026_progression.sql
+[fresh] applied 20261201190557_nodes.sql
+[fresh] applied 20261201190735_public_bridge.sql
+[fresh] applied 20261201205906_reward_qa.sql
+[fresh] applied 20261201233459_community_participation.sql
+[fresh] applied 20261202031741_community_applications.sql
+[fresh] applied 20261202033240_shared_identity_store.sql
+[fresh] applied world-drafts.sql
+[fresh] applied integrator_social candidate
+[fresh] PASS multiplayer-upgrade-security.sql
+[fresh] PASS phase4-security.sql

@@ -1,0 +1,16 @@
+[upgrade] applied 20261201180501_identity.sql
+[upgrade] applied 20261201182705_higher_self.sql
+[upgrade] applied 20261201183432_missions.sql
+[upgrade] applied 20261201184749_contribution.sql
+[upgrade] applied 20261201185026_progression.sql
+[upgrade] applied 20261201190557_nodes.sql
+[upgrade] applied 20261201190735_public_bridge.sql
+[upgrade] applied 20261201205906_reward_qa.sql
+[upgrade] applied 20261201233459_community_participation.sql
+[upgrade] applied 20261202031741_community_applications.sql
+[upgrade] applied 20261202033240_shared_identity_store.sql
+[upgrade] applied world-drafts.sql
+[upgrade] applied exact hosted integrator_social blobs (5e31f6a + d642b8d)
+[upgrade] applied forward delta pr35-to-pr50.sql
+[upgrade] PASS multiplayer-upgrade-security.sql
+[upgrade] PASS phase4-security.sql
