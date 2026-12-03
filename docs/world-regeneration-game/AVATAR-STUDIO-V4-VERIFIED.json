@@ -1,0 +1,59 @@
+{
+  "compilerGitBlob": "ec4beed804843e6272869cd7cf401855089e9751",
+  "compilerCommit": "47abc82b37edf4d9d0cc1e836eac195ac964a1fa",
+  "method": "Exact committed compiler executed in isolated JavaScript, original files decoded and independently SHA-256 checked; finite timed normalized channel samples and deterministic output verified; no visual or Blender acceptance",
+  "reports": [
+    {
+      "id": "aarav",
+      "sourceSha256": "ebe6b1596256f314d1356cfc2f42d28203b5bf1864d0bf139845cb9d13ee6500",
+      "sourceGitBlob": "e5d6c4c3319e0e45f7715b05605f695295849654",
+      "bytes": 4716136,
+      "outputSha256": "969942335975bd4ce4d584ca4e4754a61d11543a86fbb7fde7fc4e4566ba5274",
+      "triangles": 8684,
+      "joints": 80,
+      "morphTargets": 67,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Sit",
+        "Dance",
+        "Wave",
+        "Smile",
+        "Blink",
+        "Run",
+        "Meditation",
+        "Speak"
+      ],
+      "channelSamples": 548,
+      "embeddedTextures": 5,
+      "deterministic": true,
+      "metallicFactor": 0
+    },
+    {
+      "id": "ananya",
+      "sourceSha256": "da87409e17292434ce468113888e40e1ce2259ccfe27214a775f8b1cd58066dd",
+      "sourceGitBlob": "41e05337ee06a1b12dc9e76ecce07508ea7fdd1a",
+      "bytes": 4522288,
+      "outputSha256": "cff1cb68969865915e187adab414adf6f8aea4fa536ce186044b97f66cd76065",
+      "triangles": 8308,
+      "joints": 80,
+      "morphTargets": 67,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Sit",
+        "Dance",
+        "Wave",
+        "Smile",
+        "Blink",
+        "Run",
+        "Meditation",
+        "Speak"
+      ],
+      "channelSamples": 548,
+      "embeddedTextures": 5,
+      "deterministic": true,
+      "metallicFactor": 0
+    }
+  ]
+}
