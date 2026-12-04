@@ -20,7 +20,7 @@ const STATUS_COLOR = { verified: '#39846b', concept: '#4c7299', proposal: '#a97d
 const PILL = 'whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)] bg-[color-mix(in_srgb,var(--pg-bg)_80%,transparent)] text-[var(--pg-text)] shadow-[0_0_14px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)] transition-colors hover:bg-[var(--pg-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
 
 // Fit the globe to the narrower side of the view (phones get a farther camera).
-function FitCamera() {
+function FitCamera({ turn }: { turn: MutableRefObject<{ rest: number }> }) {
   const { camera, size } = useThree();
   useEffect(() => {
     const vfov = THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov);
@@ -28,7 +28,8 @@ function FitCamera() {
     const distance = EARTH_RADIUS / Math.sin(0.37 * Math.min(vfov, hfov));
     camera.position.set(0, distance * 0.5, distance * 0.866);
     camera.lookAt(0, 0, 0);
-  }, [camera, size.width, size.height]);
+    turn.current.rest = distance;
+  }, [camera, size.width, size.height, turn]);
   return null;
 }
 
@@ -50,24 +51,26 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
   const list = nodes ?? fallbackNodes;
   const byId = useMemo(() => new Map(list.map(n => [n.id, n])), [list]);
   const [clusters, setClusters] = useState<Cluster[]>([]);
-  const [focused, setFocused] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const elements = useRef(new Map<string, HTMLElement>());
   const ownApi = useRef<GlobeApi | null>(null), globeApi = api ?? ownApi;
-  const focus = useCallback(() => setFocused(true), []);
+  // Any touch, drag, wheel, pinch or fly-to stops the turning (see lib/playground/globe/turn.ts).
+  const turn = useRef<{ last: number | null; rest: number }>({ last: null, rest: 0 });
+  const focus = useCallback(() => { turn.current.last = performance.now(); }, []);
+  const held = useRef(false);
   const [globeReady, setGlobeReady] = useState(false);
   const { settings } = useSettings();
   const { theme, still } = useInterfaceTheme();
 
   return (
-    <div className="absolute inset-0" style={{ zIndex: 0 }}>
+    <div className="absolute inset-0" style={{ zIndex: 0 }} onPointerDownCapture={focus} onWheelCapture={focus} onTouchStartCapture={focus}>
       {!globeReady && (
         <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
           <div className="text-primary text-xl">Loading Globe...</div>
         </div>
       )}
       <Canvas dpr={[1, 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.005, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
-        <FitCamera />
+        <FitCamera turn={turn} />
         <Stars />
         <Suspense fallback={null}>
           <GlobeObject
@@ -79,7 +82,8 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
             rotationSpeed={settings.globeRotationSpeed}
             nodeSize={settings.nodeSize}
             showConnections={settings.showConnections}
-            autoRotate={settings.autoRotate && !focused}
+            autoRotate={settings.autoRotate}
+            turn={turn}
             still={still}
             look={theme.globe}
             accent={theme.accent}
@@ -88,7 +92,10 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
         </Suspense>
         <OrbitControls
           makeDefault
-          onStart={focus}
+          onStart={() => { held.current = true; focus(); }}
+          onEnd={() => { held.current = false; focus(); }}
+          // Only a person's drag counts: the camera fitting itself at load must not stop the first turn.
+          onChange={() => { if (held.current) focus(); }}
           enablePan={false}
           minDistance={EARTH_RADIUS + MIN_ALT}
           maxDistance={EARTH_RADIUS * 6}
@@ -107,7 +114,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
           const members = c.ids.map(id => byId.get(id)!).filter(Boolean);
           const ref = (el: HTMLDivElement | null) => { if (el) elements.current.set(c.lead, el); else elements.current.delete(c.lead); };
           const hub = lead.id === 'lemuria';
-          const label = (n: Node) => `${n.name}, ${n.listed ? 'listed, not verified' : n.stage ?? n.status}. Open community card`;
+          const label = (n: Node) => `${n.name}, ${n.listed ? 'listed, not verified' : n.online ? 'online community' : n.stage ?? n.status}. Open community card`;
           // Places at (nearly) the same spot never split by zooming: list them instead.
           const zoomOrList = () => (members.every(m => kmBetween(m, lead) < 1.5) || globeApi.current?.atClosest() ? setExpanded(expanded === c.lead ? null : c.lead) : globeApi.current?.flyTo(c.lead, true));
           return (
@@ -123,7 +130,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
                   className={PILL + ' pointer-events-auto px-3 py-1 text-xs font-medium'}>
                   <span className={hub ? 'text-sm font-semibold tracking-wide' : ''}>{lead.name}</span>
                   <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: lead.listed ? 'var(--pg-text)' : STATUS_COLOR[lead.status] }} aria-hidden />
-                  <span className="ml-1 text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,var(--pg-accent)_80%,transparent)]">{lead.listed ? 'listed' : lead.status}</span>
+                  <span className="ml-1 text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,var(--pg-accent)_80%,transparent)]">{lead.listed ? 'listed' : lead.online ? 'online' : lead.status}</span>
                 </button>
               )}
               {expanded === c.lead && c.ids.length > 1 && (
@@ -131,7 +138,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
                   {members.map(m => (
                     <li key={m.id}><button type="button" aria-label={label(m)} onClick={() => { setExpanded(null); onSelect(m.id); }}
                       className="w-full rounded-2xl px-3 py-1.5 text-left text-xs text-[var(--pg-text)] hover:bg-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)]">
-                      <span className="font-medium">{m.name}</span> <span className="opacity-70">{m.listed ? 'listed' : m.status}</span></button></li>
+                      <span className="font-medium">{m.name}</span> <span className="opacity-70">{m.listed ? 'listed' : m.online ? 'online' : m.status}</span></button></li>
                   ))}
                 </ul>
               )}

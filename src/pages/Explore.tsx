@@ -1,0 +1,136 @@
+import {useEffect, useMemo, useState} from 'react';
+import {Link, useLocation, useSearchParams} from 'react-router-dom';
+import {Search} from 'lucide-react';
+import {Page, EmptyState} from '../components/kit/Page';
+import {Button} from '../components/ui/button';
+import {Input} from '../components/ui/input';
+import {Glyph} from '../components/theme/Glyph';
+import Globe3D from '../components/Globe3D';
+import {WorldCards} from '../components/community/WorldCards';
+import {WorldsDirectory} from './Worlds';
+import {PortalJourney} from './CommunityPortal';
+import {useNodeCatalog, type Node} from '../hooks/useNodes';
+import {useIdentity} from '../contexts/IdentityContext';
+import {useModal} from '../contexts/ModalContext';
+import {backend} from '../lib/playground/client';
+import {isKind, worldsOf, worldUrl, type Kind} from '../data/communities';
+import {mapPoint, presetFor, type View} from '../lib/playground/explore';
+
+// Explore: every community and world in one page (it merges Explore Worlds, Communities and the Community portal).
+// Views: list, map, globe and the portal journey. Kinds: place-based, online, worlds.
+// The old URLs open it with a preset: /communities (list), /worlds (worlds), /portal (portal).
+const VIEWS: [View, string, string][] = [['list', 'List', '📋'], ['map', 'Map', '🗺️'], ['globe', 'Globe', '🌍'], ['portal', 'Portal', '🚪']];
+const KINDS: [Kind, string][] = [['all', 'All'], ['place', 'Place-based'], ['online', 'Online'], ['worlds', 'Worlds']];
+const PILL = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm transition ';
+const ON = 'border-primary bg-primary text-primary-foreground';
+const OFF = 'border-[color-mix(in_srgb,var(--pg-accent)_35%,transparent)] hover:border-primary';
+
+export default function Explore() {
+  const {pathname} = useLocation();
+  const [params, setParams] = useSearchParams();
+  const preset = presetFor(pathname);
+  const view = (VIEWS.some(v => v[0] === params.get('view')) ? params.get('view') : preset.view) as View;
+  const kind = (KINDS.some(k => k[0] === params.get('kind')) ? params.get('kind') : preset.kind) as Kind;
+  const [q, setQ] = useState('');
+  const set = (k: string, v: string) => { const next = new URLSearchParams(params); next.set(k, v); setParams(next, {replace: true}); };
+  const {nodes, status} = useNodeCatalog();
+  const {open} = useModal();
+  const shown = useMemo(() => nodes.filter(n => isKind(n, kind) && (n.name + ' ' + (n.description ?? '')).toLowerCase().includes(q.trim().toLowerCase())), [nodes, kind, q]);
+
+  return (
+    <Page width="full" emoji="🌎" eyebrow="Communities and worlds" title="Explore" purpose="Every community and world in one place: as a list, on a map or on the globe. Each community is a map of its own.">
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label="View" className="flex flex-wrap gap-2">
+          {VIEWS.map(([v, label, e]) => <button key={v} type="button" role="tab" aria-selected={view === v} aria-controls="explore-view" className={PILL + (view === v ? ON : OFF)} onClick={() => set('view', v)}><span aria-hidden><Glyph e={e}/></span>{label}</button>)}
+        </div>
+        {view !== 'portal' && <div role="radiogroup" aria-label="Kind" className="flex flex-wrap gap-2">
+          {KINDS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={kind === k} className={PILL + (kind === k ? ON : OFF)} onClick={() => set('kind', k)}>{label}</button>)}
+        </div>}
+      </div>
+      {view !== 'portal' && <div className="relative max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} aria-hidden />
+        <Input aria-label="Search communities" placeholder="Search communities…" value={q} onChange={e => setQ(e.target.value)} className="h-11 pl-10" />
+      </div>}
+
+      <div id="explore-view" role="tabpanel" className="space-y-5">
+        {view === 'portal' && <PortalJourney />}
+        {view === 'list' && <ListView nodes={shown} kind={kind} status={status} open={open} />}
+        {view === 'map' && <MapView nodes={shown} open={open} />}
+        {view === 'globe' && <div className="relative h-[min(64vh,600px)] min-h-72 overflow-hidden rounded-3xl border"><Globe3D nodes={shown} onSelect={open} /></div>}
+      </div>
+    </Page>
+  );
+}
+
+function ListView({nodes, kind, status, open}: {nodes: Node[]; kind: Kind; status: string; open(id: string): void}) {
+  const {role} = useIdentity();
+  const [regions, setRegions] = useState<{region: string; verifiedCount: number}[]>([]);
+  useEffect(() => { let active = true; if (backend) backend.rpc('game_world').then(({data, error}) => { if (active && !error) setRegions(data.regionalImpact ?? []); }); return () => { active = false; }; }, []);
+  return <>
+    {kind === 'worlds' && <section aria-labelledby="lemuria-worlds" className="space-y-3 rounded-[2rem] border bg-card/60 p-5 sm:p-7">
+      <div><h2 id="lemuria-worlds" className="text-2xl font-semibold">Lemuria's seven worlds</h2><p className="text-sm text-muted-foreground">Concept worlds you can walk in 3D. Each opens in a new tab.</p></div>
+      <WorldCards />
+    </section>}
+    <section aria-labelledby="community-list" className="space-y-4">
+      <h2 id="community-list" className="text-2xl font-semibold">{kind === 'worlds' ? 'Communities with worlds' : 'Regenerative communities'}</h2>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild><Link to="/portal">Enter through the community portal</Link></Button>
+        <Button asChild variant="outline"><Link to="/community-applications">Propose a community or land partnership</Link></Button>
+        <Button asChild variant="outline"><Link to="/land-atlas">Land atlas</Link></Button>
+        {role === 'admin' && <Button asChild variant="outline"><Link to="/community-admin">Manage community cards</Link></Button>}
+      </div>
+      <div className="space-y-2 rounded-3xl border bg-card p-5 text-sm">
+        <p>{status === 'published' ? 'Published community directory' : status === 'loading' ? 'Loading directory…' : 'Concept and demo preview — not verified operating communities'}</p>
+        <p>Verified = reviewed public provenance and consent. Concept = digital or design idea. Proposal = planned place, not operating. Demo = illustrative. Regional pins never represent a person's location. Online communities have no place: they float above the globe.</p>
+      </div>
+      {nodes.length === 0 ? <EmptyState emoji="🔎" title="No community matches">Try another kind or word.</EmptyState> : (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{nodes.map(n => <CommunityCard key={n.id} n={n} open={open} />)}</div>
+      )}
+    </section>
+    {kind === 'worlds' && <WorldsDirectory />}
+    <section className="space-y-2 rounded-3xl border bg-card p-5">
+      <h2 className="font-semibold">Regional verified mission activity</h2>
+      {regions.length ? regions.map(r => <p key={r.region}>{r.region}: {r.verifiedCount} verified contributions</p>) : <p>No reportable regional cohorts. A minimum of ten opted-in contributors is required.</p>}
+    </section>
+    <Link className="inline-flex min-h-11 items-center underline" to="/">Return to globe</Link>
+  </>;
+}
+
+function CommunityCard({n, open}: {n: Node; open(id: string): void}) {
+  const worlds = worldsOf(n.id);
+  return <article className="flex flex-col gap-2 rounded-3xl border bg-card p-5">
+    <h3 className="text-xl font-semibold">{n.name}</h3>
+    <p className="text-sm capitalize text-muted-foreground">{n.listed ? 'listed' : n.status} · {n.online ? 'online' : n.region}</p>
+    <p>{n.description}</p>
+    {n.mission && <p>{n.mission}</p>}
+    {worlds.length > 0 && <div className="space-y-1">
+      <p className="text-sm font-medium">Its worlds</p>
+      <ul className="flex flex-wrap gap-1.5">{worlds.map(w => <li key={w.id}><a href={worldUrl(w)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full border px-3 text-sm hover:border-primary">{w.name}</a></li>)}</ul>
+    </div>}
+    {n.source_url && <a className="underline" href={n.source_url} target="_blank" rel="noreferrer">Review public source</a>}
+    {n.url && (n.url.startsWith('/') ? <Link className="underline" to={n.url}>Explore portal</Link> : <a className="underline" href={n.url} target="_blank" rel="noreferrer">Explore website</a>)}
+    {n.status === 'proposal' && <p className="text-sm">No site access authorized.</p>}
+    {!n.online && <Link className="underline" to={'/missions?region=' + encodeURIComponent(n.region)}>Regional missions (not site access)</Link>}
+    <Button variant="outline" className="mt-auto w-fit" onClick={() => open(n.id)}>Open its card</Button>
+  </article>;
+}
+
+// A flat map from the globe's own day texture (equirectangular): pins stand where the repo has coordinates;
+// online communities have no place, so they sit in their own row under the map.
+function MapView({nodes, open}: {nodes: Node[]; open(id: string): void}) {
+  const places = nodes.filter(n => !n.online), online = nodes.filter(n => n.online);
+  return <section aria-label="Map" className="space-y-3">
+    <div className="relative aspect-[2/1] w-full overflow-hidden rounded-3xl border bg-[url('/textures/earth-day.jpg')] bg-cover bg-center">
+      {places.map(n => { const p = mapPoint(n.lat, n.lng); return (
+        <button key={n.id} type="button" onClick={() => open(n.id)} aria-label={`${n.name}, ${n.listed ? 'listed, not verified' : n.status}. Open community card`} title={n.name}
+          className="group absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{left: p.x + '%', top: p.y + '%'}}>
+          <span className={'h-3 w-3 rounded-full border-2 border-white shadow transition group-hover:scale-125 ' + (n.listed ? 'bg-muted-foreground' : 'bg-primary')} aria-hidden />
+        </button>); })}
+    </div>
+    <p className="text-xs text-muted-foreground">Earth imagery: NASA Blue Marble. Pins are property centres or regions from public sources, never a person's location.</p>
+    {online.length > 0 && <div className="space-y-2">
+      <h2 className="font-semibold">Online · no place</h2>
+      <ul className="flex flex-wrap gap-2">{online.map(n => <li key={n.id}><button type="button" onClick={() => open(n.id)} className={PILL + OFF}>{n.name}</button></li>)}</ul>
+    </div>}
+  </section>;
+}

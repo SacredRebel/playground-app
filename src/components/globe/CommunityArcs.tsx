@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Node } from '../../hooks/useNodes';
-import { arcPoints, latLngToVector3 } from './geo';
+import { arcPoints, nodeVector } from './geo';
 
 const vertex = /* glsl */`attribute float t; varying float vT; void main(){ vT = t; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const fragment = /* glsl */`
@@ -21,7 +21,7 @@ export function CommunityArcs({ links, still = false, accent = '#d8b36a' }: { li
   const material = useMemo(() => new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { time: { value: 0 }, tint: { value: new THREE.Color() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), []);
   useEffect(() => { material.uniforms.tint.value.set(accent).lerp(new THREE.Color('#fff2d0'), 0.25); }, [material, accent]);
   const lines = useMemo(() => links.map(([a, b]) => {
-    const points = arcPoints(latLngToVector3(a.lat, a.lng), latLngToVector3(b.lat, b.lng));
+    const points = arcPoints(nodeVector(a), nodeVector(b));
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
     geometry.setAttribute('t', new THREE.Float32BufferAttribute(points.map((_, i) => i / (points.length - 1)), 1));
     return { id: a.id + '>' + b.id, line: new THREE.Line(geometry, material) };

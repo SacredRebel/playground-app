@@ -388,13 +388,14 @@ export default function Projects() {
   const center = (n: ProjectNode) => ({ x: n.x + NODE_W / 2, y: n.y + NODE_H / 2 });
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <main className="min-h-screen bg-background flex flex-col">
       <UniversalHeader />
 
-      {/* Top bar */}
-      <div className="fixed top-16 inset-x-0 z-40 px-3">
-        <div className="max-w-5xl mx-auto flex items-center gap-2 bg-card/90 backdrop-blur border rounded-xl px-3 py-2 shadow-sm">
-          <button className="font-semibold truncate flex-1 text-left" onClick={() => setShowProjects(true)}>
+      {/* Top bar, under the Playground bar */}
+      <div className="fixed top-[4.5rem] sm:top-[5.25rem] inset-x-0 z-40 px-3">
+        <div className="max-w-5xl mx-auto flex items-center gap-2 bg-card/90 backdrop-blur border rounded-2xl px-3 py-1.5 shadow-sm">
+          <h1 className="shrink-0 text-xs uppercase tracking-[.2em] text-primary">Projects</h1>
+          <button className="min-h-11 font-semibold truncate flex-1 text-left" onClick={() => setShowProjects(true)}>
             {current ? current.name : loading ? 'Loading…' : 'No project'}
             {dirty && <span className="text-primary ml-1">•</span>}
           </button>
@@ -412,7 +413,7 @@ export default function Projects() {
           </Button>
         </div>
         {!connected && (
-          <div className="max-w-5xl mx-auto mt-2 flex items-center gap-2 bg-yellow-500/10 border border-yellow-500/40 text-yellow-700 dark:text-yellow-300 rounded-xl px-3 py-2 text-sm">
+          <div className="max-w-5xl mx-auto mt-2 flex items-center gap-2 bg-primary/10 border border-primary/40 text-foreground rounded-2xl px-3 py-2 text-sm">
             <span className="flex-1">Preview: private project storage is not connected.</span>
             <Button size="sm" variant="outline" onClick={() => navigate('/settings')}>Settings</Button>
           </div>
@@ -422,7 +423,7 @@ export default function Projects() {
       {/* Canvas */}
       <div
         ref={containerRef}
-        className="fixed inset-0 pt-16 overflow-hidden select-none"
+        className="fixed inset-0 pt-32 overflow-hidden select-none"
         style={{ touchAction: 'none', overscrollBehavior: 'none' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -610,6 +611,6 @@ export default function Projects() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }
