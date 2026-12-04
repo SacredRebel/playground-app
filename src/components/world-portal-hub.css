@@ -51,7 +51,7 @@
 .hub-world-nav { display: flex; justify-content: center; flex-wrap: wrap; width: fit-content; margin: 14px auto 0; background: #163e50d9; border: 1px solid #c4e7ef5c; border-radius: 25px; }
 .hub-world-nav a { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 11px; border-radius: 24px; font-size: 12px; white-space: nowrap; }
 .hub-world-nav a:first-child { background: #e7f4f7; color: #153044; text-shadow: none; }
-.hub-map { display: grid; place-items: center; align-content: center; gap: 2px; align-self: end; margin: 16px 0 auto; width: 78px; height: 78px; border: 1px solid #fff0cb; border-radius: 50%; font-size: 10px; background: radial-gradient(circle,#287572b2,#0d292bdd), url('/textures/earth-day.jpg') center/cover; box-shadow: 0 3px 15px #071e23a8; }
+.hub-map { display: grid; place-items: center; align-content: center; gap: 2px; align-self: end; margin: 16px 0 auto; width: 78px; height: 78px; border: 1px solid #fff0cb; border-radius: 50%; font-size: 10px; background: radial-gradient(circle,#287572b2,#0d292bdd), url('/assets/lemuria/portal-earth.webp') center/cover; box-shadow: 0 3px 15px #071e23a8; }
 .hub-world-entry { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .hub-world-entry :is(button,a) { display: flex; align-items: center; gap: 7px; min-height: 44px; border-radius: 24px; padding: 6px 15px; border: 1px solid #c2e2d4; font-size: 13px; font-weight: 650; background: #153d39ee; }
 .hub-world-entry button { background: #f5e7bc; color: #142b28; border-color: #fff3d7; }
@@ -79,7 +79,7 @@
 .hub-tile small { margin-top: 2px; }
 .hub-tile svg:first-child { color: #3b7259; }
 .hub-tile-self { --tile-position: 20% 34%; }
-.hub-tile-earth { --tile-image: url('/textures/earth-day.jpg'); --tile-position: 35% 32%; }
+.hub-tile-earth { --tile-image: url('/assets/lemuria/portal-earth.webp'); --tile-position: 35% 32%; }
 .hub-tile-academy { --tile-position: 65% 56%; }
 .hub-tile-build { --tile-position: 100% 57%; }
 @media(max-width:1100px) { .hub-motto { display:none; } .hub-search { width: min(45vw,320px); } }
