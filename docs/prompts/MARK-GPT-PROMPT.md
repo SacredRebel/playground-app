@@ -1,4 +1,4 @@
-# Prompt for Mark's GPT agent (v4.1, 4 December 2026: adds B-07 themes)
+# Prompt for Mark's GPT agent (v4.2, 4 December 2026: adds B-07 themes and B-08 community ledger)
 
 **Mark, read this first:**
 - **What happened since v3:**
@@ -73,9 +73,14 @@ Then stop there. Paul's side builds the screens (U-04).
    - table `interface_preferences`: `user_id` (primary key), `active_theme` (text), `themes` (jsonb: the person's saved themes, at most 12, whole column ≤ 32 KB), `updated_at`. Owner-only RLS, no one else reads it.
    - validate the JSON shape in the database (an array of objects with `name` ≤ 40 chars and `tokens` as an object of strings), reject oversized writes.
    - hook `useInterfacePreferences()` in `src/lib/playground/`: read, save, and a `signedOut` state for guests. Unit test and RLS test. HANDOFF entry for Paul's side.
-2. **Mission source in the data:** make sure every mission a person sees can say where it came from (community id and name, or campaign or team). If a hook doesn't return that yet, add it. Write the hook in `HANDOFF.md`.
-3. **Batch 05 leftovers:** evidence upload and steward review hardening, XP and badges as numbers only. No token conversion, no reward flag on.
-4. **Sign in with Playground:** the live-login proof waits for Paul's Supabase step. It's already in `BLOCKERS.md`; don't ask again.
+2. **B-08, the community ledger (Playground is home, each community is a map):** whatever a person does in a community comes back to their Playground account.
+   - One owner-readable record per person and community: membership, missions joined, rewards (XP and badges as numbers), holdings (amount and token as numbers, **devnet only**, labelled test), and items granted (`item_id`, `name`, `kind`: `look` | `mount` | `badge`, `community_id`, `granted_at`).
+   - Communities write only through a server function that checks the community's own key. Never the browser, never `service_role` in the client.
+   - Hooks: `useMyCommunityLedger()` (grouped by community) and `useInventory()`, each with a `signedOut` state. Tests: RLS, the server-only write path, no XP outside verified contributions.
+   - No reward or finance flag turns on. HANDOFF entry for Paul's side (U-08).
+3. **Mission source in the data:** make sure every mission a person sees can say where it came from (community id and name, or campaign or team). If a hook doesn't return that yet, add it. Write the hook in `HANDOFF.md`.
+4. **Batch 05 leftovers:** evidence upload and steward review hardening, XP and badges as numbers only. No token conversion, no reward flag on.
+5. **Sign in with Playground:** the live-login proof waits for Paul's Supabase step. It's already in `BLOCKERS.md`; don't ask again.
 
 ## Done means proven (check yourself before every report)
 1. CI is green on the exact head commit. Link the run and name the commit.
