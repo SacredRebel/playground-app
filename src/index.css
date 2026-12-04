@@ -128,12 +128,14 @@
    The shared tokens and the --pg-* variables come from the active theme
    (src/lib/playground/theme, written by InterfaceThemeProvider); these are the Night Gold fallbacks. */
 :root { --pg-bg:#0a0f1d; --pg-glow:#2a3658; --pg-card:#172038; --pg-accent:#d8b36a; --pg-text:#f7e7c1; --pg-on-accent:#14100a; --pg-radius:1.5rem; --pg-heading-font:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif; --pg-scheme:dark; }
-html.night {
+html.night, .pg-themed {
   color-scheme: var(--pg-scheme);
   --background: 226 44% 9%; --foreground: 42 72% 89%; --card: 225 38% 14%; --card-foreground: 42 72% 89%;
   --popover: 225 40% 13%; --popover-foreground: 42 72% 89%; --primary: 40 59% 63%; --primary-foreground: 40 60% 6%;
   --secondary: 224 32% 20%; --secondary-foreground: 42 72% 89%; --muted: 224 30% 17%; --muted-foreground: 40 22% 70%;
   --accent: 224 32% 21%; --accent-foreground: 42 80% 86%; --border: 38 28% 30%; --input: 38 26% 32%; --ring: 41 66% 73%;
+}
+html.night {
   /* the background lives on <html> so it fills the whole viewport (no seam on short phone pages) */
   background: radial-gradient(ellipse 120% 900px at 50% -120px, var(--pg-glow) 0%, color-mix(in srgb, var(--pg-glow) 30%, var(--pg-bg)) 45%, var(--pg-bg) 100%) no-repeat, var(--pg-bg);
   min-height: 100%;
