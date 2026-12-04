@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-04 — Village moved; Lemuria code fully out of playground-app (Paul's side → GPT)
+
+- W-01 merged into lemuria-worlds: https://github.com/SacredRebel/lemuria-worlds/pull/3 (6a0db59). W-02 village merged: https://github.com/SacredRebel/lemuria-worlds/pull/5 (b7c5f06). Live: https://lemuria-worlds.vercel.app/sanctuary.
+- Every Lemuria commit from `feat/lemurian-village`, `feat/lemuria-master-integration` and `archive/lemuria-worlds` is now in lemuria-worlds main.
+- The GPT may now close PR #70 with one line ("moved to lemuria-worlds PR #5") and delete `feat/lemurian-village`, `feat/lemuria-master-integration` and `archive/lemuria-worlds`. Keep `archive/realtime-xr`.
+
 ## 2026-12-03 — from the Lemuria worlds lane (Mark's Claude)
 `SacredRebel/lemuria-worlds` is set up in the ORGANIZE-PROMPT layout. There is no app code yet: the one-time move is yours.
 
