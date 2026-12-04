@@ -40,7 +40,7 @@ try{
   const participant=await account(),node='journey-'+device;
   const mission=check(await service.from('missions').select('id,version,title,xp').eq('id',missionId).eq('version',1).single());
   check(await a.from('missions').update({status:'published',capacity:10,ends_at:'2099-01-01'}).eq('id',missionId).eq('version',1));
-  check(await service.from('nodes').insert({id:node,name:'Local journey fixture '+device,description:'Synthetic test community. No real-world access.',region:'north-america',status:'verified',source_url:'https://example.com',consent_confirmed:true,verification_confirmed:true,public_opt_in:true,node_type:'community'}));nodes.push(node);
+  check(await service.from('nodes').insert({id:node,name:'Local journey fixture '+device,description:'Synthetic test community. No real-world access.',region:device==='mobile'?'south-america':'north-america',status:'verified',source_url:'https://example.com',consent_confirmed:true,verification_confirmed:true,public_opt_in:true,node_type:'community'}));nodes.push(node);
   check(await a.rpc('set_community_mission',{p_node:node,p_mission:missionId,p_version:1,p_link:true}));
   const context=await browser.newContext({viewport,reducedMotion:'reduce'}),staffContext=await browser.newContext({viewport});const page=await context.newPage(),review=await staffContext.newPage(),errors=[];
   // Block unrelated third-party requests; local auth/API/asset server only.
