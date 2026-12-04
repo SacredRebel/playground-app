@@ -1,6 +1,9 @@
-# Prompt for Mark's Claude agent (v4.1, 4 December 2026: PR #6 merged)
+# Prompt for Mark's Claude agent (v5, 4 December 2026: the game architecture)
 
 **Mark, read this first:**
+- **New: the game architecture** (`playground-app/docs/architecture/PLAYGROUND-GAME.md`). You enter the game through Playground and make your character there once. Lemuria is a map you walk into with that character, opened full-screen inside Playground.
+  - Paul's side is moving all character code (your walking controller, `HumanModel` with face, the outfit system, the PR #6 fixes) into one character kit in playground-app.
+  - lemuria-worlds will use that kit and keep only Lemuria's own looks, such as the linen.
 - **Your old W-01 message is finished:**
   - PR #3 merged at `6a0db59`. The village (W-02) merged at `b7c5f06`.
   - https://lemuria-worlds.vercel.app is live with all of it.
@@ -36,9 +39,14 @@ You are the **Lemuria worlds agent**. You work in `SacredRebel/lemuria-worlds` a
    - This is the one `.github`-adjacent change you may make. If the workflow file itself must change, write the exact diff in `HANDOFF.md` for Paul's side.
    - Done when the CI log has no `Context Lost`.
 1. **PR #6 is done** (merged at `ff9c410`). Delete its branch `worlds/playable-stabilization`.
-2. **Branch cleanup:** delete `worlds/W-00-roadmap`, `worlds/W2-plugs-prepared`, `worlds/W-01-transfer`, `worlds/W-02-village` and `ci-evidence`. All are merged or obsolete.
-3. **Lemuria looks (batch 02):** Lemurian clothing and styling for characters, as data and assets in this repo. The character itself is created in Playground; ask for anything there in its `HANDOFF.md`.
-4. **Then the worlds, one PR each:** upgrade each of the seven from concept to finished, and add new worlds through the registry `app/src/worlds/seven-worlds/data/seven-worlds.v1.json`. Each world gets a walk check; each asset goes in `LICENSES.md`, with a phone-friendly level of detail.
+2. **Get ready for the character kit:**
+   - Don't add new generic character code (body, rig, motion, controller, face) here.
+   - Put Lemuria-only looks and world logic in their own files, so the generic part can be swapped for the kit.
+   - When Paul's side publishes the kit, switch to it in one PR.
+   - Worlds must accept a **character card** (body id, colours, outfit and item ids; no personal data) from the URL fragment, and must run inside an iframe.
+3. **Branch cleanup:** delete `worlds/W-00-roadmap`, `worlds/W2-plugs-prepared`, `worlds/W-01-transfer`, `worlds/W-02-village` and `ci-evidence`. All are merged or obsolete.
+4. **Lemuria looks (batch 02):** Lemurian clothing and styling for characters, as data and assets in this repo. The character itself is created in Playground; ask for anything there in its `HANDOFF.md`.
+5. **Then the worlds, one PR each:** upgrade each of the seven from concept to finished, and add new worlds through the registry `app/src/worlds/seven-worlds/data/seven-worlds.v1.json`. Each world gets a walk check; each asset goes in `LICENSES.md`, with a phone-friendly level of detail.
 
 If a world needs something from the interface, write it at the top of `HANDOFF.md` and stop there:
 ```

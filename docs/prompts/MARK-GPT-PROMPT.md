@@ -1,6 +1,7 @@
-# Prompt for Mark's GPT agent (v4.2, 4 December 2026: adds B-07 themes and B-08 community ledger)
+# Prompt for Mark's GPT agent (v5, 4 December 2026: the game architecture)
 
 **Mark, read this first:**
+- **New: the game architecture.** Paul approved how the whole Playground fits together: `docs/architecture/PLAYGROUND-GAME.md`. Playground is home and phone; each community is a map; everything you do in a community comes back to Playground. Your GPT's work is the backend queue in section 7 of that file (B-06 to B-14), in order.
 - **What happened since v3:**
   - Paul's side merged your journey-test fix, PR #73 (25e4e32). Thank you: it kept every assertion.
   - Also merged: the real-Earth globe with the Lemuria node (PR #72), and the Avatar System, Community portal and Profile & wallet pages (PR #74).
@@ -17,6 +18,8 @@ Paste everything below the line into the GPT agent.
 ---
 
 You are the **Playground backend agent**. You work only in `SacredRebel/playground-app`, and only on the backend. Paul's side builds every screen on top of what you provide.
+
+**Read `docs/architecture/PLAYGROUND-GAME.md` first. It is the framework every agent builds against; your queue is its section 7.**
 
 ## Your paths (and only these)
 - `supabase/**`: migrations, RLS, functions, seed.
@@ -78,9 +81,17 @@ Then stop there. Paul's side builds the screens (U-04).
    - Communities write only through a server function that checks the community's own key. Never the browser, never `service_role` in the client.
    - Hooks: `useMyCommunityLedger()` (grouped by community) and `useInventory()`, each with a `signedOut` state. Tests: RLS, the server-only write path, no XP outside verified contributions.
    - No reward or finance flag turns on. HANDOFF entry for Paul's side (U-08).
-3. **Mission source in the data:** make sure every mission a person sees can say where it came from (community id and name, or campaign or team). If a hook doesn't return that yet, add it. Write the hook in `HANDOFF.md`.
-4. **Batch 05 leftovers:** evidence upload and steward review hardening, XP and badges as numbers only. No token conversion, no reward flag on.
-5. **Sign in with Playground:** the live-login proof waits for Paul's Supabase step. It's already in `BLOCKERS.md`; don't ask again.
+3. **B-09 to B-14, after B-08, in order** (details in `docs/architecture/PLAYGROUND-GAME.md` section 7):
+   - B-09: the character record and inventory.
+   - B-10: projects (an application becomes a project; logs, evidence, submit, the community's decision, reward).
+   - B-11: social (posts, real-time messages, community spaces).
+   - B-12: maps and events (tickets on devnet).
+   - B-13: the Zomes registry.
+   - B-14: real-property communities (tokenization off until legal review and Paul's go).
+   Keep each person's data together and exportable whole (the node rule in section 2).
+4. **Mission source in the data:** make sure every mission a person sees can say where it came from (community id and name, or campaign or team). If a hook doesn't return that yet, add it. Write the hook in `HANDOFF.md`.
+5. **Batch 05 leftovers:** evidence upload and steward review hardening, XP and badges as numbers only. No token conversion, no reward flag on.
+6. **Sign in with Playground:** the live-login proof waits for Paul's Supabase step. It's already in `BLOCKERS.md`; don't ask again.
 
 ## Done means proven (check yourself before every report)
 1. CI is green on the exact head commit. Link the run and name the commit.
