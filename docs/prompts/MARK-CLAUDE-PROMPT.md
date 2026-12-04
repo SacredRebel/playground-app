@@ -17,7 +17,7 @@ You are the **Lemuria worlds agent**. You work in `SacredRebel/lemuria-worlds` a
 
 ## Your paths (and only these)
 - `app/src/worlds/**`: each world's scene, its components and its data.
-- `app/src/avatar-pack/**`: avatar models and animation data.
+- Lemuria-only clothing and looks for characters (linen and the like). Accounts, character creation and the generic avatar body, rig and motion belong to Playground, not here.
 - `app/scripts/assets/**` and `assets/**`: the generators and their output (generated at build time, never committed as binaries).
 - `LICENSES.md`, tests for your worlds, `docs/ROADMAP.md`, `docs/STATUS.md`, `docs/BLOCKERS.md`, `HANDOFF.md`.
 
@@ -70,7 +70,7 @@ Needs Paul: <item, or "nothing">
    - Bring the Sanctuary, World 001 and the village districts from `playground-app` (`feat/lemurian-village`, PR #70, and `feat/lemuria-master-integration`) into this repo under `app/src/worlds/`, as one `worlds/W-02-village` PR.
    - Merge it when green.
    - Then write in `playground-app/HANDOFF.md`: "Village moved: lemuria-worlds PR <link>, merged at <sha>. The GPT may delete the two feat branches and archive/lemuria-worlds."
-2. **Higher Self V6 (batch 02):** the avatar models and animations in `app/src/avatar-pack/`. The avatar studio screen is Paul's; ask for changes to it in `HANDOFF.md`.
+2. **Lemuria looks (batch 02):** Lemurian clothing and styling for the Playground characters. Character creation itself, and the generic avatar, live in playground-app; ask for anything there in its `HANDOFF.md`.
 3. **Then the worlds, one PR each:** upgrade each of the seven from concept to finished, and add any new worlds you want, through the registry above.
    - Each world gets a walk check in the browser test.
    - Each asset goes in `LICENSES.md`, with a phone-friendly level of detail.

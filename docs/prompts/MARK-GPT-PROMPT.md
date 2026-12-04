@@ -66,8 +66,9 @@ Needs Paul: <item, or "nothing">
 1. **Branch cleanup.** Delete `core/P-00-ecosystem-roadmap` and `platform/consolidate`; both are merged.
    - Leave `feat/lemuria-master-integration`, `feat/lemurian-village` and PR #70 alone. Claude moves them; delete them only when Claude writes in `HANDOFF.md` that the move is merged.
    - Keep `archive/realtime-xr`.
-2. **Batch 04, Playground and membership:**
+2. **Batch 04, Playground accounts, characters and membership** (accounts and character creation live in Playground, not Lemuria):
    - the passport/profile;
+   - character creation data: the saved character, its appearance and the chosen generic avatar (the generic body, rig and motion belong to Playground; Lemuria only adds its own clothing);
    - community membership (join, leave, list my communities);
    - the community card registry (each community's name, URL, and the globe position as data).
 

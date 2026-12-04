@@ -29,6 +29,15 @@ export default function Worlds() {
       url: "https://lemuria.life/"
     },
     {
+      id: 11,
+      name: "Lemuria Worlds",
+      description: "Walk the Sanctuary and the seven Lemurian worlds in 3D",
+      image: "🌺",
+      ctaText: "Enter Worlds",
+      action: "external",
+      url: "https://lemuria-worlds.vercel.app/"
+    },
+    {
       id: 3,
       name: "Playground Maps",
       description: "Interactive playground environments for exploration",
