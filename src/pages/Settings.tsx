@@ -13,11 +13,12 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Badge } from '../components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { User, Globe, Mic, Database, Plug, Download, Trash2, Moon, Sun } from 'lucide-react';
+import { User, Globe, Mic, Database, Plug, Download, Trash2, Moon, Sun, Palette } from 'lucide-react';
 import { availableModels } from '../services/openrouterService';
 import { ConnectionsPanel } from '../components/settings/ConnectionsPanel';
 import { useToast } from '../hooks/use-toast';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { MakeItYours } from '../components/theme/MakeItYours';
 
 // v1.1 Settings: every control on this page does something real.
 // Dead settings from the old page (fake integrations, notifications with no
@@ -33,6 +34,7 @@ const APP_STORAGE_KEYS = [
 
 export default function Settings() {
   const { dark, toggle } = useTheme();
+  const [searchParams] = useSearchParams(); const tabParam = searchParams.get('tab');
   const { settings, updateSetting, applyGlobeSettings } = useSettings();
   const { currentAvatar } = useAvatar();
   const { toast } = useToast();
@@ -94,9 +96,10 @@ export default function Settings() {
       <div className="px-4 pt-24 pb-24 md:px-6 md:pt-28">
         <div className="max-w-3xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-            <Tabs defaultValue="profile" className="w-full">
+            <Tabs defaultValue={tabParam === 'look' ? 'look' : 'profile'} className="w-full">
               <TabsList className="w-full flex flex-wrap h-auto gap-1 justify-start">
                 <TabsTrigger value="profile" className="flex items-center gap-1"><User className="h-4 w-4" />Profile</TabsTrigger>
+                <TabsTrigger value="look" className="flex items-center gap-1"><Palette className="h-4 w-4" />Make it yours</TabsTrigger>
                 <TabsTrigger value="globe" className="flex items-center gap-1"><Globe className="h-4 w-4" />Globe</TabsTrigger>
                 <TabsTrigger value="voice" className="flex items-center gap-1"><Mic className="h-4 w-4" />Voice</TabsTrigger>
                 <TabsTrigger value="connections" className="flex items-center gap-1"><Plug className="h-4 w-4" />Connections</TabsTrigger>
@@ -148,6 +151,8 @@ export default function Settings() {
                   </CardContent>
                 </Card>
               </TabsContent>
+
+              <TabsContent value="look" className="mt-4"><MakeItYours /></TabsContent>
 
               <TabsContent value="globe" className="space-y-4 mt-4">
                 <Card>

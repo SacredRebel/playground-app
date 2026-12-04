@@ -124,49 +124,40 @@
 }
 
 
-/* Night/gold shell for every personal page (html.night is set by NightShell in App.tsx).
-   It re-themes the shared tokens, so cards, buttons, inputs, selects and tabs follow. */
+/* Themed shell for every personal page (html.night is set by NightShell in App.tsx).
+   The shared tokens and the --pg-* variables come from the active theme
+   (src/lib/playground/theme, written by InterfaceThemeProvider); these are the Night Gold fallbacks. */
+:root { --pg-bg:#0a0f1d; --pg-glow:#2a3658; --pg-card:#172038; --pg-accent:#d8b36a; --pg-text:#f7e7c1; --pg-on-accent:#14100a; --pg-radius:1.5rem; --pg-heading-font:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif; --pg-scheme:dark; }
 html.night {
-  color-scheme: dark;
-  --background: 226 44% 9%;
-  --foreground: 42 72% 89%;
-  --card: 225 38% 14%;
-  --card-foreground: 42 72% 89%;
-  --popover: 225 40% 13%;
-  --popover-foreground: 42 72% 89%;
-  --primary: 40 59% 63%;
-  --primary-foreground: 40 60% 6%;
-  --secondary: 224 32% 20%;
-  --secondary-foreground: 42 72% 89%;
-  --muted: 224 30% 17%;
-  --muted-foreground: 40 22% 70%;
-  --accent: 224 32% 21%;
-  --accent-foreground: 42 80% 86%;
-  --destructive: 0 62% 52%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 38 28% 30%;
-  --input: 38 26% 32%;
-  --ring: 41 66% 73%;
+  color-scheme: var(--pg-scheme);
+  --background: 226 44% 9%; --foreground: 42 72% 89%; --card: 225 38% 14%; --card-foreground: 42 72% 89%;
+  --popover: 225 40% 13%; --popover-foreground: 42 72% 89%; --primary: 40 59% 63%; --primary-foreground: 40 60% 6%;
+  --secondary: 224 32% 20%; --secondary-foreground: 42 72% 89%; --muted: 224 30% 17%; --muted-foreground: 40 22% 70%;
+  --accent: 224 32% 21%; --accent-foreground: 42 80% 86%; --border: 38 28% 30%; --input: 38 26% 32%; --ring: 41 66% 73%;
+  /* the background lives on <html> so it fills the whole viewport (no seam on short phone pages) */
+  background: radial-gradient(ellipse 120% 900px at 50% -120px, var(--pg-glow) 0%, color-mix(in srgb, var(--pg-glow) 30%, var(--pg-bg)) 45%, var(--pg-bg) 100%) no-repeat, var(--pg-bg);
+  min-height: 100%;
 }
-html.night { background-color: #0a0f1d; }
-html.night body {
-  /* fills the whole viewport, short pages included (no seam on phones) */
-  min-height: 100vh; min-height: 100dvh;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23D8B36A' stroke-opacity='.10' stroke-width='.8'%3E%3Ccircle cx='60' cy='60' r='20'/%3E%3Ccircle cx='80' cy='60' r='20'/%3E%3Ccircle cx='40' cy='60' r='20'/%3E%3Ccircle cx='70' cy='77.3' r='20'/%3E%3Ccircle cx='50' cy='77.3' r='20'/%3E%3Ccircle cx='70' cy='42.7' r='20'/%3E%3Ccircle cx='50' cy='42.7' r='20'/%3E%3Ccircle cx='60' cy='60' r='40'/%3E%3C/svg%3E") no-repeat right -90px top -110px / 420px,
-    radial-gradient(ellipse 120% 900px at 50% -120px, #2a3658 0%, #141c33 45%, #0a0f1d 100%) no-repeat,
-    #0a0f1d !important;
-  color: hsl(var(--foreground));
+html.night body { background: transparent !important; color: hsl(var(--foreground)); }
+/* a faint seed-of-life ornament in the header band, in the theme's accent */
+html.night body::before {
+  content: ''; position: absolute; z-index: -1; right: 0; top: -110px; width: min(330px, 70vw); height: 420px; pointer-events: none; opacity: .1; background: var(--pg-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23000' stroke-width='.8'%3E%3Ccircle cx='60' cy='60' r='20'/%3E%3Ccircle cx='80' cy='60' r='20'/%3E%3Ccircle cx='40' cy='60' r='20'/%3E%3Ccircle cx='70' cy='77.3' r='20'/%3E%3Ccircle cx='50' cy='77.3' r='20'/%3E%3Ccircle cx='70' cy='42.7' r='20'/%3E%3Ccircle cx='50' cy='42.7' r='20'/%3E%3Ccircle cx='60' cy='60' r='40'/%3E%3C/svg%3E") left top / 420px 420px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23000' stroke-width='.8'%3E%3Ccircle cx='60' cy='60' r='20'/%3E%3Ccircle cx='80' cy='60' r='20'/%3E%3Ccircle cx='40' cy='60' r='20'/%3E%3Ccircle cx='70' cy='77.3' r='20'/%3E%3Ccircle cx='50' cy='77.3' r='20'/%3E%3Ccircle cx='70' cy='42.7' r='20'/%3E%3Ccircle cx='50' cy='42.7' r='20'/%3E%3Ccircle cx='60' cy='60' r='40'/%3E%3C/svg%3E") left top / 420px 420px no-repeat;
 }
 /* Organic, not technical: round soft cards, pill buttons, gentle glows, few hard lines. */
 html.night main { background: transparent !important; }
-html.night main h1, html.night main h2 { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; font-weight: 600; }
-html.night main h1 { color: #F3DDA6; letter-spacing: 0; }
-html.night main .border { border-color: hsl(40 55% 72% / .13); }
-html.night main .bg-card { background: linear-gradient(160deg, hsl(225 38% 16% / .88), hsl(226 42% 11% / .88)); box-shadow: 0 18px 48px -24px rgba(216,179,106,.28), inset 0 1px 0 hsl(42 70% 85% / .06); }
-html.night main :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl) { border-radius: 1.5rem; }
+html.night main h1, html.night main h2 { font-family: var(--pg-heading-font); font-weight: 600; }
+html.night main h1 { color: color-mix(in srgb, var(--pg-accent) 55%, var(--pg-text)); letter-spacing: 0; }
+html.night main .border { border-color: color-mix(in srgb, var(--pg-text) 13%, transparent); }
+html.night main .bg-card { background: color-mix(in srgb, var(--pg-card) 86%, transparent); box-shadow: 0 18px 48px -24px color-mix(in srgb, var(--pg-accent) 30%, transparent), inset 0 1px 0 color-mix(in srgb, var(--pg-text) 6%, transparent); }
+html.night[data-pg-card="solid"] main .bg-card { background: var(--pg-card); box-shadow: none; }
+html.night[data-pg-card="soft"] main .bg-card { background: var(--pg-card); box-shadow: 0 22px 60px -22px color-mix(in srgb, var(--pg-text) 22%, transparent); }
+html.night main :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) { border-radius: var(--pg-radius); }
 html.night :is(button, a).inline-flex.rounded-md, html.night main [role="tab"] { border-radius: 9999px; }
-html.night main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea) { border-radius: 1rem; }
+html.night main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea) { border-radius: calc(var(--pg-radius) * .66); }
 html.night main .uppercase { text-transform: none; letter-spacing: normal; }
 html.night main section, html.night main article { line-height: 1.6; }
+html[data-pg-motion="still"] *, html[data-pg-motion="still"] *::before, html[data-pg-motion="still"] *::after { animation: none !important; transition: none !important; }
+html[data-pg-motion="gentle"] .animate-pulse, html[data-pg-motion="gentle"] [class*="animate-pulse"] { animation: none !important; }
 html.night a:not([class*="bg-"]) { text-underline-offset: 3px; }

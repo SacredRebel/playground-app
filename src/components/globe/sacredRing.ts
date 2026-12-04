@@ -23,3 +23,10 @@ export function sacredRingTexture(): THREE.CanvasTexture {
   texture.anisotropy = 4;
   return texture;
 }
+
+// Multiplies the gold texture toward a theme accent (Night Gold stays as drawn).
+export function ringTint(accent: string): THREE.Color {
+  const a = new THREE.Color(accent), base = [242 / 255, 212 / 255, 140 / 255];
+  const c = [a.r / base[0], a.g / base[1], a.b / base[2]], m = Math.max(...c) || 1;
+  return new THREE.Color(c[0] / m, c[1] / m, c[2] / m);
+}
