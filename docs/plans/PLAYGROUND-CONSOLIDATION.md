@@ -22,3 +22,9 @@
 2. **Mark's GPT, backend B-06:** tables `personal_goals`, `daily_practices`, `practice_checkins` (owner-only RLS, tests), hooks in `src/lib/`, HANDOFF entry.
 3. **Sub-agent U-04:** Goals and daily practice screens on those hooks; My missions with the three sources; mission suggestions by Higher Self path.
 Each step: screenshots desktop + phone, PR, merge, live check.
+
+## Personal like a desktop (added 4 Dec, Paul)
+- The look stays **natural and organic**: Paul's original emoji icons, soft rounded shapes, gentle glows. Not a technical control panel.
+- Every person makes Playground their own, like the avatar: theme presets (Night Gold, Dawn, Forest, Ocean, Desert Sun, Cosmic Violet, Earth Clay, High Contrast) and a custom builder (colours, roundness, card style, fonts, icon style, motion, globe look), several saved themes, export/import, contrast auto-fix.
+4. **Sub-agent U-06:** Settings → "Make it yours" with the theme system (CSS variables from one typed theme object), saved in the browser first.
+5. **Mark's GPT B-07:** `interface_preferences` table + `useInterfacePreferences` hook, so a person's themes follow their account.

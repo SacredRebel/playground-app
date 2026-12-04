@@ -1,4 +1,4 @@
-# Prompt for Mark's GPT agent (v4, 4 December 2026)
+# Prompt for Mark's GPT agent (v4.1, 4 December 2026: adds B-07 themes)
 
 **Mark, read this first:**
 - **What happened since v3:**
@@ -69,9 +69,13 @@ Hooks: src/lib/playground/<files> → usePersonalGoals, useDailyPractices, useCh
 Then stop there. Paul's side builds the screens (U-04).
 
 ## After B-06, in order
-1. **Mission source in the data:** make sure every mission a person sees can say where it came from (community id and name, or campaign or team). If a hook doesn't return that yet, add it. Write the hook in `HANDOFF.md`.
-2. **Batch 05 leftovers:** evidence upload and steward review hardening, XP and badges as numbers only. No token conversion, no reward flag on.
-3. **Sign in with Playground:** the live-login proof waits for Paul's Supabase step. It's already in `BLOCKERS.md`; don't ask again.
+1. **B-07, interface preferences (themes):** Playground becomes personal like a desktop: each person picks or builds their own theme (colours, roundness, fonts, icon style, motion, globe look). Paul's side builds the screens (U-06) and keeps themes in the browser for now. Build the account sync:
+   - table `interface_preferences`: `user_id` (primary key), `active_theme` (text), `themes` (jsonb: the person's saved themes, at most 12, whole column ≤ 32 KB), `updated_at`. Owner-only RLS, no one else reads it.
+   - validate the JSON shape in the database (an array of objects with `name` ≤ 40 chars and `tokens` as an object of strings), reject oversized writes.
+   - hook `useInterfacePreferences()` in `src/lib/playground/`: read, save, and a `signedOut` state for guests. Unit test and RLS test. HANDOFF entry for Paul's side.
+2. **Mission source in the data:** make sure every mission a person sees can say where it came from (community id and name, or campaign or team). If a hook doesn't return that yet, add it. Write the hook in `HANDOFF.md`.
+3. **Batch 05 leftovers:** evidence upload and steward review hardening, XP and badges as numbers only. No token conversion, no reward flag on.
+4. **Sign in with Playground:** the live-login proof waits for Paul's Supabase step. It's already in `BLOCKERS.md`; don't ask again.
 
 ## Done means proven (check yourself before every report)
 1. CI is green on the exact head commit. Link the run and name the commit.
