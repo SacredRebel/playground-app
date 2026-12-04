@@ -148,11 +148,25 @@ html.night {
   --input: 38 26% 32%;
   --ring: 41 66% 73%;
 }
+html.night { background-color: #0a0f1d; }
 html.night body {
-  background: radial-gradient(ellipse 120% 900px at 50% -120px, #2a3658 0%, #141c33 45%, #0a0f1d 100%) no-repeat, #0a0f1d !important;
+  /* fills the whole viewport, short pages included (no seam on phones) */
+  min-height: 100vh; min-height: 100dvh;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23D8B36A' stroke-opacity='.10' stroke-width='.8'%3E%3Ccircle cx='60' cy='60' r='20'/%3E%3Ccircle cx='80' cy='60' r='20'/%3E%3Ccircle cx='40' cy='60' r='20'/%3E%3Ccircle cx='70' cy='77.3' r='20'/%3E%3Ccircle cx='50' cy='77.3' r='20'/%3E%3Ccircle cx='70' cy='42.7' r='20'/%3E%3Ccircle cx='50' cy='42.7' r='20'/%3E%3Ccircle cx='60' cy='60' r='40'/%3E%3C/svg%3E") no-repeat right -90px top -110px / 420px,
+    radial-gradient(ellipse 120% 900px at 50% -120px, #2a3658 0%, #141c33 45%, #0a0f1d 100%) no-repeat,
+    #0a0f1d !important;
   color: hsl(var(--foreground));
 }
+/* Organic, not technical: round soft cards, pill buttons, gentle glows, few hard lines. */
 html.night main { background: transparent !important; }
-html.night main h1 { color: #F3DDA6; letter-spacing: -.01em; }
-html.night main .bg-card { background: linear-gradient(160deg, hsl(225 38% 15% / .92), hsl(226 42% 11% / .92)); }
+html.night main h1, html.night main h2 { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; font-weight: 600; }
+html.night main h1 { color: #F3DDA6; letter-spacing: 0; }
+html.night main .border { border-color: hsl(40 55% 72% / .13); }
+html.night main .bg-card { background: linear-gradient(160deg, hsl(225 38% 16% / .88), hsl(226 42% 11% / .88)); box-shadow: 0 18px 48px -24px rgba(216,179,106,.28), inset 0 1px 0 hsl(42 70% 85% / .06); }
+html.night main :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl) { border-radius: 1.5rem; }
+html.night :is(button, a).inline-flex.rounded-md, html.night main [role="tab"] { border-radius: 9999px; }
+html.night main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea) { border-radius: 1rem; }
+html.night main .uppercase { text-transform: none; letter-spacing: normal; }
+html.night main section, html.night main article { line-height: 1.6; }
 html.night a:not([class*="bg-"]) { text-underline-offset: 3px; }

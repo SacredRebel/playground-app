@@ -11,7 +11,7 @@ interface MenuDrawerProps {
   onClose: () => void;
 }
 
-const itemClass = 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[#F7E7C1] outline-none transition-colors hover:bg-white/[.07] focus-visible:ring-2 focus-visible:ring-[#EACC88]';
+const itemClass = 'flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-[#F7E7C1] outline-none transition-colors hover:bg-white/[.07] focus-visible:ring-2 focus-visible:ring-[#EACC88]';
 const activeClass = ' bg-[#D8B36A]/10 !text-[#EACC88] ring-1 ring-[#EACC88]/50';
 
 const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
@@ -56,12 +56,13 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
               </div>
               <div className="space-y-4">
                 {groups.map((g, i) => (
-                  <nav key={i} aria-label={g.label ?? (i ? 'More' : 'Primary destinations')} className={i ? 'border-t border-[#EACC88]/20 pt-3' : ''}>
-                    {g.label && <p className="px-3 pb-1 text-[11px] uppercase tracking-[.22em] text-[#EACC88]/80">{g.label}</p>}
+                  <nav key={i} aria-label={g.label ?? (i ? 'More' : 'Primary destinations')} className={i ? 'pt-2' : ''}>
+                    {g.label && <p className="px-4 pb-1 text-sm text-[#EACC88]/80">{g.label}</p>}
                     <ul className="space-y-0.5">
                       {g.items.map(item => (
                         <li key={item.path}>
                           <Link to={item.path} onClick={onClose} aria-current={pathname === item.path ? 'page' : undefined} className={itemClass + (pathname === item.path ? activeClass : '')}>
+                            <span className="text-xl" aria-hidden>{item.emoji}</span>
                             <span className="min-w-0">
                               <span className="block font-medium">{item.label}</span>
                               <span className="block text-xs text-[#F7E7C1]/60">{item.detail}</span>
@@ -73,7 +74,7 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
                   </nav>
                 ))}
               </div>
-              <Link to="/help" onClick={onClose} className="mt-4 block px-3 py-2 text-sm text-[#EACC88] underline">Help and safety</Link>
+              <Link to="/help" onClick={onClose} className={itemClass + ' mt-3'}><span className="text-xl" aria-hidden>💛</span><span className="font-medium">Help and safety</span></Link>
             </div>
           </motion.div>
         </>
