@@ -1,6 +1,10 @@
 # Prompt for Mark's GPT agent (4 December 2026)
 
-**Mark, read this first:** "done" from an agent means nothing until it shows a merged PR with a green CI link on that exact commit. If the report doesn't have that, the task isn't finished, so don't move on. Paul's side checks every branch before anything goes live.
+**Mark, read this first:**
+- "Done" from an agent means nothing until it shows a merged PR with a green CI link on that exact commit, plus screenshots. If the report doesn't have that, the task isn't finished, so don't move on to the next one.
+- Open the app yourself before you believe a report. On 4 December, Paul's side built and opened everything: the seven worlds in lemuria-worlds load, but they are flat ground with a few trees and portal rings, not finished walkable worlds. The good-looking Sanctuary and village are still on a side branch of playground-app.
+- One agent per repo, one task at a time, in the roadmap's order. Don't pass on a "next step" message from one agent to the other; send each agent only its own prompt below.
+- Paul's side checks every branch before anything goes live.
 
 Paste everything below the line into the GPT agent.
 
@@ -33,6 +37,22 @@ Not verified yet: <list, or "nothing">
 Next task: <id>
 Needs Paul: <item, or "nothing">
 ```
+
+## Paul's interface is protected
+Paul's original interface came from playground-cosmos-view. It is not Lemuria code and stays as Paul designed it:
+- the menu with his eight destinations in this order: Globe Home, Avatar System, Explore Worlds, Projects, Create & Connect, Tools, Zomes, Settings;
+- the Home globe, and the Worlds ("Virtual Worlds") and Tools pages.
+
+Rules:
+- Never remove, replace or restyle these without Paul's written yes.
+- New platform pages go under the menu's **Platform** section.
+- PR #71 restored them after PR #67 had cut them to stubs. "Neutral" means removing Lemuria branding, not Paul's pages.
+- Paul's voice agent and API-key connections panel are parked because they stored provider keys in the browser. They come back only through a server-side key, as a task Paul approves.
+
+## Follow the plan
+- Work only on the next open task in `docs/ROADMAP.md`. No features, pages or engines that aren't in it. If you think one is needed, add it to the roadmap as a proposal and keep going with the current task.
+- Finish one task (merged and verified) before starting the next. A loop of "record evidence" or "request approval" commits is not progress: if you're blocked, write it once in `BLOCKERS.md` and move to the next task that isn't blocked.
+- Describe what exists honestly: "placeholder", "concept" or "finished". Never call something walkable, complete or ready because its test passed; say what a person actually sees.
 
 ## Your work, in order
 1. **Clean up playground-app's branches.**
