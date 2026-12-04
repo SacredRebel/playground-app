@@ -1,0 +1,62 @@
+{
+  "source": "https://github.com/SacredRebel/EcoVillage-map",
+  "commit": "6e5b7e3366e289cc017411f5f09e34d209e364b0",
+  "licence": "Apache-2.0",
+  "attribution": "Source: EcoVillage-map by Sacred Rebel, Apache-2.0",
+  "nodes": [
+    {
+      "id": "black-mountain-ranch",
+      "name": "Black Mountain Ranch",
+      "lat": 34.42419,
+      "lng": -119.212339,
+      "region": "north-america",
+      "website": null,
+      "source": "https://github.com/SacredRebel/EcoVillage-map/blob/6e5b7e3366e289cc017411f5f09e34d209e364b0/properties/black-mountain-ranch.js"
+    },
+    {
+      "id": "chers-property",
+      "name": "Cher's Property",
+      "lat": 34.401922,
+      "lng": -119.288981,
+      "region": "north-america",
+      "website": null,
+      "source": "https://github.com/SacredRebel/EcoVillage-map/blob/6e5b7e3366e289cc017411f5f09e34d209e364b0/properties/chers-property.js"
+    },
+    {
+      "id": "howard",
+      "name": "Howard Property",
+      "lat": 34.424346,
+      "lng": -119.319557,
+      "region": "north-america",
+      "website": null,
+      "source": "https://github.com/SacredRebel/EcoVillage-map/blob/6e5b7e3366e289cc017411f5f09e34d209e364b0/properties/howard.js"
+    },
+    {
+      "id": "keris-property",
+      "name": "Keri's Property",
+      "lat": 34.432692,
+      "lng": -119.331337,
+      "region": "north-america",
+      "website": null,
+      "source": "https://github.com/SacredRebel/EcoVillage-map/blob/6e5b7e3366e289cc017411f5f09e34d209e364b0/properties/keris-property.js"
+    },
+    {
+      "id": "rose-valley",
+      "name": "Rose Valley Property",
+      "lat": 34.547673,
+      "lng": -119.190635,
+      "region": "north-america",
+      "website": null,
+      "source": "https://github.com/SacredRebel/EcoVillage-map/blob/6e5b7e3366e289cc017411f5f09e34d209e364b0/properties/rose-valley.js"
+    },
+    {
+      "id": "sulphur-mountain",
+      "name": "Sulphur Mountain Eco-Village",
+      "lat": 34.433086,
+      "lng": -119.155336,
+      "region": "north-america",
+      "website": null,
+      "source": "https://github.com/SacredRebel/EcoVillage-map/blob/6e5b7e3366e289cc017411f5f09e34d209e364b0/properties/sulphur-mountain.js"
+    }
+  ]
+}

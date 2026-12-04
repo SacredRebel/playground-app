@@ -1,49 +1,57 @@
-
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Globe3D from '../components/Globe3D';
 import { UniversalHeader } from '../components/UniversalHeader';
 import { useModal } from '../contexts/ModalContext';
-import { motion } from 'framer-motion';
-import { useTheme } from '../contexts/ThemeContext';
 import { useNodeCatalog } from '../hooks/useNodes';
+import { useMyCommunities } from '../hooks/useCommunityParticipation';
+import { GlobeFilters, matchesFilter, type GlobeFilter } from '../components/globe/GlobeFilters';
+import type { GlobeApi } from '../components/globe/ClusterLayer';
+import ecovillage from '../data/ecovillage-map.json';
 
 export default function Home() {
   const { open } = useModal();
-  const { dark } = useTheme();
   const { nodes } = useNodeCatalog();
+  const memberships = useMyCommunities();
+  const mine = useMemo(() => new Set(memberships.data.map(m => m.id)), [memberships.data]);
+  const [filter, setFilter] = useState<GlobeFilter>('all');
+  const [region, setRegion] = useState('all');
+  const api = useRef<GlobeApi | null>(null);
+  const shown = useMemo(() => nodes.filter(n => matchesFilter(n, filter, mine) && (region === 'all' || n.region === region)), [nodes, filter, region, mine]);
 
   useEffect(() => {
     document.body.classList.add('home-page');
     document.body.style.overflow = 'hidden';
-    
     return () => {
       document.body.classList.remove('home-page');
       document.body.style.overflow = 'auto';
     };
   }, []);
 
+  // Search reaches every node: if the current filter hides it, show everything again first.
+  const pick = (id: string) => {
+    const visible = shown.some(n => n.id === id);
+    if (!visible) { setFilter('all'); setRegion('all'); }
+    setTimeout(() => { api.current?.flyTo(id, true); open(id); }, visible ? 0 : 80);
+  };
+
   return (
     <div className="w-full h-screen relative overflow-hidden">
-      {/* Fixed Background */}
-      <div 
-        className="fixed inset-0 w-full h-full"
-        style={{
-          background: dark 
-            ? 'radial-gradient(ellipse at center, rgba(20, 25, 40, 0.9) 0%, rgba(5, 10, 25, 0.95) 50%, rgba(0, 0, 10, 1) 100%)'
-            : 'radial-gradient(ellipse at 50% 45%, var(--pg-glow) 0%, var(--pg-card) 45%, #2b2318 100%)', // the Earth needs space behind it; light mode gets a warm dawn edge
-          zIndex: 0
-        }}
-      />
-      
-      {/* Globe Container */}
+      {/* The Earth needs deep space behind it in every theme. */}
+      <div className="fixed inset-0 w-full h-full" style={{ background: 'radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--pg-glow) 55%, #050814) 0%, #070a16 55%, #02030a 100%)', zIndex: 0 }} />
       <div className="absolute inset-0 z-10">
-        <Globe3D onSelect={open} nodes={nodes} />
+        <Globe3D onSelect={open} nodes={shown} api={api} />
       </div>
-      
       <div className="relative z-20">
         <UniversalHeader showOnHomePage />
       </div>
-      <p className="pointer-events-none fixed bottom-2 left-3 z-20 text-[10px] text-white/50">Earth imagery: NASA Blue Marble &amp; Black Marble</p>
+      <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-20 px-3">
+        <GlobeFilters nodes={nodes} filter={filter} region={region} mine={mine} signedIn={memberships.signedIn} onFilter={setFilter} onRegion={setRegion} onPick={pick} />
+        {filter === 'mine' && !memberships.signedIn && <p className="mx-auto mt-2 w-fit rounded-full bg-[color-mix(in_srgb,var(--pg-bg)_75%,transparent)] px-3 py-1 text-xs text-[var(--pg-text)]">Sign in to see the communities you have joined.</p>}
+        {shown.length === 0 && (filter !== 'mine' || memberships.signedIn) && <p className="mx-auto mt-2 w-fit rounded-full bg-[color-mix(in_srgb,var(--pg-bg)_75%,transparent)] px-3 py-1 text-xs text-[var(--pg-text)]">No communities match yet.</p>}
+      </div>
+      <p className="fixed bottom-2 left-3 right-3 z-20 text-[10px] leading-snug text-white/55">
+        Earth imagery: NASA Blue Marble &amp; Black Marble · {ecovillage.attribution} · listed places are not verified
+      </p>
     </div>
   );
 }

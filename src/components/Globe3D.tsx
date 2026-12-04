@@ -1,17 +1,23 @@
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useInterfaceTheme } from './theme/InterfaceTheme';
 import * as THREE from 'three';
 import useNodes, { type Node } from '../hooks/useNodes';
 import { GlobeObject } from './globe/GlobeObject';
+import { MIN_ALT, type GlobeApi } from './globe/ClusterLayer';
+import type { Cluster } from '../lib/playground/globe/cluster';
 import { EARTH_RADIUS } from './globe/geo';
 import { useSettings } from '../contexts/SettingsContext';
 
 interface Globe3DProps {
   onSelect: (id: string) => void;
   nodes?: Node[];
+  api?: MutableRefObject<GlobeApi | null>;
 }
+
+const STATUS_COLOR = { verified: '#39846b', concept: '#4c7299', proposal: '#a97d3e', demo: '#777777' } as const;
+const PILL = 'whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)] bg-[color-mix(in_srgb,var(--pg-bg)_80%,transparent)] text-[var(--pg-text)] shadow-[0_0_14px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)] transition-colors hover:bg-[var(--pg-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
 
 // Fit the globe to the narrower side of the view (phones get a farther camera).
 function FitCamera() {
@@ -39,8 +45,16 @@ function Stars() {
   return <points geometry={geometry} raycast={() => null}><pointsMaterial color="#FFF3D6" size={0.12} sizeAttenuation transparent opacity={0.75} depthWrite={false} /></points>;
 }
 
-const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes }) => {
+const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
   const fallbackNodes = useNodes(nodes === undefined);
+  const list = nodes ?? fallbackNodes;
+  const byId = useMemo(() => new Map(list.map(n => [n.id, n])), [list]);
+  const [clusters, setClusters] = useState<Cluster[]>([]);
+  const [focused, setFocused] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const elements = useRef(new Map<string, HTMLElement>());
+  const ownApi = useRef<GlobeApi | null>(null), globeApi = api ?? ownApi;
+  const focus = useCallback(() => setFocused(true), []);
   const [globeReady, setGlobeReady] = useState(false);
   const { settings } = useSettings();
   const { theme, still } = useInterfaceTheme();
@@ -52,17 +66,20 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes }) => {
           <div className="text-primary text-xl">Loading Globe...</div>
         </div>
       )}
-      <Canvas dpr={[1, 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.05, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
+      <Canvas dpr={[1, 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.005, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
         <FitCamera />
         <Stars />
         <Suspense fallback={null}>
           <GlobeObject
-            nodes={nodes ?? fallbackNodes}
-            onSelect={onSelect}
+            nodes={list}
+            onClusters={setClusters}
+            elements={elements}
+            api={globeApi}
+            onFocus={focus}
             rotationSpeed={settings.globeRotationSpeed}
             nodeSize={settings.nodeSize}
             showConnections={settings.showConnections}
-            autoRotate={settings.autoRotate}
+            autoRotate={settings.autoRotate && !focused}
             still={still}
             look={theme.globe}
             accent={theme.accent}
@@ -70,8 +87,10 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes }) => {
           <Ready onReady={() => setGlobeReady(true)} />
         </Suspense>
         <OrbitControls
+          makeDefault
+          onStart={focus}
           enablePan={false}
-          minDistance={EARTH_RADIUS * 1.18}
+          minDistance={EARTH_RADIUS + MIN_ALT}
           maxDistance={EARTH_RADIUS * 6}
           rotateSpeed={0.4}
           zoomSpeed={0.6}
@@ -81,9 +100,54 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes }) => {
           dampingFactor={0.05}
         />
       </Canvas>
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ zIndex: 5 }}>
+        {clusters.map(c => {
+          const lead = byId.get(c.lead);
+          if (!lead) return null;
+          const members = c.ids.map(id => byId.get(id)!).filter(Boolean);
+          const ref = (el: HTMLDivElement | null) => { if (el) elements.current.set(c.lead, el); else elements.current.delete(c.lead); };
+          const hub = lead.id === 'lemuria';
+          const label = (n: Node) => `${n.name}, ${n.listed ? 'listed, not verified' : n.stage ?? n.status}. Open community card`;
+          // Places at (nearly) the same spot never split by zooming: list them instead.
+          const zoomOrList = () => (members.every(m => kmBetween(m, lead) < 1.5) || globeApi.current?.atClosest() ? setExpanded(expanded === c.lead ? null : c.lead) : globeApi.current?.flyTo(c.lead, true));
+          return (
+            <div key={c.lead} ref={ref} className="absolute left-0 top-0" style={{ transform: 'translate(-999px,-999px)' }}>
+              {c.ids.length > 1 ? (
+                <button type="button" aria-label={`${c.ids.length} communities around ${lead.name}. Zoom in`} aria-expanded={expanded === c.lead} onClick={zoomOrList}
+                  className={PILL + ' pointer-events-auto flex items-center gap-2 py-1 pl-1 pr-3 text-xs font-medium'}>
+                  <span className="grid h-7 min-w-7 place-items-center rounded-full bg-[var(--pg-accent)] px-1.5 text-sm font-semibold text-[var(--pg-on-accent)]">{c.ids.length}</span>
+                  <span className={hub ? 'text-sm font-semibold' : ''}>{lead.name}</span>
+                </button>
+              ) : (
+                <button type="button" aria-label={label(lead)} onClick={() => { globeApi.current?.flyTo(lead.id); onSelect(lead.id); }}
+                  className={PILL + ' pointer-events-auto px-3 py-1 text-xs font-medium'}>
+                  <span className={hub ? 'text-sm font-semibold tracking-wide' : ''}>{lead.name}</span>
+                  <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: lead.listed ? 'var(--pg-text)' : STATUS_COLOR[lead.status] }} aria-hidden />
+                  <span className="ml-1 text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,var(--pg-accent)_80%,transparent)]">{lead.listed ? 'listed' : lead.status}</span>
+                </button>
+              )}
+              {expanded === c.lead && c.ids.length > 1 && (
+                <ul className="pointer-events-auto absolute left-1/2 top-full mt-2 w-max max-w-[80vw] -translate-x-1/2 space-y-1 rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--pg-bg)_92%,transparent)] p-1.5">
+                  {members.map(m => (
+                    <li key={m.id}><button type="button" aria-label={label(m)} onClick={() => { setExpanded(null); onSelect(m.id); }}
+                      className="w-full rounded-2xl px-3 py-1.5 text-left text-xs text-[var(--pg-text)] hover:bg-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)]">
+                      <span className="font-medium">{m.name}</span> <span className="opacity-70">{m.listed ? 'listed' : m.status}</span></button></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };
+
+// Great-circle distance in km.
+function kmBetween(a: Node, b: Node) {
+  const r = Math.PI / 180, h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
 
 function Ready({ onReady }: { onReady: () => void }) {
   useEffect(onReady, [onReady]);
