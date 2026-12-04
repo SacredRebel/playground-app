@@ -83,8 +83,9 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     const next = moving ? movement ?? prepared.idle : animated ? prepared.idle : prepared.actions.get(previewAction.toLowerCase()) ?? prepared.idle;
     for(const m of prepared.morphs)if(m.mesh.morphTargetInfluences)m.mesh.morphTargetInfluences[m.index]=m.previous;
     if (next !== active.current) {
-      active.current?.fadeOut(0.18);
-      if(next){const loop=/^(idle|walk|dance|run|meditation|speak|gesture|listen)$/i.test(next.getClip().name)||animated;next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(0.18).play();}
+      const fade = moving ? 0.18 : 0.4; // walking reacts at once; posed clips blend softly
+      active.current?.fadeOut(fade);
+      if(next){const loop=/^(idle|walk|dance|run|meditation|speak|gesture|listen)$/i.test(next.getClip().name)||animated;next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(fade).play();}
       active.current = next;
     }
     next?.setEffectiveTimeScale(running && next === prepared.walk ? 1.55 : 1);

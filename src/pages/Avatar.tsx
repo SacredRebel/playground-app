@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { AvatarPreview } from '../components/avatar/AvatarPreview';
 import { AvatarCreationMethods } from '../components/avatar/AvatarCreationMethods';
 import { AvatarCustomization } from '../components/avatar/AvatarCustomization';
+import { AvatarStage } from '../components/avatar/AvatarStage';
 
 export default function Avatar() {
   return (
@@ -21,9 +22,17 @@ export default function Avatar() {
               animate={{ opacity: 1, y: 0 }}
               className="mb-8"
             >
+              <p className="text-xs uppercase tracking-widest text-muted-foreground">Avatar System</p>
               <h1 className="text-4xl font-bold mb-2">Avatar Creation Studio</h1>
-              <p className="text-muted-foreground">Customize a portrait for your profile. Your walkable character lives in Higher Self.</p><Link className="mt-3 inline-block underline" to="/higher-self">Import a realistic human 3D model</Link>
+              <p className="text-muted-foreground">Choose your character, try its movements and set your portrait. Name, colours and starting path are saved in Higher Self.</p>
+              <div className="mt-3 flex flex-wrap gap-4"><Link className="underline" to="/higher-self">Edit your Higher Self</Link><Link className="underline" to="/portal">Next: enter a community</Link></div>
             </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="mb-8">
+              <AvatarStage />
+            </motion.div>
+
+            <h2 className="text-2xl font-semibold">Portrait</h2>
 
             {/* Avatar Creation Methods */}
             <motion.div
