@@ -28,3 +28,36 @@ Each step: screenshots desktop + phone, PR, merge, live check.
 - Every person makes Playground their own, like the avatar: theme presets (Night Gold, Dawn, Forest, Ocean, Desert Sun, Cosmic Violet, Earth Clay, High Contrast) and a custom builder (colours, roundness, card style, fonts, icon style, motion, globe look), several saved themes, export/import, contrast auto-fix.
 4. **Sub-agent U-06:** Settings → "Make it yours" with the theme system (CSS variables from one typed theme object), saved in the browser first.
 5. **Mark's GPT B-07:** `interface_preferences` table + `useInterfacePreferences` hook, so a person's themes follow their account.
+
+## Home and maps (added 4 Dec, Paul)
+Paul's picture: like PlayStation Home or Decentraland. **Playground is home:** you make your account, your avatar and your wallet there. **Each community is a map:** you walk in with that avatar, meet people, join missions, earn rewards, invest. **Whatever you do in a community comes back to your Playground account.**
+- Example: I make my avatar in Playground and join Lemuria. In Lemuria I take a mission, earn a reward and invest in the community. My Playground dashboard and wallet now show my Lemuria membership, its missions, the reward and the investment.
+- Communities can give **character items**: looks, mounts, badges. They go into my Playground inventory and work on my avatar everywhere. A community's own looks (Lemuria's linen) stay in that community's repo; Playground holds the generic body, rig, motion and the inventory.
+- Money stays off until Paul says go: devnet only, reward and finance flags off. Until then Playground shows these as **"from <community>"** records, read-only, clearly labelled test or demo.
+6. **Mark's GPT B-08, the community ledger:** one place where communities report back to a person's Playground account: membership, missions joined, rewards, holdings (amount and token as numbers, devnet), and items granted (an id, a name, a kind: look, mount or badge, and the community). The community writes through a server function with its own key, never the browser. Owner-only reads. Hooks: `useMyCommunityLedger`, `useInventory`.
+7. **Sub-agent U-08:** the wallet and dashboard show the ledger by community; the avatar shows inventory items.
+
+## U-07: one Playground (added 4 Dec, survey of every live page)
+**What the survey found** (28 routes, desktop and phone):
+- 13 pages are still cream and black: Worlds, Projects, Create & Connect, Tools, Zomes, Wallet, Help, World Builder, Asset Studio, My assets, Land atlas, Invest and Propose a community.
+- Settings and Projects have no page heading.
+- Communities repeats "Enter through the community portal".
+- The Avatar page opens on the flat built-in figure. The old DiceBear and Replicate creation tiles sit under the realistic human.
+- The Land atlas scrolls sideways on a phone.
+- The globe keeps turning while you drag or zoom, and turns away from what you were looking at.
+- Lemuria's 7 worlds are not shown in Playground, only one link.
+
+**The work** (screens only; everything Mark built keeps working):
+1. **One kit for every page:** the night-gold organic shell, Paul's emoji icons, one heading pattern, one card, one button set, one empty-state. Every page follows the person's theme. Pages a person rarely needs fold into their parents: Tools → Create, My assets → Wallet.
+2. **Navigation:** the menu, a top bar with back and the page's place ("Playground › Communities › Lemuria"), and a next step at the bottom of each page. Nothing is more than two taps from the Dashboard.
+3. **Avatar:** the realistic human is the default, with its 13 movements and the Higher Self colours. Bring in Mark's newest generic fixes from lemuria-worlds PR #6 (skeleton disposal, rollback). Generic body only, no Lemuria linen. The old creation tiles go under "Other ways to make a portrait".
+4. **Globe:**
+   - It stops turning the moment you touch, drag or zoom, and stays still while zoomed in.
+   - It starts again slowly after 20 s idle, and only when zoomed out.
+   - A setting in Make it yours → Globe: turn on its own (on/off, speed).
+5. **More communities on the globe:**
+   - Paul's other communities from Explore Worlds (Lightbody Love, Sulphur Mountain Village, Edenverse and the rest).
+   - A place-based community stands on its real place.
+   - An online community floats in a ring above the globe: no made-up location.
+   - Lines only where there is a real link (Lemuria and Black Mountain Ranch, Lemuria and its worlds).
+6. **Lemuria's worlds in Playground:** on the Lemuria card and on Explore Worlds, the 7 worlds as cards with a picture and their status ("concept"), each opening that world in lemuria-worlds.
