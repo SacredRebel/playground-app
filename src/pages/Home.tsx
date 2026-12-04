@@ -50,7 +50,7 @@ export default function Home() {
         {shown.length === 0 && (filter !== 'mine' || memberships.signedIn) && <p className="mx-auto mt-2 w-fit rounded-full bg-[color-mix(in_srgb,var(--pg-bg)_75%,transparent)] px-3 py-1 text-xs text-[var(--pg-text)]">No communities match yet.</p>}
       </div>
       <p className="fixed bottom-2 left-3 right-3 z-20 text-[10px] leading-snug text-white/55">
-        Earth imagery: NASA Blue Marble &amp; Black Marble · <a className="underline pointer-events-auto" href={ecovillage.source} target="_blank" rel="noreferrer">{ecovillage.attribution}</a> · listed places are not verified
+        Earth imagery: NASA Blue Marble &amp; Black Marble · {ecovillage.attribution} · listed places are not verified
       </p>
     </div>
   );

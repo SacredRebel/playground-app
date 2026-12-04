@@ -2,7 +2,7 @@
   "source": "https://github.com/SacredRebel/EcoVillage-map",
   "commit": "6e5b7e3366e289cc017411f5f09e34d209e364b0",
   "licence": "Apache-2.0",
-  "attribution": "Community places from EcoVillage-map by SacredRebel (Apache-2.0)",
+  "attribution": "Source: EcoVillage-map by Sacred Rebel, Apache-2.0",
   "nodes": [
     {
       "id": "black-mountain-ranch",
