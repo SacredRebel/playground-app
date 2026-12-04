@@ -5,9 +5,10 @@ type Props = {
   bounds: SanctuaryManifest['bounds'];
   districts: VillageDistrict[];
   position: Point;
+  objective?: string;
 };
 
-export function VillageGuide({ bounds, districts, position }: Props) {
+export function VillageGuide({ bounds, districts, position, objective }: Props) {
   const [selected, setSelected] = useState<string>();
   const destination = districts.find(district => district.id === selected);
   const nearby = districts.find(district => Math.hypot(district.x - position.x, district.z - position.z) < 2);
@@ -28,7 +29,8 @@ export function VillageGuide({ bounds, districts, position }: Props) {
             title={district.label}
             style={point(district)}
             className={'absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white ' +
-              (district.id === selected ? 'bg-amber-300 ring-2 ring-amber-200' : 'bg-emerald-400')}
+              (district.id === selected ? 'bg-amber-300 ring-2 ring-amber-200'
+                : district.id === objective ? 'bg-emerald-300 ring-2 ring-emerald-300' : 'bg-white/50')}
           />
         ))}
         <span title="Your location" style={point(position)} className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-2 ring-emerald-950" />
