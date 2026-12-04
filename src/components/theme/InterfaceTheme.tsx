@@ -20,10 +20,10 @@ export function InterfaceThemeProvider({children}: {children: ReactNode}) {
   const theme = draft ?? findTheme(state);
   useEffect(() => {
     const root = document.documentElement, vars = Object.entries(themeVars(theme));
-    // --pg-* reach every page (drawer, globe chrome); the shared tokens only re-theme the personal-page shell.
+    // --pg-* reach every page (drawer, globe chrome); the shared tokens re-theme the personal-page shell and any .pg-themed panel.
     let tag = document.getElementById('pg-theme');
     if (!tag) { tag = document.createElement('style'); tag.id = 'pg-theme'; document.head.appendChild(tag); }
-    tag.textContent = `:root{${vars.filter(([k]) => k.startsWith('--pg-')).map(([k, v]) => `${k}:${v}`).join(';')}}html.night{${vars.filter(([k]) => !k.startsWith('--pg-')).map(([k, v]) => `${k}:${v}`).join(';')}}`;
+    tag.textContent = `:root{${vars.filter(([k]) => k.startsWith('--pg-')).map(([k, v]) => `${k}:${v}`).join(';')}}html.night,.pg-themed{${vars.filter(([k]) => !k.startsWith('--pg-')).map(([k, v]) => `${k}:${v}`).join(';')}}`;
     root.dataset.pgMotion = reduced ? 'still' : theme.motion; root.dataset.pgIcons = theme.icons; root.dataset.pgCard = theme.cardStyle;
   }, [theme, reduced]);
   const value = useMemo<Ctx>(() => {

@@ -8,7 +8,8 @@ import {fileURLToPath} from 'node:url';
 
 export const SOURCE_REPO = 'https://github.com/SacredRebel/EcoVillage-map';
 export const LICENCE = 'Apache-2.0';
-export const ATTRIBUTION = 'Community places from EcoVillage-map by SacredRebel (Apache-2.0)';
+// Plain text on purpose: the repository is private until Paul decides, so no link that would 404.
+export const ATTRIBUTION = 'Source: EcoVillage-map by Sacred Rebel, Apache-2.0';
 
 // Coarse continent boxes, matching the region ids the app already uses.
 export function regionOf(lat, lng) {
