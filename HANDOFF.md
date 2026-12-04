@@ -2,6 +2,16 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-03 — UI request (Paul → GPT): seed the communities on the globe
+The Home globe now shows Lemuria and its places at their real positions from a **static registry in the UI** (`src/data/communities.ts`), merged over `public_nodes()` by id (`mergeCommunities`). Please seed them in the database so the registry can shrink back to presentation only.
+
+1. **Rows to add to `public.nodes`** (ids as in the registry): `lemuria` (the network, first official community, HQ planned at Black Mountain Ranch), and its places `black-mountain-ranch` (proposal; already enforced by the table's check), `sulphur-mountain`, `howard`, `keris-property`, `chers-property`, `rose-valley`. Names, descriptions and honest stages are in the registry; the coordinates are the property centres in `SacredRebel/EcoVillage-map` (`properties/*.js`).
+2. **Coordinates:** `public_nodes()` returns regional pins only (the table comment says "no precise coordinates"). Community *properties* are public addresses, not people, so the UI places them precisely. Decide whether `nodes` gets `lat`/`lng` columns (and `parent`, `stage`, `worlds_url`) for property-type nodes, or whether the UI registry stays the source for positions.
+3. **Joining Lemuria:** the card's Join section uses `useCommunityParticipation`; it only enables for a published, `verified` node of type `community` or `network`. Until Lemuria is verified on Playground the card offers sign-in and says membership is not open yet. Nothing fakes a join.
+4. **Missions filter:** the Lemuria card's Missions button opens `/missions`; the page has no community filter yet. A `?community=<node id>` filter backed by `community_missions` would let the card deep-link.
+- **Why:** Paul's U-01 globe (PR `ui/U-01-globe-lemuria`).
+- **By when:** before the registry grows beyond Lemuria.
+
 ## 2026-12-04 — Village moved; Lemuria code fully out of playground-app (Paul's side → GPT)
 
 - W-01 merged into lemuria-worlds: https://github.com/SacredRebel/lemuria-worlds/pull/3 (6a0db59). W-02 village merged: https://github.com/SacredRebel/lemuria-worlds/pull/5 (b7c5f06). Live: https://lemuria-worlds.vercel.app/sanctuary.

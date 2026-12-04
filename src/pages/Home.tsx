@@ -30,7 +30,7 @@ export default function Home() {
         style={{
           background: dark 
             ? 'radial-gradient(ellipse at center, rgba(20, 25, 40, 0.9) 0%, rgba(5, 10, 25, 0.95) 50%, rgba(0, 0, 10, 1) 100%)'
-            : 'linear-gradient(135deg, #FDF8F0 0%, #F5F0E8 50%, #EDE8D8 100%)',
+            : 'radial-gradient(ellipse at 50% 45%, #1f2a48 0%, #121a30 45%, #2b2318 100%)', // the Earth needs space behind it; light mode gets a warm dawn edge
           zIndex: 0
         }}
       />
@@ -43,6 +43,7 @@ export default function Home() {
       <div className="relative z-20">
         <UniversalHeader showOnHomePage />
       </div>
+      <p className="pointer-events-none fixed bottom-2 left-3 z-20 text-[10px] text-white/50">Earth imagery: NASA Blue Marble &amp; Black Marble</p>
     </div>
   );
 }

@@ -1,2 +1,0 @@
-import {useMemo,useEffect} from 'react';import * as THREE from 'three';
-export function Decorations(){const geometry=useMemo(()=>{const p:number[]=[];for(let i=0;i<100;i++){const y=1-2*(i+.5)/100,a=i*2.399963229728653,r=Math.sqrt(1-y*y);p.push(3.15*r*Math.cos(a),3.15*y,3.15*r*Math.sin(a))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));return g},[]);useEffect(()=>()=>geometry.dispose(),[geometry]);return <points geometry={geometry}><pointsMaterial color="#D8B36A" size={.025}/></points>}

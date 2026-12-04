@@ -1,76 +1,67 @@
-
-import React, { useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { Html } from '@react-three/drei';
-import { useTheme } from '../../contexts/ThemeContext';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { Node } from '../../hooks/useNodes';
+import { latLngToVector3 } from './geo';
+import { sacredRingTexture } from './sacredRing';
+
+const STATUS_COLOR = { verified: '#39846b', concept: '#4c7299', proposal: '#a97d3e', demo: '#777777' } as const;
+const Z = new THREE.Vector3(0, 0, 1);
+const world = new THREE.Vector3(), normal = new THREE.Vector3();
 
 interface NodeMarkerProps {
-  node: {
-    id: string;
-    name: string;
-    lat: number;
-    lng: number;
-    status?:'verified'|'concept'|'proposal'|'demo';
-  };
+  node: Node;
+  places?: Node[]; // places inside this community (drawn as small lights at their real positions)
   onClick: (id: string) => void;
   size?: number;
+  still?: boolean;
 }
 
-export function NodeMarker({
-  node,
-  onClick,
-  size = 0.05
-}: NodeMarkerProps) {
-  const [hovered, setHovered] = useState(false);
-  const { dark } = useTheme();
-  const color={verified:'#39846b',concept:'#4c7299',proposal:'#a97d3e',demo:'#777777'}[node.status??'demo'];
+export function NodeMarker({ node, places = [], onClick, size = 1, still = false }: NodeMarkerProps) {
+  const position = useMemo(() => latLngToVector3(node.lat, node.lng, 3.012), [node.lat, node.lng]);
+  const quaternion = useMemo(() => new THREE.Quaternion().setFromUnitVectors(Z, position.clone().normalize()), [position]);
+  const lights = useMemo(() => places.map(p => latLngToVector3(p.lat, p.lng, 3.016).sub(position).applyQuaternion(quaternion.clone().invert())), [places, position, quaternion]);
+  const ring = useRef<THREE.Mesh>(null), label = useRef<HTMLDivElement>(null);
+  const major = node.id === 'lemuria';
+  const scale = (major ? 0.42 : 0.24) * size;
 
-  const phi = (90 - node.lat) * (Math.PI / 180);
-  const theta = node.lng * (Math.PI / 180);
-  const radius = 3.06;
-  
-  const x = radius * Math.sin(phi) * Math.cos(theta);
-  const y = radius * Math.cos(phi);
-  const z = radius * Math.sin(phi) * Math.sin(theta);
-
-  const sphereSize = Math.max(0.003, size);
+  useFrame(({ camera, clock }) => {
+    if (ring.current && !still) {
+      ring.current.rotation.z = clock.elapsedTime * 0.12;
+      ring.current.scale.setScalar(scale * (1 + 0.04 * Math.sin(clock.elapsedTime * 1.6)));
+    }
+    const el = label.current?.parentElement;
+    if (!el || !ring.current) return;
+    ring.current.getWorldPosition(world); normal.copy(world).normalize();
+    const facing = normal.dot(camera.position.clone().sub(world).normalize()) > 0.15;
+    el.style.opacity = facing ? '1' : '0'; el.style.pointerEvents = facing ? 'auto' : 'none';
+  });
 
   return (
-    <group position={[x, y, z]}>
-      <Html center distanceFactor={8} zIndexRange={[1000, 0]} occlude={false} style={{
-        pointerEvents: 'auto',
-        userSelect: 'none'
-      }} transform sprite>
-        <button 
-          aria-label={node.name+' — '+(node.status??'demo')}
-          onMouseEnter={() => setHovered(true)} 
-          onMouseLeave={() => setHovered(false)} 
-          onClick={e => {
-            e.stopPropagation();
-            onClick(node.id);
-          }} 
-          style={{
-            background: color,
-            color:'#fff',
-            boxShadow: hovered ? '0 4px 20px rgba(216, 179, 106, 0.6), 0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(216, 179, 106, 0.4), 0 1px 4px rgba(0,0,0,0.2)',
-            textShadow: '0 1px 2px rgba(0,0,0,0.3)',
-            fontSize: '10px',
-            minWidth: '60px',
-            border: '1px solid rgba(255,255,255,0.3)',
-            borderRadius: '8px'
-          }} 
-          className="font-light text-xs"
-        >
-          {node.name} · {node.status??'demo'}
-        </button>
-      </Html>
-      <mesh>
-        <sphereGeometry args={[sphereSize, 8, 8]} />
-        <meshStandardMaterial 
-          color={color} 
-          emissive={color} 
-          emissiveIntensity={0.4} 
-        />
+    <group position={position} quaternion={quaternion}>
+      <mesh ref={ring} scale={scale} onClick={e => { e.stopPropagation(); onClick(node.id); }}
+        onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = ''; }}>
+        <planeGeometry />
+        <meshBasicMaterial map={sacredRingTexture()} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </mesh>
+      {lights.map((p, i) => (
+        <mesh key={places[i].id} position={p} raycast={() => null}>
+          <circleGeometry args={[0.008 * size, 10]} />
+          <meshBasicMaterial color="#FFE3A3" transparent opacity={0.95} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        </mesh>
+      ))}
+      <Html center position={[0, -scale * 0.62, 0]} zIndexRange={[20, 0]} style={{ transition: 'opacity .25s' }}>
+        <div ref={label}>
+          <button type="button" aria-label={`${node.name}, ${node.stage ?? node.status}. Open community card`}
+            onClick={e => { e.stopPropagation(); onClick(node.id); }}
+            className="whitespace-nowrap rounded-full border border-[#EACC88]/60 bg-[#0d1424]/80 px-3 py-1 text-xs font-medium text-[#F7E7C1] shadow-[0_0_14px_rgba(216,179,106,0.45)] backdrop-blur-sm transition hover:bg-[#1a2338] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EACC88]">
+            <span className={major ? 'text-sm font-semibold tracking-wide' : ''}>{node.name}</span>
+            <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: STATUS_COLOR[node.status] }} aria-hidden />
+            <span className="ml-1 text-[10px] uppercase tracking-wider text-[#EACC88]/80">{node.status}</span>
+          </button>
+        </div>
+      </Html>
     </group>
   );
 }
