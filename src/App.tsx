@@ -7,7 +7,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { isNightPath } from "./lib/playground/navigation";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ModalProvider } from "./contexts/ModalContext";
 import { SettingsProvider } from "./contexts/SettingsContext";
@@ -80,11 +82,19 @@ const App = () => {
   );
 };
 
+// Personal pages share the night/gold shell; the class sits on <html> so portals (sheets, menus) follow.
+function NightShell() {
+  const { pathname } = useLocation();
+  useEffect(() => { document.documentElement.classList.toggle('night', isNightPath(pathname)); }, [pathname]);
+  return null;
+}
+
 function AppRoutes() {
   const { activeId, close } = useModal();
   
   return (
     <>
+      <NightShell />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/avatar" element={<Avatar />} />

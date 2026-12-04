@@ -1,19 +1,74 @@
 import {ContributionPreferences} from '../components/ContributionPreferences';
 import {Link} from 'react-router-dom';
+import {useEffect,useState,type ReactNode} from 'react';
 import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {PageHeader} from '../components/PageHeader';
 import {Button} from '../components/ui/button';
 import {EvolutionPanel} from '../components/spatial/EvolutionPanel';
 import {MyCommunities} from '../components/community/CommunityParticipation';
+import {Figure} from '../components/profile/ProfileSummary';
 import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import {useHigherSelf} from '../hooks/useHigherSelf';
+import {useMyCommunities} from '../hooks/useCommunityParticipation';
+import {adapter} from '../lib/playground/adapter';
 import {paths} from '../lib/playground/higher-self';
 import {memberSections,reviewSections} from '../lib/playground/member-dashboard';
-import {UserRound,Compass,Leaf,ClipboardList,Globe,Hammer,Blocks,Users,BookOpen,Settings} from 'lucide-react';
-const icons=[UserRound,Compass,Leaf,ClipboardList,Globe,Hammer,Blocks,Users,BookOpen,Settings];
+import type {MissionInstance} from '../../docs/missions/adapter-contract.v1';
+import {ArrowRight} from 'lucide-react';
+// Paul's original emoji language, in memberSections order.
+const icons=['👤','🔗','🌱','📋','🌍','✨','🏗️','🏡','🛠️','⚙️'];
+const EYEBROW='text-xs uppercase tracking-[.2em] text-primary/80';
+const SOFT='text-sm text-primary';
+const DONE=new Set(['verified','rejected','cancelled','expired']);
+
 export default function MemberDashboard(){
- const {session,loading}=useIdentity();
- return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-6xl px-4 pt-24 pb-24 space-y-5"><header className="border bg-card rounded-2xl p-6 sm:p-8"><p className="text-xs uppercase tracking-widest text-muted-foreground">Playground · Member workspace</p><h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Your Playground dashboard</h1><p className="mt-2">Manage your identity, communities and contributions.</p></header>{backend&&loading?<p role="status">Checking your account…</p>:backend&&!session?<section className="rounded-xl border p-5 space-y-3"><h2 className="font-semibold">Sign in to your private workspace</h2><p>Free participation. No wallet or purchase required.</p><Button asChild><Link to="/account?next=dashboard">Sign in to Playground</Link></Button><Link className="block underline" to="/communities">Explore communities</Link></section>:<Workspace key={session?.user.id??'preview'}/>}</div></main>
+ const {session,loading}=useIdentity();const guest=Boolean(backend&&!session);
+ return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-6xl space-y-5 px-4 pt-24 pb-24">
+  <header className="relative overflow-hidden rounded-[2rem] bg-card p-7 sm:p-10"><p className={EYEBROW}>Playground · Today</p><h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Your Playground dashboard</h1><p className="mt-2 text-muted-foreground">Your Higher Self, today's practice, your missions and how you are evolving.</p></header>
+  {backend&&loading?<p role="status">Checking your account…</p>:<>
+   {guest&&<section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/50 bg-primary/10 p-4"><p><span className="mr-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary">Demo · sign in to make it yours</span>A preview of your private workspace. Free participation; no wallet or purchase required.</p><div className="flex gap-2"><Button asChild><Link to="/account?next=dashboard">Sign in to Playground</Link></Button><Button asChild variant="outline"><Link to="/communities">Explore communities</Link></Button></div></section>}
+   <Workspace key={session?.user.id??'preview'} guest={guest}/></>}
+ </div></main>
 }
-function Workspace(){const {session,profile,role}=useIdentity();const {data:progress}=useVerifiedProgress();const {value,loading,error}=useHigherSelf();const path=paths.find(p=>p.id===value.path);const review=reviewSections(role);return <><section className="rounded-xl border bg-card p-4 space-y-3"><p className="text-sm text-muted-foreground">{session?'Private member workspace':'Local preview — accounts are not connected'}</p><h2 className="text-xl font-semibold">{session?(profile?.display_name?'Welcome, '+profile.display_name:'Welcome to Playground'):'Explore your future workspace'}</h2><p>{loading?'Loading Higher Self…':error?'Higher Self unavailable':value.name?'Higher Self: '+value.name:'Create your Higher Self to begin.'}</p>{value.name&&!loading&&!error&&<p className="text-sm">Contribution path: {path?.label}</p>}{session&&<p className="text-sm">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}<div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button><Button asChild><Link to="/higher-self">Create or edit avatar</Link></Button><Button asChild variant="outline"><Link to="/communities">Discover communities</Link></Button><Button asChild variant="outline"><Link to="/world-builder">Create my world</Link></Button><Button asChild variant="outline"><Link to="/connect">Connect inbox</Link></Button><Button asChild variant="outline"><Link to="/asset-studio">Asset studio</Link></Button></div></section><ContributionPreferences uid={session?.user.id}/><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{memberSections.map((s,i)=>{const Icon=icons[i];return <Link key={s.id} to={s.path} className="rounded-xl border bg-card p-4 space-y-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"><Icon className="h-6 w-6 text-emerald-600" aria-hidden/><h2 className="font-semibold">{s.title}</h2><p className="text-sm text-muted-foreground">{s.detail}</p></Link>})}</div><div className="grid gap-4 md:grid-cols-2"><EvolutionPanel data={progress}/>{session&&<MyCommunities/>}</div>{session&&review.length>0&&<section className="rounded-xl border p-4 space-y-2"><h2 className="font-semibold">Authorized review tools</h2>{review.map(r=><Link key={r.path} className="block underline" to={r.path}>{r.title}</Link>)}</section>}<p className="text-sm text-muted-foreground">Private Connect requires approved backend access. Verified progression comes from the existing mission service, never from invented demo data.</p></>}
+
+function Tile({title,children,placeholder}:{title:string;children:ReactNode;placeholder?:boolean}){return <div className={'rounded-3xl p-4 space-y-1 '+(placeholder?'border border-dashed':'bg-white/[.04]')}><h3 className="text-sm font-medium text-primary">{title}</h3>{children}</div>}
+
+function Workspace({guest}:{guest:boolean}){
+ const {session,profile,role}=useIdentity();const {data:progress}=useVerifiedProgress();const {value,loading,error}=useHigherSelf();const memberships=useMyCommunities();
+ const [active,setActive]=useState<MissionInstance[]|null>(null);
+ useEffect(()=>{let on=true;if(!session||!backend)return;adapter.getMyMissions().then(p=>{if(on)setActive(p.items.filter(i=>!DONE.has(i.state)))}).catch(()=>{if(on)setActive([])});return()=>{on=false}},[session]);
+ const path=paths.find(p=>p.id===value.path);const review=reviewSections(role);
+ const next=guest?{to:'/account?next=dashboard',label:'Sign in to begin'}:!value.name?{to:'/higher-self',label:'Create your Higher Self'}:session&&!memberships.data.length?{to:'/portal',label:'Find your community'}:{to:'/missions',label:'Choose a mission'};
+ return <>
+  <div className="grid gap-4 lg:grid-cols-3">
+   <section className="rounded-2xl border bg-card p-5 lg:col-span-2" aria-labelledby="hs-card">
+    <p className="text-sm text-muted-foreground">{session?'Private member workspace':guest?'Demo preview':'Local preview — accounts are not connected'}</p>
+    <div className="mt-3 flex items-center gap-4"><Figure skin={value.skin} hair={value.hair} outfit={value.outfit}/><div className="min-w-0">
+     <h2 id="hs-card" className="text-xl font-semibold">{session?(profile?.display_name?'Welcome, '+profile.display_name:'Welcome to Playground'):'Explore your future workspace'}</h2>
+     <p>{loading?'Loading Higher Self…':error?'Higher Self unavailable':value.name?'Higher Self: '+value.name:'Create your Higher Self to begin.'}</p>
+     {value.name&&!loading&&!error&&<p className="text-sm text-muted-foreground">Contribution path: {path?.label}</p>}
+    </div></div>
+    {session&&<p className="mt-2 text-sm text-muted-foreground">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}
+    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/higher-self">Create or edit avatar</Link></Button><Button asChild variant="outline"><Link to="/avatar">Avatar System</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
+   </section>
+   <section className="flex flex-col justify-between gap-3 rounded-2xl border border-primary/60 bg-card p-5 shadow-[0_0_40px_-12px_rgba(216,179,106,.45)]" aria-labelledby="next-step"><div><p className={SOFT}>☀️ One next step</p><h2 id="next-step" className="mt-2 text-2xl font-semibold">{next.label}</h2></div><Button asChild size="lg"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button></section>
+  </div>
+  <div className="grid gap-4 md:grid-cols-2">
+   <section className="rounded-2xl border border-dashed p-5 space-y-2" aria-labelledby="practice"><p className={SOFT}>Today's practice</p><h2 id="practice" className="flex items-center gap-2 text-lg font-semibold"><span aria-hidden>🌅</span>Daily practice is coming</h2><p className="text-sm text-muted-foreground">A short daily practice for your Higher Self will appear here once it is ready. Nothing is tracked yet.</p></section>
+   <div className="space-y-2"><EvolutionPanel data={progress}/>{progress&&<p className="px-1 text-sm text-muted-foreground">Streak: {progress.streak} days · {progress.distinctDays} active days</p>}</div>
+  </div>
+  <section className="space-y-3 rounded-2xl border bg-card p-5" aria-labelledby="active-missions"><div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="active-missions" className="text-lg font-semibold">Active missions</h2><Link className="text-sm underline" to="/my-missions">My missions</Link></div>
+   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <Tile title="🌱 Playground library">{!session?<p className="text-sm text-muted-foreground">Sign in to see the missions you accepted.</p>:active===null?<p role="status" className="text-sm">Loading…</p>:active.length?<ul className="space-y-1 text-sm">{active.slice(0,4).map(i=><li key={i.instanceId}><Link className="underline" to={'/missions/'+i.mission.id}>{i.mission.id}</Link> <span className="text-muted-foreground">· {i.state.replace(/_/g,' ')}</span></li>)}</ul>:<p className="text-sm">None active. <Link className="underline" to="/missions">Choose one</Link></p>}</Tile>
+    <Tile title="🏡 Community">{session&&memberships.data.length?<ul className="space-y-1 text-sm">{memberships.data.map(m=><li key={m.id}><Link className="underline" to={'/node/'+m.id}>{m.name}</Link></li>)}</ul>:<p className="text-sm text-muted-foreground">Join a verified community to see its missions. <Link className="underline" to="/portal">Community portal</Link></p>}</Tile>
+    <Tile title="🏆 Playground challenges"><p className="text-sm text-muted-foreground">Team campaigns across regions.</p><Link className="text-sm underline" to="/challenges">See challenges</Link></Tile>
+    <Tile title="💛 Personal" placeholder><p className="text-sm text-muted-foreground">Personal goals are coming.</p></Tile>
+   </div></section>
+  <div className="grid gap-4 md:grid-cols-2">{session?<MyCommunities/>:<section className="rounded-xl border border-dashed p-4"><h2 className="font-semibold">My communities</h2><p className="text-sm text-muted-foreground">{guest?'Demo: sign in to join a verified community.':'Accounts are not connected in this preview.'}</p></section>}<section className="rounded-xl border bg-card p-4 space-y-2"><h2 className="font-semibold">Quick links</h2><div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="sm"><Link to="/communities"><span aria-hidden>🏡</span>Discover communities</Link></Button><Button asChild variant="outline" size="sm"><Link to="/world-builder"><span aria-hidden>🏗️</span>Create my world</Link></Button><Button asChild variant="outline" size="sm"><Link to="/connect"><span aria-hidden>🔗</span>Connect inbox</Link></Button><Button asChild variant="outline" size="sm"><Link to="/asset-studio"><span aria-hidden>🎨</span>Asset studio</Link></Button></div></section></div>
+  <ContributionPreferences uid={session?.user.id}/>
+  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{memberSections.map((s,i)=>{return <Link key={s.id} to={s.path} className="rounded-xl border bg-card p-4 space-y-2 transition hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"><span className="text-2xl" aria-hidden>{icons[i]}</span><h2 className="font-semibold">{s.title}</h2><p className="text-sm text-muted-foreground">{s.detail}</p></Link>})}</div>
+  {session&&review.length>0&&<section className="rounded-xl border p-4 space-y-2"><h2 className="font-semibold">Authorized review tools</h2>{review.map(r=><Link key={r.path} className="block underline" to={r.path}>{r.title}</Link>)}</section>}
+  <p className="text-sm text-muted-foreground">Private Connect requires approved backend access. Verified progression comes from the existing mission service, never from invented demo data.</p>
+ </>
+}

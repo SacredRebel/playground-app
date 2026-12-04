@@ -48,7 +48,7 @@ export default function CommunityPortal(){
   <AnimatePresence mode="wait">{node&&go&&<motion.section key={node.id} initial={still?false:{opacity:0,scale:.98}} animate={{opacity:1,scale:1}} exit={still?undefined:{opacity:0}} transition={{duration:.35}} className={CARD+' border-[#EACC88]/60 shadow-[0_0_40px_-10px_rgba(216,179,106,.45)]'} aria-labelledby="step-4">
    <h2 id="step-4" className="mb-3 flex items-center gap-3 font-semibold"><span className={'grid h-8 w-8 shrink-0 place-items-center rounded-full border '+(ready===3?'border-[#EACC88] bg-[#D8B36A] text-[#1a1406]':'border-[#EACC88]/40 text-[#EACC88]')}>4</span><Sparkles className="h-5 w-5 text-[#EACC88]" aria-hidden/>Step through · {node.name}</h2>
    <div className="flex flex-wrap gap-2">
-    {go.world&&<a className={CTA+'bg-[#D8B36A] text-[#1a1406] shadow-[0_0_24px_rgba(216,179,106,.5)] hover:bg-[#EACC88]'} href={go.world} target="_blank" rel="noreferrer">Enter Lemuria Worlds</a>}
+    {go.world&&<a className={CTA+'bg-[#D8B36A] text-[#1a1406] shadow-[0_0_24px_rgba(216,179,106,.5)] hover:bg-[#EACC88]'} href={go.world} target="_blank" rel="noreferrer">{`Enter ${node.name} Worlds`}</a>}
     <Link className={CTA+(go.world?'border border-[#EACC88]/50 hover:bg-white/10':'bg-[#D8B36A] text-[#1a1406] hover:bg-[#EACC88]')} to={go.missions}>{category?`Discover ${category} missions`:'Discover missions'}</Link>
     <Link className={CTA+'border border-[#EACC88]/50 hover:bg-white/10'} to={go.card}>Open community card</Link>
    </div>
