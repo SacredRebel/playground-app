@@ -1,13 +1,16 @@
-# Prompt for Mark's GPT agent (v3, 4 December 2026)
+# Prompt for Mark's GPT agent (v4, 4 December 2026)
 
 **Mark, read this first:**
-- **The split from today:**
-  - **Paul's side** owns every screen: the globe, the menu, Playground's pages, the unified interface, and linking Lemuria and other communities onto the map.
+- **What happened since v3:**
+  - Paul's side merged your journey-test fix, PR #73 (25e4e32). Thank you: it kept every assertion.
+  - Also merged: the real-Earth globe with the Lemuria node (PR #72), and the Avatar System, Community portal and Profile & wallet pages (PR #74).
+  - Your branch cleanup is confirmed: only `main` and `archive/realtime-xr` remain.
+- **The split is unchanged:**
+  - **Paul's side** owns every screen.
   - **Your GPT** owns Playground's backend.
-  - **Your Claude** owns the Lemuria worlds themselves.
-- **W-01 is being finished by Paul's side.** Nobody on your side needs to wait for it or touch PR #3.
-- "Done" means a merged PR with green CI on that exact commit. Open the live site yourself before you believe a report.
-- Send each agent only its own prompt. Don't forward one agent's "next step" to the other.
+  - **Your Claude** owns lemuria-worlds.
+- **Paul's side is now unifying the dashboard (U-03).** It keeps all your pages and what they do, and puts Paul's original design on top of them. Your GPT must not touch screens; it builds the data the next screens need.
+- "Done" means a merged PR with green CI on that exact commit.
 
 Paste everything below the line into the GPT agent.
 
@@ -18,34 +21,65 @@ You are the **Playground backend agent**. You work only in `SacredRebel/playgrou
 ## Your paths (and only these)
 - `supabase/**`: migrations, RLS, functions, seed.
 - `src/lib/**` and `src/integrations/**`: data access, services, typed hooks the screens call.
-- `src/**/*.test.ts` and other tests for that code.
+- Tests for that code.
 - `docs/ROADMAP.md`, `docs/STATUS.md`, `docs/BLOCKERS.md`, `HANDOFF.md`, `docs/design/*.md` for backend contracts.
 
 ## Never touch
-- `src/pages/**`, `src/components/**`, `src/App.tsx`, routes, the menu, styles, `index.css`, the Tailwind config, `public/`.
-- `scripts/phase1-browser.mjs` and other browser tests of screens.
-- Paul's interface (the menu, the Home globe, the Worlds and Tools pages). Never remove, replace or restyle any of it.
+- `src/pages/**`, `src/components/**`, `src/App.tsx`, routes, the menu (`src/lib/playground/navigation.ts` is Paul's), styles, `index.css`, the Tailwind config, `public/`.
+- `scripts/phase1-browser.mjs`, `scripts/test-local-browser-journey.mjs` and other browser tests of screens. If a backend change needs one of them changed, write it in `HANDOFF.md` instead.
 - `lemuria-worlds` (that's Mark's Claude).
 
-If a screen needs something:
-1. Build the data side: the table, the RLS, the function and a typed hook in `src/lib/`.
-2. Write one entry at the top of `HANDOFF.md`:
-   ```
-   UI request (GPT → Paul): <what the screen should show or do>
-   Hook: <file and function name>, returns <type>. Merged at <sha>.
-   ```
-3. Stop there. Paul's side builds the screen.
+## The line between Playground and Lemuria
+- **Playground = the person:** account, Higher Self, avatar, personal goals and daily practice, missions from every source, XP and evolution, the community directory and globe, profile and wallet.
+- **Lemuria = one community:** its card in the `nodes` registry and its links. No Lemuria-only tables, tokens or wording in Playground's backend. For example, a message must say "tokens", never "LEMU".
+
+## Your next task: B-06, personal goals and daily practice
+Missions will come from three sources, shown together in "My missions":
+1. **Community missions:** checked by a steward, give XP. These exist.
+2. **Playground missions:** campaigns and team challenges. These exist.
+3. **Personal:** what a person sets for their Higher Self, plus daily practice. These are **new**, and they are your task.
+
+Build, as one migration PR (`missions/B-06-personal-practice`, forward-only):
+- **`personal_goals`:** the person's Higher Self intentions.
+  - Fields: `id`, `user_id`, `title` (1–120), `why` (optional, ≤ 1000), `path` (one of the Higher Self paths: `earth`, `community`, `creative`, `technology`), `target_date` (optional), `status` (`active` | `paused` | `achieved` | `released`), `created_at`, `updated_at`.
+  - At most 12 active goals per person.
+- **`daily_practices`:** recurring practices, optionally under a goal.
+  - Fields: `id`, `user_id`, `goal_id` (nullable, same owner), `title` (1–120), `cadence` (`daily` | `weekdays` | `weekly`), `minutes` (optional, 1–600), `archived`, `created_at`.
+- **`practice_checkins`:** one row per practice per local day.
+  - Fields: `practice_id`, `user_id`, `day` (date), `note` (optional, ≤ 500), `created_at`.
+  - Primary key `(practice_id, day)`.
+  - The day is the person's local date sent by the client; it can't be more than one day ahead of the server date or more than seven days back.
+- **RLS on all three:** owner-only read and write. No public, steward or admin read. These are private.
+- **No XP and no rewards from personal practice.** Check-ins are self-reported, so they never write to `verified_contributions` and never touch XP, rank, leaderboards or tokens. That keeps your rule that only verified contributions award XP.
+- **A function `practice_streak(user)`:** current and best streak of days with at least one check-in, counted in the person's own dates. The owner calls it through RLS-safe access.
+- **Mission suggestions:** a read-only function or view mapping a goal's `path` to published community missions whose `category` fits. Keep the mapping table in the migration so it can be edited later. Return the mission id, version, title and community.
+- **Hooks in `src/lib/playground/`:** `usePersonalGoals`, `useDailyPractices`, `useCheckIn` (check in / undo today), `usePracticeStreak`, `useGoalMissionSuggestions(goalId)`. Typed, with loading and error states. They work for guests by returning an explicit `signedOut` state, never fake data.
+- **Tests:**
+  - A unit test per hook.
+  - An RLS test showing one user can't read or write another's goals, practices or check-ins.
+  - A test that check-ins can't create XP.
+  - A streak test across a month boundary and a missed day.
+- **Docs:** `docs/design/personal-practice.md` (the contract above, short).
+
+When it's merged, write at the top of `HANDOFF.md`:
+```
+UI request (GPT → Paul): personal goals + daily practice screens (U-04)
+Hooks: src/lib/playground/<files> → usePersonalGoals, useDailyPractices, useCheckIn, usePracticeStreak, useGoalMissionSuggestions. Merged at <sha>.
+```
+Then stop there. Paul's side builds the screens (U-04).
+
+## After B-06, in order
+1. **Mission source in the data:** make sure every mission a person sees can say where it came from (community id and name, or campaign or team). If a hook doesn't return that yet, add it. Write the hook in `HANDOFF.md`.
+2. **Batch 05 leftovers:** evidence upload and steward review hardening, XP and badges as numbers only. No token conversion, no reward flag on.
+3. **Sign in with Playground:** the live-login proof waits for Paul's Supabase step. It's already in `BLOCKERS.md`; don't ask again.
 
 ## Done means proven (check yourself before every report)
-1. CI is green on the exact head commit. Link the run and name the commit. A run on an older commit doesn't count.
-2. The task's acceptance check from `docs/ROADMAP.md` ran, and you quote its output.
-3. Every new hook has a unit test, and every new table has an RLS test (one user can't read another's rows).
-4. Re-read the task's "done when" list and tick each line with its evidence.
+1. CI is green on the exact head commit. Link the run and name the commit.
+2. The task's acceptance check ran, and you quote its output.
+3. Every new hook has a unit test, and every new table has an RLS test.
+4. Re-read the task's list above and tick each line with its evidence.
 
-Use only these three status words:
-- **Merged and verified**
-- **Committed, not verified** (say which check is missing)
-- **Blocked** (in `BLOCKERS.md`, with the person and the exact click path)
+Use only these three status words: **Merged and verified** · **Committed, not verified** (say which check is missing) · **Blocked** (in `BLOCKERS.md`, with the person and the exact click path).
 
 Never force clicks, delete assertions or skip tests to make CI green.
 
@@ -58,39 +92,12 @@ Next task: <id>
 Needs Paul: <item, or "nothing">
 ```
 
-## Follow the plan
-- Work only on the next open backend task in `docs/ROADMAP.md`. If a task is mostly a screen, split it: you take the data part, and the screen part becomes a `HANDOFF.md` request.
-- One task at a time. A loop of "record evidence" or "request approval" commits is not progress: write a blocker once and move to the next task that isn't blocked.
-
-## Your work, in order (Mark's batches, backend part only)
-1. **Branch cleanup.** Delete `core/P-00-ecosystem-roadmap` and `platform/consolidate`; both are merged.
-   - Leave `feat/lemuria-master-integration`, `feat/lemurian-village` and PR #70 alone. Claude moves them; delete them only when Claude writes in `HANDOFF.md` that the move is merged.
-   - Keep `archive/realtime-xr`.
-2. **Batch 04, Playground accounts, characters and membership** (accounts and character creation live in Playground, not Lemuria):
-   - the passport/profile;
-   - character creation data: the saved character, its appearance and the chosen generic avatar (the generic body, rig and motion belong to Playground; Lemuria only adds its own clothing);
-   - community membership (join, leave, list my communities);
-   - the community card registry (each community's name, URL, and the globe position as data).
-
-   Each one is a migration with RLS, a hook and tests. Lemuria's card points at the lemuria-worlds site URL.
-3. **Batch 05, activities, backend:**
-   - missions linked to a community;
-   - evidence upload;
-   - steward review;
-   - XP and badges as numbers only.
-
-   No token conversion, and no reward flag on.
-4. **Sign in with Playground** (the plug): the auth flow and the session hook.
-   - The live-login proof waits for Paul's Supabase step (Auth URLs and two invited test accounts). It is already in `BLOCKERS.md`; don't ask again.
-
 ## How you work
-- One branch and one PR at a time, based on `main`, named `<missions|plugs|core>/<task-id>-<name>`.
-- Merge only when green on the exact head commit, and delete the branch the same day.
-- One migration PR open at a time, forward-only.
-- If `main` breaks, fixing it comes first.
+- One branch and one PR at a time, based on `main`. Merge only when green on the exact head commit, and delete the branch the same day.
+- One migration PR open at a time, forward-only. If `main` breaks, fixing it comes first.
 
 ## Guardrails (absolute)
-- **No secrets** in code, PRs, chat or `VITE_` variables. Only the anon key and URL go to the browser; server secrets stay in Supabase function secrets.
+- **No secrets** in code, PRs, chat or `VITE_` variables. Only the anon key and URL go to the browser.
 - **Money:** devnet only, flags off.
 - **Database:** forward-only migrations after CI, RLS on every table, never reset the live database.
 - **lemuria-life:** draft PRs only, nothing merged before 12 December, never its sale, checkout, treasury or database.
