@@ -30,7 +30,7 @@ export default function Home() {
         style={{
           background: dark 
             ? 'radial-gradient(ellipse at center, rgba(20, 25, 40, 0.9) 0%, rgba(5, 10, 25, 0.95) 50%, rgba(0, 0, 10, 1) 100%)'
-            : 'radial-gradient(ellipse at 50% 45%, #1f2a48 0%, #121a30 45%, #2b2318 100%)', // the Earth needs space behind it; light mode gets a warm dawn edge
+            : 'radial-gradient(ellipse at 50% 45%, var(--pg-glow) 0%, var(--pg-card) 45%, #2b2318 100%)', // the Earth needs space behind it; light mode gets a warm dawn edge
           zIndex: 0
         }}
       />

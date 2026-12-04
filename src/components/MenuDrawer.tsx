@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Glyph } from './theme/Glyph';
+import { useInterfaceTheme } from './theme/InterfaceTheme';
 import { Link, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { FINANCE_PAGES } from '@/lib/flags';
@@ -11,12 +13,12 @@ interface MenuDrawerProps {
   onClose: () => void;
 }
 
-const itemClass = 'flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-[#F7E7C1] outline-none transition-colors hover:bg-white/[.07] focus-visible:ring-2 focus-visible:ring-[#EACC88]';
-const activeClass = ' bg-[#D8B36A]/10 !text-[#EACC88] ring-1 ring-[#EACC88]/50';
+const itemClass = 'flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-[var(--pg-text)] outline-none transition-colors hover:bg-white/[.07] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]';
+const activeClass = ' bg-[color-mix(in_srgb,var(--pg-accent)_10%,transparent)] !text-[var(--pg-accent)] ring-1 ring-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)]';
 
 const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
   const { role } = useIdentity();
-  const still = Boolean(useReducedMotion());
+  const { still } = useInterfaceTheme();
   const groups = menu(role, FINANCE_PAGES);
   const { pathname } = useLocation();
 
@@ -45,27 +47,27 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
             transition={{ type: 'tween', duration: still ? 0 : 0.3 }}
-            className="fixed left-0 top-0 z-[100] h-full w-80 max-w-[90vw] overflow-y-auto border-r border-[#EACC88]/30 bg-[radial-gradient(ellipse_at_0%_0%,#26324f,#121a30_55%,#0a0f1d)] shadow-[0_0_60px_rgba(0,0,0,.6)]"
+            className="fixed left-0 top-0 z-[100] h-full w-80 max-w-[90vw] overflow-y-auto border-r border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_0%_0%,var(--pg-glow),var(--pg-card)_55%,var(--pg-bg))] shadow-[0_0_60px_rgba(0,0,0,.6)]"
           >
             <div className="p-5">
               <div className="mb-6 flex items-center justify-between">
-                <h2 className="text-2xl font-bold tracking-wide text-[#EACC88]">Playground</h2>
-                <button onClick={onClose} aria-label="Close menu" className="rounded-full p-2 text-[#F7E7C1] transition-colors hover:bg-white/10">
+                <h2 className="text-2xl font-bold tracking-wide text-[var(--pg-accent)]">Playground</h2>
+                <button onClick={onClose} aria-label="Close menu" className="rounded-full p-2 text-[var(--pg-text)] transition-colors hover:bg-white/10">
                   <X size={20} />
                 </button>
               </div>
               <div className="space-y-4">
                 {groups.map((g, i) => (
                   <nav key={i} aria-label={g.label ?? (i ? 'More' : 'Primary destinations')} className={i ? 'pt-2' : ''}>
-                    {g.label && <p className="px-4 pb-1 text-sm text-[#EACC88]/80">{g.label}</p>}
+                    {g.label && <p className="px-4 pb-1 text-sm text-[color-mix(in_srgb,var(--pg-accent)_80%,transparent)]">{g.label}</p>}
                     <ul className="space-y-0.5">
                       {g.items.map(item => (
                         <li key={item.path}>
                           <Link to={item.path} onClick={onClose} aria-current={pathname === item.path ? 'page' : undefined} className={itemClass + (pathname === item.path ? activeClass : '')}>
-                            <span className="text-xl" aria-hidden>{item.emoji}</span>
+                            <span className="text-xl" aria-hidden><Glyph e={item.emoji}/></span>
                             <span className="min-w-0">
                               <span className="block font-medium">{item.label}</span>
-                              <span className="block text-xs text-[#F7E7C1]/60">{item.detail}</span>
+                              <span className="block text-xs text-[color-mix(in_srgb,var(--pg-text)_60%,transparent)]">{item.detail}</span>
                             </span>
                           </Link>
                         </li>

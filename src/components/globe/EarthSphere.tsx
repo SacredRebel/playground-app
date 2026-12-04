@@ -15,17 +15,18 @@ void main(){
 
 // day: NASA Blue Marble (June 2004). night: NASA Black Marble 2012 city lights (grayscale).
 const fragment = /* glsl */`
-uniform sampler2D dayMap; uniform sampler2D nightMap; uniform vec3 sunDir;
+uniform sampler2D dayMap; uniform sampler2D nightMap; uniform vec3 sunDir; uniform float mode; uniform vec3 tint;
 varying vec2 vUv; varying vec3 vNormalW; varying vec3 vViewW;
 void main(){
   vec3 n = normalize(vNormalW), v = normalize(vViewW);
   float d = dot(n, sunDir);
-  float day = smoothstep(-0.12, 0.22, d);
+  float day = mode > 0.5 && mode < 1.5 ? 1.0 : smoothstep(-0.12, 0.22, d); // 1 = day look
   vec3 albedo = texture2D(dayMap, vUv).rgb;
   float night = texture2D(nightMap, vUv).r;
   vec3 lit = albedo * (0.22 + 1.1 * smoothstep(-0.05, 0.75, d));
   vec3 lights = vec3(1.0, 0.74, 0.36) * pow(night, 1.5) * 1.7;
   vec3 col = mix(albedo * 0.05 + lights, lit, day);
+  if (mode > 1.5) { float land = smoothstep(0.16, 0.3, dot(albedo, vec3(0.3, 0.6, 0.1))); col = mix(tint * 0.1, tint * 0.55, land) * (0.45 + 0.55 * smoothstep(-0.3, 0.8, d)); } // 2 = minimal
   float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   col += vec3(0.32, 0.58, 1.0) * rim * (0.12 + 0.45 * day);
   gl_FragColor = vec4(col, 1.0);
@@ -43,12 +44,14 @@ void main(){
   gl_FragColor = vec4(vec3(0.38, 0.62, 1.0) * f * lit * 0.85, f * lit);
 }`;
 
-export function EarthSphere() {
+export function EarthSphere({ look = 'night', accent = '#d8b36a' }: { look?: 'night' | 'day' | 'minimal'; accent?: string }) {
   const [day, night] = useLoader(THREE.TextureLoader, ['/textures/earth-day.jpg', '/textures/earth-night.jpg']);
   const uniforms = useMemo(() => {
     for (const t of [day, night]) { t.anisotropy = 4; t.needsUpdate = true; }
-    return { dayMap: { value: day }, nightMap: { value: night }, sunDir: { value: SUN_DIRECTION } };
+    return { dayMap: { value: day }, nightMap: { value: night }, sunDir: { value: SUN_DIRECTION }, mode: { value: 0 }, tint: { value: new THREE.Color() } };
   }, [day, night]);
+  uniforms.mode.value = look === 'day' ? 1 : look === 'minimal' ? 2 : 0;
+  uniforms.tint.value.set(accent);
   return (
     <>
       <mesh name="earth">
