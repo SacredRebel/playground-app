@@ -1,11 +1,9 @@
-
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { UniversalHeader } from '../components/UniversalHeader';
+import { useState } from 'react';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Search } from 'lucide-react';
+import { Page, EmptyState } from '../components/kit/Page';
+import { Glyph } from '../components/theme/Glyph';
 
 export default function Zomes() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -99,89 +97,36 @@ export default function Zomes() {
   );
 
   return (
-    <div className="min-h-screen bg-background">
-      <UniversalHeader />
-      
-      <div className="pt-20 p-6">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-8"
-          >
-            <h1 className="text-4xl font-bold mb-2">Zomes</h1>
-            <p className="text-muted-foreground">Discover and join specialized communities</p>
-          </motion.div>
-
-          {/* Search Bar */}
-          <div className="relative mb-8">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={20} />
-            <Input
-              placeholder="Search zomes and apps..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 max-w-md"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredZomes.map((zome, index) => (
-              <motion.div
-                key={zome.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-              >
-                <Card className="hover:shadow-lg transition-shadow h-full">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div className="text-3xl">{zome.icon}</div>
-                      <span className={`px-2 py-1 text-xs rounded-full ${
-                        zome.type === 'Public' 
-                          ? 'bg-green-100 text-green-800' 
-                          : 'bg-blue-100 text-blue-800'
-                      }`}>
-                        {zome.type}
-                      </span>
-                    </div>
-                    <CardTitle>{zome.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-muted-foreground mb-4">{zome.description}</p>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">
-                        {zome.members} members
-                      </span>
-                      <Button size="sm" disabled title="Communities go live with the v2 backend">
-                        Coming Soon
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="mt-12"
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle>Create Your Own Zome</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground mb-6">
-                  Start your own community space and bring together like-minded individuals.
-                </p>
-                <Button size="lg" disabled title="Communities go live with the v2 backend">Create Zome — Coming Soon</Button>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </div>
+    <Page emoji="🧩" eyebrow="Holochain modules" title="Zomes" purpose="Discover and join specialized communities. They go live with the v2 backend.">
+      <div className="relative max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} aria-hidden />
+        <Input aria-label="Search zomes and apps" placeholder="Search zomes and apps..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-11 pl-10" />
       </div>
-    </div>
+
+      {filteredZomes.length === 0 ? <EmptyState emoji="🔎" title="No zome matches">Try another word, or clear the search.</EmptyState> : (
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {filteredZomes.map(zome => (
+            <li key={zome.id} className="flex flex-col gap-2 rounded-3xl border bg-card p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-3xl" aria-hidden><Glyph e={zome.icon}/></span>
+                <span className={'rounded-full px-2.5 py-1 text-xs ' + (zome.type === 'Public' ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground')}>{zome.type}</span>
+              </div>
+              <h2 className="text-lg font-semibold">{zome.name}</h2>
+              <p className="flex-1 text-muted-foreground">{zome.description}</p>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm text-muted-foreground">{zome.members} members</span>
+                <Button variant="outline" disabled title="Communities go live with the v2 backend">Coming Soon</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <section className="space-y-3 rounded-3xl border bg-card p-5">
+        <h2 className="text-lg font-semibold">Create Your Own Zome</h2>
+        <p className="text-muted-foreground">Start your own community space and bring together like-minded individuals.</p>
+        <Button size="lg" disabled title="Communities go live with the v2 backend">Create Zome — Coming Soon</Button>
+      </section>
+    </Page>
   );
 }

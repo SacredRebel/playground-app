@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Node } from '../../hooks/useNodes';
 import { clusterByScreen, clusterSignature, type Cluster } from '../../lib/playground/globe/cluster';
-import { EARTH_RADIUS, latLngToVector3 } from './geo';
+import { EARTH_RADIUS, hiddenByEarth, nodeVector } from './geo';
 import { ringTint, sacredRingTexture } from './sacredRing';
 
 export type GlobeApi = { flyTo(id: string, closer?: boolean): void; atClosest(): boolean };
@@ -27,7 +27,7 @@ interface Props {
 export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, onFocus }: Props) {
   const points = useRef<THREE.Points>(null);
   const { camera, size, controls } = useThree();
-  const local = useMemo(() => nodes.map(n => latLngToVector3(n.lat, n.lng, EARTH_RADIUS * 1.0012)), [nodes]);
+  const local = useMemo(() => nodes.map(n => nodeVector(n, EARTH_RADIUS * 1.0012)), [nodes]);
   const geometry = useMemo(() => {
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(local.flatMap(v => [v.x, v.y, v.z]), 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(nodes.flatMap(n => (n.listed ? [0.62, 0.62, 0.62] : [1, 1, 1])), 3));
@@ -72,7 +72,7 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
     for (let i = 0; i < nodes.length; i++) {
       world.copy(local[i]).applyMatrix4(m);
       toCam.copy(camera.position).sub(world).normalize();
-      if (world.dot(toCam) / world.length() < 0.12) continue; // behind the Earth's limb
+      if (nodes[i].online ? hiddenByEarth(camera.position, world) : world.dot(toCam) / world.length() < 0.12) continue; // behind the Earth
       ndc.copy(world).project(camera);
       if (Math.abs(ndc.x) > 1.1 || Math.abs(ndc.y) > 1.1) continue;
       screen.push({ id: nodes[i].id, x: (ndc.x + 1) * 0.5 * size.width, y: (1 - ndc.y) * 0.5 * size.height, rank: nodeRank(nodes[i]) });

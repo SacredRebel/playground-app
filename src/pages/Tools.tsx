@@ -1,14 +1,9 @@
-
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { UniversalHeader } from '../components/UniversalHeader';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Glyph } from '../components/theme/Glyph';
 
-export default function Tools() {
-  const [activeCategory, setActiveCategory] = useState('all');
-
-  const softwareTools = [
+// Creator tools, folded into Create & Connect (/create#tools). /tools still opens it.
+// Nothing launches yet: every tool says so.
+const softwareTools = [
     {
       name: "AI Content Generator",
       description: "Create engaging content with AI-powered writing assistance",
@@ -59,7 +54,7 @@ export default function Tools() {
     }
   ];
 
-  const hardwareTools = [
+const hardwareTools = [
     {
       name: "Smartphone",
       description: "Mobile device for on-the-go access and AR experiences",
@@ -110,117 +105,40 @@ export default function Tools() {
     }
   ];
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'Available': return 'bg-green-100 text-green-800';
-      case 'Beta': return 'bg-blue-100 text-blue-800';
-      case 'Coming Soon': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
+// Status chips use the theme's own colours, so they read on every mood.
+const chip = (status: string) => status === 'Available' ? 'bg-primary/15 text-primary' : status === 'Beta' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground';
 
+function Column({ title, emoji, tools }: { title: string; emoji: string; tools: typeof softwareTools }) {
   return (
-    <div className="min-h-screen bg-background">
-      <UniversalHeader />
-      
-      <div className="pt-20 p-6">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-8"
-          >
-            <h1 className="text-4xl font-bold mb-2">Creator Tools</h1>
-            <p className="text-muted-foreground">Powerful tools to enhance your creative workflow</p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Software Tools Column */}
-            <div>
-              <h2 className="text-2xl font-semibold mb-6 flex items-center gap-2">
-                💻 Software Tools
-              </h2>
-              <div className="space-y-4">
-                {softwareTools.map((tool, index) => (
-                  <motion.div
-                    key={tool.name}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <Card className="hover:shadow-lg transition-shadow">
-                      <CardHeader className="pb-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="text-2xl">{tool.icon}</div>
-                            <CardTitle className="text-lg">{tool.name}</CardTitle>
-                          </div>
-                          <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(tool.status)}`}>
-                            {tool.status}
-                          </span>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="pt-0">
-                        <p className="text-muted-foreground text-sm mb-4">{tool.description}</p>
-                        <Button 
-                          className="w-full" 
-                          size="sm"
-                          disabled
-                          title="Tool launches are wired up in a later pass"
-                        >
-                          Coming Soon
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                ))}
-              </div>
+    <div className="space-y-3">
+      <h3 className="flex items-center gap-2 text-lg font-semibold"><span aria-hidden><Glyph e={emoji}/></span>{title}</h3>
+      <ul className="space-y-3">
+        {tools.map(tool => (
+          <li key={tool.name} className="rounded-3xl border bg-card p-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-3"><span className="text-2xl" aria-hidden><Glyph e={tool.icon}/></span><span className="font-semibold">{tool.name}</span></span>
+              <span className={'shrink-0 rounded-full px-2.5 py-1 text-xs ' + chip(tool.status)}>{tool.status}</span>
             </div>
-
-            {/* Hardware Tools Column */}
-            <div>
-              <h2 className="text-2xl font-semibold mb-6 flex items-center gap-2">
-                🔧 Hardware Tools
-              </h2>
-              <div className="space-y-4">
-                {hardwareTools.map((tool, index) => (
-                  <motion.div
-                    key={tool.name}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <Card className="hover:shadow-lg transition-shadow">
-                      <CardHeader className="pb-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="text-2xl">{tool.icon}</div>
-                            <CardTitle className="text-lg">{tool.name}</CardTitle>
-                          </div>
-                          <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(tool.status)}`}>
-                            {tool.status}
-                          </span>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="pt-0">
-                        <p className="text-muted-foreground text-sm mb-4">{tool.description}</p>
-                        <Button 
-                          className="w-full" 
-                          size="sm"
-                          disabled
-                          title="Tool launches are wired up in a later pass"
-                        >
-                          Coming Soon
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+            <p className="mt-2 text-sm text-muted-foreground">{tool.description}</p>
+            <Button className="mt-3 w-full" variant="outline" disabled title="Tool launches are wired up in a later pass">Coming Soon</Button>
+          </li>
+        ))}
+      </ul>
     </div>
+  );
+}
+
+export default function ToolsSection() {
+  return (
+    <section id="tools" aria-labelledby="tools-title" className="scroll-mt-24 space-y-4 rounded-[2rem] border bg-card/60 p-5 sm:p-7">
+      <div>
+        <h2 id="tools-title" className="text-2xl font-semibold">Creator tools</h2>
+        <p className="text-sm text-muted-foreground">Software and hardware for your creative work. None of them launch yet.</p>
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Column title="Software Tools" emoji="💻" tools={softwareTools}/>
+        <Column title="Hardware Tools" emoji="🔧" tools={hardwareTools}/>
+      </div>
+    </section>
   );
 }

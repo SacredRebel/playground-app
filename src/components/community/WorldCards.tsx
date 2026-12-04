@@ -1,0 +1,25 @@
+import { lemuriaWorlds, worldUrl } from '../../data/communities';
+import { Glyph } from '../theme/Glyph';
+
+// Lemuria's seven worlds: each opens in lemuria-worlds in a new tab. All are concepts.
+// Link names stay "Visit <world>" so they never collide with "Enter Lemuria Worlds" or "Official site".
+export function WorldCards({ compact = false }: { compact?: boolean }) {
+  return (
+    <ul className={'grid gap-3 ' + (compact ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}>
+      {lemuriaWorlds.map(w => (
+        <li key={w.id}>
+          <a href={worldUrl(w)} target="_blank" rel="noreferrer" aria-label={`Visit ${w.name} (opens in a new tab)`}
+            className="group block h-full overflow-hidden rounded-3xl border bg-card transition hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            {w.picture
+              ? <img src={w.picture} alt="" width={480} height={200} loading="lazy" className="aspect-[12/5] w-full object-cover" />
+              : <span className="grid aspect-[12/5] w-full place-items-center bg-primary/10 text-4xl" aria-hidden><Glyph e={w.emoji ?? '🌺'}/></span>}
+            <span className="block space-y-1 p-3">
+              <span className="flex items-center justify-between gap-2"><span className="font-semibold">{w.name}</span><span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">concept</span></span>
+              <span className="block text-sm text-muted-foreground">{w.line}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}

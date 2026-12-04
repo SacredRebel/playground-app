@@ -2,18 +2,19 @@ import { useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { Node } from '../../hooks/useNodes';
 
-export type GlobeFilter = 'all' | 'verified' | 'concept' | 'listed' | 'mine';
+export type GlobeFilter = 'all' | 'verified' | 'concept' | 'listed' | 'online' | 'mine';
 export const REGIONS: [string, string][] = [['all', 'All regions'], ['north-america', 'North America'], ['south-america', 'South America'], ['europe', 'Europe'], ['africa', 'Africa'], ['asia', 'Asia'], ['oceania', 'Oceania']];
 
 export function matchesFilter(n: Node, filter: GlobeFilter, mine: Set<string>) {
   if (filter === 'verified') return n.status === 'verified';
-  if (filter === 'concept') return !n.listed && (n.status === 'concept' || n.status === 'proposal');
+  if (filter === 'concept') return !n.listed && !n.online && (n.status === 'concept' || n.status === 'proposal');
+  if (filter === 'online') return Boolean(n.online);
   if (filter === 'listed') return Boolean(n.listed);
   if (filter === 'mine') return mine.has(n.id);
   return true;
 }
 
-const PILLS: [GlobeFilter, string][] = [['all', 'All'], ['verified', 'Verified'], ['concept', 'Concept'], ['listed', 'Listed'], ['mine', 'My communities']];
+const PILLS: [GlobeFilter, string][] = [['all', 'All'], ['verified', 'Verified'], ['concept', 'Concept'], ['listed', 'Listed'], ['online', 'Online'], ['mine', 'My communities']];
 const GLASS = 'border border-[color-mix(in_srgb,var(--pg-accent)_35%,transparent)] bg-[color-mix(in_srgb,var(--pg-bg)_86%,transparent)] text-[var(--pg-text)]';
 
 interface Props {
@@ -47,7 +48,7 @@ export function GlobeFilters({ nodes, filter, region, mine, signedIn, onFilter, 
               else if (e.key === 'Enter' && results[active]) { e.preventDefault(); pick(results[active]); }
               else if (e.key === 'Escape') setOpen(false);
             }}
-            className={GLASS + ' h-10 w-full rounded-full pl-9 pr-4 text-sm placeholder:text-[color-mix(in_srgb,var(--pg-text)_55%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]'} />
+            className={GLASS + ' h-11 w-full rounded-full pl-9 pr-4 text-sm placeholder:text-[color-mix(in_srgb,var(--pg-text)_55%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]'} />
           {open && results.length > 0 && (
             <ul id={listId} role="listbox" aria-label="Matching communities" className={GLASS + ' absolute left-0 right-0 top-12 z-30 max-h-72 overflow-auto rounded-3xl p-1.5 shadow-xl'}>
               {results.map((n, i) => (
@@ -55,21 +56,21 @@ export function GlobeFilters({ nodes, filter, region, mine, signedIn, onFilter, 
                   onMouseDown={e => { e.preventDefault(); pick(n); }} onMouseEnter={() => setActive(i)}
                   className={'flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2 text-sm ' + (i === active ? 'bg-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)]' : '')}>
                   <span className="truncate font-medium">{n.name}</span>
-                  <span className="shrink-0 text-xs opacity-70">{n.listed ? 'listed' : n.status}</span>
+                  <span className="shrink-0 text-xs opacity-70">{n.listed ? 'listed' : n.online ? 'online' : n.status}</span>
                 </li>
               ))}
             </ul>
           )}
         </div>
         <select aria-label="Region" value={region} onChange={e => onRegion(e.target.value)}
-          className={GLASS + ' h-10 rounded-full px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]'}>
+          className={GLASS + ' h-11 rounded-full px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]'}>
           {REGIONS.map(([v, l]) => <option key={v} value={v} className="bg-[var(--pg-card)]">{l}</option>)}
         </select>
       </div>
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Show communities">
         {PILLS.map(([f, label]) => (
           <button key={f} type="button" aria-pressed={filter === f} onClick={() => onFilter(f)}
-            className={'shrink-0 rounded-full px-3.5 py-1.5 text-sm transition ' + (filter === f ? 'bg-[var(--pg-accent)] text-[var(--pg-on-accent)] shadow-[0_0_18px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]' : GLASS + ' hover:border-[var(--pg-accent)]')}>
+            className={'inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-sm transition ' + (filter === f ? 'bg-[var(--pg-accent)] text-[var(--pg-on-accent)] shadow-[0_0_18px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]' : GLASS + ' hover:border-[var(--pg-accent)]')}>
             {label}{f !== 'mine' || signedIn ? <span className="ml-1.5 text-xs opacity-75">{count(f)}</span> : null}
           </button>
         ))}

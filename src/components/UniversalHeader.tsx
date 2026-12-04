@@ -1,22 +1,28 @@
-
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ThemeToggle } from './ThemeToggle';
-import { Menu, UserRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ArrowLeft, Menu, UserRound } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useIdentity } from '../contexts/IdentityContext';
 import MenuDrawer from './MenuDrawer';
+import { crumbsFor, placeKey, places } from '../lib/playground/navigation';
+import { communityName } from '../data/communities';
 
 interface UniversalHeaderProps {
   showOnHomePage?: boolean;
 }
 
+const GLASS = 'pointer-events-auto border border-[color-mix(in_srgb,var(--pg-accent)_35%,transparent)] bg-[color-mix(in_srgb,var(--pg-bg)_82%,transparent)] text-[var(--pg-text)] shadow-sm backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
+
+// The top bar: menu, Back, where you are ("Playground › Communities › Lemuria"), your account.
 export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps) {
   const { profile } = useIdentity();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
 
   // Don't show on home page unless explicitly requested
-  if (!showOnHomePage && window.location.pathname === '/') {
+  if (!showOnHomePage && pathname === '/') {
     return null;
   }
 
@@ -26,24 +32,48 @@ export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps
     setMenuOpen(true);
   };
 
+  const node = pathname.match(/^\/node\/([^/]+)/)?.[1];
+  const crumbs = pathname === '/' ? [] : crumbsFor(pathname, node ? communityName(decodeURIComponent(node)) : undefined);
+  const key = placeKey(pathname);
+  // Back returns to where you came from; opened directly, it goes to the page above this one.
+  const back = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate((key && places[key].parent) || '/'));
+
   return (
     <>
-      <div className="fixed top-4 left-4 right-4 sm:top-6 sm:left-6 sm:right-6 flex justify-between items-center z-50 pointer-events-none">
-        <motion.button
-          className="p-3 rounded-full bg-primary text-primary-foreground shadow-md pointer-events-auto"
-          aria-label="Open menu"
-          onClick={handleMenuClick}
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-        >
-          <Menu className="h-5 w-5" aria-hidden/>
-        </motion.button>
-        <Link to="/" aria-label="Playground home" className="pointer-events-auto rounded-full border bg-background/90 px-3 py-2 text-sm font-semibold tracking-wide shadow-sm focus-visible:ring-2 focus-visible:ring-ring">Playground</Link><div className="pointer-events-auto flex items-center gap-2">
-          <Link to="/account" aria-label="My account" className="rounded-full border bg-background p-2">{profile?.avatar_url ? <img referrerPolicy="no-referrer" src={profile.avatar_url} alt="" className="h-6 w-6 rounded-full" /> : <UserRound className="h-6 w-6" aria-hidden/>}</Link>
+      <div className="fixed top-4 left-4 right-4 sm:top-6 sm:left-6 sm:right-6 flex justify-between items-center gap-2 z-50 pointer-events-none">
+        <div className="flex min-w-0 items-center gap-2">
+          <motion.button
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-md pointer-events-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]"
+            aria-label="Open menu"
+            onClick={handleMenuClick}
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+          >
+            <Menu className="h-5 w-5" aria-hidden/>
+          </motion.button>
+          {crumbs.length > 0 && <button type="button" onClick={back} aria-label="Back" className={GLASS + ' grid h-11 w-11 shrink-0 place-items-center rounded-full'}><ArrowLeft className="h-5 w-5" aria-hidden/></button>}
+        </div>
+        {crumbs.length === 0
+          ? <Link to="/" aria-label="Playground home" className={GLASS + ' inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold tracking-wide'}>Playground</Link>
+          : <nav aria-label="Breadcrumb" className={GLASS + ' min-w-0 rounded-full px-2'}>
+              <ol className="flex min-h-11 items-center text-sm">
+                {crumbs.map((c, i) => {
+                  const last = i === crumbs.length - 1;
+                  // Phones show where you are; Back is the step above. Wider screens show the whole path.
+                  return <li key={c.to + i} className={'min-w-0 items-center ' + (last ? 'flex' : 'hidden sm:flex')}>
+                    {i > 0 && <span aria-hidden className={'px-1 text-[color-mix(in_srgb,var(--pg-accent)_70%,transparent)] ' + (last ? 'hidden sm:inline' : '')}>›</span>}
+                    {last ? <span aria-current="page" className="truncate px-1.5 font-semibold">{c.label}</span>
+                      : <Link to={c.to} className="inline-flex min-h-11 items-center truncate rounded-full px-1.5 hover:underline">{c.label}</Link>}
+                  </li>;
+                })}
+              </ol>
+            </nav>}
+        <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+          <Link to="/account" aria-label="My account" className="grid h-11 w-11 place-items-center rounded-full border bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]">{profile?.avatar_url ? <img referrerPolicy="no-referrer" src={profile.avatar_url} alt="" className="h-6 w-6 rounded-full" /> : <UserRound className="h-6 w-6" aria-hidden/>}</Link>
           <ThemeToggle />
         </div>
       </div>
-      
+
       <MenuDrawer isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   );

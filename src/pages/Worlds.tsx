@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { UniversalHeader } from '../components/UniversalHeader';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Search, ExternalLink } from 'lucide-react';
+import { EmptyState } from '../components/kit/Page';
+import { Glyph } from '../components/theme/Glyph';
 
-export default function Worlds() {
+// The worlds directory (Explore Worlds' cards), shown in Explore's Worlds kind.
+export function WorldsDirectory() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showMore, setShowMore] = useState(false);
 
@@ -16,7 +17,7 @@ export default function Worlds() {
       name: "My Worlds",
       description: "Your personal collection of virtual spaces and creations",
       image: "🏠",
-      ctaText: "Enter Portal",
+      ctaText: "Open the World Builder",
       action: "enter"
     },
     {
@@ -104,120 +105,54 @@ export default function Worlds() {
     world.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleAction = (world: { name: string; action?: string; url?: string }) => {
-    if (world.action === "external" && world.url) {
-      window.open(world.url, '_blank');
-    } else if (world.action === "enter") {
-      console.log(`Entering ${world.name}`);
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-background">
-      <UniversalHeader />
-      
-      <div className="pt-20 p-6">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-8"
-          >
-            <h1 className="text-4xl font-bold mb-2">Virtual Worlds</h1>
-            <p className="text-muted-foreground">Explore and join immersive digital environments</p>
-          </motion.div>
-
-          {/* Search Bar */}
-          <div className="relative mb-8">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={20} />
-            <Input
-              placeholder="Search worlds..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 max-w-md"
-            />
-          </div>
-
-          {/* Main Worlds Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
-            {filteredWorlds.map((world, index) => (
-              <motion.div
-                key={world.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-              >
-                <Card className="hover:shadow-lg transition-shadow h-full group cursor-pointer">
-                  <div className="aspect-video bg-gradient-to-br from-primary/20 to-primary/5 rounded-t-lg flex items-center justify-center relative overflow-hidden">
-                    <div className="text-6xl">{world.image}</div>
-                    {world.action === "external" && (
-                      <ExternalLink className="absolute top-2 right-2 text-primary opacity-60" size={16} />
-                    )}
-                  </div>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg">{world.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    <p className="text-muted-foreground text-sm mb-4">{world.description}</p>
-                    <Button 
-                      className="w-full" 
-                      size="sm"
-                      disabled={world.action === "disabled"}
-                      onClick={() => handleAction(world)}
-                    >
-                      {world.ctaText}
-                    </Button>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Load More Button */}
-          <div className="text-center mb-8">
-            <Button 
-              onClick={() => setShowMore(!showMore)}
-              variant="outline"
-              size="lg"
-            >
-              {showMore ? 'Show Less' : 'Load More'}
-            </Button>
-          </div>
-
-          {/* Coming Soon Worlds */}
-          {showMore && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-            >
-              {comingSoonWorlds.map((world, index) => (
-                <motion.div
-                  key={world.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  <Card className="h-full opacity-60">
-                    <div className="aspect-video bg-gradient-to-br from-gray-200 to-gray-100 dark:from-gray-800 dark:to-gray-700 rounded-t-lg flex items-center justify-center">
-                      <div className="text-6xl">{world.image}</div>
-                    </div>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-lg">{world.name}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <p className="text-muted-foreground text-sm mb-4">{world.description}</p>
-                      <Button className="w-full" size="sm" disabled>
-                        Coming Soon
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </motion.div>
-          )}
-        </div>
+    <section aria-labelledby="worlds-directory" className="space-y-4">
+      <h2 id="worlds-directory" className="text-2xl font-semibold">Virtual worlds</h2>
+      <div className="relative max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} aria-hidden />
+        <Input aria-label="Search worlds" placeholder="Search worlds..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-11 pl-10" />
       </div>
-    </div>
+
+      {filteredWorlds.length === 0 ? <EmptyState emoji="🔎" title="No world matches">Try another word, or clear the search.</EmptyState> : (
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {filteredWorlds.map(world => (
+            <li key={world.id} className="flex flex-col overflow-hidden rounded-3xl border bg-card">
+              <div className="relative grid aspect-video place-items-center bg-primary/10 text-6xl" aria-hidden>
+                <Glyph e={world.image}/>
+                {world.action === "external" && <ExternalLink className="absolute right-3 top-3 text-primary opacity-70" size={16} />}
+              </div>
+              <div className="flex flex-1 flex-col gap-2 p-4">
+                <h3 className="text-lg font-semibold">{world.name}</h3>
+                <p className="flex-1 text-sm text-muted-foreground">{world.description}</p>
+                {world.action === "external" && world.url
+                  ? <Button asChild className="w-full"><a href={world.url} target="_blank" rel="noreferrer">{world.ctaText}</a></Button>
+                  : world.action === "enter"
+                    ? <Button asChild className="w-full"><Link to="/world-builder">{world.ctaText}</Link></Button>
+                    : <Button className="w-full" disabled>{world.ctaText}</Button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="text-center">
+        <Button onClick={() => setShowMore(!showMore)} variant="outline" size="lg" aria-expanded={showMore}>{showMore ? 'Show Less' : 'Load More'}</Button>
+      </div>
+
+      {showMore && (
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {comingSoonWorlds.map(world => (
+            <li key={world.id} className="overflow-hidden rounded-3xl border border-dashed bg-card/60 opacity-70">
+              <div className="grid aspect-video place-items-center bg-muted text-6xl" aria-hidden><Glyph e={world.image}/></div>
+              <div className="space-y-2 p-4">
+                <h3 className="text-lg font-semibold">{world.name}</h3>
+                <p className="text-sm text-muted-foreground">{world.description}</p>
+                <Button className="w-full" disabled>Coming Soon</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

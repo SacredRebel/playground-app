@@ -13,7 +13,8 @@ import {useHigherSelf} from '../hooks/useHigherSelf';
 import {useMyCommunities} from '../hooks/useCommunityParticipation';
 import {adapter} from '../lib/playground/adapter';
 import {paths} from '../lib/playground/higher-self';
-import {memberSections,reviewSections} from '../lib/playground/member-dashboard';
+import {memberSections,quickLinks,reviewSections} from '../lib/playground/member-dashboard';
+import {FINANCE_PAGES} from '../lib/flags';
 import type {MissionInstance} from '../../docs/missions/adapter-contract.v1';
 import {ArrowRight} from 'lucide-react';
 import {Glyph} from '../components/theme/Glyph';
@@ -66,7 +67,7 @@ function Workspace({guest}:{guest:boolean}){
     <Tile title="🏆 Playground challenges"><p className="text-sm text-muted-foreground">Team campaigns across regions.</p><Link className="text-sm underline" to="/challenges">See challenges</Link></Tile>
     <Tile title="💛 Personal" placeholder><p className="text-sm text-muted-foreground">Personal goals are coming.</p></Tile>
    </div></section>
-  <div className="grid gap-4 md:grid-cols-2">{session?<MyCommunities/>:<section className="rounded-xl border border-dashed p-4"><h2 className="font-semibold">My communities</h2><p className="text-sm text-muted-foreground">{guest?'Demo: sign in to join a verified community.':'Accounts are not connected in this preview.'}</p></section>}<section className="rounded-xl border bg-card p-4 space-y-2"><h2 className="font-semibold">Quick links</h2><div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="sm"><Link to="/communities"><span aria-hidden><Glyph e="🏡"/></span>Discover communities</Link></Button><Button asChild variant="outline" size="sm"><Link to="/world-builder"><span aria-hidden><Glyph e="🏗️"/></span>Create my world</Link></Button><Button asChild variant="outline" size="sm"><Link to="/connect"><span aria-hidden><Glyph e="🔗"/></span>Connect inbox</Link></Button><Button asChild variant="outline" size="sm"><Link to="/asset-studio"><span aria-hidden><Glyph e="🎨"/></span>Asset studio</Link></Button></div></section></div>
+  <div className="grid gap-4 md:grid-cols-2">{session?<MyCommunities/>:<section className="rounded-xl border border-dashed p-4"><h2 className="font-semibold">My communities</h2><p className="text-sm text-muted-foreground">{guest?'Demo: sign in to join a verified community.':'Accounts are not connected in this preview.'}</p></section>}<section className="rounded-xl border bg-card p-4 space-y-2"><h2 className="font-semibold">Quick links</h2><div className="flex flex-wrap gap-2">{quickLinks(FINANCE_PAGES).map(q=><Button key={q.path} asChild variant="outline" size="sm"><Link to={q.path}><span aria-hidden><Glyph e={q.emoji}/></span>{q.label}</Link></Button>)}</div></section></div>
   <ContributionPreferences uid={session?.user.id}/>
   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{memberSections.map((s,i)=>{return <Link key={s.id} to={s.path} className="rounded-xl border bg-card p-4 space-y-2 transition hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"><span className="text-2xl" aria-hidden><Glyph e={icons[i]}/></span><h2 className="font-semibold">{s.title}</h2><p className="text-sm text-muted-foreground">{s.detail}</p></Link>})}</div>
   {session&&review.length>0&&<section className="rounded-xl border p-4 space-y-2"><h2 className="font-semibold">Authorized review tools</h2>{review.map(r=><Link key={r.path} className="block underline" to={r.path}>{r.title}</Link>)}</section>}

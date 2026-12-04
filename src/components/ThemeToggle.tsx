@@ -9,7 +9,8 @@ export function ThemeToggle() {
   return (
     <motion.button
       onClick={toggle}
-      className="p-3 rounded-full bg-primary shadow-md z-50"
+      aria-label={dark ? "Light look" : "Dark look"}
+      className="p-3 rounded-full bg-primary shadow-md z-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]"
       whileHover={{ scale: 1.1 }}
       whileTap={{ scale: 0.9 }}
       style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}

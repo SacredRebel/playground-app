@@ -19,6 +19,7 @@ import { ConnectionsPanel } from '../components/settings/ConnectionsPanel';
 import { useToast } from '../hooks/use-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MakeItYours } from '../components/theme/MakeItYours';
+import { PageIntro } from '../components/kit/Page';
 
 // v1.1 Settings: every control on this page does something real.
 // Dead settings from the old page (fake integrations, notifications with no
@@ -91,19 +92,20 @@ export default function Settings() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background">
       <PageHeader />
-      <div className="px-4 pt-24 pb-24 md:px-6 md:pt-28">
-        <div className="max-w-3xl mx-auto">
+      <div className="px-4 pt-24 pb-10 md:px-6 md:pt-28">
+        <div className="max-w-3xl mx-auto space-y-5">
+          <PageIntro emoji="⚙️" eyebrow="Your settings" title="Settings" purpose="Your profile, how Playground looks, how the globe moves, voice, connections and your data." />
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
             <Tabs defaultValue={tabParam === 'look' ? 'look' : 'profile'} className="w-full">
               <TabsList className="w-full flex flex-wrap h-auto gap-1 justify-start">
-                <TabsTrigger value="profile" className="flex items-center gap-1"><User className="h-4 w-4" />Profile</TabsTrigger>
-                <TabsTrigger value="look" className="flex items-center gap-1"><Palette className="h-4 w-4" />Make it yours</TabsTrigger>
-                <TabsTrigger value="globe" className="flex items-center gap-1"><Globe className="h-4 w-4" />Globe</TabsTrigger>
-                <TabsTrigger value="voice" className="flex items-center gap-1"><Mic className="h-4 w-4" />Voice</TabsTrigger>
-                <TabsTrigger value="connections" className="flex items-center gap-1"><Plug className="h-4 w-4" />Connections</TabsTrigger>
-                <TabsTrigger value="data" className="flex items-center gap-1"><Database className="h-4 w-4" />Data</TabsTrigger>
+                <TabsTrigger value="profile" className="flex min-h-11 items-center gap-1"><User className="h-4 w-4" />Profile</TabsTrigger>
+                <TabsTrigger value="look" className="flex min-h-11 items-center gap-1"><Palette className="h-4 w-4" />Make it yours</TabsTrigger>
+                <TabsTrigger value="globe" className="flex min-h-11 items-center gap-1"><Globe className="h-4 w-4" />Globe</TabsTrigger>
+                <TabsTrigger value="voice" className="flex min-h-11 items-center gap-1"><Mic className="h-4 w-4" />Voice</TabsTrigger>
+                <TabsTrigger value="connections" className="flex min-h-11 items-center gap-1"><Plug className="h-4 w-4" />Connections</TabsTrigger>
+                <TabsTrigger value="data" className="flex min-h-11 items-center gap-1"><Database className="h-4 w-4" />Data</TabsTrigger>
               </TabsList>
 
               <TabsContent value="profile" className="space-y-4 mt-4">
@@ -171,7 +173,7 @@ export default function Settings() {
                       <Switch checked={settings.showConnections} onCheckedChange={(v) => updateSetting('showConnections', v)} />
                     </div>
                     <div className="flex items-center justify-between">
-                      <Label>Auto-rotate</Label>
+                      <Label>Turn on its own</Label>
                       <Switch checked={settings.autoRotate} onCheckedChange={(v) => updateSetting('autoRotate', v)} />
                     </div>
                     <Button className="w-full" onClick={() => { applyGlobeSettings(); toast({ title: 'Globe updated', description: 'Settings applied to the globe.' }); }}>
@@ -247,6 +249,6 @@ export default function Settings() {
           </motion.div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

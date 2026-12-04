@@ -9,7 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { useEffect } from "react";
-import { isNightPath } from "./lib/playground/navigation";
+import { PageFooter } from "./components/kit/PageFooter";
 import { InterfaceThemeProvider } from "./components/theme/InterfaceTheme";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ModalProvider } from "./contexts/ModalContext";
@@ -27,8 +27,7 @@ import ChallengeAdmin from "./pages/ChallengeAdmin";
 import CampaignMissions from "./pages/CampaignMissions";
 import WorldChallenges from "./pages/WorldChallenges";
 import LandAtlas from "./pages/LandAtlas";
-import Communities from "./pages/Communities";
-import CommunityPortal from "./pages/CommunityPortal";
+import Explore from "./pages/Explore";
 import CommunityAdmin from "./pages/CommunityAdmin";
 import CommunityApplications from "./pages/CommunityApplications";
 import PublicEmbed from "./pages/PublicEmbed";
@@ -39,8 +38,6 @@ import Help from "./pages/Help";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
-import Worlds from "./pages/Worlds";
-import Tools from "./pages/Tools";
 import Create from "./pages/Create";
 import Invest from "./pages/Invest";
 import Wallet from "./pages/DevnetWallet";
@@ -85,10 +82,12 @@ const App = () => {
   );
 };
 
-// Personal pages share the night/gold shell; the class sits on <html> so portals (sheets, menus) follow.
+// Every page shares the night/gold shell (its colours follow the person's theme); the class sits on <html> so portals follow.
 function NightShell() {
-  const { pathname } = useLocation();
-  useEffect(() => { document.documentElement.classList.toggle('night', isNightPath(pathname)); }, [pathname]);
+  const { pathname, hash } = useLocation();
+  useEffect(() => { document.documentElement.classList.add('night'); }, []);
+  // A new page starts at its top; a #section link scrolls to that section.
+  useEffect(() => { const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else window.scrollTo(0, 0); }, [pathname, hash]);
   return null;
 }
 
@@ -101,17 +100,18 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/avatar" element={<Avatar />} />
-        <Route path="/worlds" element={<Worlds />} />
+        {/* Explore merges Explore Worlds, Communities and the Community portal; the old URLs open it with a preset view. */}
+        {["/explore", "/worlds", "/communities", "/portal"].map(path => <Route key={path} path={path} element={<Explore />} />)}
         <Route path="/node/:id" element={<NodeCardRoute />} />
         {["/world-portal", "/play", "/activity-studio", "/community-design", "/build-future-earth", "/spatial", "/regenerate", "/worlds/*"].map(path => <Route key={path} path={path} element={<Navigate to="/node/lemuria" replace />} />)}
         <Route path="/world-builder" element={<WorldBuilder />} />
-        <Route path="/tools" element={<Tools />} />
+        <Route path="/tools" element={<Navigate to={{ pathname: "/create", hash: "#tools" }} replace />} />
         {FINANCE_PAGES && <Route path="/invest" element={<Invest />} />}
         <Route path="/create" element={<Create />} />
         {FINANCE_PAGES && <Route path="/wallet" element={<Wallet />} />}
         <Route path="/zomes" element={<Zomes />} />
         <Route path="/projects" element={<Projects />} />
-        <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? "/wallet" : "/"} replace />} />
+        <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? { pathname: "/wallet", hash: "#assets" } : "/"} replace />} />
         <Route path="/higher-self" element={<HigherSelf />} />
         <Route path="/mission-editor" element={<MissionEditor />} />
         <Route path="/my-missions" element={<MyMissions />} />
@@ -122,8 +122,6 @@ function AppRoutes() {
         <Route path="/challenges/:id" element={<CampaignMissions />} />
         <Route path="/challenges" element={<WorldChallenges />} />
         <Route path="/land-atlas" element={<LandAtlas />} />
-        <Route path="/communities" element={<Communities />} />
-        <Route path="/portal" element={<CommunityPortal />} />
         <Route path="/community-admin" element={<CommunityAdmin />} />
         <Route path="/community-applications" element={<CommunityApplications />} />
         <Route path="/missions" element={<Missions />} />
@@ -137,6 +135,7 @@ function AppRoutes() {
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <PageFooter />
       {activeId && <NodeDetail id={activeId} onClose={close} />}
     </>
   );
