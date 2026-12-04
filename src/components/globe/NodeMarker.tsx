@@ -55,10 +55,10 @@ export function NodeMarker({ node, places = [], onClick, size = 1, still = false
         <div ref={label}>
           <button type="button" aria-label={`${node.name}, ${node.stage ?? node.status}. Open community card`}
             onClick={e => { e.stopPropagation(); onClick(node.id); }}
-            className="whitespace-nowrap rounded-full border border-[#EACC88]/60 bg-[#0d1424]/80 px-3 py-1 text-xs font-medium text-[#F7E7C1] shadow-[0_0_14px_rgba(216,179,106,0.45)] backdrop-blur-sm transition hover:bg-[#1a2338] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EACC88]">
+            className="whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)] bg-[color-mix(in_srgb,var(--pg-bg)_80%,transparent)] px-3 py-1 text-xs font-medium text-[var(--pg-text)] shadow-[0_0_14px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)] backdrop-blur-sm transition hover:bg-[var(--pg-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]">
             <span className={major ? 'text-sm font-semibold tracking-wide' : ''}>{node.name}</span>
             <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: STATUS_COLOR[node.status] }} aria-hidden />
-            <span className="ml-1 text-[10px] uppercase tracking-wider text-[#EACC88]/80">{node.status}</span>
+            <span className="ml-1 text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,var(--pg-accent)_80%,transparent)]">{node.status}</span>
           </button>
         </div>
       </Html>

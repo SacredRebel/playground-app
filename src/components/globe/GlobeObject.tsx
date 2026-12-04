@@ -14,12 +14,14 @@ interface GlobeObjectProps {
   showConnections?: boolean;
   autoRotate?: boolean;
   still?: boolean;
+  look?: 'night' | 'day' | 'minimal';
+  accent?: string;
 }
 
 // Start with the Americas (and Lemuria) facing the camera.
 const START_ROTATION = THREE.MathUtils.degToRad(12);
 
-export function GlobeObject({ onSelect, nodes, rotationSpeed = 1, nodeSize = 5, showConnections = true, autoRotate = true, still = false }: GlobeObjectProps) {
+export function GlobeObject({ onSelect, nodes, rotationSpeed = 1, nodeSize = 5, showConnections = true, autoRotate = true, still = false, look, accent }: GlobeObjectProps) {
   const groupRef = useRef<THREE.Group>(null);
   const top = useMemo(() => nodes.filter(n => !n.parent).slice(0, 100), [nodes]);
   const places = useMemo(() => nodes.filter(n => n.parent), [nodes]);
@@ -30,7 +32,7 @@ export function GlobeObject({ onSelect, nodes, rotationSpeed = 1, nodeSize = 5, 
 
   return (
     <group ref={groupRef} rotation={[0, START_ROTATION, 0]}>
-      <EarthSphere />
+      <EarthSphere look={look} accent={accent} />
       {showConnections && <CommunityArcs nodes={top} still={still} />}
       {top.map(node => (
         <NodeMarker key={node.id} node={node} places={places.filter(p => p.parent === node.id)} onClick={onSelect} size={nodeSize / 5} still={still} />

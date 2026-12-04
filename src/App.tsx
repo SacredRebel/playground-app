@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { isNightPath } from "./lib/playground/navigation";
+import { InterfaceThemeProvider } from "./components/theme/InterfaceTheme";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ModalProvider } from "./contexts/ModalContext";
 import { SettingsProvider } from "./contexts/SettingsContext";
@@ -61,6 +62,7 @@ const App = () => {
         <SettingsProvider>
           <AvatarProvider>
           <IdentityProvider>
+          <InterfaceThemeProvider>
           <HumanAvatarProvider>
           <ChatProvider>
             <ModalProvider>
@@ -74,6 +76,7 @@ const App = () => {
             </ModalProvider>
           </ChatProvider>
         </HumanAvatarProvider>
+        </InterfaceThemeProvider>
         </IdentityProvider>
         </AvatarProvider>
         </SettingsProvider>

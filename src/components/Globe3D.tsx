@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { useReducedMotion } from 'framer-motion';
+import { useInterfaceTheme } from './theme/InterfaceTheme';
 import * as THREE from 'three';
 import useNodes, { type Node } from '../hooks/useNodes';
 import { GlobeObject } from './globe/GlobeObject';
@@ -43,7 +43,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes }) => {
   const fallbackNodes = useNodes(nodes === undefined);
   const [globeReady, setGlobeReady] = useState(false);
   const { settings } = useSettings();
-  const still = Boolean(useReducedMotion());
+  const { theme, still } = useInterfaceTheme();
 
   return (
     <div className="absolute inset-0" style={{ zIndex: 0 }}>
@@ -64,6 +64,8 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes }) => {
             showConnections={settings.showConnections}
             autoRotate={settings.autoRotate}
             still={still}
+            look={theme.globe}
+            accent={theme.accent}
           />
           <Ready onReady={() => setGlobeReady(true)} />
         </Suspense>
