@@ -1,4 +1,5 @@
 import type { Node } from '../hooks/useNodes';
+import ecovillage from './ecovillage-map.json';
 
 // Static community registry (UI side), merged over the database nodes until the backend seeds them.
 // Coordinates: the property centres in SacredRebel/EcoVillage-map (properties/*.js), public addresses.
@@ -48,12 +49,19 @@ export const communityRegistry: Node[] = [
 
 // Registry entries replace database rows with the same id (the database only has regional pins),
 // but a database "verified" status is kept: only the backend can verify a community.
+// Places from the public EcoVillage-map are "listed": shown, attributed, never verified until claimed.
 export function mergeCommunities(dbNodes: Node[]): Node[] {
   const byId = new Map(dbNodes.map(n => [n.id, n]));
+  const listed = new Map(ecovillage.nodes.map(n => [n.id, n]));
   const merged = communityRegistry.map(r => {
-    const db = byId.get(r.id);
-    return db ? { ...db, ...r, status: db.status === 'verified' ? 'verified' : r.status } as Node : r;
+    const db = byId.get(r.id), l = listed.get(r.id);
+    const base = db ? { ...db, ...r, status: db.status === 'verified' ? 'verified' : r.status } as Node : r;
+    return l ? { ...base, lat: l.lat, lng: l.lng, listed: base.status !== 'verified', website: l.website ?? undefined, source_url: l.source, attribution: ecovillage.attribution } : base;
   });
   const own = new Set(communityRegistry.map(r => r.id));
-  return [...merged, ...dbNodes.filter(n => !own.has(n.id))];
+  const extra: Node[] = ecovillage.nodes.filter(n => !own.has(n.id) && !byId.has(n.id)).map(n => ({
+    id: n.id, name: n.name, lat: n.lat, lng: n.lng, region: n.region, status: 'concept', node_type: 'community', listed: true,
+    website: n.website ?? undefined, source_url: n.source, attribution: ecovillage.attribution, stage: 'Listed · not verified',
+  }));
+  return [...merged, ...dbNodes.filter(n => !own.has(n.id)), ...extra];
 }

@@ -1,0 +1,91 @@
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { Node } from '../../hooks/useNodes';
+import { clusterByScreen, clusterSignature, type Cluster } from '../../lib/playground/globe/cluster';
+import { EARTH_RADIUS, latLngToVector3 } from './geo';
+import { ringTint, sacredRingTexture } from './sacredRing';
+
+export type GlobeApi = { flyTo(id: string, closer?: boolean): void; atClosest(): boolean };
+export const nodeRank = (n: Node) => (n.id === 'lemuria' ? 100 : 0) + ({ verified: 40, concept: 20, proposal: 15, demo: 0 }[n.status] ?? 0) - (n.listed ? 5 : 0) - (n.parent ? 3 : 0);
+
+export const MIN_ALT = 0.025; // camera height above the ground (globe units) at the closest zoom
+const world = new THREE.Vector3(), toCam = new THREE.Vector3(), ndc = new THREE.Vector3();
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+interface Props {
+  nodes: Node[];
+  accent: string;
+  still: boolean;
+  onClusters(cs: Cluster[]): void;
+  elements: MutableRefObject<Map<string, HTMLElement>>;
+  api: MutableRefObject<GlobeApi | null>;
+  onFocus(): void;
+}
+
+// All community lights as one points layer, clustered in screen space; the DOM bubbles follow by direct writes.
+export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, onFocus }: Props) {
+  const points = useRef<THREE.Points>(null);
+  const { camera, size, controls } = useThree();
+  const local = useMemo(() => nodes.map(n => latLngToVector3(n.lat, n.lng, EARTH_RADIUS * 1.0012)), [nodes]);
+  const geometry = useMemo(() => {
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(local.flatMap(v => [v.x, v.y, v.z]), 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(nodes.flatMap(n => (n.listed ? [0.62, 0.62, 0.62] : [1, 1, 1])), 3));
+    return g;
+  }, [local, nodes]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const tint = useMemo(() => ringTint(accent), [accent]);
+  const signature = useRef(''), clusters = useRef<Cluster[]>([]);
+  const flight = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t: number } | null>(null);
+
+  useEffect(() => {
+    api.current = {
+      flyTo(id, closer = false) {
+        const i = nodes.findIndex(n => n.id === id);
+        if (i < 0 || !points.current) return;
+        onFocus();
+        const dir = local[i].clone().applyMatrix4(points.current.matrixWorld).normalize();
+        const alt = camera.position.length() - EARTH_RADIUS;
+        const target = closer ? Math.max(MIN_ALT, alt * 0.22) : Math.min(alt, EARTH_RADIUS * 0.9);
+        const to = dir.multiplyScalar(EARTH_RADIUS + target);
+        if (still) { camera.position.copy(to); camera.lookAt(0, 0, 0); return; }
+        flight.current = { from: camera.position.clone(), to, t: 0 };
+      },
+      atClosest: () => camera.position.length() - EARTH_RADIUS <= MIN_ALT * 1.15,
+    };
+    return () => { api.current = null; };
+  }, [api, nodes, local, camera, still, onFocus]);
+
+  useFrame((_, delta) => {
+    const f = flight.current;
+    if (f) {
+      f.t = Math.min(1, f.t + delta / 0.9);
+      const k = ease(f.t), len = THREE.MathUtils.lerp(f.from.length(), f.to.length(), k);
+      camera.position.copy(f.from.clone().normalize().lerp(f.to.clone().normalize(), k).normalize().multiplyScalar(len));
+      camera.lookAt(0, 0, 0); (controls as unknown as { update?: () => void } | null)?.update?.();
+      if (f.t >= 1) flight.current = null;
+    }
+    if (!points.current) return;
+    points.current.updateWorldMatrix(true, false);
+    const m = points.current.matrixWorld;
+    const screen = [];
+    for (let i = 0; i < nodes.length; i++) {
+      world.copy(local[i]).applyMatrix4(m);
+      toCam.copy(camera.position).sub(world).normalize();
+      if (world.dot(toCam) / world.length() < 0.12) continue; // behind the Earth's limb
+      ndc.copy(world).project(camera);
+      if (Math.abs(ndc.x) > 1.1 || Math.abs(ndc.y) > 1.1) continue;
+      screen.push({ id: nodes[i].id, x: (ndc.x + 1) * 0.5 * size.width, y: (1 - ndc.y) * 0.5 * size.height, rank: nodeRank(nodes[i]) });
+    }
+    const cs = clusterByScreen(screen, 130, 30), sig = clusterSignature(cs);
+    clusters.current = cs;
+    if (sig !== signature.current) { signature.current = sig; onClusters(cs); }
+    for (const c of cs) { const el = elements.current.get(c.lead); if (el) el.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, -50%)`; }
+  });
+
+  return (
+    <points ref={points} geometry={geometry} raycast={() => null}>
+      <pointsMaterial map={sacredRingTexture()} color={tint} vertexColors size={22} sizeAttenuation={false} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+    </points>
+  );
+}
