@@ -123,3 +123,36 @@
   background-size: 20px 20px;
 }
 
+
+/* Night/gold shell for every personal page (html.night is set by NightShell in App.tsx).
+   It re-themes the shared tokens, so cards, buttons, inputs, selects and tabs follow. */
+html.night {
+  color-scheme: dark;
+  --background: 226 44% 9%;
+  --foreground: 42 72% 89%;
+  --card: 225 38% 14%;
+  --card-foreground: 42 72% 89%;
+  --popover: 225 40% 13%;
+  --popover-foreground: 42 72% 89%;
+  --primary: 40 59% 63%;
+  --primary-foreground: 40 60% 6%;
+  --secondary: 224 32% 20%;
+  --secondary-foreground: 42 72% 89%;
+  --muted: 224 30% 17%;
+  --muted-foreground: 40 22% 70%;
+  --accent: 224 32% 21%;
+  --accent-foreground: 42 80% 86%;
+  --destructive: 0 62% 52%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 38 28% 30%;
+  --input: 38 26% 32%;
+  --ring: 41 66% 73%;
+}
+html.night body {
+  background: radial-gradient(ellipse 120% 900px at 50% -120px, #2a3658 0%, #141c33 45%, #0a0f1d 100%) no-repeat, #0a0f1d !important;
+  color: hsl(var(--foreground));
+}
+html.night main { background: transparent !important; }
+html.night main h1 { color: #F3DDA6; letter-spacing: -.01em; }
+html.night main .bg-card { background: linear-gradient(160deg, hsl(225 38% 15% / .92), hsl(226 42% 11% / .92)); }
+html.night a:not([class*="bg-"]) { text-underline-offset: 3px; }

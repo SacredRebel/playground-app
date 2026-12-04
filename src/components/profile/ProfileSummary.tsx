@@ -5,7 +5,7 @@ import {useMyCommunities} from '../../hooks/useCommunityParticipation';
 import {useHumanAvatar} from '../../contexts/HumanAvatarContext';
 import {FINANCE_PAGES} from '../../lib/flags';
 
-function Figure({skin,hair,outfit}:{skin:string;hair:string;outfit:string}){return <svg viewBox="0 0 60 80" className="h-24 w-20 shrink-0 drop-shadow-[0_0_12px_rgba(216,179,106,.35)]" aria-hidden><circle cx="30" cy="40" r="29" fill="none" stroke="#D8B36A" strokeWidth="1"/><path d="M14 74c2-18 8-24 16-24s14 6 16 24z" fill={outfit}/><circle cx="30" cy="30" r="10" fill={skin}/><path d="M20 29a10 10 0 0120 0c-3-4-17-4-20 0z" fill={hair}/></svg>}
+export function Figure({skin,hair,outfit}:{skin:string;hair:string;outfit:string}){return <svg viewBox="0 0 60 80" className="h-24 w-20 shrink-0 drop-shadow-[0_0_12px_rgba(216,179,106,.35)]" aria-hidden><circle cx="30" cy="40" r="29" fill="none" stroke="#D8B36A" strokeWidth="1"/><path d="M14 74c2-18 8-24 16-24s14 6 16 24z" fill={outfit}/><circle cx="30" cy="30" r="10" fill={skin}/><path d="M20 29a10 10 0 0120 0c-3-4-17-4-20 0z" fill={hair}/></svg>}
 
 // Read-only: avatar, communities, XP and assets. Anything not backed by the account is labelled.
 export function ProfileSummary(){

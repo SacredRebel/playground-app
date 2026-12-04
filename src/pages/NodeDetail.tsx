@@ -23,7 +23,7 @@ export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
    {parent&&<p className="text-sm">Part of <Link className="underline font-medium" to={'/node/'+parent.id}>{parent.name}</Link></p>}
    <p className="flex gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0 mt-0.5" aria-hidden/>{registry?'Placed at the property centre from the public EcoVillage map; not a surveyed point or a live presence.':'Regional placement only, not a surveyed location or live presence.'}</p>
    {node.status==='proposal'&&<p className="rounded-lg border p-3 text-sm">Proposal only. No private land access or on-site missions authorized.</p>}
-   {node.worldsUrl&&<Button asChild className="w-full"><a href={node.worldsUrl} target="_blank" rel="noreferrer"><Globe2 className="h-4 w-4" aria-hidden/>Enter Lemuria Worlds</a></Button>}
+   {node.worldsUrl&&<Button asChild className="w-full"><a href={node.worldsUrl} target="_blank" rel="noreferrer"><Globe2 className="h-4 w-4" aria-hidden/>{`Enter ${node.name} Worlds`}</a></Button>}
    {node.officialUrl&&<Button asChild variant="outline" className="w-full"><a href={node.officialUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" aria-hidden/>Official site</a></Button>}
    {registry?<Button asChild variant="outline" className="w-full"><Link onClick={onClose} to="/missions"><Target className="h-4 w-4" aria-hidden/>Missions</Link></Button>
     :<Button asChild className="w-full"><Link onClick={onClose} to={'/missions?region='+encodeURIComponent(node.region)}>Discover regional missions</Link></Button>}

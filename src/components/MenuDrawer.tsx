@@ -1,34 +1,24 @@
 import React, { useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { Link, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { FINANCE_PAGES } from '@/lib/flags';
 import { useIdentity } from '../contexts/IdentityContext';
-import { destinations } from '../lib/playground/navigation';
+import { menu } from '../lib/playground/navigation';
 
 interface MenuDrawerProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-// Paul's original menu (from playground-cosmos-view). Keep these eight first.
-const menuItems = [
-  { path: '/', label: 'Globe Home', emoji: '🌍' },
-  { path: '/avatar', label: 'Avatar System', emoji: '👤' },
-  { path: '/worlds', label: 'Explore Worlds', emoji: '🌎' },
-  { path: '/projects', label: 'Projects', emoji: '📋' },
-  { path: '/create', label: 'Create & Connect', emoji: '🔗' },
-  { path: '/tools', label: 'Tools', emoji: '🛠️' },
-  { path: '/zomes', label: 'Zomes', emoji: '🧩' },
-  { path: '/settings', label: 'Settings', emoji: '⚙️' },
-];
-
-const itemClass = 'w-full flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-accent transition-colors text-left focus-visible:ring-2 focus-visible:ring-ring outline-none';
+const itemClass = 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[#F7E7C1] outline-none transition-colors hover:bg-white/[.07] focus-visible:ring-2 focus-visible:ring-[#EACC88]';
+const activeClass = ' bg-[#D8B36A]/10 !text-[#EACC88] ring-1 ring-[#EACC88]/50';
 
 const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
   const { role } = useIdentity();
-  const own = new Set(menuItems.map(i => i.path));
-  const platform = destinations(role, FINANCE_PAGES).filter(d => !own.has(d.path));
+  const still = Boolean(useReducedMotion());
+  const groups = menu(role, FINANCE_PAGES);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -54,40 +44,36 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
-            transition={{ type: 'tween', duration: 0.3 }}
-            className="fixed left-0 top-0 h-full w-80 max-w-[90vw] bg-background border-r shadow-xl z-[100] overflow-y-auto"
+            transition={{ type: 'tween', duration: still ? 0 : 0.3 }}
+            className="fixed left-0 top-0 z-[100] h-full w-80 max-w-[90vw] overflow-y-auto border-r border-[#EACC88]/30 bg-[radial-gradient(ellipse_at_0%_0%,#26324f,#121a30_55%,#0a0f1d)] shadow-[0_0_60px_rgba(0,0,0,.6)]"
           >
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-8">
-                <h2 className="text-2xl font-bold">Playground</h2>
-                <button onClick={onClose} aria-label="Close menu" className="p-2 rounded-full hover:bg-accent transition-colors">
+            <div className="p-5">
+              <div className="mb-6 flex items-center justify-between">
+                <h2 className="text-2xl font-bold tracking-wide text-[#EACC88]">Playground</h2>
+                <button onClick={onClose} aria-label="Close menu" className="rounded-full p-2 text-[#F7E7C1] transition-colors hover:bg-white/10">
                   <X size={20} />
                 </button>
               </div>
-              <nav aria-label="Primary destinations" className="space-y-2">
-                {menuItems.map(item => (
-                  <motion.div key={item.path} whileHover={{ x: 8 }} whileTap={{ scale: 0.98 }}>
-                    <Link to={item.path} onClick={onClose} className={itemClass}>
-                      <span className="text-xl" aria-hidden>{item.emoji}</span>
-                      <span className="font-medium">{item.label}</span>
-                    </Link>
-                  </motion.div>
+              <div className="space-y-4">
+                {groups.map((g, i) => (
+                  <nav key={i} aria-label={g.label ?? (i ? 'More' : 'Primary destinations')} className={i ? 'border-t border-[#EACC88]/20 pt-3' : ''}>
+                    {g.label && <p className="px-3 pb-1 text-[11px] uppercase tracking-[.22em] text-[#EACC88]/80">{g.label}</p>}
+                    <ul className="space-y-0.5">
+                      {g.items.map(item => (
+                        <li key={item.path}>
+                          <Link to={item.path} onClick={onClose} aria-current={pathname === item.path ? 'page' : undefined} className={itemClass + (pathname === item.path ? activeClass : '')}>
+                            <span className="min-w-0">
+                              <span className="block font-medium">{item.label}</span>
+                              <span className="block text-xs text-[#F7E7C1]/60">{item.detail}</span>
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </nav>
                 ))}
-              </nav>
-              {platform.length > 0 && (
-                <nav aria-label="Platform" className="mt-6 space-y-1 border-t pt-4">
-                  <p className="px-4 pb-1 text-xs uppercase tracking-wider text-muted-foreground">Platform</p>
-                  {platform.map(item => (
-                    <Link key={item.path} to={item.path} onClick={onClose} className={itemClass}>
-                      <span className="min-w-0">
-                        <span className="block font-medium">{item.label}</span>
-                        <span className="block text-xs text-muted-foreground">{item.detail}</span>
-                      </span>
-                    </Link>
-                  ))}
-                  <Link to="/help" onClick={onClose} className="block px-4 py-2 text-sm underline">Help and safety</Link>
-                </nav>
-              )}
+              </div>
+              <Link to="/help" onClick={onClose} className="mt-4 block px-3 py-2 text-sm text-[#EACC88] underline">Help and safety</Link>
             </div>
           </motion.div>
         </>
