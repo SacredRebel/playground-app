@@ -6,7 +6,7 @@ import {Glyph} from '../components/theme/Glyph';
 import {MakeItYours} from '../components/theme/MakeItYours';
 import {useInterfaceTheme} from '../components/theme/InterfaceTheme';
 import {ConnectionsPanel} from '../components/settings/ConnectionsPanel';
-import {deviceData} from '../components/settings/device-data';
+import {deviceData,removeScopedDeviceData,resetSharedPreferences} from '../components/settings/device-data';
 import {useTheme} from '../contexts/ThemeContext';
 import {useSettings} from '../contexts/SettingsContext';
 import {useAvatar} from '../contexts/AvatarContext';
@@ -22,7 +22,6 @@ import {Tabs, TabsContent, TabsList, TabsTrigger} from '../components/ui/tabs';
 
 // Every control here either changes something now or says plainly that it is only saved for later.
 const tabs = [['profile', '👤', 'Profile'], ['look', '🎨', 'Make it yours'], ['globe', '🌍', 'Globe'], ['voice', '🎙️', 'Voice'], ['connections', '🔌', 'Connections'], ['data', '🔐', 'Data and privacy'], ['notifications', '🔔', 'Notifications'], ['zomes', '🧩', 'Zomes']];
-const RESET_KEYS = ['app-settings', 'playground-avatars', 'playground-github-token', 'playground-openrouter-key', 'playground-openai-key'];
 const select = 'h-11 w-full rounded-md border bg-background px-3';
 
 function Toggle({id, label, hint, checked, onChange}: {id: string; label: string; hint?: string; checked: boolean; onChange(v: boolean): void}) {
@@ -59,27 +58,36 @@ export default function Settings() {
   const {dark, toggle} = useTheme();
   const {theme, setActive, reset} = useInterfaceTheme();
   const {currentAvatar} = useAvatar();
-  const {session, profile} = useIdentity();
-  const [confirm, setConfirm] = useState(''), [armed, setArmed] = useState(false), [note, setNote] = useState('');
-  const kept = Object.keys(deviceData(localStorage)).length;
+  const {session, profile, loading:identityLoading} = useIdentity();
+  const owner=session?.user.id??null;
+  const [confirm,setConfirm]=useState<{owner:string|null;value:string}|null>(null), [armed,setArmed]=useState(false), [note,setNote]=useState('');
+  const confirmed=confirm?.owner===owner&&confirm.value==='DELETE';
+  const scopeLabel=session?'this account':'the shared guest preview';
 
   const exportData = () => {
+    if(identityLoading)return;
+    try {
     const data = {
+      version:1,
+      scope:session?'account-device':'guest-device',
       exportedAt: new Date().toISOString(),
       account: session ? {email: session.user.email, displayName: profile?.display_name, region: profile?.region, publicOptIn: profile?.public_opt_in} : null,
-      device: deviceData(localStorage),
+      device: deviceData(localStorage,owner),
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
-    Object.assign(document.createElement('a'), {href: url, download: `playground-data-${data.exportedAt.slice(0, 10)}.json`}).click();
-    URL.revokeObjectURL(url);
-    setNote('Your data file was downloaded. Sign-in tokens and keys are left out.');
+    const link=Object.assign(document.createElement('a'),{href:url,download:`playground-data-${data.exportedAt.slice(0,10)}.json`});
+    document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    setNote('Export requested for the selected scope. Keep the file private; it may contain your profile and draft names.');
+    }catch{setNote('Export could not be prepared. No records were removed.');}
   };
   const resetSettings = () => {
     if (!armed) { setArmed(true); return; }
-    RESET_KEYS.forEach(k => localStorage.removeItem(k));
-    window.location.reload();
+    try{if(!resetSharedPreferences(localStorage)){setNote('Some shared preferences could not be reset.');setArmed(false);return;}window.location.reload();}catch{setNote('Browser storage is unavailable.');setArmed(false);}
   };
-  const deleteDevice = () => { localStorage.clear(); sessionStorage.clear(); window.location.assign('/'); };
+  const deleteDevice = () => {
+    if(identityLoading||!confirmed)return;
+    try{if(!removeScopedDeviceData(localStorage,owner)){setNote('Some selected records could not be removed. Retry or review browser storage.');return;}setConfirm(null);window.location.reload();}catch{setNote('Selected device records could not be removed.');}
+  };
 
   return (
     <Page width="md" emoji="⚙️" eyebrow="Your settings" title="Settings" purpose="Your profile, how Playground looks, how the globe moves, voice, connections, notifications and your data.">
@@ -155,17 +163,20 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="data" className="mt-4 space-y-4">
-          <Section emoji="📦" title="Export my data" hint={`${kept} items are kept in this browser.${session ? ' Your account profile is included too; other account records are not in this file yet.' : ''}`}>
-            <Button className="min-h-11" variant="outline" onClick={exportData}>Export my data (JSON)</Button>
+          <Section emoji="📦" title="Export my data" hint={`Exports known character, theme, world and contribution records for ${scopeLabel}, plus shared non-identifying preferences. This is not a complete account archive.`}>
+            <p className="text-sm text-muted-foreground">Legacy shared avatar records, browser identity notes, credentials, other accounts and unknown records are excluded. Guest records are shared with anyone using guest mode on this browser. Account database records other than your displayed profile are not included.</p>
+            <Button className="min-h-11" variant="outline" disabled={identityLoading} onClick={exportData}>Export my data (JSON)</Button>
           </Section>
-          <Section emoji="🗑️" title="Delete" hint="Deleting here cannot be undone.">
-            <Button className="min-h-11" variant="outline" onClick={resetSettings}>{armed ? 'Tap again to reset' : 'Reset settings and avatars'}</Button>
+          <Section emoji="🗑️" title="Delete" hint="Local removal cannot be undone. Export what you need first.">
+            <Button className="min-h-11" variant="outline" onClick={resetSettings}>{armed?'Confirm reset of shared preferences':'Reset shared browser preferences'}</Button>
+            {armed&&<Button variant="ghost" onClick={()=>setArmed(false)}>Cancel reset</Button>}
+            <p className="text-xs text-muted-foreground">Shared preference reset affects this browser, not account records or credentials.</p>
             <div className="space-y-2">
-              <Label htmlFor="delete-device">Delete everything Playground keeps in this browser: worlds, character, themes, settings and your sign-in. Type DELETE to confirm.</Label>
-              <Input id="delete-device" value={confirm} onChange={e => setConfirm(e.target.value)}/>
-              <Button className="min-h-11" variant="destructive" disabled={confirm !== 'DELETE'} onClick={deleteDevice}>Delete everything on this device</Button>
+              <Label htmlFor="delete-device">Remove saved character, themes, world drafts and contribution preferences for {scopeLabel} from this browser. Type DELETE to confirm.</Label>
+              <Input id="delete-device" disabled={identityLoading} value={confirm?.owner===owner?confirm.value:''} onChange={e=>setConfirm({owner,value:e.target.value})}/>
+              <Button className="min-h-11" variant="destructive" disabled={identityLoading||!confirmed} onClick={deleteDevice}>Remove selected device records</Button>
             </div>
-            <p className="text-sm">To delete your account itself, use <Link className="underline" to="/account">Profile and ID</Link>.</p>
+            <p className="text-sm">Other account scopes, shared avatar records, credentials and sign-in sessions are not removed. This does not delete your account or its server data. Use <Link className="underline" to="/account">Profile and ID</Link> for account actions or <Link className="underline" to="/settings?tab=connections">Connections</Link> for legacy credentials.</p>
           </Section>
           <Section emoji="🌱" title="Off means off" hint="Our design rule: when you say off, your data stays on your device.">
             <p className="text-sm">Signed out, your settings, themes, worlds and character stay in this browser. Signed in, what you save to your account goes to Playground’s database. One switch that keeps everything on your device is not built yet.</p>
