@@ -12,6 +12,7 @@ const ids=[];
 const fixtureCatalog=[];let fixtureMission=null;
 async function fixture(c){const email='b09-'+crypto.randomUUID()+'@example.com';const u=ok(await admin.auth.admin.createUser({email,email_confirm:true})).user;ids.push(u.id);const link=ok(await admin.auth.admin.generateLink({type:'magiclink',email}));return ok(await c.auth.verifyOtp({type:'email',token_hash:link.properties.hashed_token})).session;}
 const table='higher_selves', rpc='my_portable_character_card_v1';
+const update=async(c,id,patch)=>ok(await c.from(table).update(patch).eq('user_id',id).select('character_id,stock_body,stock_preset,equipped_outfit_id,equipped_item_ids,eye_color').single());
 const preset={version:1,stockId:'aarav',height:1.8,width:1,smile:0,brow:0};
 try {
  const sa=await fixture(a),sb=await fixture(b),aid=sa.user.id,bid=sb.user.id;
@@ -28,13 +29,21 @@ try {
  const card={v:1,body:'aarav',colors:{skin:'#b97a57',hair:'#33251d',outfit:'#176b5b',eyes:'#493525'},outfit:null,items:[]};
  assert.deepEqual(ok(await reload.rpc(rpc)),card);
  assert.ok(!JSON.stringify(card).includes(aid));
- for(const patch of [{stock_body:'unknown'},{stock_body:'figure'},{stock_body:'ananya'},{character_schema_version:2},{eye_color:'#ffffff'},{stock_preset:{...preset,version:2}},{stock_preset:{...preset,stockId:'ananya'}},{stock_preset:{...preset,height:20}},{stock_preset:{...preset,height:'1.8'}},{stock_preset:{...preset,private_glb:'x'.repeat(8192)}},{character_id:crypto.randomUUID()}]) assert.ok((await a.from(table).update(patch).eq('user_id',aid)).error,JSON.stringify(patch).slice(0,80));
+ for(const patch of [{stock_body:'unknown'},{stock_body:'figure'},{stock_body:'ananya'},{character_schema_version:2},{eye_color:'#ffffff'},{stock_preset:{...preset,version:2}},{stock_preset:{...preset,stockId:'ananya'}},{stock_preset:{...preset,height:20}},{stock_preset:{...preset,height:'1.8'}},{stock_preset:{...preset,private_glb:'x'.repeat(8192)}},{stock_preset:{...preset,smile:.46}},{stock_preset:{...preset,width:1.16}},{stock_preset:{...preset,brow:-.01}},{stock_preset:{...preset,version:null}},{stock_preset:{...preset,height:null}},{stock_preset:[]},{stock_preset:{version:1,stockId:'aarav'}},{character_id:crypto.randomUUID()},{user_id:bid}]) assert.ok((await a.from(table).update(patch).eq('user_id',aid)).error,JSON.stringify(patch).slice(0,80));
  assert.deepEqual(ok(await a.rpc(rpc)),card);
- for(const patch of [{equipped_item_ids:['not-an-approved-reference']},{equipped_item_ids:[null]},{equipped_item_ids:Array(33).fill('x')},{equipped_outfit_id:'unapproved'}]) assert.ok((await a.from(table).update(patch).eq('user_id',aid)).error);
+ for(const patch of [{equipped_item_ids:['not-an-approved-reference']},{equipped_item_ids:[null]},{equipped_item_ids:Array(33).fill('x')},{equipped_outfit_id:'unapproved'},{equipped_outfit_id:'x'.repeat(8192)},{equipped_item_ids:['x'.repeat(8192)]},{equipped_item_ids:[['a'],['b']]},{equipped_item_ids:['bad\n']},{equipped_item_ids:['A']},{equipped_item_ids:['a_b']}]) assert.ok((await a.from(table).update(patch).eq('user_id',aid)).error);
  // Legacy UI still updates only its existing columns; no reset of stock data or identity.
  ok(await a.from(table).upsert({...base,name:'PRIVATE_TEST_RENAMED'}));
  assert.deepEqual(ok(await a.rpc(rpc)),card);
  assert.equal(ok(await a.from(table).select('character_id').single()).character_id,legacy.character_id);
+ // Body switch is atomic: an incompatible preset cannot silently attach to another body.
+ const alternate={...preset,stockId:'ananya',height:1.5,width:1.15,smile:.45,brow:.35};
+ assert.equal((await update(a,aid,{stock_body:'ananya',stock_preset:alternate})).stock_body,'ananya');
+ assert.equal(ok(await a.rpc(rpc)).body,'ananya');
+ assert.equal((await update(a,aid,{stock_body:null,stock_preset:null,eye_color:null})).stock_body,null);
+ assert.equal(ok(await a.rpc(rpc)),null);
+ await update(a,aid,{stock_body:'aarav',stock_preset:preset,eye_color:'#493525'});
+ assert.deepEqual(ok(await a.rpc(rpc)),card);
  assert.equal(ok(await b.from(table).select('*').eq('user_id',aid)).length,0);
  assert.equal(ok(await b.rpc(rpc)),null);
  assert.equal(ok(await b.from(table).update({stock_body:'ananya'}).eq('user_id',aid).select()).length,0);
@@ -53,22 +62,29 @@ try {
  ok(await a.rpc('submit_evidence',{p_instance:instance,p_revision:0,p_evidence:[ev],p_key:'b09-submit'}));
  ok(await reviewAdmin.rpc('assign_review',{p_instance:instance,p_reviewer:ss.user.id}));
  ok(await steward.rpc('review_contribution',{p_instance:instance,p_revision:1,p_decision:'verified',p_reason:'Independent local test'}));
- const outfit='fixture-outfit-'+suffix,item='fixture-item-'+suffix,incompatible='fixture_item_'+suffix;
- fixtureCatalog.push(outfit,item,incompatible);
- ok(await admin.from('community_item_catalog_v1').insert([{item_id:outfit,name:'Disposable outfit',slot:'body',approved:true},{item_id:item,name:'Disposable item',slot:'badge',approved:true},{item_id:incompatible,name:'Incompatible v1 reference',slot:'badge',approved:true}]));
+ const outfit='fixture-outfit-'+suffix,item='fixture-item-'+suffix,incompatible='fixture_item_'+suffix,unapproved='fixture-unapproved-'+suffix;
+ fixtureCatalog.push(outfit,item,incompatible,unapproved);
+ ok(await admin.from('community_item_catalog_v1').insert([{item_id:outfit,name:'Disposable outfit',slot:'body',approved:true},{item_id:item,name:'Disposable item',slot:'badge',approved:true},{item_id:incompatible,name:'Incompatible v1 reference',slot:'badge',approved:true},{item_id:unapproved,name:'Unapproved reference',slot:'badge',approved:false}]));
  ok(await admin.from('community_item_grants_v1').insert(fixtureCatalog.map(item_id=>({instance_id:instance,item_id}))));
  assert.ok((await b.from(table).update({equipped_item_ids:[item]}).eq('user_id',bid)).error);
  assert.ok((await a.from(table).update({equipped_outfit_id:item}).eq('user_id',aid)).error);
  assert.ok((await a.from(table).update({equipped_item_ids:[incompatible]}).eq('user_id',aid)).error);
+ assert.ok((await a.from(table).update({equipped_item_ids:[unapproved]}).eq('user_id',aid)).error);
  assert.ok((await a.from(table).update({equipped_item_ids:[item,item]}).eq('user_id',aid)).error);
  assert.ok((await a.from(table).update({equipped_outfit_id:outfit,equipped_item_ids:[outfit]}).eq('user_id',aid)).error);
- ok(await a.from(table).update({equipped_outfit_id:outfit,equipped_item_ids:[item]}).eq('user_id',aid));
+ await update(a,aid,{equipped_outfit_id:outfit,equipped_item_ids:[item]});
  assert.deepEqual(ok(await a.rpc(rpc)),{...card,outfit,items:[item]});
  ok(await admin.from('community_item_grants_v1').update({revoked_at:new Date().toISOString()}).eq('instance_id',instance).eq('item_id',item));
  assert.deepEqual(ok(await a.rpc(rpc)),{...card,outfit});
- ok(await a.from(table).update({equipped_item_ids:[]}).eq('user_id',aid));
- assert.ok((await a.from(table).update({equipped_item_ids:[item]}).eq('user_id',aid)).error);
  ok(await admin.from('community_item_catalog_v1').update({approved:false}).eq('item_id',outfit));
+ assert.deepEqual(ok(await a.rpc(rpc)),card);
+ // Previously both stale references had to be cleared in one request; remove each independently.
+ const oneCleared=await update(a,aid,{equipped_item_ids:[]});
+ assert.equal(oneCleared.equipped_outfit_id,outfit);assert.deepEqual(oneCleared.equipped_item_ids,[]);
+ assert.deepEqual(ok(await a.rpc(rpc)),card);
+ assert.ok((await a.from(table).update({equipped_item_ids:[item]}).eq('user_id',aid)).error);
+ assert.equal((await update(a,aid,{equipped_outfit_id:null})).equipped_outfit_id,null);
+ assert.ok((await a.from(table).update({equipped_outfit_id:outfit}).eq('user_id',aid)).error);
  assert.deepEqual(ok(await a.rpc(rpc)),card);
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+sa.access_token}}});
  ok(await a.auth.signOut({scope:'global'}));
