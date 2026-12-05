@@ -61,14 +61,9 @@ jobs:
           if test "${{ matrix.practice }}" = upgrade; then
             rm "$B07"
           fi
-          # B-08 candidate: generate only via pinned CLI, then pin accepted artifact in a follow-up.
-          mkdir -p /tmp/playground-b08
-          if ! find supabase/migrations -name '*_community_ledger.sql' | grep -q .; then
-            sleep 1
-            supabase migration new community_ledger
-            cp supabase/schema-drafts/community-ledger.sql "$(find supabase/migrations -name '*_community_ledger.sql' | head -1)"
-          fi
-          B08="$(find supabase/migrations -name '*_community_ledger.sql' | head -1)"
+          # B-08: exact CLI-generated fresh artifact from run 47572291518.
+          B08="supabase/migrations/20261205213820_community_ledger.sql"
+          test -f "$B08"
           test "$(find supabase/migrations -name '*_community_ledger.sql' | wc -l)" -eq 1
           cmp "$B08" supabase/schema-drafts/community-ledger.sql
           cp "$B08" /tmp/playground-b08/
