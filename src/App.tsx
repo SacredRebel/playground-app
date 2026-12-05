@@ -18,8 +18,8 @@ import { ChatProvider } from "./contexts/ChatContext";
 import { AvatarProvider } from "./contexts/AvatarContext";
 import { IdentityProvider } from "./contexts/IdentityContext";
 import { HumanAvatarProvider } from "./contexts/HumanAvatarContext";
-import HigherSelf from "./pages/HigherSelf";
 import MissionEditor from "./pages/MissionEditor";
+import Practice from "./pages/Practice";
 import MyMissions from "./pages/MyMissions";
 import StewardReview from "./pages/StewardReview";
 import Progress from "./pages/Progress";
@@ -112,7 +112,8 @@ function AppRoutes() {
         <Route path="/zomes" element={<Zomes />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? { pathname: "/wallet", hash: "#assets" } : "/"} replace />} />
-        <Route path="/higher-self" element={<HigherSelf />} />
+        <Route path="/higher-self" element={<Navigate to="/avatar" replace />} />
+        <Route path="/higher-self/practice" element={<Practice />} />
         <Route path="/mission-editor" element={<MissionEditor />} />
         <Route path="/my-missions" element={<MyMissions />} />
         <Route path="/steward-review" element={<StewardReview />} />

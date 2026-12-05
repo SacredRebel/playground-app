@@ -1,6 +1,6 @@
 import {Box3,Group,LoadingManager,Mesh,Vector3,type Texture} from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {inspectAvatarGlb,MAX_AVATAR_BYTES} from './avatar-glb';
+import {inspectAvatarGlb,MAX_AVATAR_BYTES} from '../../character/avatar-glb';
 import type {Kind} from './world-builder';
 export type ImportedAsset={kind:Kind;name:string;root:Group;vertices:number};
 export function disposeAsset(root:Group){const textures=new Set<Texture>(),geometries=new Set<Mesh['geometry']>();root.traverse(o=>{if(o instanceof Mesh){geometries.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){for(const v of Object.values(mat))if(v&&typeof v==='object'&&'isTexture'in v&&v.isTexture)textures.add(v as Texture);mat.dispose()}}});geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose())}
