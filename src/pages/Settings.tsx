@@ -1,254 +1,197 @@
-import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import { PageHeader } from '../components/PageHeader';
-import { useTheme } from '../contexts/ThemeContext';
-import { useSettings } from '../contexts/SettingsContext';
-import { useAvatar } from '../contexts/AvatarContext';
-import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { Switch } from '../components/ui/switch';
-import { Slider } from '../components/ui/slider';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
-import { Badge } from '../components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { User, Globe, Mic, Database, Plug, Download, Trash2, Moon, Sun, Palette } from 'lucide-react';
-import { availableModels } from '../services/openrouterService';
-import { ConnectionsPanel } from '../components/settings/ConnectionsPanel';
-import { useToast } from '../hooks/use-toast';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MakeItYours } from '../components/theme/MakeItYours';
-import { PageIntro } from '../components/kit/Page';
+import {useState, type ReactNode} from 'react';
+import {Link, useSearchParams} from 'react-router-dom';
+import {Page, EmptyState} from '../components/kit/Page';
+import {Section, Row} from '../components/wallet/Section';
+import {Glyph} from '../components/theme/Glyph';
+import {MakeItYours} from '../components/theme/MakeItYours';
+import {useInterfaceTheme} from '../components/theme/InterfaceTheme';
+import {ConnectionsPanel} from '../components/settings/ConnectionsPanel';
+import {deviceData} from '../components/settings/device-data';
+import {useTheme} from '../contexts/ThemeContext';
+import {useSettings} from '../contexts/SettingsContext';
+import {useAvatar} from '../contexts/AvatarContext';
+import {useIdentity} from '../contexts/IdentityContext';
+import {FINANCE_PAGES} from '../lib/flags';
+import {availableModels} from '../services/openrouterService';
+import {Button} from '../components/ui/button';
+import {Input} from '../components/ui/input';
+import {Label} from '../components/ui/label';
+import {Switch} from '../components/ui/switch';
+import {Slider} from '../components/ui/slider';
+import {Tabs, TabsContent, TabsList, TabsTrigger} from '../components/ui/tabs';
 
-// v1.1 Settings: every control on this page does something real.
-// Dead settings from the old page (fake integrations, notifications with no
-// notification system, performance flags nothing read) have been removed.
+// Every control here either changes something now or says plainly that it is only saved for later.
+const tabs = [['profile', '👤', 'Profile'], ['look', '🎨', 'Make it yours'], ['globe', '🌍', 'Globe'], ['voice', '🎙️', 'Voice'], ['connections', '🔌', 'Connections'], ['data', '🔐', 'Data and privacy'], ['notifications', '🔔', 'Notifications'], ['zomes', '🧩', 'Zomes']];
+const RESET_KEYS = ['app-settings', 'playground-avatars', 'playground-github-token', 'playground-openrouter-key', 'playground-openai-key'];
+const select = 'h-11 w-full rounded-md border bg-background px-3';
 
-const APP_STORAGE_KEYS = [
-  'app-settings',
-  'playground-avatars',
-  'playground-github-token',
-  'playground-openrouter-key',
-  'playground-openai-key',
-];
+function Toggle({id, label, hint, checked, onChange}: {id: string; label: string; hint?: string; checked: boolean; onChange(v: boolean): void}) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3">
+      <div><Label htmlFor={id}>{label}</Label>{hint && <p className="text-xs text-muted-foreground">{hint}</p>}</div>
+      <Switch id={id} checked={checked} onCheckedChange={onChange}/>
+    </div>
+  );
+}
+
+function Pick({label, value, options, onChange}: {label: string; value: string | number; options: string[]; onChange(v: string): void}) {
+  return (
+    <div className="space-y-2" role="group" aria-label={label}>
+      <p className="text-sm font-medium">{label}</p>
+      <div className="flex flex-wrap gap-2">{options.map(o => <Button key={o} className="min-h-11 capitalize" variant={value === o ? 'default' : 'outline'} aria-pressed={value === o} onClick={() => onChange(o)}>{o}</Button>)}</div>
+    </div>
+  );
+}
+
+function Range({id, label, value, shown, min, max, step, disabled, onChange}: {id: string; label: string; value: number; shown: ReactNode; min: number; max: number; step: number; disabled?: boolean; onChange(v: number): void}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex justify-between"><Label id={id}>{label}</Label><span className="text-sm text-muted-foreground">{shown}</span></div>
+      <Slider aria-labelledby={id} disabled={disabled} value={[value]} min={min} max={max} step={step} onValueChange={([v]) => onChange(v)}/>
+    </div>
+  );
+}
 
 export default function Settings() {
-  const { dark, toggle } = useTheme();
-  const [searchParams] = useSearchParams(); const tabParam = searchParams.get('tab');
-  const { settings, updateSetting, applyGlobeSettings } = useSettings();
-  const { currentAvatar } = useAvatar();
-  const { toast } = useToast();
-  const navigate = useNavigate();
-  const [confirmClear, setConfirmClear] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const tab = tabs.some(t => t[0] === params.get('tab')) ? params.get('tab')! : 'profile';
+  const {settings, updateSetting} = useSettings();
+  const {dark, toggle} = useTheme();
+  const {theme, setActive, reset} = useInterfaceTheme();
+  const {currentAvatar} = useAvatar();
+  const {session, profile} = useIdentity();
+  const [confirm, setConfirm] = useState(''), [armed, setArmed] = useState(false), [note, setNote] = useState('');
+  const kept = Object.keys(deviceData(localStorage)).length;
 
-  const storageInfo = useMemo(() => {
-    let bytes = 0;
-    let keys = 0;
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k) continue;
-      keys++;
-      bytes += (localStorage.getItem(k)?.length || 0) + k.length;
-    }
-    return { keys, kb: Math.round(bytes / 102.4) / 10 };
-  }, [confirmClear]);
-
-  const exportAllData = () => {
-    const data: Record<string, unknown> = { exportedAt: new Date().toISOString() };
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || k.includes('token') || k.includes('-key')) continue; // never export secrets
-      try {
-        data[k] = JSON.parse(localStorage.getItem(k) || 'null');
-      } catch {
-        data[k] = localStorage.getItem(k);
-      }
-    }
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `playground-data-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
+  const exportData = () => {
+    const data = {
+      exportedAt: new Date().toISOString(),
+      account: session ? {email: session.user.email, displayName: profile?.display_name, region: profile?.region, publicOptIn: profile?.public_opt_in} : null,
+      device: deviceData(localStorage),
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
+    Object.assign(document.createElement('a'), {href: url, download: `playground-data-${data.exportedAt.slice(0, 10)}.json`}).click();
     URL.revokeObjectURL(url);
-    toast({ title: 'Data exported', description: 'Local app data downloaded (API keys excluded).' });
+    setNote('Your data file was downloaded. Sign-in tokens and keys are left out.');
   };
-
-  const clearAppData = (includeKeys: boolean) => {
-    if (!confirmClear) {
-      setConfirmClear(true);
-      toast({ title: 'Are you sure?', description: 'Tap the same button again to confirm.', variant: 'destructive' });
-      setTimeout(() => setConfirmClear(false), 5000);
-      return;
-    }
-    for (const k of APP_STORAGE_KEYS) {
-      if (!includeKeys && (k.includes('token') || k.includes('-key'))) continue;
-      localStorage.removeItem(k);
-    }
-    setConfirmClear(false);
-    toast({ title: 'Local data cleared', description: 'Reloading with fresh defaults...' });
-    setTimeout(() => window.location.reload(), 800);
+  const resetSettings = () => {
+    if (!armed) { setArmed(true); return; }
+    RESET_KEYS.forEach(k => localStorage.removeItem(k));
+    window.location.reload();
   };
+  const deleteDevice = () => { localStorage.clear(); sessionStorage.clear(); window.location.assign('/'); };
 
   return (
-    <main className="min-h-screen bg-background">
-      <PageHeader />
-      <div className="px-4 pt-24 pb-10 md:px-6 md:pt-28">
-        <div className="max-w-3xl mx-auto space-y-5">
-          <PageIntro emoji="⚙️" eyebrow="Your settings" title="Settings" purpose="Your profile, how Playground looks, how the globe moves, voice, connections and your data." />
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-            <Tabs defaultValue={tabParam === 'look' ? 'look' : 'profile'} className="w-full">
-              <TabsList className="w-full flex flex-wrap h-auto gap-1 justify-start">
-                <TabsTrigger value="profile" className="flex min-h-11 items-center gap-1"><User className="h-4 w-4" />Profile</TabsTrigger>
-                <TabsTrigger value="look" className="flex min-h-11 items-center gap-1"><Palette className="h-4 w-4" />Make it yours</TabsTrigger>
-                <TabsTrigger value="globe" className="flex min-h-11 items-center gap-1"><Globe className="h-4 w-4" />Globe</TabsTrigger>
-                <TabsTrigger value="voice" className="flex min-h-11 items-center gap-1"><Mic className="h-4 w-4" />Voice</TabsTrigger>
-                <TabsTrigger value="connections" className="flex min-h-11 items-center gap-1"><Plug className="h-4 w-4" />Connections</TabsTrigger>
-                <TabsTrigger value="data" className="flex min-h-11 items-center gap-1"><Database className="h-4 w-4" />Data</TabsTrigger>
-              </TabsList>
+    <Page width="md" emoji="⚙️" eyebrow="Your settings" title="Settings" purpose="Your profile, how Playground looks, how the globe moves, voice, connections, notifications and your data.">
+      <Tabs value={tab} onValueChange={v => setParams({tab: v}, {replace: true})}>
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
+          {tabs.map(([v, emoji, label]) => <TabsTrigger key={v} value={v} className="min-h-11 gap-1"><span aria-hidden><Glyph e={emoji}/></span>{label}</TabsTrigger>)}
+        </TabsList>
 
-              <TabsContent value="profile" className="space-y-4 mt-4">
-                <Card>
-                  <CardHeader><CardTitle>Identity</CardTitle></CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center gap-4">
-                      <button
-                        onClick={() => navigate('/avatar')}
-                        className="w-16 h-16 rounded-full bg-primary/10 border border-primary/30 overflow-hidden flex items-center justify-center shrink-0"
-                        title="Change avatar"
-                      >
-                        {currentAvatar ? (
-                          <img src={currentAvatar.url} alt="avatar" className="w-full h-full object-cover" />
-                        ) : (
-                          <User className="h-7 w-7 text-primary" />
-                        )}
-                      </button>
-                      <div className="flex-1 space-y-2">
-                        <Label htmlFor="username">Display name</Label>
-                        <Input
-                          id="username"
-                          value={settings.username}
-                          onChange={(e) => updateSetting('username', e.target.value)}
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
-                      <Input id="email" type="email" value={settings.email} onChange={(e) => updateSetting('email', e.target.value)} />
-                    </div>
-                    <Button variant="outline" size="sm" onClick={() => navigate('/avatar')}>Open Avatar Studio</Button>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader><CardTitle>Appearance</CardTitle></CardHeader>
-                  <CardContent>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-                        <span>Dark mode</span>
-                      </div>
-                      <Switch checked={dark} onCheckedChange={toggle} />
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
+        <TabsContent value="profile" className="mt-4 space-y-4">
+          <Section emoji="👤" title="Identity" hint="Name and email here are notes kept on this device. Your account profile is on Profile and ID.">
+            <div className="flex items-center gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-2xl">
+                {currentAvatar ? <img src={currentAvatar.url} alt="Your avatar" className="h-full w-full object-cover"/> : <span aria-hidden>{(settings.username[0] ?? '?').toUpperCase()}</span>}
+              </div>
+              <div className="flex-1 space-y-2"><Label htmlFor="username">Display name</Label><Input id="username" value={settings.username} onChange={e => updateSetting('username', e.target.value)}/></div>
+            </div>
+            <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" value={settings.email} onChange={e => updateSetting('email', e.target.value)}/></div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline"><Link to="/avatar">Open Avatar Studio</Link></Button>
+              <Button asChild variant="outline"><Link to="/account">Profile and ID</Link></Button>
+              <Button asChild variant="outline"><Link to="/progress">Your evolution</Link></Button>
+            </div>
+          </Section>
+        </TabsContent>
 
-              <TabsContent value="look" className="mt-4"><MakeItYours /></TabsContent>
+        <TabsContent value="look" className="mt-4 space-y-5">
+          <Section emoji="🌗" title="Comfort">
+            <Toggle id="dark" label="Dark mode" hint="Affects the few panels that do not follow your theme. Your mood below sets the colours." checked={dark} onChange={toggle}/>
+            <Toggle id="reduced-motion" label="Reduce motion" hint="Stills animations and the globe’s turning." checked={settings.reducedMotion} onChange={v => updateSetting('reducedMotion', v)}/>
+            <Toggle id="high-contrast" label="High contrast" hint="Wears the High Contrast mood. Off returns to Night Gold." checked={theme.id === 'high-contrast'} onChange={v => v ? setActive('high-contrast') : reset()}/>
+          </Section>
+          <MakeItYours/>
+        </TabsContent>
 
-              <TabsContent value="globe" className="space-y-4 mt-4">
-                <Card>
-                  <CardHeader><CardTitle>Globe Behavior <Badge variant="secondary" className="ml-2">Live</Badge></CardTitle></CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="space-y-2">
-                      <div className="flex justify-between"><Label>Rotation speed</Label><span className="text-sm text-muted-foreground">{settings.globeRotationSpeed}x</span></div>
-                      <Slider value={[settings.globeRotationSpeed]} min={0} max={3} step={0.1} onValueChange={([v]) => updateSetting('globeRotationSpeed', v)} />
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between"><Label>Node size</Label><span className="text-sm text-muted-foreground">{settings.nodeSize}</span></div>
-                      <Slider value={[settings.nodeSize]} min={1} max={10} step={1} onValueChange={([v]) => updateSetting('nodeSize', v)} />
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <Label>Show connections</Label>
-                      <Switch checked={settings.showConnections} onCheckedChange={(v) => updateSetting('showConnections', v)} />
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <Label>Turn on its own</Label>
-                      <Switch checked={settings.autoRotate} onCheckedChange={(v) => updateSetting('autoRotate', v)} />
-                    </div>
-                    <Button className="w-full" onClick={() => { applyGlobeSettings(); toast({ title: 'Globe updated', description: 'Settings applied to the globe.' }); }}>
-                      Apply Globe Settings
-                    </Button>
-                  </CardContent>
-                </Card>
-              </TabsContent>
+        <TabsContent value="globe" className="mt-4 space-y-4">
+          <Section emoji="🌍" title="Globe" hint="Changes apply at once. The globe stops the moment you touch it and turns again after 20 seconds of rest.">
+            <Toggle id="globe-turn" label="Turn on its own" checked={settings.autoRotate} onChange={v => updateSetting('autoRotate', v)}/>
+            <Range id="globe-speed" label="Rotation speed" value={settings.globeRotationSpeed} shown={`${settings.globeRotationSpeed}x`} min={0.1} max={3} step={0.1} disabled={!settings.autoRotate} onChange={v => updateSetting('globeRotationSpeed', v)}/>
+            <Range id="node-size" label="Hub marker size" value={settings.nodeSize} shown={settings.nodeSize} min={1} max={10} step={1} onChange={v => updateSetting('nodeSize', v)}/>
+            <Toggle id="connections" label="Show connections" hint="Lines between connected communities." checked={settings.showConnections} onChange={v => updateSetting('showConnections', v)}/>
+          </Section>
+          <Section emoji="⚡" title="Performance" hint="For slower devices.">
+            <Pick label="Render quality" value={settings.renderQuality} options={['low', 'medium', 'high']} onChange={v => updateSetting('renderQuality', v)}/>
+            <Toggle id="background-effects" label="Background effects" hint="The stars behind the globe." checked={settings.backgroundEffects} onChange={v => updateSetting('backgroundEffects', v)}/>
+          </Section>
+        </TabsContent>
 
-              <TabsContent value="voice" className="space-y-4 mt-4">
-                <Card>
-                  <CardHeader><CardTitle>Voice Agent</CardTitle></CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label>Enable voice agent</Label>
-                        <p className="text-xs text-muted-foreground">Shows/hides the floating assistant everywhere</p>
-                      </div>
-                      <Switch checked={settings.voiceEnabled} onCheckedChange={(v) => updateSetting('voiceEnabled', v)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>AI model</Label>
-                      <Select value={settings.aiModel} onValueChange={(v) => updateSetting('aiModel', v)}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {availableModels.map((m) => (
-                            <SelectItem key={m.id} value={m.id}>{m.name} — {m.description}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Personality</Label>
-                      <div className="flex flex-wrap gap-2">
-                        {['friendly', 'professional', 'technical'].map((p) => (
-                          <Button key={p} size="sm" variant={settings.aiPersonality === p ? 'default' : 'outline'} onClick={() => updateSetting('aiPersonality', p)} className="capitalize">
-                            {p}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Chat and voice transcription are unavailable until authenticated server-side provider integrations are configured.
-                    </p>
-                  </CardContent>
-                </Card>
-              </TabsContent>
+        <TabsContent value="voice" className="mt-4">
+          <Section emoji="🎙️" title="Voice agent" hint="The voice assistant is not switched on in this version. These choices are saved on this device for when it is.">
+            <Toggle id="voice" label="Enable voice agent" checked={settings.voiceEnabled} onChange={v => updateSetting('voiceEnabled', v)}/>
+            <label className="block space-y-2 text-sm font-medium">AI model
+              <select className={select} value={settings.aiModel} onChange={e => updateSetting('aiModel', e.target.value)}>{availableModels.map(m => <option key={m.id} value={m.id}>{m.name} — {m.description}</option>)}</select>
+            </label>
+            <Range id="mic" label="Microphone sensitivity" value={settings.micSensitivity} shown={settings.micSensitivity} min={0} max={10} step={1} onChange={v => updateSetting('micSensitivity', v)}/>
+            <label className="block space-y-2 text-sm font-medium">Voice language
+              <select className={select} value={settings.voiceLanguage} onChange={e => updateSetting('voiceLanguage', e.target.value)}>
+                {[['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['es-ES', 'Spanish'], ['fr-FR', 'French'], ['de-DE', 'German']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+            <Pick label="Personality" value={settings.aiPersonality} options={['friendly', 'professional', 'creative', 'technical']} onChange={v => updateSetting('aiPersonality', v)}/>
+          </Section>
+        </TabsContent>
 
-              <TabsContent value="connections" className="space-y-4 mt-4">
-                <ConnectionsPanel />
-              </TabsContent>
+        <TabsContent value="connections" className="mt-4 space-y-4">
+          <ConnectionsPanel/>
+          <Section emoji="🔌" title="Services">
+            <ul className="space-y-2">
+              {FINANCE_PAGES && <Row title="MetaMask and Phantom wallets" detail="Connected from your wallet, test network only." end={<Button asChild size="sm" variant="outline"><Link to="/wallet">Open wallet</Link></Button>}/>}
+              <Row title="TradingView" detail="Market data needs a server integration." end="Not connected"/>
+              <Row title="ElevenLabs" detail="Voice synthesis needs a server integration." end="Not connected"/>
+            </ul>
+          </Section>
+        </TabsContent>
 
-              <TabsContent value="data" className="space-y-4 mt-4">
-                <Card>
-                  <CardHeader><CardTitle>Local Data</CardTitle></CardHeader>
-                  <CardContent className="space-y-4">
-                    <p className="text-sm text-muted-foreground">
-                      {storageInfo.keys} items · ~{storageInfo.kb} KB stored in this browser. Legacy GitHub project storage is disabled; existing repository data is untouched.
-                    </p>
-                    <Button variant="outline" className="w-full" onClick={exportAllData}>
-                      <Download className="h-4 w-4 mr-2" /> Export app data (JSON)
-                    </Button>
-                    <Button variant={confirmClear ? 'destructive' : 'outline'} className="w-full" onClick={() => clearAppData(true)}>
-                      <Trash2 className="h-4 w-4 mr-2" /> {confirmClear ? 'Tap again to confirm' : 'Clear app data'}
-                    </Button>
-                    <p className="text-xs text-muted-foreground">
-                      Exports omit legacy API key and token entries. Clearing resets settings and avatars in this browser only — nothing in GitHub is touched.
-                    </p>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            </Tabs>
-          </motion.div>
-        </div>
-      </div>
-    </main>
+        <TabsContent value="data" className="mt-4 space-y-4">
+          <Section emoji="📦" title="Export my data" hint={`${kept} items are kept in this browser.${session ? ' Your account profile is included too; other account records are not in this file yet.' : ''}`}>
+            <Button className="min-h-11" variant="outline" onClick={exportData}>Export my data (JSON)</Button>
+          </Section>
+          <Section emoji="🗑️" title="Delete" hint="Deleting here cannot be undone.">
+            <Button className="min-h-11" variant="outline" onClick={resetSettings}>{armed ? 'Tap again to reset' : 'Reset settings and avatars'}</Button>
+            <div className="space-y-2">
+              <Label htmlFor="delete-device">Delete everything Playground keeps in this browser: worlds, character, themes, settings and your sign-in. Type DELETE to confirm.</Label>
+              <Input id="delete-device" value={confirm} onChange={e => setConfirm(e.target.value)}/>
+              <Button className="min-h-11" variant="destructive" disabled={confirm !== 'DELETE'} onClick={deleteDevice}>Delete everything on this device</Button>
+            </div>
+            <p className="text-sm">To delete your account itself, use <Link className="underline" to="/account">Profile and ID</Link>.</p>
+          </Section>
+          <Section emoji="🌱" title="Off means off" hint="Our design rule: when you say off, your data stays on your device.">
+            <p className="text-sm">Signed out, your settings, themes, worlds and character stay in this browser. Signed in, what you save to your account goes to Playground’s database. One switch that keeps everything on your device is not built yet.</p>
+          </Section>
+          <Section emoji="🛡️" title="Security">
+            <p className="text-sm">Sign-in uses an email link or Google, so there is no Playground password to change. Two-step sign-in and recovery codes are not offered yet. Playground never asks for a wallet seed phrase.</p>
+            <Link className="text-sm underline" to="/privacy">Privacy and terms preview</Link>
+          </Section>
+        </TabsContent>
+
+        <TabsContent value="notifications" className="mt-4">
+          <Section emoji="🔔" title="Notifications" hint="Playground does not send email or push messages yet.">
+            <Toggle id="price-alerts" label="Price alerts" hint="Shows your alerts in the trading simulator." checked={settings.priceAlerts} onChange={v => updateSetting('priceAlerts', v)}/>
+            <Toggle id="portfolio-updates" label="Portfolio updates" hint="Saved for later: nothing sends these yet." checked={settings.portfolioUpdates} onChange={v => updateSetting('portfolioUpdates', v)}/>
+            <Toggle id="new-assets" label="New asset notifications" hint="Saved for later: nothing sends these yet." checked={settings.newAssets} onChange={v => updateSetting('newAssets', v)}/>
+          </Section>
+        </TabsContent>
+
+        <TabsContent value="zomes" className="mt-4">
+          <EmptyState emoji="🧩" title="No Zomes added">
+            <p>Open-source modules you can plug into Playground. Adding and removing them arrives with the Zomes registry.</p>
+            <Button asChild className="mt-3" variant="outline"><Link to="/zomes">See Zomes</Link></Button>
+          </EmptyState>
+        </TabsContent>
+      </Tabs>
+      <p role="status" className="text-sm">{note}</p>
+    </Page>
   );
 }
