@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {autoFixContrast, contrast, DEFAULT_THEME, ensureContrast, exportTheme, importTheme, MAX_IMPORT_BYTES, presets, themeVars, validateTheme} from '../src/lib/playground/theme/theme';
+import {autoFixContrast, contrast, luminance, DEFAULT_THEME, ensureContrast, exportTheme, importTheme, MAX_IMPORT_BYTES, presets, themeVars, validateTheme} from '../src/lib/playground/theme/theme';
 
 describe('theme object', () => {
   it('every preset is valid and has its own id', () => {
@@ -80,6 +80,7 @@ describe('theme token regressions', () => {
     for (const bg of [theme.background, theme.card, theme.glow]) {
       expect(contrast(theme.text, bg)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(theme.accent, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(luminance(theme.text) > luminance(bg)).toBe(luminance(theme.text) > luminance(theme.background));
     }
     expect(contrast(v['--pg-on-accent'], v['--pg-accent'])).toBeGreaterThanOrEqual(4.5);
     for (const [fg, bg, ratio] of [
