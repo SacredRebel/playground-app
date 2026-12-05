@@ -59,6 +59,15 @@ try{
   await openCommunity(page,device);
   await page.getByRole('button',{name:'Join community',exact:true}).click();await page.getByText('Joined · private account membership only.').waitFor();await shot(page,'03-community');
   await page.getByRole('link',{name:mission.title,exact:false}).click();await page.getByRole('button',{name:'Accept mission'}).click();await page.getByRole('heading',{name:'My missions & contributions'}).waitFor();
+  const missionRpc='**/rest/v1/rpc/my_missions';
+  const outage=route=>route.abort('failed');
+  await page.route(missionRpc,outage);
+  await page.goto(app+'/dashboard');
+  await page.getByText('Your missions are unavailable right now. No mission status has been confirmed.').waitFor();
+  await page.unroute(missionRpc,outage);
+  await page.getByRole('button',{name:'Retry active missions'}).click();
+  await page.getByRole('link',{name:missionId,exact:true}).waitFor();
+  await page.goto(app+'/my-missions');
   await page.getByRole('button',{name:'Submit private evidence'}).click();await page.getByLabel('Evidence for '+missionId).fill('Local synthetic evidence for '+missionId+' on '+device+', demonstrating the consented test mission only. No personal or location information.');
   await page.getByLabel(/Optional JPEG evidence/).setInputFiles({name:'fixture.jpg',mimeType:'image/jpeg',buffer:photo});await shot(page,'04-evidence');await page.getByRole('button',{name:'Submit for review'}).click();
   try{await page.getByText('submitted · revision 1',{exact:true}).waitFor({timeout:30000})}catch{await shot(page,'submission-failed');const alert=await page.getByRole('alert').allTextContents();throw Error('Synthetic submission did not reach submitted: '+alert.join(' ').slice(0,300))};await shot(page,'05-submitted');

@@ -19,8 +19,8 @@ describe('character card',()=>{
 });
 describe('worlds frame',()=>{
  it('only frames addresses written in the repository',()=>{
-  expect(worldFor('lemuria')?.url).toBe('https://lemuria-worlds.vercel.app');
-  expect(worldFor('lemuria-worlds')?.url).toBe('https://lemuria-worlds.vercel.app');
+  expect(worldFor('lemuria')?.url).toBe('https://lemuria-worlds.vercel.app/portal');
+  expect(worldFor('lemuria-worlds')?.url).toBe('https://lemuria-worlds.vercel.app/portal');
   for(const id of ['decentraland','howard','nope',''])expect(worldFor(id)).toBeNull();
  });
 });

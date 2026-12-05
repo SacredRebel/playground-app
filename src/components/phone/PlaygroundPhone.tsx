@@ -29,11 +29,11 @@ function Go({to,inWorld,children}:{to:string;inWorld:boolean;children:ReactNode}
 }
 
 function Today({inWorld}:{inWorld:boolean}){
- const {value}=useHigherSelf();const {data:progress,signedIn}=useVerifiedProgress();const memberships=useMyCommunities();const active=useActiveMissions();
+ const {value}=useHigherSelf();const {data:progress,signedIn}=useVerifiedProgress();const memberships=useMyCommunities();const {active,unavailable,retry}=useActiveMissions();
  if(!signedIn)return <><EmptyState emoji="☀️" title="Nothing to show yet">Sign in to see your day: missions, progress and communities.</EmptyState><Go to="/account" inWorld={inWorld}>Sign in</Go></>;
  return <>
   <div className={card}><h3 className="font-semibold">{value.name||'Your Higher Self'}</h3><p className="text-sm text-muted-foreground">{progress?`${progress.rank} · ${progress.verifiedXp} XP · streak ${progress.streak} days`:'Progress is not available right now.'}</p></div>
-  <div className={card}><h3 className="font-semibold">🌱 Open missions</h3><p className="text-sm text-muted-foreground">{active===null?'Loading…':active.length||'None right now.'}</p></div>
+  <div className={card}><h3 className="font-semibold">🌱 Open missions</h3><p className="text-sm text-muted-foreground">{unavailable?'Mission service unavailable.':active===null?'Loading…':active.length||'None right now.'}</p>{unavailable&&<button type="button" className="min-h-11 underline" onClick={retry}>Retry active missions</button>}</div>
   <div className={card}><h3 className="font-semibold">🏡 Communities</h3><p className="text-sm text-muted-foreground">{memberships.loading?'Loading…':memberships.data.map(m=>m.name).join(', ')||'None joined yet.'}</p></div>
   <Go to="/higher-self/practice" inWorld={inWorld}>Today's practice and goals</Go>
   <Go to="/dashboard" inWorld={inWorld}>Open the dashboard</Go>
@@ -41,10 +41,10 @@ function Today({inWorld}:{inWorld:boolean}){
 }
 
 function Missions({inWorld}:{inWorld:boolean}){
- const active=useActiveMissions();const {session}=useIdentity();
+ const {active,unavailable,retry}=useActiveMissions();const {session}=useIdentity();
  return <>
   {!session?<EmptyState emoji="🌱" title="No missions to show">Sign in to see the missions you accepted.</EmptyState>
-   :active===null?<p role="status" className="text-sm">Loading…</p>
+   :unavailable?<div className={card}><p role="status">Your missions are unavailable right now.</p><button type="button" className="min-h-11 underline" onClick={retry}>Retry active missions</button></div>:active===null?<p role="status" className="text-sm">Loading…</p>
    :!active.length?<EmptyState emoji="🌱" title="No open missions">Choose one when you are ready.</EmptyState>
    :<ul className="space-y-2">{active.map(i=><li key={i.instanceId} className={card}><Link className={'underline '+ring} target={inWorld?'_blank':undefined} to={'/missions/'+i.mission.id}>{i.mission.id}</Link><p className="text-sm text-muted-foreground">{i.state.replace(/_/g,' ')}</p></li>)}</ul>}
   <Go to="/missions" inWorld={inWorld}>Find a mission</Go>
@@ -84,7 +84,7 @@ export function PlaygroundPhone({app,onApp,inWorld=false}:{app:PhoneApp|null;onA
    <Dialog.Overlay className="fixed inset-0 z-[115] bg-[color-mix(in_srgb,var(--pg-bg)_35%,transparent)]"/>
    <Dialog.Content aria-describedby={undefined} className="pg-themed fixed inset-0 z-[120] flex flex-col overflow-hidden border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] bg-[radial-gradient(120%_50%_at_50%_0%,var(--pg-glow),color-mix(in_srgb,var(--pg-card)_97%,transparent)_70%)] backdrop-blur-md text-foreground shadow-[0_0_60px_-10px_color-mix(in_srgb,var(--pg-accent)_55%,transparent)] outline-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-6 sm:inset-auto sm:bottom-4 sm:right-4 sm:top-4 sm:w-[390px] sm:rounded-[2.4rem] sm:border">
     <div className="flex items-center justify-between px-5 pt-3"><Dialog.Title className="text-lg font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>Playground phone</Dialog.Title><Dialog.Close aria-label="Close the phone" className={'grid h-11 w-11 place-items-center rounded-full '+ring}><X className="h-5 w-5" aria-hidden/></Dialog.Close></div>
-    <nav aria-label="Phone apps" className="grid grid-cols-4 gap-2 px-4 py-3">{phoneApps.map(a=><button type="button" key={a.id} aria-pressed={app===a.id} onClick={()=>onApp(a.id)} className={'flex min-h-16 flex-col items-center justify-center rounded-3xl border text-xs transition '+ring+(app===a.id?' border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_18%,transparent)]':' border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)]')}><span aria-hidden className="text-2xl"><Glyph e={a.emoji}/></span>{a.label}</button>)}</nav>
+    <nav aria-label="Phone apps" className="grid grid-cols-4 gap-2 px-4 py-3">{phoneApps.filter(a=>a.id!=='wallet'||FINANCE_PAGES).map(a=><button type="button" key={a.id} aria-pressed={app===a.id} onClick={()=>onApp(a.id)} className={'flex min-h-16 flex-col items-center justify-center rounded-3xl border text-xs transition '+ring+(app===a.id?' border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_18%,transparent)]':' border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)]')}><span aria-hidden className="text-2xl"><Glyph e={a.emoji}/></span>{a.label}</button>)}</nav>
     <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-6">{app&&<Screen app={app} inWorld={inWorld}/>}</div>
    </Dialog.Content>
   </Dialog.Portal>
