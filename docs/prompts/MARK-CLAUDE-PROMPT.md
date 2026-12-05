@@ -1,6 +1,12 @@
-# Prompt for Mark's Claude agent (v5, 4 December 2026: the game architecture)
+# Prompt for Mark's Claude agent (v5.1, 5 December 2026)
 
-**Mark, read this first:**
+**Mark, read this first (5 Dec):**
+- **Live on lemuria-worlds.vercel.app:** L-04 first journey (#15), the World Portal HUD (#12), production verification (#7), and your follow-up #20 (merged by Paul's side, green).
+- **#19 village integration fails CI for a real reason:** holding the on-screen pad for 1.2 s walks only 0.57–0.59 m (the check wants more than 1.2 m). Keyboard walking and running are fine, so the hold input seems to drop after about a quarter second. Look at `hold()` and the `pad.current` handling in `SanctuaryJourney.tsx`; reproduce with `app/scripts/browser-check.mjs` locally. Don't weaken the assertion.
+- **#14 (spatial AR/VR)** has merge conflicts with `main`; rebase it.
+- **The character kit is live in Playground** (`src/character/` in playground-app, PR #90). Next, Paul's side builds `/enter/<community>`: Lemuria opens full-screen inside Playground with a character card in the URL fragment. Make sure the worlds read `#character=` and run inside an iframe (task 2 below).
+
+**Earlier notes (4 Dec):**
 - **New: the game architecture** (`playground-app/docs/architecture/PLAYGROUND-GAME.md`). You enter the game through Playground and make your character there once. Lemuria is a map you walk into with that character, opened full-screen inside Playground.
   - Paul's side is moving all character code (your walking controller, `HumanModel` with face, the outfit system, the PR #6 fixes) into one character kit in playground-app.
   - lemuria-worlds will use that kit and keep only Lemuria's own looks, such as the linen.

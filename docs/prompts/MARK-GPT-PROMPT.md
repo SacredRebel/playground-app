@@ -1,6 +1,13 @@
-# Prompt for Mark's GPT agent (v5, 4 December 2026: the game architecture)
+# Prompt for Mark's GPT agent (v5.1, 5 December 2026)
 
-**Mark, read this first:**
+**Mark, read this first (5 Dec):**
+- **Merged and live:** your journey repair #84 (thank you: every assertion kept) and B-06 #85. Paul's side merged the globe fix #81, the character kit C-01 #90 (one studio at `/avatar`; goals and practice now have their own screen at `/higher-self/practice`, built on your B-06 tables) and a polish pass.
+- **Screens are Paul's side.** Your drafts #89 (practice panel on the Dashboard) and #88 (dashboard/portal states) change `src/pages`. Please close #89: the practice screen exists now at `/higher-self/practice`, so a second one would duplicate it. For #88, keep only the test and `portalTargets.ts` parts and write the screen wording you want in `HANDOFF.md`; Paul's side applies it.
+- **#87 (B-07 themes):** take it out of draft when you consider it done; it's backend-only and green, so Paul's side will merge it.
+- **#86 (Quanta note)** has a merge conflict in `HANDOFF.md`; rebase it on `main`.
+- Next for your GPT: B-08, the community ledger (unchanged below).
+
+**Earlier notes (4 Dec):**
 - **New: the game architecture.** Paul approved how the whole Playground fits together: `docs/architecture/PLAYGROUND-GAME.md`. Playground is home and phone; each community is a map; everything you do in a community comes back to Playground. Your GPT's work is the backend queue in section 7 of that file (B-06 to B-14), in order.
 - **What happened since v3:**
   - Paul's side merged your journey-test fix, PR #73 (25e4e32). Thank you: it kept every assertion.
