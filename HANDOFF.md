@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-05 — B-08 maximum production: inventory authorization correction
+- Prior code 107dde73aca01602aa926a88ac43f106bcebe20a passed phase 47575655248 and isolated 47575654842. Concurrent migration inventory tooling preserved at parent c9f551503de2cc64d175b23b791d5527f7b53d13. QA identified raw grant visibility before catalog approval; source-confirmed, not a hosted incident.
+- Private exact-grant predicate checks owner, active session, approval and revocation without recursive RLS. No public/anon execute, no arbitrary catalog lookup. Expanded existing real Auth fixture covers raw and aggregate approval/withdrawal, guest/outsider/steward/admin denial, session revoke/relogin, grant revoke and audit retention. No API shape or UI change.
+- CLI-generated 20261205213820_community_ledger.sql remains unmerged and not authorized for hosted deployment. Correct the candidate bytes and draft together, preserve previous revision in history; new fresh/upgrade acceptance required. If operator discovers prior bytes installed anywhere, do not replay: use reviewed forward correction. No hosted history verified or hosted write.
+- Real linked-wallet evidence or owner-approved disposition still required. Optional mint unconfigured. B-09 archive, #96 and #97 preserved in sequence.
+
 ## 2026-12-05 — Final backend synchronization (MB-01 → Paul)
 - B-08 #95: pinned implementation f6bbeca0102e1e86a534a29deaa10e75f408530d passed phase 47573368261 and fresh/upgrade 47573368329 (jobs 145841065481 and 145841065740). Prior reconciliation 47f232a59169ef7f93890fca2373fbbb7554b80d added documentation only; runs 47573860781/47573860778 pending at inspection. Main advanced through 8afa7008c852c679329d0807b965ea30550f2a3b with HANDOFF-only additions; retain those below without dropping existing notes. Fresh exact-head gates required for this reconciliation; no merge while pending.
 - Preserve MB-03 B-09 source and supplemental guide at [archive handoff](https://github.com/SacredRebel/playground-app/blob/d6260755b3b9dd1dcfd5d922983db19e2532890a/HANDOFF.md). Recover SQL d42bb0b6505aa596a746968d22d54669103f3c09, contract eec5c8b064d51d6b67b0b8ef619d838ab1352391 and Auth tests 9cfed689db6fafcffd365360ea6180f09c7b0886 only after B-08 accepted. Reported compatibility 9/9, strict TS and syntax pass; real DB acceptance unexecuted. No second catalog, no private GLB upload, no invented IDs. Paul confirms approved equipment mapping.

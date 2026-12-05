@@ -42,9 +42,33 @@ try{
  assert.ok((await a.c.from('community_item_catalog_v1').insert({item_id:item,name:'Fixture badge',slot:'badge',approved:true})).error);
  check(await service.from('community_item_catalog_v1').insert({item_id:item,name:'Fixture badge',slot:'badge'}));
  check(await service.from('community_item_grants_v1').insert({instance_id:i,item_id:item}));
+ const rawGrants=u=>u.c.from('community_item_grants_v1').select('*').eq('instance_id',i);
+ const rawCatalog=u=>u.c.from('community_item_catalog_v1').select('*').eq('item_id',item);
+ async function hidden(u){assert.deepEqual(check(await rawGrants(u)),[]);assert.deepEqual(check(await rawCatalog(u)),[]);}
+ async function visible(u){
+  const grants=check(await rawGrants(u)),catalog=check(await rawCatalog(u));
+  assert.equal(grants.length,1);assert.equal(grants[0].item_id,item);
+  assert.equal(catalog.length,1);assert.equal(catalog[0].item_id,item);assert.equal(catalog[0].approved,true);
+ }
+ assert.ok((await guest.from('community_item_grants_v1').select('*')).error);
+ assert.ok((await guest.from('community_item_catalog_v1').select('*')).error);
+ assert.equal(check(await service.from('community_item_grants_v1').select('*').eq('instance_id',i)).length,1);
  assert.equal(check(await ledger(a)).items.filter(x=>x.kind==='inventory').length,0);
+ // Regression: before approval the old raw grant policy exposed the identifier.
+ for(const u of [a,b,steward,admin])await hidden(u);
  check(await service.from('community_item_catalog_v1').update({approved:true}).eq('item_id',item));
  assert.equal(check(await ledger(a)).items.filter(x=>x.kind==='inventory').length,1);
+ await visible(a);for(const u of [b,steward,admin])await hidden(u);
+ check(await service.from('community_item_catalog_v1').update({approved:false}).eq('item_id',item));
+ await hidden(a);assert.equal(check(await ledger(a)).items.filter(x=>x.kind==='inventory').length,0);
+ check(await service.from('community_item_catalog_v1').update({approved:true}).eq('item_id',item));
+ await visible(a);assert.equal(check(await ledger(a)).items.filter(x=>x.kind==='inventory').length,1);
+ const revokedClient=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.session.access_token}}});
+ check(await a.c.auth.signOut({scope:'global'}));
+ await hidden({c:revokedClient});assert.ok((await revokedClient.rpc('community_ledger_v1')).error);
+ const relink=check(await service.auth.admin.generateLink({type:'magiclink',email:a.session.user.email}));
+ a.session=check(await a.c.auth.verifyOtp({type:'email',token_hash:relink.properties.hashed_token})).session;
+ await visible(a);
  assert.equal(check(await b.c.from('community_item_grants_v1').select('*')).length,0);
  assert.equal(check(await b.c.from('community_item_catalog_v1').select('*')).length,0);
  assert.ok((await a.c.from('community_item_grants_v1').insert({instance_id:i,item_id:item})).error);
@@ -53,6 +77,8 @@ try{
  assert.deepEqual(seen,all);assert.equal(new Set(seen.map(x=>x.key)).size,all.length);
  check(await service.from('community_item_grants_v1').update({revoked_at:new Date().toISOString()}).eq('instance_id',i).eq('item_id',item));
  assert.equal(check(await ledger(a)).items.filter(x=>x.kind==='inventory').length,0);
+ for(const u of [a,b,steward,admin])await hidden(u);
+ assert.equal(check(await service.from('community_item_grants_v1').select('*').eq('instance_id',i)).length,1,'revocation preserves audit record');
  check(await a.c.rpc('leave_community',{p_node:nodes[0]}));assert.equal(check(await ledger(a)).items.filter(x=>x.kind==='membership').length,1);
  check(await service.from('nodes').update({public_opt_in:false}).eq('id',nodes[1]));assert.equal(check(await ledger(a)).items.find(x=>x.kind==='membership').status,'unavailable');
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.session.access_token}}});
@@ -61,6 +87,7 @@ try{
  assert.equal(check(await service.from('community_item_grants_v1').select('*').eq('instance_id',i)).length,0);
  assert.equal(check(await service.from('community_memberships').select('*').eq('user_id',a.id)).length,0);
  assert.equal(check(await service.from('verified_contributions').select('*').eq('participant',a.id)).length,0);
+ console.log('PASS B-08 raw and aggregate inventory approval, withdrawal, outsider isolation, session revocation, reload and grant revocation');
  console.log('PASS B-08 empty, memberships, independent review replay, XP parity, role isolation, approved inventory, pagination, revocation and deletion');
 }finally{
  for(const u of [a,b,steward,admin])await service.auth.admin.deleteUser(u.id);

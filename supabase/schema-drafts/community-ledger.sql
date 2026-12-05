@@ -18,9 +18,20 @@ alter table public.community_item_grants_v1 enable row level security;
 revoke all on public.community_item_catalog_v1,public.community_item_grants_v1 from public,anon,authenticated;
 grant select on public.community_item_catalog_v1,public.community_item_grants_v1 to authenticated;
 grant all on public.community_item_catalog_v1,public.community_item_grants_v1 to service_role;
+-- Catalog RLS reads grants. Use a private exact-grant predicate to avoid recursive RLS.
+create function playground_private.can_read_community_item_grant_v1(p_instance uuid,p_item text)
+returns boolean language sql stable security definer set search_path='' as $
+ select auth.uid() is not null and playground_private.active_session() and exists(
+  select 1 from public.community_item_grants_v1 g
+  join public.verified_contributions v on v.instance_id=g.instance_id
+  join public.community_item_catalog_v1 c on c.item_id=g.item_id
+  where g.instance_id=p_instance and g.item_id=p_item and g.revoked_at is null
+    and v.participant=auth.uid() and c.approved)
+$;
+revoke all on function playground_private.can_read_community_item_grant_v1(uuid,text) from public,anon,authenticated;
+grant execute on function playground_private.can_read_community_item_grant_v1(uuid,text) to authenticated;
 create policy own_active_item_grants on public.community_item_grants_v1 for select to authenticated
- using (revoked_at is null and (select playground_private.active_session()) and exists(
- select 1 from public.verified_contributions v where v.instance_id=community_item_grants_v1.instance_id and v.participant=(select auth.uid())));
+ using (revoked_at is null and playground_private.can_read_community_item_grant_v1(instance_id,item_id));
 create policy approved_owned_item on public.community_item_catalog_v1 for select to authenticated
  using (approved and (select playground_private.active_session()) and exists(
  select 1 from public.community_item_grants_v1 g where g.item_id=community_item_catalog_v1.item_id));
