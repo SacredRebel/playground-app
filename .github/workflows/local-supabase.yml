@@ -66,7 +66,9 @@ jobs:
           test -f "$B08"
           test "$(find supabase/migrations -name '*_community_ledger.sql' | wc -l)" -eq 1
           cmp "$B08" supabase/schema-drafts/community-ledger.sql
+          mkdir -p /tmp/playground-b08
           cp "$B08" /tmp/playground-b08/
+          cmp "$B08" "/tmp/playground-b08/$(basename "$B08")"
           if test "${{ matrix.practice }}" = upgrade; then rm "$B08"; fi
           test -f supabase/migrations/20261201233459_community_participation.sql
           test -f supabase/migrations/20261201205906_reward_qa.sql
