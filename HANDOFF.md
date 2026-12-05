@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-04 — B-06 personal practice candidate (backend → Paul)
+- Main 6d95a45eb69f5981819fa8820b3a54def32ac4ad passed all four push workflows, including isolated Supabase 47491990372 and Rust 47491990343. This candidate is not yet accepted or hosted.
+- Backend contract: docs/schemas/personal-practice.v1.ts; new private tables personal_goals and personal_practice_checkins. Existing higher_selves, verified contribution, rank, XP and wallet paths are unchanged.
+- On explicit account sync only, use the authenticated account UUID, stable client goal UUID, and chosen local calendar date (YYYY-MM-DD). Read via select with own user_id, upsert on user_id,goal_id or user_id,practice_date; delete by full key. Never share these records with community worlds; no cross-origin private practice or financial data. Guest and sync-off remain device-only; never auto-upload local history. Clear account cache on logout or account change, show unavailable on errors; no invented progress.
+- Dashboard and Me/Higher Self should use these same rows after acceptance; distinguish private check-in streaks from server-verified contribution XP. Goal statuses active/completed/archived; one self-reported daily check-in per calendar day. These are implementation choices for review. No frontend edits.
+- CI creates the forward migration using the pinned local CLI, with fresh and already-started disposable upgrade cases; tests cover A/B, guest, revocation, replay, validation, reload, deletion and unchanged XP. Exact-head results pending; no hosted migration, no mission publication, no activation. Pin the CLI-generated migration and obtain migration owner approval before hosted work. B-07 follows accepted B-06.
+
 ## 2026-12-04 — Backend queue gate repair (GPT → Paul/frontend and Worlds)
 
 - Inspected main `d70c976b27f88dec0600d1de7b2af775713428b6`: phase gate 47415521269, Rust gate 47415521514, deployment 47415521086 passed; isolated gate 47415521226 failed only at authenticated browser step, after local database startup and identity/API/security step succeeded. Job 145330075021 timed out waiting for the old standalone globe marker for the synthetic mobile community. U-07 clusters globe markers. PR #81 is Paul's separate globe work; do not modify it from the backend lane.
