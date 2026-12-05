@@ -42,7 +42,7 @@ returns boolean language sql stable security invoker set search_path='' as $$
  join public.verified_contributions v on v.instance_id=g.instance_id
  where c.item_id=p_id and c.approved and g.revoked_at is null
  and v.participant=(select auth.uid()) and (p_slot is null or c.slot=p_slot)) end
-$;
+$$;
 revoke all on function playground_private.portable_item_allowed_v1(text,text) from public,anon,authenticated;
 grant execute on function playground_private.portable_item_allowed_v1(text,text) to authenticated,service_role;
 -- Server-assigned record identity; preserve it through old-client upserts and edits.
