@@ -69,9 +69,9 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
           <div className="text-primary text-xl">Loading Globe...</div>
         </div>
       )}
-      <Canvas dpr={[1, 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.005, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
+      <Canvas dpr={[1, settings.renderQuality === 'low' ? 1 : settings.renderQuality === 'medium' ? 1.25 : 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.005, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
         <FitCamera turn={turn} />
-        <Stars />
+        {settings.backgroundEffects && <Stars />}
         <Suspense fallback={null}>
           <GlobeObject
             nodes={list}

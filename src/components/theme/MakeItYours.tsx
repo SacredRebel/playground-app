@@ -4,9 +4,7 @@ import {Input} from '../ui/input';
 import {Label} from '../ui/label';
 import {autoFixContrast, contrast, DEFAULT_THEME, exportTheme, importTheme, presets, validateTheme, type Theme} from '../../lib/playground/theme/theme';
 import {useInterfaceTheme} from './InterfaceTheme';
-import {Switch} from '../ui/switch';
-import {Slider} from '../ui/slider';
-import {useSettings} from '../../contexts/SettingsContext';
+
 
 const FONT_CSS: Record<Theme['font'], string> = {serif: "'Iowan Old Style',Palatino,Georgia,serif", sans: 'system-ui,sans-serif', rounded: "ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif"};
 
@@ -47,23 +45,6 @@ const Section = ({title, hint, children}: {title: string; hint: string; children
 );
 
 const newId = (name: string) => ('custom-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) + '-' + Date.now().toString(36)).slice(0, 48);
-
-// The globe's own turn: on or off and how fast. It always stops while you touch it and waits 20 s.
-function GlobeTurn() {
-  const {settings, updateSetting} = useSettings();
-  return (
-    <Section title="Globe" hint="It stops the moment you touch it, and turns again slowly after 20 seconds of rest.">
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <Label htmlFor="globe-turn">Turn on its own</Label>
-        <Switch id="globe-turn" checked={settings.autoRotate} onCheckedChange={v => updateSetting('autoRotate', v)} />
-      </div>
-      <div className="space-y-2">
-        <div className="flex justify-between"><Label id="globe-speed">Speed</Label><span className="text-sm text-muted-foreground">{settings.globeRotationSpeed}x</span></div>
-        <Slider aria-labelledby="globe-speed" disabled={!settings.autoRotate} value={[settings.globeRotationSpeed]} min={0.1} max={3} step={0.1} onValueChange={([v]) => updateSetting('globeRotationSpeed', v)} />
-      </div>
-    </Section>
-  );
-}
 
 export function MakeItYours() {
   const {theme, state, setActive, saveCustom, removeCustom, preview, reset} = useInterfaceTheme();
@@ -182,7 +163,6 @@ export function MakeItYours() {
           <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={e => load(e.target.files?.[0])} aria-label="Theme file" />
         </div>
       </Section>
-      <GlobeTurn/>
       {note && <p role="status" className="text-sm text-primary">{note}</p>}
       <p className="text-xs text-muted-foreground">Saved on this device. {DEFAULT_THEME.name} is always one tap away.</p>
     </div>

@@ -40,7 +40,7 @@ import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
 import Create from "./pages/Create";
 import Invest from "./pages/Invest";
-import Wallet from "./pages/DevnetWallet";
+import Wallet from "./pages/Wallet";
 import { FINANCE_PAGES } from "./lib/flags";
 import Zomes from "./pages/Zomes";
 import Projects from "./pages/Projects";
