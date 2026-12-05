@@ -1,5 +1,16 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-05 — Visual production / semantic theme accessibility (receiving owner: Paul and Platform lane)
+
+Candidate branch `platform/visual-theme-contrast-20261205`, source checkpoint `ef3bcac855ba8730d4ac2cf4b5cd3dec2e3ecff3`, based on `8afa7008c852c679329d0807b965ea30550f2a3b`. Independent of the prior recovery branch `platform/visual-recovery-20261205` (`4cf350b6a9cb4022f627f2217ee89eb952db123c`); preserve both. Existing open PR queue means no new competing PR or merge. Review and cherry-pick in sequence after existing owner work; no changes to backend, finance, website, Worlds, publication or user storage schema.
+
+Changed only `src/lib/playground/theme/theme.ts`, `src/components/theme/MakeItYours.tsx`, `src/index.css`, and `tests/theme.test.ts`. Contrast repair searches both directions, preserves the sky, repairs incompatible card/glow surfaces, keeps text on a consistent luminance side, validates actual button foreground, muted/secondary/input/focus tokens, preserves HSL precision. Existing Night Gold, Forest, Ocean, Violet and High Contrast presets retain raw colors; Dawn, Desert Sun and Earth Clay adjust accents at render time. Import is size-checked before read; user sees adjusted fields. Native fieldset/radio controls and visible focus replace click-only radio semantics, 44px targets, no new dependencies.
+
+Evidence: fetched exact GitHub theme source blob `ded2564caab74a17aa450ec6d249e7ecac47b810`, stripped only TS type syntax for isolated execution in V8; 266 palettes (8 presets, 2 targeted cases, 256 deterministic custom palettes), 5,586 color-pair checks, zero failures; min text pair 4.500020:1, min indicator 3.000058:1; idempotency and surface polarity checked. Independent Chromium token/native-radio fixture: 15 configurations (5 palettes x 1440, 390, 320 px), arrow keys/tab/focus/44px targets/no horizontal overflow/no console errors; 10 screenshots. Fixture uses emitted token values, not actual React settings screen. Full npm build, typecheck, lint, Vitest and browser integration not run (local clone DNS failed). No exact-head CI claimed. Full gradient/image/alpha/hover/disabled/forced-colors accessibility not proven. No approval or deployment.
+
+Receiving owner: inspect changed files and existing interface preference contract; run npm ci, lint, typecheck, test, build, phase gate, isolated Supabase gate, then integrated Settings tests (theme switch/preview/save/import/export, arrow keys, account switch, both viewport screenshots). Keep current user's saved theme format and neutral platform branding. Review both branch diffs; no release until actual gates pass. Request explicit acknowledgment.
+
+
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
 ## 2026-12-05 — Final synchronization addendum (integration QA → Paul)
