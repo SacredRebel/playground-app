@@ -65,3 +65,14 @@ test('repeat entry has no account or storage dependency',()=>{
  // Parser is pure; distinct cards resolve independently of prior entry.
  for(let i=0;i<50;i++){assert.equal(look(fragment(body)),'masculine');assert.equal(look(fragment({...body,body:'ananya'})),'feminine');assert.equal(look('#character=bad'),null)}
 });
+
+// Static regression for the dollar-quote corruption introduced by replacement-string escaping.
+// This is deliberately not a substitute for parsing/executing the migration in PostgreSQL.
+test('SQL function delimiters are balanced',async()=>{
+ const sql=await readFile(new URL('../supabase/schema-drafts/portable-character.sql',import.meta.url),'utf8');
+ const starts=sql.match(/\bas \$\$\s*$/gm)??[];
+ const ends=sql.match(/^(?:end )?\$\$;\s*$/gm)??[];
+ assert.equal(starts.length,4);assert.equal(ends.length,4);
+ assert.equal((sql.match(/\$\$/g)??[]).length,8);
+ assert.doesNotMatch(sql,/\bas \$\s*$|^(?:end )?\$;\s*$/m);
+});
