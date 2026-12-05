@@ -7,7 +7,7 @@ import {Mesh,MeshStandardMaterial,Vector3,type Group,type WebGLRenderer,type Tex
 import {WorldXR,type WorldXRMode} from './WorldXR';
 import {SanctuaryXRStage} from './SanctuaryXRStage';
 import {SanctuaryQuickLook} from './SanctuaryQuickLook';
-import {Link} from 'react-router-dom';
+import {Link,useLocation,useSearchParams} from 'react-router-dom';
 import {Button} from '../ui/button';
 import {Character} from './Character';
 import {useHigherSelf} from '../../hooks/useHigherSelf';
@@ -27,15 +27,18 @@ function Journey({m}:{m:SanctuaryManifest}){
  const [landscapeScene,setLandscapeScene]=useState<Group|null>(null);const [preparingQuickLook,setPreparingQuickLook]=useState(false);
  const {value}=useHigherSelf();const {data:progress}=useVerifiedProgress();const [p,setP]=useState(m.spawn);const [visited,setVisited]=useState<string[]>([]);const [overview,setOverview]=useState(true);const [renderer,setRenderer]=useState<WebGLRenderer|null>(null);const [xr,setXR]=useState<WorldXRMode|null>(null);
  const [smooth,setSmooth]=useState(false),[arScale,setARScale]=useState(.01),[yaw,setYaw]=useState(0);const [overlay,setOverlay]=useState<HTMLDivElement|null>(null);
+ const [params]=useSearchParams();
+ const district=params.get('district');
+ const {hash}=useLocation();
  const {completed, advance}=useVillageStewardship();
  const districts=m.districts??[];
  const destination=districts.find(district=>district.id===villageTasks[completed]?.district);
  const orchard=districts.find(district=>district.id==='orchard');
  const near=nearbyPortal(m,p);const found=m.portals.every(portal=>visited.includes(portal.id));const [exportStatus,setExportStatus]=useState(''),[exporting,setExporting]=useState(false);
  useEffect(()=>{
-  const id=window.location.hash.slice(1);
+  const id=hash.slice(1);
   if(id==='sanctuary-xr'||id==='village-guide')document.getElementById(id)?.scrollIntoView();
- },[]);
+ },[hash,district]);
  useEffect(()=>{if(near)setVisited(v=>v.includes(near.id)?v:[...v,near.id])},[near]);
  async function exportTabletop(){setExporting(true);try{const res=await fetch(sanctuaryRoot+'sanctuary.glb');if(!res.ok)throw Error();const bytes=makeTabletopGlb(await res.arrayBuffer(),arScale);const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));const a=document.createElement('a');a.href=url;a.download='lemurian-sanctuary-tabletop.glb';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),2000);setExportStatus('Tabletop GLB exported at selected scale.')}catch{setExportStatus('Tabletop export failed. Use the original GLB instead.')}finally{setExporting(false)}}
  useEffect(()=>{if(xr)return;const keys=new Set<string>();let last=0,frame=0;const down=(e:KeyboardEvent)=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable=true]'))return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(directions[k]){e.preventDefault();setOverview(false);keys.add(k)}};const up=(e:KeyboardEvent)=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key);const clear=()=>keys.clear();const loop=(t:number)=>{if(t-last>=50){last=t;let dx=0,dz=0;for(const k of keys){const d=directions[k];dx+=d[0];dz+=d[1]}const l=Math.hypot(dx,dz);if(l)setP(v=>walk(m,v,dx/l*.18,dz/l*.18))}frame=requestAnimationFrame(loop)};window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)}},[m,xr]);
@@ -57,7 +60,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">{value.name||'Your explorer'}</p><p className="text-sm text-muted-foreground">WASD / arrow keys or tap the directions.</p><p className="text-sm">Portals discovered: {visited.length} / {m.portals.length}</p></div><div className="grid grid-cols-3 gap-1"><span/><Button aria-label="Move north" onClick={()=>step(0,-1)}>↑</Button><span/><Button aria-label="Move west" onClick={()=>step(-1,0)}>←</Button><Button aria-label="Move south" onClick={()=>step(0,1)}>↓</Button><Button aria-label="Move east" onClick={()=>step(1,0)}>→</Button></div><div className="flex gap-2"><Button variant="outline" onClick={()=>setOverview(v=>!v)}>{overview?'Follow explorer':'Orbit view'}</Button><Button variant="outline" onClick={()=>{setP(m.spawn)}}>Return to arrival</Button></div></div>
  {!xr&&districts.length>0&&<>
   <VillageStewardship completed={completed} advance={advance} destination={destination} position={p}/>
-  <VillageGuide bounds={m.bounds} districts={districts} position={p} objective={destination?.id}/>
+  <VillageGuide key={district} initialDistrict={district} bounds={m.bounds} districts={districts} position={p} objective={destination?.id}/>
  </>}
  <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={smooth} disabled={!!xr} onChange={e=>setSmooth(e.target.checked)}/>Enable slow thumbstick movement (off by default; teleport is the comfort mode)</label><div ref={setOverlay} id="sanctuary-xr" className="xr-overlay-root rounded-xl border p-3 space-y-2 bg-background text-foreground"><label className="block text-sm">AR scale 1:{Math.round(1/arScale)} · model width {(104*arScale).toFixed(2)} m<input className="block w-full" type="range" aria-label="AR model scale" min={.008} max={.035} step={.001} value={arScale} onChange={e=>setARScale(Number(e.target.value))}/></label><label className="block text-sm">AR rotation {yaw}°<input className="block w-full" type="range" min={-180} max={180} step={15} value={yaw} onChange={e=>setYaw(Number(e.target.value))}/></label><p className="text-xs">Gold bar represents one physical meter in tracked space, not a certified measurement. Overlay availability varies.</p><WorldXR renderer={renderer} onMode={setXR} placement overlay={overlay}/><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!!xr||exporting} onClick={()=>void exportTabletop()}>Export tabletop GLB</Button><Button asChild variant="outline"><a href={sanctuaryRoot+'sanctuary.glb'} download>Download full-scale GLB</a></Button><Button asChild variant="outline"><Link to="/world-builder">Edit modular assets</Link></Button></div><p role="status" className="text-xs">{exportStatus}</p></div>
  {!xr&&<SanctuaryQuickLook source={landscapeScene} onPreparingChange={setPreparingQuickLook}/>}<p className="text-xs text-muted-foreground">AR: point at a level surface, then tap or select to place or reposition the miniature. VR: point a controller at the ground and select to teleport. Stay seated or within your safe boundary. No camera recording, location request, shared anchor or live multiplayer in this asset pilot.</p>

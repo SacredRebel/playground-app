@@ -39,10 +39,29 @@ try {
 
     const title = await hub.locator('.hub-mission strong').first().innerText();
     await hub.screenshot({ path: output + '/lemuria-portal-' + name + '.png' });
-    await hub.getByRole('searchbox', { name: 'Search missions' }).fill(title);
-    await hub.getByRole('button', { name: 'Submit mission search' }).click();
+    await hub.getByRole('searchbox', { name: 'Search missions or places' }).fill(title);
+    await hub.getByRole('button', { name: 'Submit portal search' }).click();
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
 
+    await page.goBack();
+    const search = hub.getByRole('searchbox', { name: 'Search missions or places' });
+    await search.fill('orchard');
+    await hub.getByRole('link', { name: 'Community Orchard', exact: true }).waitFor();
+    await search.press('Escape');
+    assert.equal(await hub.getByRole('link', { name: 'Community Orchard', exact: true }).count(), 0);
+    if (mobile) {
+      await search.fill('orch');
+      await hub.getByRole('link', { name: 'Community Orchard', exact: true }).tap();
+    } else {
+      await search.fill('Community Orchard');
+      await search.press('Enter');
+    }
+    await page.getByRole('button', { name: 'Community Orchard', exact: true, pressed: true }).waitFor();
+    await page.getByText(/m to Community Orchard/).waitFor();
+    await page.getByRole('region', { name: 'Village guide' }).screenshot({ path: output + '/lemuria-orchard-guide-' + name + '.png' });
+    assert.match(page.url(), /district=orchard#village-guide$/);
+    await page.reload();
+    await page.getByRole('button', { name: 'Community Orchard', exact: true, pressed: true }).waitFor();
     await page.goBack();
     await map.click();
     await page.getByRole('heading', { name: 'Village guide' }).waitFor();
@@ -52,7 +71,7 @@ try {
     await page.getByRole('button', { name: 'Move north' }).click();
     await page.getByText(/position 0, -1/).waitFor();
     assert.deepEqual(errors, []);
-    console.log('PASS ' + name + ' navigation, 4 district markers, mission search, and Sanctuary movement');
+    console.log('PASS ' + name + ' navigation, district and mission search, saved waypoint, and Sanctuary movement');
     await page.close();
   }
 } finally {

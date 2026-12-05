@@ -6,11 +6,13 @@ type Props = {
   districts: VillageDistrict[];
   position: Point;
   objective?: string;
+  initialDistrict?: string | null;
 };
 
-export function VillageGuide({ bounds, districts, position, objective }: Props) {
-  const [selected, setSelected] = useState<string>();
+export function VillageGuide({ bounds, districts, position, objective, initialDistrict }: Props) {
+  const [selected, setSelected] = useState(initialDistrict);
   const destination = districts.find(district => district.id === selected);
+  const distance = destination ? Math.round(Math.hypot(destination.x - position.x, destination.z - position.z)) : 0;
   const nearby = districts.find(district => Math.hypot(district.x - position.x, district.z - position.z) < 2);
   const point = ({ x, z }: Point) => ({
     left: 100 * (x - bounds.minX) / (bounds.maxX - bounds.minX) + '%',
@@ -54,6 +56,9 @@ export function VillageGuide({ bounds, districts, position, objective }: Props) 
         <p className="text-sm text-muted-foreground">
           {destination?.description ?? 'Choose a district to mark it on the map.'}
         </p>
+        {destination && nearby?.id !== destination.id && <p className="text-sm font-medium">
+          {distance} m to {destination.label} · straight-line distance
+        </p>}
         {nearby && <p className="text-sm font-medium" role="status">You’re at {nearby.label}.</p>}
       </div>
     </section>
