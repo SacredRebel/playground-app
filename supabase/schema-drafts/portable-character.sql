@@ -1,6 +1,6 @@
 -- B-09 PRE-REVIEW DRAFT: not a migration; do not apply until B-08 acceptance.
 -- Reuse higher_selves and its existing owner + active_session RLS, grants and cascade.
--- Depends on the B-08 draft catalog and grant schema at a58fdbf7; reconcile to accepted main.
+-- Depends on B-08 pinned candidate 20261205213820_community_ledger.sql; reconcile to accepted main.
 -- No catalog IDs are seeded. Only currently approved, owned, v1-compatible references travel.
 begin;
 create function playground_private.valid_stock_preset_v1(body text, preset jsonb)
@@ -34,35 +34,63 @@ alter table public.higher_selves
 -- Also explicitly bind the grant to the current participant, never a caller-supplied owner.
 create function playground_private.portable_item_allowed_v1(p_id text, p_slot text default null)
 returns boolean language sql stable security invoker set search_path='' as $$
- select coalesce(p_id ~ '^[a-z0-9-]{1,64}$',false)
- and playground_private.active_session() and exists(
+ select case when p_id is null or octet_length(p_id) not between 1 and 64
+  or p_id ~ '[^a-z0-9-]' then false
+ else playground_private.active_session() and exists(
  select 1 from public.community_item_catalog_v1 c
  join public.community_item_grants_v1 g on g.item_id=c.item_id
  join public.verified_contributions v on v.instance_id=g.instance_id
  where c.item_id=p_id and c.approved and g.revoked_at is null
- and v.participant=(select auth.uid()) and (p_slot is null or c.slot=p_slot))
-$$;
+ and v.participant=(select auth.uid()) and (p_slot is null or c.slot=p_slot)) end
+$;
 revoke all on function playground_private.portable_item_allowed_v1(text,text) from public,anon,authenticated;
 grant execute on function playground_private.portable_item_allowed_v1(text,text) to authenticated,service_role;
 -- Server-assigned record identity; preserve it through old-client upserts and edits.
 create function playground_private.guard_character_id_v1() returns trigger
 language plpgsql security invoker set search_path='' as $$
-declare check_equipment boolean := true; k text;
+declare
+ previous_outfit text;
+ previous_items text[] := array[]::text[];
+ check_equipment boolean := true;
+ k text;
 begin
  if tg_op='INSERT' then new.character_id := gen_random_uuid();
- elsif new.character_id is distinct from old.character_id then raise exception 'Character ID is immutable'; end if;
- if tg_op='UPDATE' then
-  check_equipment := new.equipped_outfit_id is distinct from old.equipped_outfit_id
-    or new.equipped_item_ids is distinct from old.equipped_item_ids;
+ else
+  if new.character_id is distinct from old.character_id then raise exception 'Character ID is immutable'; end if;
+  if new.user_id is distinct from old.user_id then raise exception 'Character owner is immutable'; end if;
+  previous_outfit := old.equipped_outfit_id;
+  previous_items := old.equipped_item_ids;
+  check_equipment := new.equipped_outfit_id is distinct from previous_outfit
+    or new.equipped_item_ids is distinct from previous_items;
  end if;
  if check_equipment then
+  -- Bound shape and lengths before sorting or performing entitlement lookups.
   if new.equipped_item_ids is null or cardinality(new.equipped_item_ids)>32
    or coalesce(array_ndims(new.equipped_item_ids),1)<>1
-   or (select count(distinct x) from unnest(new.equipped_item_ids) as t(x))<>cardinality(new.equipped_item_ids)
-   or new.equipped_outfit_id=any(new.equipped_item_ids) then raise exception 'Invalid equipment shape'; end if;
-  if new.equipped_outfit_id is not null and not playground_private.portable_item_allowed_v1(new.equipped_outfit_id,'body') then raise exception 'Outfit unavailable'; end if;
+   or coalesce(array_lower(new.equipped_item_ids,1),1)<>1 then
+   raise exception 'Invalid equipment shape';
+  end if;
+  if new.equipped_outfit_id is not null and
+   (octet_length(new.equipped_outfit_id) not between 1 and 64 or new.equipped_outfit_id ~ '[^a-z0-9-]') then
+   raise exception 'Invalid outfit reference';
+  end if;
   foreach k in array new.equipped_item_ids loop
-   if not playground_private.portable_item_allowed_v1(k) then raise exception 'Item unavailable'; end if;
+   if k is null or octet_length(k) not between 1 and 64 or k ~ '[^a-z0-9-]' then
+    raise exception 'Invalid item reference';
+   end if;
+  end loop;
+  if (select count(distinct x) from unnest(new.equipped_item_ids) as t(x))<>cardinality(new.equipped_item_ids)
+   or new.equipped_outfit_id=any(new.equipped_item_ids) then raise exception 'Invalid equipment shape'; end if;
+  -- Check new selections, not retained stale references. Owners can remove revoked
+  -- equipment independently; retained unavailable references never enter the card.
+  if new.equipped_outfit_id is not null and new.equipped_outfit_id is distinct from previous_outfit
+   and not playground_private.portable_item_allowed_v1(new.equipped_outfit_id,'body') then
+   raise exception 'Outfit unavailable';
+  end if;
+  foreach k in array new.equipped_item_ids loop
+   if not (k=any(previous_items)) and not playground_private.portable_item_allowed_v1(k) then
+    raise exception 'Item unavailable';
+   end if;
   end loop;
  end if;
  return new;
