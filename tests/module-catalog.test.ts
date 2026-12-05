@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {catalogFilter,hardwareCatalog,searchCatalog,softwareCatalog,statusLabel,zomeCatalog} from '../src/lib/playground/module-catalog.mjs';
+import {catalogFilter,hardwareCatalog,searchCatalog,softwareCatalog,statusLabel,toolFilterLocation,zomeCatalog} from '../src/lib/playground/module-catalog.mjs';
 import appSource from '../src/App.tsx?raw';
 const all=[...zomeCatalog,...softwareCatalog,...hardwareCatalog];
 describe('module and creator capability catalog',()=>{
@@ -15,5 +15,6 @@ describe('module and creator capability catalog',()=>{
  it('shows all entries for empty queries',()=>expect(searchCatalog(zomeCatalog,'   ')).toEqual(zomeCatalog));
  it('combines text with capability filter',()=>expect(searchCatalog(softwareCatalog,'world','workspace').map(x=>x.id)).toEqual(['world-builder']));
  it('uses a safe default for invalid restored filter values',()=>{expect(catalogFilter('bad')).toBe('all');expect(catalogFilter(null)).toBe('all');expect(catalogFilter('planned')).toBe('planned');expect(catalogFilter('workspace')).toBe('workspace')});
+ it('preserves section anchor and unrelated parameters when filtering and resetting',()=>{const filtered=toolFilterLocation({pathname:'/create',search:'?other=1',hash:'#tools'},'workspace');expect(filtered).toEqual({pathname:'/create',search:'?other=1&tools=workspace',hash:'#tools'});expect(toolFilterLocation(filtered,'all').search).toBe('?other=1')});
  it('does not label planned items as available',()=>expect(statusLabel('planned')).toBe('Planned'));
 });

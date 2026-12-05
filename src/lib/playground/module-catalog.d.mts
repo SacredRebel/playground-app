@@ -8,3 +8,4 @@ export const hardwareCatalog: readonly CatalogEntry[];
 export function searchCatalog(entries: readonly CatalogEntry[], query: string, state?: CatalogFilter): CatalogEntry[];
 export function catalogFilter(value: string | null): CatalogFilter;
 export function statusLabel(state: CatalogState): string;
+export function toolFilterLocation(location: {pathname: string; search: string; hash: string}, next: CatalogFilter): {pathname: string; search: string; hash: string};

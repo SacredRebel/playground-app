@@ -238,3 +238,10 @@ export function searchCatalog(entries,query,state="all"){
 }
 export function catalogFilter(value){return value==="workspace"||value==="planned"?value:"all";}
 export function statusLabel(state){return state==="workspace"?"Open workspace":"Planned";}
+
+export function toolFilterLocation(location,next){
+ const params=new URLSearchParams(location.search);
+ if(next==="all")params.delete("tools");else params.set("tools",next);
+ const search=params.toString();
+ return {pathname:location.pathname,search:search?"?"+search:"",hash:location.hash};
+}
