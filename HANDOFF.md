@@ -2,6 +2,32 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-05 — Unified ecosystem exact-head reconciliation (integration QA → Paul / owners)
+
+Documentation-only checkpoint; do not merge this note or any implementation without owner approval. Preserve existing branches; no new implementation or duplicate PR. Source main snapshots: Playground 8afa7008c852c679329d0807b965ea30550f2a3b; Worlds 8813f79cd46caacf0ad92a9feee33f07b59cbf88; Lemuria Life 3a6663a52c8a7e97867c1b4fdeb044f85edb2b07; LightBody Love e0d4ed57cc44b490e1c70d87312ce04090fff893. Playground OS v2 not accessible. Refresh all refs before review.
+
+| Candidate | Exact head at inspection | CI observed |
+|---|---|---|
+| #93 qa/c02-ecosystem-entry-integration-20261205 | 7881306373c70bb758851abc1d084d53be4793ec | phase 47576133699 passed (lint/typecheck/unit/build/browser/accessibility); isolated 47576133746 running |
+| #94 qa/b06-canonical-practice-20261205 | 301e38fc0594f69cd2c5a5e6f6b0095cb31991d5 | included per #93 description; do not duplicate #89/#88; current standalone CI not rechecked |
+| #95 platform/b08-community-ledger | 107dde73aca01602aa926a88ac43f106bcebe20a | phase 47575655248 and isolated fresh/upgrade 47575654842 passed; migration artifacts generated; actual live-chain not verified |
+| #96 platform/b10-contribution-acceptance | 87f19e75e7537ed14ea1f94c7f8a179751ef4028 | phase 47573846394 and isolated 47573846546 passed; not mergeable; groundwork only |
+| #97 platform/b11-room-security-acceptance | 1a1ccaaea21f1c24a4b758524a150edcbca07784 | no exact-head PR run returned; not mergeable |
+| Worlds #19 worlds/village-integration | f99ec60eb597a8c57f2c0a751370252cfe7d971e | 47576193879 running; prior motion failures not cleared |
+| Worlds #21 qa/playground-guest-handoff-20261205 | 696dc34c9a072b9be66fa03527aac99145ad9e3c | 47574152429 passed candidate CI/browser/XR; production job tested main baseline, not candidate; not mergeable |
+| Website #32 feat/playground-phase7-entry | 11fd24d236c3aeba343bba55e9ffa01fabe244a3 | 47548490819 and 47548490894 failed; mobile job skipped |
+| Website #35 feat/member-playground-dashboard | 4b72d8a18bac8a0aae1a2468582e3915fcdaa1b4 | 47489829398 failed; not mergeable |
+
+Sequence: owner reconcile #93 onto current main with #88/#89/#94 preserved until replacement accepted; wait for both exact-head gates. B-08 owner reviews fresh/upgrade migration artifacts before merge; B-09 canonical project/character attribution before B-10 final persistence; rebase #96/#97 and rerun; no financial, room or voice activation. Worlds owner resolves #19 locomotion without relaxing thresholds, then reconciles #21 against accepted #19 and current main. Test real two-origin signed-in and guest flows, account isolation, phone input pause/resume ACK, refresh and return, stock bodies only (full outfit parity not established). Paul reconciles #32/#35 with #30/#31 and #29 contracts, restores red CI and validates approved routes after publication restriction; no website merge before Dec 12 and explicit approval. No code or hosted writes made.
+
+Canonical three plugs in docs/ECOSYSTEM.md: Playground sign-in (server-validated session, no URL tokens); community-card.v1.json; missions/adapter-contract.v1.ts. Retain personal-practice.v1.ts and interface-preferences.v1.ts; explicit sync, device/guest isolation, server-owned membership and progression, verified contribution XP only. Website buyer account remains separate until identity adapter approved. Missing canonical project lifecycle and full cross-origin character parity remain release blockers; no invented public members or mission publication. Keep existing approved kit, linen bodies, world GLBs and Git LFS source; do not copy private likeness. No dependency upgrades proposed.
+
+Configuration names: Playground VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_APP_ENV, VITE_ENABLE_FINANCE_PAGES; Worlds VITE_PLAYGROUND_SUPABASE_URL, VITE_PLAYGROUND_SUPABASE_ANON_KEY, VITE_PLAYGROUND_ORIGIN; VITE_SOCIAL_WORLD_BETA unset/false. PLAYGROUND_DEVNET_MINT optional, not configured by this checkpoint. Exact approved origins/callbacks and environment approval required. Dedicated Playground hosted migration listing denied; the two accessible Lemuria Life and Testing projects have separate migration histories, not proof of platform migration status. Compare actual dedicated history against 20261205071253_personal_practice.sql and 20261205171922_interface_preferences.sql plus reviewed B-08 generated artifacts; forward-only with backup and approval. Do not reset any hosted DB.
+
+Tests: Playground npm ci, npm run lint, npm run typecheck, npm test, npm run build; canonical phase-gate.yml and local-supabase.yml. Worlds app/: npm ci, npm run assets, npm run typecheck, npm test, npm run build, npm run check:browser, npm run check:xr. Exact CI metadata inspected, not independently executed here. Actual screenshot archives listed (not opened here): [Playground candidate](https://github.com/SacredRebel/playground-app/actions/runs/47576133699/artifacts/15956049387), [B-08 fresh](https://github.com/SacredRebel/playground-app/actions/runs/47575654842/artifacts/15955808483), [Worlds #21 candidate](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47574152429/artifacts/15956132491), [Worlds accepted production baseline](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571343252/artifacts/15954098667). No new screenshots or full end-to-end acceptance claimed. Owner rollback: redeploy last approved application commit, disable affected gated capability, retain data, use reviewed compatible forward repair rather than destructive down migration. Re-test fresh/upgrade and real route/session journeys before restoring.
+
+Paul: please acknowledge exact candidate selection, confirm hosted migration operator and release authority, and return acceptance evidence. Existing guidebook and corrective addendum were previously emailed; one corrective ZIP rejected by Gmail, so transmit this checkpoint in plain text with repo links rather than another ZIP.
+
 ## 2026-12-05 — Final synchronization addendum (integration QA → Paul)
 
 Preserve all implementation branches; no competing merge or hosted mutation from this checkpoint. Latest exact revisions inspected:
