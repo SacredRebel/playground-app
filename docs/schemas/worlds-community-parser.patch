@@ -1,0 +1,61 @@
+--- a/app/src/plugs/community-card.ts
++++ b/app/src/plugs/community-card.ts
+@@ -17,22 +17,46 @@
+ const str = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+ const formats = ['online', 'in_world', 'in_person'] as const;
+ 
+-/** Keep only well-formed, published events that have not ended, soonest first. Anything else is dropped. */
++/** Validate ISO timestamps without local-time interpretation or calendar rollover. */
++function eventTime(value: unknown): bigint | null {
++  if (typeof value !== 'string') return null;
++  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?(Z|[+-]\d{2}:\d{2})$/.exec(value);
++  if (!match) return null;
++  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
++  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
++  if (month < 1 || month > 12 || day < 1 || day > [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]) return null;
++  if (Number(match[4]) >= 24 || Number(match[5]) >= 60 || Number(match[6]) >= 60) return null;
++  const ms = Date.parse(value);
++  if (!Number.isFinite(ms)) return null;
++  return BigInt(ms) * 1000n + BigInt((match[7] ?? '').padEnd(6, '0').slice(3));
++}
++
++/** Keep only valid, uniquely identified, published events that have not ended. */
+ export function parsePublishedEvents(data: unknown, now = Date.now()): PublishedEvent[] {
+   if (!Array.isArray(data)) throw Error('Unexpected events response');
+-  return data.slice(0, 50).flatMap((e): PublishedEvent[] => {
+-    if (!e || typeof e !== 'object') return [];
+-    const r = e as Record<string, unknown>;
+-    const id = str(r.id, 64), title = str(r.title, 140), startsAt = str(r.startsAt, 40), endsAt = str(r.endsAt, 40);
+-    const start = Date.parse(startsAt ?? ''), end = Date.parse(endsAt ?? '');
+-    if (!id || !title || r.status !== 'published' || !Number.isFinite(start) || !Number.isFinite(end) || end < start || end <= now) return [];
++  if (!Number.isSafeInteger(now)) throw Error('Invalid event clock');
++  const current = BigInt(now) * 1000n;
++  const rows: { event: PublishedEvent; start: bigint }[] = [];
++  const seen = new Set<string>(), duplicates = new Set<string>();
++  for (const raw of data.slice(0, 50)) {
++    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
++    const r = raw as Record<string, unknown>;
++    const id = r.id, title = str(r.title, 140), startsAt = r.startsAt, endsAt = r.endsAt;
++    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || !title || r.status !== 'published') continue;
++    if (typeof startsAt !== 'string' || typeof endsAt !== 'string') continue;
++    const start = eventTime(startsAt), end = eventTime(endsAt);
++    if (start === null || end === null || end <= start || end <= current) continue;
+     const format = formats.find(f => f === r.format);
+-    if (!format) return [];
+-    const path = str(r.url, 200);
+-    return [{id, title, summary: str(r.summary, 400) ?? '', startsAt: startsAt!, endsAt: endsAt!, format,
++    if (!format) continue;
++    if (seen.has(id)) { duplicates.add(id); continue; }
++    seen.add(id);
++    rows.push({start, event: {id, title, summary: str(r.summary, 400) ?? '', startsAt, endsAt, format,
+       locationLabel: str(r.locationLabel, 80) ?? (format === 'in_person' ? 'Location shared on Playground' : format === 'online' ? 'Online' : 'In the Lemuria world'),
+-      url: path && /^\/events\/[A-Za-z0-9_-]+$/.test(path) ? path : null}];
+-  }).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)).slice(0, 20);
++      url: r.url === `/events/${id}` ? `/events/${id}` : null}});
++  }
++  return rows.filter(({event}) => !duplicates.has(event.id))
++    .sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : a.event.id < b.event.id ? -1 : a.event.id > b.event.id ? 1 : 0)
++    .slice(0, 20).map(({event}) => event);
+ }
+ 
+ /** Events Playground publishes for Lemuria. "unavailable" until Playground ships `community_events`. */
