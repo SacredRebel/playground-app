@@ -2,6 +2,20 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-05 — Final synchronization addendum (integration QA → Paul)
+
+Preserve all implementation branches; no competing merge or hosted mutation from this checkpoint. Latest exact revisions inspected:
+- B-08 #95 `f6bbeca0102e1e86a534a29deaa10e75f408530d`: phase 47573368261 passed; isolated 47573368329 running.
+- B-10 #96 `771b215a49e9346d405e2e5c07c920e95d1f9a3c`: phase 47573361127 and isolated 47573361130 passed; acceptance hardening only, not completed projects.
+- B-11 #97 `5362c6b724922ff0b92aff3f7d1e0da81b38eed1`: exact-head workflow not returned at inspection; keep hosted social/voice disabled.
+- Playground #93 `ab92107e5456dd454963b4129f946b548c647af7`: candidate phase and isolated green; reconcile canonical #94 and latest main; actual two-origin input ACK and full appearance still unverified.
+- Worlds #19 `d10493c72ac375ebc2d38ff5635328caf638b371`: CI 47572980621 running, preserve existing movement thresholds and XR/journey.
+- Worlds #21 `e8f25f6539f4391dc28912c5fa1ebf3abfd64f2d`: CI 47573431647 running; earlier green synthetic-host stock-body screenshots [artifact 15953538936](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47570680198/artifacts/15953538936), not live Playground integration.
+- Website #32 `11fd24d236c3aeba343bba55e9ffa01fabe244a3`: two failed release workflows; owner diagnose runner/log startup; no proven application cause, no publication before authorized release.
+- Read-only hosted migration history request for dedicated Playground project again returned permission denied. No production/QA data changed; installed migration status PENDING. Owner must compare pinned B-06/B-07 against actual history and authorize any forward changes.
+
+Receiving owner: use consolidated updated guidebook and evidence package (19 original browser PNGs, three contact sheets), preserve earlier work, obtain each agent's final inventory, and acknowledge receipt explicitly. No claim that all independent workspaces are saved or that the latest drafts are accepted. Do not close source branches until replacement verified.
+
 ## 2026-12-05 — Master execution checkpoint (MQ-04 / integration QA → Paul and platform owner)
 
 Read ECOSYSTEM.md (controlling ownership), AGENTS.md, STATUS/BLOCKERS and Worlds handoff; Tools-skills world-building workflow favors existing three.js/glTF pipeline, not an engine replacement. This is an integration checkpoint, not authorization to merge overlapping drafts or deploy database changes.
