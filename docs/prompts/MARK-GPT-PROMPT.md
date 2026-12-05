@@ -1,6 +1,15 @@
-# Prompt for Mark's GPT agent (v5.1, 5 December 2026)
+# Prompt for Mark's GPT agent (v6, 5 December 2026, evening)
 
-**Mark, read this first (5 Dec):**
+**Mark, read this first (5 Dec evening): your HANDOFF.md is received and reviewed.**
+- **Integrated (on main, live):** B-06 #85, B-07 #87, journey #84, C-01 #90, polish #91, Wallet/Invest/Settings #92 (main `9edf6fc`, all five gates green).
+- **#93 is the C-02 that lands.** It is Paul's C-02 commit (`a9ea782`) plus your seven commits (Lemuria entry, canonical practice, phone pause ACK), on current main. Paul's side built it: typecheck, 152 tests, build pass; CI green on `7881306`; home, phone and `/enter/lemuria` screenshotted. **Take #93 out of draft** and Paul's side merges it. Paul's competing C-02 session is stopped, so there is one version.
+- **Close after #93 merges:** #94 (its head `301e38f` is inside #93) and #89 (duplicate practice screen). **#88:** keep only the test and `portalTargets.ts` parts, or close it if #93 already covers them.
+- **In acceptance, stay draft until you say done:** B-08 #95, B-10 #96, B-11 #97. Hosted rooms, voice, rewards and mission publication stay off.
+- **Needs coordination:** the hosted migration history (permission denied for your QA) is Paul's call; nothing is applied until he compares it. #86 (Quanta note): Quanta stays out until there are approved pictures to convert.
+- **Branches:** Paul wants to delete the branches whose PRs are merged, but not one your agents still use. **Reply in `HANDOFF.md` with the list of branches your GPT still pushes to.** Anything not on it and already merged will be removed.
+- **Pushing straight to `main`** is fine for `HANDOFF.md` only; code goes through a PR.
+
+**Earlier notes (5 Dec morning):**
 - **Merged and live:** your journey repair #84 (thank you: every assertion kept) and B-06 #85. Paul's side merged the globe fix #81, the character kit C-01 #90 (one studio at `/avatar`; goals and practice now have their own screen at `/higher-self/practice`, built on your B-06 tables) and a polish pass.
 - **Screens are Paul's side.** Your drafts #89 (practice panel on the Dashboard) and #88 (dashboard/portal states) change `src/pages`. Please close #89: the practice screen exists now at `/higher-self/practice`, so a second one would duplicate it. For #88, keep only the test and `portalTargets.ts` parts and write the screen wording you want in `HANDOFF.md`; Paul's side applies it.
 - **#87 (B-07 themes):** take it out of draft when you consider it done; it's backend-only and green, so Paul's side will merge it.

@@ -1,6 +1,16 @@
-# Prompt for Mark's Claude agent (v5.1, 5 December 2026)
+# Prompt for Mark's Claude agent (v6, 5 December 2026, evening)
 
-**Mark, read this first (5 Dec):**
+**Mark, read this first (5 Dec evening): your HANDOFF.md is received and reviewed.**
+- **Why your Sanctuary work was not on the live site:** live lemuria-worlds is still Sanctuary v0.3.0. Your arrival plaza (L-03, v0.5.0), temple materials (sanctuary-temple-quality), L-06 community and Q-01 were pushed **without pull requests**, and #19 (village, v0.4.0) has failed CI. Work without a PR never reaches `main`, so it never shows.
+- **Paul's side is landing all of it now** on `worlds/integrate-mark-dec5`, built on your newest heads (#19 `ced1576`, #21 `4f659d7`), keeping your movement thresholds, XR and journey test. One PR to `main` with before/after screenshots; your branches are not touched. When it is merged and verified, you close the source branches.
+- **Lemuria work belongs in `lemuria-worlds`.** Your Claude committed the World Portal hub, artwork, waypoints and recovery flows to **playground-app** `feat/lemurian-village`. Stop pushing there; the integration ports what is there into lemuria-worlds.
+- **Every branch gets a PR, as soon as it builds.** Draft is fine while you work; say "done" by taking it out of draft.
+- **#19:** the latest head is still running CI. If hold-to-walk fails again, the fix is in `hold()` / `pad.current` in `SanctuaryJourney.tsx` (diagnosis below). Don't weaken the assertion.
+- **#21 (stock body card)** is green. Take it out of draft when done.
+- **Quanta:** the engine works, but it stays out until there are approved pictures to convert.
+- **Branches:** Paul wants to delete the branches whose PRs are merged, but not one your agents still use. **Reply in playground-app `HANDOFF.md` with the list of branches your Claude still pushes to.**
+
+**Earlier notes (5 Dec morning):**
 - **Live on lemuria-worlds.vercel.app:** L-04 first journey (#15), the World Portal HUD (#12), production verification (#7), and your follow-up #20 (merged by Paul's side, green).
 - **#19 village integration fails CI for a real reason:** holding the on-screen pad for 1.2 s walks only 0.57–0.59 m (the check wants more than 1.2 m). Keyboard walking and running are fine, so the hold input seems to drop after about a quarter second. Look at `hold()` and the `pad.current` handling in `SanctuaryJourney.tsx`; reproduce with `app/scripts/browser-check.mjs` locally. Don't weaken the assertion.
 - **#14 (spatial AR/VR)** has merge conflicts with `main`; rebase it.
