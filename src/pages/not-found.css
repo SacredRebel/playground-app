@@ -1,0 +1,62 @@
+/* Scoped recovery surface. Uses the existing Playground theme, not community branding. */
+.pg-recovery {
+  box-sizing: border-box;
+  display: grid;
+  align-items: center;
+  min-height: min(72vh, 48rem);
+  padding: clamp(1rem, 5vw, 4rem);
+  color: var(--pg-text);
+}
+.pg-recovery *, .pg-recovery *::before, .pg-recovery *::after { box-sizing: border-box; }
+.pg-recovery__panel {
+  display: grid;
+  grid-template-columns: minmax(0, .65fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4rem);
+  width: 100%;
+  max-width: 58rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  background: var(--pg-card);
+  border: 1px solid color-mix(in srgb, var(--pg-text) 25%, var(--pg-card));
+  border-radius: var(--pg-radius);
+}
+.pg-recovery__art { display: grid; place-items: center; color: var(--pg-accent); }
+.pg-recovery__art svg { display: block; width: min(100%, 12rem); height: auto; }
+.pg-recovery__copy { min-width: 0; }
+.pg-recovery__eyebrow { margin: 0 0 .75rem; font-size: .875rem; font-weight: 600; letter-spacing: .05em; }
+html.night .pg-recovery h1, .pg-recovery h1 {
+  margin: 0; color: var(--pg-text); font-family: var(--pg-heading-font);
+  font-size: clamp(1.75rem, 3.4vw, 2.75rem); line-height: 1.15; font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pg-recovery__description { margin: 1rem 0 1.5rem; max-width: 42ch; font-size: 1rem; line-height: 1.65; }
+.pg-recovery__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.pg-recovery__actions a {
+  display: inline-flex; align-items: center; justify-content: center; gap: .75rem;
+  min-height: 3rem; padding: .65rem 1rem; border: 1px solid transparent; border-radius: var(--pg-radius);
+  font-size: .9375rem; font-weight: 600; line-height: 1.4; text-decoration: none;
+  transition: transform 150ms ease;
+}
+.pg-recovery__primary { background: var(--pg-text); color: var(--pg-bg); }
+.pg-recovery__secondary { background: transparent; color: var(--pg-text); }
+.pg-recovery__actions .pg-recovery__secondary { border-color: var(--pg-text); }
+.pg-recovery__help { color: var(--pg-text); text-decoration: underline !important; text-underline-offset: .2em; }
+.pg-recovery__actions a:hover { text-decoration: underline; text-underline-offset: .2em; }
+html.night .pg-recovery__actions a:focus-visible, .pg-recovery__actions a:focus-visible {
+  outline: 2px solid var(--pg-text); outline-offset: 3px;
+}
+@media (max-width: 42rem) {
+  .pg-recovery { min-height: auto; padding-block: 2rem; }
+  .pg-recovery__panel { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .pg-recovery__art { justify-items: start; }
+  .pg-recovery__art svg { width: 6rem; }
+  .pg-recovery__actions { align-items: stretch; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-recovery *, .pg-recovery *::before, .pg-recovery *::after { transition: none !important; animation: none !important; }
+}
+@media (forced-colors: active) {
+  .pg-recovery__panel, .pg-recovery__actions a { border: 1px solid CanvasText; }
+  html.night .pg-recovery__actions a:focus-visible, .pg-recovery__actions a:focus-visible { outline-color: Highlight; }
+}
