@@ -167,3 +167,8 @@ html.night main section, html.night main article { line-height: 1.6; }
 html[data-pg-motion="still"] *, html[data-pg-motion="still"] *::before, html[data-pg-motion="still"] *::after { animation: none !important; transition: none !important; }
 html[data-pg-motion="gentle"] .animate-pulse, html[data-pg-motion="gentle"] [class*="animate-pulse"] { animation: none !important; }
 html.night a:not([class*="bg-"]) { text-underline-offset: 3px; }
+
+/* Me section: every control is at least 44px to tap, including the ones inside older panels. */
+.pg-me :is(button, select, summary, input:not([type="checkbox"], [type="radio"], [type="range"])) { min-height: 2.75rem; }
+.pg-me button { min-width: 2.75rem; }
+.pg-me :is(a.underline, a.block):not(p a) { display: flex; align-items: center; min-height: 2.75rem; }

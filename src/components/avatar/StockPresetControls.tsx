@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {useHumanAvatar} from '../../contexts/HumanAvatarContext';
-import {defaultStockPreset,parseStockPreset,presetLimits} from '../../lib/playground/stock-preset.mjs';
+import {defaultStockPreset,parseStockPreset,presetLimits} from '../../character/stock-preset.mjs';
 import {Button} from '../ui/button';
 export function StockPresetControls(){
  const {model,stockPreset:p,setStockPreset}=useHumanAvatar();const [consent,setConsent]=useState(false),[notice,setNotice]=useState('');
