@@ -3,7 +3,7 @@ import {validateTheme} from '../../lib/playground/theme/theme';
 import {cleanDraft,validateDraft} from '../../lib/playground/world-builder';
 import {validWorldId} from '../../lib/playground/world-library';
 import {cleanSpecialties} from '../../lib/playground/contribution-preferences';
-import {scopeKeys,safePreferences,readJSON,removeKeys,sharedKeys} from './device-scope.mjs';
+import {scopeKeys,safePreferences,readJSON,removeKeys,sharedKeys,ownProfileExport} from './device-scope.mjs';
 
 type ReadStore=Pick<Storage,'getItem'>;
 function cleanThemes(value:unknown){
@@ -38,3 +38,5 @@ export function removeScopedDeviceData(store:Pick<Storage,'removeItem'>,owner:st
 export function resetSharedPreferences(store:Pick<Storage,'removeItem'>){
  return removeKeys(store,sharedKeys);
 }
+
+export {ownProfileExport};

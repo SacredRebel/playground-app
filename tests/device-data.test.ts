@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {deviceData,removeScopedDeviceData,resetSharedPreferences} from '../src/components/settings/device-data';
+import {deviceData,removeScopedDeviceData,resetSharedPreferences,ownProfileExport} from '../src/components/settings/device-data';
 import {scopeKeys,safePreferences,readJSON} from '../src/components/settings/device-scope.mjs';
 import {initialDraft} from '../src/lib/playground/world-builder';
 
@@ -9,6 +9,7 @@ function storage(entries:Record<string,string>={}){
  return {map,getItem:(k:string)=>map.get(k)??null,removeItem:(k:string)=>{map.delete(k)}};
 }
 describe('scoped device data',()=>{
+ it('excludes stale profiles from another account or guest export',()=>{const p={id:a,display_name:'A',region:'X',public_opt_in:false};expect(ownProfileExport(b,p)).toEqual({});expect(ownProfileExport(null,p)).toEqual({});expect(ownProfileExport(a,p)).toEqual({displayName:'A',region:'X',publicOptIn:false})});
  it('exports only allowlisted shared preferences',()=>{const s=storage({'app-settings':'{"nodeSize":5,"email":"other@example.test","username":"other","providerKey":"secret","unknown":1}',theme:'dark','other-app':'private'});expect(deviceData(s,a)).toEqual({'app-settings':{nodeSize:5},theme:'dark'})});
  it('rejects unknown, malformed and out-of-range preferences',()=>expect(safePreferences({nodeSize:100,globeRotationSpeed:Infinity,autoRotate:'yes',renderQuality:'unknown',reducedMotion:true})).toEqual({reducedMotion:true}));
  it('excludes authentication, provider secrets, and legacy shared avatars',()=>{const s=storage({'sb-auth-token':'secret','playground-github-token':'secret','playground-avatars':'[]','playground-openai-key':'secret','playground-openrouter-key':'secret','wallet-seed':'secret'});expect(deviceData(s,a)).toEqual({})});

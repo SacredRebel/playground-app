@@ -23,3 +23,12 @@ export const readJSON=(store,key)=>{
 };
 
 export const sharedKeys=["app-settings","theme"];
+
+export const ownProfileExport=(owner,profile)=>{
+ if(owner===null||!profile||profile.id!==owner)return {};
+ const out={};
+ if(typeof profile.display_name==="string")out.displayName=profile.display_name;
+ if(typeof profile.region==="string")out.region=profile.region;
+ if(typeof profile.public_opt_in==="boolean")out.publicOptIn=profile.public_opt_in;
+ return out;
+};

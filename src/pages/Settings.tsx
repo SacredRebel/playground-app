@@ -1,4 +1,4 @@
-import {useState, type ReactNode} from 'react';
+import {useEffect,useState, type ReactNode} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {Page, EmptyState} from '../components/kit/Page';
 import {Section, Row} from '../components/wallet/Section';
@@ -6,7 +6,7 @@ import {Glyph} from '../components/theme/Glyph';
 import {MakeItYours} from '../components/theme/MakeItYours';
 import {useInterfaceTheme} from '../components/theme/InterfaceTheme';
 import {ConnectionsPanel} from '../components/settings/ConnectionsPanel';
-import {deviceData,removeScopedDeviceData,resetSharedPreferences} from '../components/settings/device-data';
+import {deviceData,removeScopedDeviceData,resetSharedPreferences,ownProfileExport} from '../components/settings/device-data';
 import {useTheme} from '../contexts/ThemeContext';
 import {useSettings} from '../contexts/SettingsContext';
 import {useAvatar} from '../contexts/AvatarContext';
@@ -61,7 +61,8 @@ export default function Settings() {
   const {session, profile, loading:identityLoading} = useIdentity();
   const owner=session?.user.id??null;
   const [confirm,setConfirm]=useState<{owner:string|null;value:string}|null>(null), [armed,setArmed]=useState(false), [note,setNote]=useState('');
-  const confirmed=confirm?.owner===owner&&confirm.value==='DELETE';
+  const confirmed=confirm!==null&&confirm.owner===owner&&confirm.value==='DELETE';
+  useEffect(()=>{setConfirm(null);setArmed(false);setNote('')},[owner]);
   const scopeLabel=session?'this account':'the shared guest preview';
 
   const exportData = () => {
@@ -71,7 +72,7 @@ export default function Settings() {
       version:1,
       scope:session?'account-device':'guest-device',
       exportedAt: new Date().toISOString(),
-      account: session ? {email: session.user.email, displayName: profile?.display_name, region: profile?.region, publicOptIn: profile?.public_opt_in} : null,
+      account: session ? {email: session.user.email,...ownProfileExport(owner,profile)} : null,
       device: deviceData(localStorage,owner),
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
@@ -170,10 +171,10 @@ export default function Settings() {
           <Section emoji="🗑️" title="Delete" hint="Local removal cannot be undone. Export what you need first.">
             <Button className="min-h-11" variant="outline" onClick={resetSettings}>{armed?'Confirm reset of shared preferences':'Reset shared browser preferences'}</Button>
             {armed&&<Button variant="ghost" onClick={()=>setArmed(false)}>Cancel reset</Button>}
-            <p className="text-xs text-muted-foreground">Shared preference reset affects this browser, not account records or credentials.</p>
+            <p className="text-xs text-muted-foreground">Shared preference reset removes this browser’s settings and legacy device identity notes, not account records or credentials.</p>
             <div className="space-y-2">
               <Label htmlFor="delete-device">Remove saved character, themes, world drafts and contribution preferences for {scopeLabel} from this browser. Type DELETE to confirm.</Label>
-              <Input id="delete-device" disabled={identityLoading} value={confirm?.owner===owner?confirm.value:''} onChange={e=>setConfirm({owner,value:e.target.value})}/>
+              <Input id="delete-device" disabled={identityLoading} value={confirm!==null&&confirm.owner===owner?confirm.value:''} onChange={e=>setConfirm({owner,value:e.target.value})}/>
               <Button className="min-h-11" variant="destructive" disabled={identityLoading||!confirmed} onClick={deleteDevice}>Remove selected device records</Button>
             </div>
             <p className="text-sm">Other account scopes, shared avatar records, credentials and sign-in sessions are not removed. This does not delete your account or its server data. Use <Link className="underline" to="/account">Profile and ID</Link> for account actions or <Link className="underline" to="/settings?tab=connections">Connections</Link> for legacy credentials.</p>
