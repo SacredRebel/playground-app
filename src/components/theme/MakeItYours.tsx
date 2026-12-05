@@ -1,18 +1,19 @@
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {Label} from '../ui/label';
-import {autoFixContrast, contrast, DEFAULT_THEME, exportTheme, importTheme, presets, validateTheme, type Theme} from '../../lib/playground/theme/theme';
+import {autoFixContrast, DEFAULT_THEME, exportTheme, importTheme, MAX_IMPORT_BYTES, presets, validateTheme, type Theme} from '../../lib/playground/theme/theme';
 import {useInterfaceTheme} from './InterfaceTheme';
 
 
 const FONT_CSS: Record<Theme['font'], string> = {serif: "'Iowan Old Style',Palatino,Georgia,serif", sans: 'system-ui,sans-serif', rounded: "ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif"};
 
 // A tiny living postcard of a theme: its sky, a card, the accent pill and a line of text.
-function Postcard({t}: {t: Theme}) {
+function Postcard({t: raw}: {t: Theme}) {
+  const t = autoFixContrast(raw).theme;
   return (
     <div className="relative h-24 overflow-hidden" style={{background: `radial-gradient(120% 90% at 50% -20%, ${t.glow}, ${t.background} 70%)`, borderRadius: t.radius === 'round' ? '1rem' : '.5rem'}}>
-      <div className="absolute left-3 right-3 top-3 p-2.5" style={{background: t.card, opacity: t.cardStyle === 'glass' ? 0.88 : 1, borderRadius: t.radius === 'round' ? '.85rem' : '.4rem', boxShadow: t.cardStyle === 'soft' ? `0 10px 24px -12px ${t.text}55` : 'none'}}>
+      <div className="absolute left-3 right-3 top-3 p-2.5" style={{background: t.card, borderRadius: t.radius === 'round' ? '.85rem' : '.4rem', boxShadow: t.cardStyle === 'soft' ? `0 10px 24px -12px ${t.text}55` : 'none'}}>
         <div className="text-[13px] font-semibold leading-tight" style={{color: t.text, fontFamily: FONT_CSS[t.font]}}>Good morning</div>
         <div className="mt-1.5 flex items-center gap-1.5">
           <span className="h-3.5 w-12 rounded-full" style={{background: t.accent}} />
@@ -24,16 +25,19 @@ function Postcard({t}: {t: Theme}) {
 }
 
 function Choice<T extends string>({label, value, options, onChange}: {label: string; value: T; options: [T, string][]; onChange(v: T): void}) {
+  const name = useId();
   return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
+    <fieldset className="min-w-0 space-y-1.5">
+      <legend className="text-sm font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-1.5">
         {options.map(([v, text]) => (
-          <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-            className={'rounded-full border px-3 py-1.5 text-sm transition ' + (value === v ? 'border-primary bg-primary text-primary-foreground' : 'hover:border-primary/60')}>{text}</button>
+          <label key={v} className="cursor-pointer">
+            <input className="peer sr-only" type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} />
+            <span className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-sm peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--pg-accent)]">{text}</span>
+          </label>
         ))}
       </div>
-    </div>
+    </fieldset>
   );
 }
 
@@ -73,9 +77,10 @@ export function MakeItYours() {
   const load = async (f: File | undefined) => {
     if (!f) return;
     try {
-      const t = importTheme(await f.text());
+      if (f.size > MAX_IMPORT_BYTES) throw Error('That file is too large to be a theme.');
+      const {theme: t, fixed} = autoFixContrast(importTheme(await f.text()));
       const clash = presets.some(p => p.id === t.id) || isCustom(t.id);
-      saveCustom(clash ? {...t, id: newId(t.name)} : t); setNote(`Imported “${t.name}”.`);
+      saveCustom(clash ? {...t, id: newId(t.name)} : t); setNote(`Imported “${t.name}”.${fixed.length ? ' Readability adjustments: ' + fixed.join(', ') + '.' : ''}`);
     } catch (e) { setNote((e as Error).message); }
     if (file.current) file.current.value = '';
   };
@@ -96,7 +101,7 @@ export function MakeItYours() {
               <button key={p.id} type="button" onClick={() => { cancel(); setActive(p.id); }} aria-pressed={on}
                 className={'group space-y-2 rounded-2xl border p-2 text-left transition hover:-translate-y-0.5 ' + (on ? 'border-primary ring-2 ring-primary/40' : 'hover:border-primary/60')}>
                 <Postcard t={p} />
-                <span className="flex items-center justify-between px-1 text-sm font-medium">{p.name}{on && <span aria-hidden>✓</span>}</span>
+                <span className="flex min-w-0 items-center justify-between gap-1 break-words px-1 text-sm font-medium">{p.name}{on && <span aria-hidden>✓</span>}</span>
               </button>
             );
           })}
@@ -110,7 +115,7 @@ export function MakeItYours() {
         <div className="grid gap-3 sm:grid-cols-5">
           {([['accent', 'Accent'], ['background', 'Sky'], ['glow', 'Glow'], ['card', 'Cards'], ['text', 'Words']] as const).map(([k, label]) => (
             <label key={k} className="flex items-center gap-2 rounded-2xl border p-2 text-sm">
-              <input type="color" value={t[k]} onChange={e => edit({[k]: e.target.value})} aria-label={label} className="h-9 w-9 cursor-pointer rounded-full border-0 bg-transparent p-0" />
+              <input type="color" value={t[k]} onChange={e => edit({[k]: e.target.value})} aria-label={label} className="h-11 w-11 cursor-pointer rounded-full border-0 bg-transparent p-0" />
               {label}
             </label>
           ))}
@@ -126,8 +131,7 @@ export function MakeItYours() {
 
         {report && report.fixed.length > 0 && (
           <div role="status" className="space-y-2 rounded-2xl border border-dashed border-primary/70 p-3 text-sm">
-            <p>💛 Some words would be hard to read here (words {contrast(draft!.text, draft!.card).toFixed(1)}:1, accent {contrast(draft!.accent, draft!.card).toFixed(1)}:1; easy reading needs 4.5:1 and 3:1).
-              Playground already shows a readable version; saving keeps it.</p>
+            <p>Readability adjustments: {report.fixed.join(', ')}. Playground previews readable colors before saving. Text and accent colors target 4.5:1 contrast on the theme surfaces; conflicting surfaces may be adjusted too.</p>
             <Button size="sm" variant="outline" onClick={() => edit(report.theme)}>Use the readable colours</Button>
           </div>
         )}
@@ -148,7 +152,7 @@ export function MakeItYours() {
             {state.custom.map(c => (
               <li key={c.id} className="flex flex-wrap items-center gap-2 rounded-2xl border p-2">
                 <span className="h-6 w-6 rounded-full" style={{background: `linear-gradient(135deg, ${c.background} 50%, ${c.accent} 50%)`}} aria-hidden />
-                <span className="flex-1 text-sm font-medium">{c.name}</span>
+                <span className="min-w-0 flex-1 break-words text-sm font-medium">{c.name}</span>
                 <Button size="sm" variant="ghost" onClick={() => { cancel(); setActive(c.id); }}>Wear</Button>
                 <Button size="sm" variant="ghost" onClick={() => { setDraft(c); preview(c); }}>Edit</Button>
                 <Button size="sm" variant="ghost" onClick={() => download(c)}>Export</Button>
