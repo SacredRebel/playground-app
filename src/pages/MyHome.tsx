@@ -1,0 +1,92 @@
+// Home: your own small walkable space, with your phone. (The globe stays the "/" page.)
+// Kept light for machines without a graphics card: few low-poly shapes, no shadows, 1x pixels.
+import {Suspense,useState} from 'react';
+import {Canvas} from '@react-three/fiber';
+import {Link} from 'react-router-dom';
+import * as THREE from 'three';
+import {Character,useHumanAvatar} from '../character';
+import {FollowCamera,circleBounds,useWalk} from '../character/walk';
+import {BodyChoice} from '../components/avatar/CharacterStudio';
+import {Joystick} from '../components/home/Joystick';
+import {PageHeader} from '../components/PageHeader';
+import {PlaygroundPhone,type PhoneApp} from '../components/phone/PlaygroundPhone';
+import {ringTint,sacredRingTexture} from '../components/globe/sacredRing';
+import {useInterfaceTheme} from '../components/theme/InterfaceTheme';
+import {useHigherSelf} from '../hooks/useHigherSelf';
+import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
+import type {Theme} from '../lib/playground/theme/theme';
+
+const walkArea=circleBounds(2.5);
+const around=(count:number,radius:number)=>Array.from({length:count},(_,i)=>{const a=i/count*Math.PI*2+Math.PI/count;return [Math.cos(a)*radius,Math.sin(a)*radius] as const});
+
+// Everything stands outside the walking circle, so nothing needs collision.
+// Every colour is mixed from the person's theme.
+const mix=(a:string,b:string,t:number)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),t).getHexString();
+// A few fixed motes of light in the evening air.
+const motes=new Float32Array(Array.from({length:40},(_,i)=>[Math.sin(i*12.9)*3.4,.9+Math.abs(Math.sin(i*4.7))*2,-Math.abs(Math.cos(i*7.3))*3.2]).flat());
+
+function Room({theme}:{theme:Theme}){
+ const tint=ringTint(theme.accent),rug=sacredRingTexture();
+ const floor=mix(theme.card,theme.accent,.1),wood=mix(theme.glow,theme.accent,.35),leaf=mix(theme.glow,theme.accent,.55),soft=mix(theme.accent,theme.card,.3);
+ const glowing=(size:number,opacity:number)=><mesh scale={size}><planeGeometry/><meshBasicMaterial map={rug} color={tint} transparent opacity={opacity} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false}/></mesh>;
+ return <group>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.02,0]}><circleGeometry args={[3.7,48]}/><meshLambertMaterial color={floor}/></mesh>
+  <group rotation={[-Math.PI/2,0,0]}>{glowing(3.4,.85)}</group>
+  <mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[3.55,3.7,48]}/><meshBasicMaterial color={theme.accent}/></mesh>
+  {/* a ring of lantern posts */}
+  {around(8,3.5).map(([x,z],i)=>z<2&&<group key={i} position={[x,0,z]}><mesh position={[0,.6,0]}><cylinderGeometry args={[.035,.055,1.2,6]}/><meshLambertMaterial color={wood}/></mesh><mesh position={[0,1.3,0]}><sphereGeometry args={[.12,12,10]}/><meshBasicMaterial color={mix(theme.accent,theme.text,.5)}/></mesh><group position={[0,1.3,0]}>{glowing(.62,.55)}</group></group>)}
+  {/* the doorway to the community worlds, with the seed of life rising behind it */}
+  <group position={[0,0,-3.35]}><group position={[0,.75,-.1]}>{glowing(2.5,.7)}</group>{[1.05,.88].map((r,i)=><mesh key={r} position={[0,.05,0]}><torusGeometry args={[r,.045-i*.015,6,32,Math.PI]}/><meshBasicMaterial color={theme.accent}/></mesh>)}<mesh position={[0,.05,-.04]}><circleGeometry args={[.86,24,0,Math.PI]}/><meshBasicMaterial color={theme.glow} transparent opacity={.55}/></mesh></group>
+  {/* floor cushions and a low tea table */}
+  {([[-2.7,-1.1,soft],[-2.95,-.2,leaf],[-2.75,.75,soft]] as const).map(([x,z,c])=><mesh key={z} position={[x,.12,z]} scale={[.36,.14,.36]}><sphereGeometry args={[1,14,8]}/><meshLambertMaterial color={c}/></mesh>)}
+  <group position={[2.8,0,-.4]}><mesh position={[0,.32,0]}><cylinderGeometry args={[.45,.42,.07,20]}/><meshLambertMaterial color={wood}/></mesh><mesh position={[0,.16,0]}><cylinderGeometry args={[.08,.12,.32,8]}/><meshLambertMaterial color={wood}/></mesh><mesh position={[0,.46,0]}><sphereGeometry args={[.09,10,8]}/><meshBasicMaterial color={theme.text}/></mesh><group position={[0,.5,0]}>{glowing(.7,.5)}</group></group>
+  {/* two young trees in pots */}
+  {[-2.1,2.1].map(x=><group key={x} position={[x,0,-2.7]}><mesh position={[0,.16,0]}><cylinderGeometry args={[.22,.16,.32,10]}/><meshLambertMaterial color={soft}/></mesh><mesh position={[0,.6,0]}><cylinderGeometry args={[.035,.05,.6,6]}/><meshLambertMaterial color={wood}/></mesh>{([[0,1.12,0,.36],[-.25,.9,.05,.23],[.24,.95,-.04,.25]] as const).map(([lx,y,z,r])=><mesh key={lx} position={[lx,y,z]}><icosahedronGeometry args={[r,1]}/><meshLambertMaterial color={leaf} flatShading/></mesh>)}</group>)}
+  <points><bufferGeometry><bufferAttribute attach="attributes-position" args={[motes,3]}/></bufferGeometry><pointsMaterial color={theme.text} size={.035} transparent opacity={.8}/></points>
+ </group>;
+}
+
+export default function MyHome(){
+ const {theme}=useInterfaceTheme();const {model,loading,error,body}=useHumanAvatar();
+ const {value}=useHigherSelf();const {data:progress}=useVerifiedProgress();
+ const [phone,setPhone]=useState<PhoneApp|null>(null);
+ const picking=body===null&&!model;
+ const walk=useWalk({bounds:walkArea,enabled:!picking&&!phone});
+ // A phone-sized screen is covered by the phone, so the room stops drawing behind it.
+ const covered=phone!==null&&window.matchMedia('(max-width: 639px)').matches;
+ const pill='flex min-h-11 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--pg-card)_85%,transparent)] px-4 text-sm font-medium text-[var(--pg-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
+ return <main className="bg-background">
+  <PageHeader/>
+  <div data-testid="home-room" className="relative h-[100dvh] min-h-[520px] overflow-hidden bg-[radial-gradient(ellipse_90%_60%_at_50%_42%,color-mix(in_srgb,var(--pg-accent)_16%,var(--pg-glow)),var(--pg-card)_55%,var(--pg-bg))]">
+   <div className="absolute inset-0" aria-label="Your home in 3D">
+    <Canvas dpr={1} frameloop={covered?'demand':'always'} camera={{position:[0,2.3,5],fov:42}} gl={{antialias:false,alpha:true,powerPreference:'low-power'}}>
+     <hemisphereLight args={[theme.text,theme.glow,1.5]}/>
+     <directionalLight position={[2.5,4.5,3]} intensity={1.8} color={theme.text}/>
+     <Room theme={theme}/>
+     {!picking&&<Suspense fallback={null}><Character appearance={value} position={walk.position} animated evolution={progress?.verifiedXp??0}/></Suspense>}
+     <FollowCamera target={walk.position} offset={[0,2.3,4.8]} height={.85}/>
+    </Canvas>
+   </div>
+   <header className="pointer-events-none absolute inset-x-4 top-20 sm:top-24">
+    <p className="text-xs uppercase tracking-[.2em] text-primary/80"><span aria-hidden>🏠 </span>Playground · Home</p>
+    <h1 className="text-3xl font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>{value.name?value.name+"'s home":'Your home'}</h1>
+    <p className="max-w-xs text-sm text-muted-foreground">Walk around. Your phone is in your pocket.</p>
+   </header>
+   {picking?<div className="absolute inset-x-4 bottom-6 mx-auto max-w-md space-y-3 rounded-[2rem] border bg-card p-4">
+     <p className="text-center text-xl" style={{fontFamily:'var(--pg-heading-font)'}}>Who will you be?</p>
+     <BodyChoice big/>
+     <p className="text-center text-xs text-muted-foreground">{error||'A realistic human is a 4–5 MB download from a pinned public repository, checked by its hash.'}</p>
+    </div>
+    :<>
+     <div className="absolute bottom-5 left-4"><Joystick onStep={walk.step}/></div>
+     <div className="absolute bottom-5 right-4 flex flex-col items-stretch gap-2">
+      <Link to="/enter/lemuria" className={pill}><span aria-hidden>🌎</span>Walk into Lemuria</Link>
+      <Link to="/avatar" className={pill}><span aria-hidden>👤</span>My character</Link>
+      <button type="button" onClick={()=>setPhone('today')} className={pill+' !border-[var(--pg-accent)] !bg-[var(--pg-accent)] !text-[var(--pg-on-accent)]'}><span aria-hidden>📱</span>Phone <kbd className="hidden text-xs opacity-70 sm:inline">P</kbd></button>
+     </div>
+    </>}
+   {loading&&<p role="status" className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-sm text-[var(--pg-accent)]">Summoning your character…</p>}
+  </div>
+  <PlaygroundPhone app={phone} onApp={setPhone}/>
+ </main>;
+}

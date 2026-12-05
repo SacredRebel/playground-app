@@ -46,8 +46,8 @@ function ViewCamera({view,revision}:{view:View;revision:number}){
  return null;
 }
 
-// Rendered exactly once: over the stage for the first pick, in the side panel afterwards.
-function BodyChoice({big}:{big?:boolean}){
+// Rendered once per screen: over the stage (here or at Home) for the first pick, in the side panel afterwards.
+export function BodyChoice({big}:{big?:boolean}){
  const {model,loading,body,importStock,chooseFigure}=useKit();
  const figure=body==='figure'&&!model;
  return <div className="space-y-2">

@@ -7,7 +7,7 @@ import {Glyph} from '../theme/Glyph';
 // The globe home, a community map and the Projects canvas fill the screen and keep their own view.
 export function PageFooter() {
   const {pathname} = useLocation();
-  if (pathname === '/' || pathname.startsWith('/node/') || pathname === '/projects') return null;
+  if (pathname === '/' || pathname.startsWith('/node/') || pathname.startsWith('/enter/') || pathname === '/projects') return null;
   const next = nextStepFor(pathname);
   return (
     <footer className="mx-auto max-w-6xl space-y-4 px-4 pb-24 text-[var(--pg-text)]">
