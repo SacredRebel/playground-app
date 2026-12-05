@@ -51,24 +51,51 @@ const hex = (c: number[]) => '#' + c.map(v => Math.round(Math.min(255, Math.max(
 export function luminance(h: string) { const [r, g, b] = rgb(h).map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
 export function contrast(a: string, b: string) { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
 const mixHex = (a: string, b: string, t: number) => { const [p, q] = [rgb(a), rgb(b)]; return hex(p.map((v, i) => v + (q[i] - v) * t)); };
-// Moves fg toward black or white (whichever side reaches it) until it meets the ratio on every bg.
+// Search both directions; a set of opposing surfaces may have no shared foreground.
 export function ensureContrast(fg: string, bgs: string[], ratio = 4.5) {
-  const ok = (c: string) => bgs.every(b => contrast(c, b) >= ratio);
-  if (ok(fg)) return fg;
-  const dark = bgs.every(b => luminance(b) < 0.18);
-  const target = dark ? '#ffffff' : '#000000';
-  for (let t = 0.05; t <= 1.0001; t += 0.05) { const c = mixHex(fg, target, t); if (ok(c)) return c; }
-  return target;
+  const score = (c: string) => Math.min(...bgs.map(b => contrast(c, b)));
+  if (score(fg) >= ratio) return fg;
+  let best = fg;
+  for (let step = 1; step <= 100; step++) {
+    for (const target of ['#000000', '#ffffff']) {
+      const c = mixHex(fg, target, step / 100);
+      if (score(c) >= ratio) return c;
+      if (score(c) > score(best)) best = c;
+    }
+  }
+  return best;
 }
 export type ContrastReport = { theme: Theme; fixed: string[] };
-// Body text AA (4.5) on card and background; accent as large/UI text (3) on card.
+const TEXT_RATIO = 4.5;
+const meets = (fg: string, bgs: string[], ratio = TEXT_RATIO) => bgs.every(bg => contrast(fg, bg) >= ratio);
+
+// If there is no common readable text, retain the sky and bring only incompatible
+// surfaces toward it. The editor reports every changed field before saving.
 export function autoFixContrast(t: Theme): ContrastReport {
   const fixed: string[] = [];
-  const text = ensureContrast(t.text, [t.card, t.background]);
+  let {card, glow} = t;
+  let text = ensureContrast(t.text, [t.background, card, glow]);
+  if (!meets(text, [t.background, card, glow])) {
+    text = ensureContrast(t.text, [t.background]);
+    const repair = (surface: string) => {
+      if (meets(text, [surface])) return surface;
+      for (let step = 1; step <= 100; step++) {
+        const c = mixHex(surface, t.background, step / 100);
+        if (meets(text, [c])) return c;
+      }
+      return t.background;
+    };
+    card = repair(card);
+    glow = repair(glow);
+  }
+  const surfaces = [t.background, card, glow];
+  let accent = ensureContrast(t.accent, surfaces);
+  if (!meets(accent, surfaces)) accent = text;
   if (text !== t.text) fixed.push('text');
-  const accent = ensureContrast(t.accent, [t.card, t.background], 3);
   if (accent !== t.accent) fixed.push('accent');
-  return { theme: { ...t, text, accent }, fixed };
+  if (card !== t.card) fixed.push('card');
+  if (glow !== t.glow) fixed.push('glow');
+  return { theme: { ...t, text, accent, card, glow }, fixed };
 }
 
 // HSL triplet in the "h s% l%" form the shadcn tokens use.
@@ -76,19 +103,30 @@ function hsl(h: string) {
   const [r, g, b] = rgb(h).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
   let hue = 0; const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
   if (d) hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return `${Math.round(((hue * 60) + 360) % 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+  return `${(((hue * 60) + 360) % 360).toFixed(4)} ${ (s * 100).toFixed(4)}% ${(l * 100).toFixed(4)}%`;
 }
 const FONTS = { serif: "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif", sans: "Inter,system-ui,'Segoe UI',sans-serif", rounded: "ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold','Segoe UI',system-ui,sans-serif" };
 
 export function themeVars(input: Theme): Record<string, string> {
   const t = autoFixContrast(input).theme, light = luminance(t.background) > 0.4;
-  const onAccent = contrast('#000000', t.accent) >= contrast('#ffffff', t.accent) ? '#14100a' : '#ffffff';
-  const muted = mixHex(t.text, t.card, 0.32), subtle = mixHex(t.card, t.text, 0.1), line = mixHex(t.card, t.text, 0.22);
+  // Choose the actual foreground, not a near-black substitute for tested black.
+  const onAccent = contrast('#14100a', t.accent) >= TEXT_RATIO ? '#14100a' :
+    contrast('#000000', t.accent) >= contrast('#ffffff', t.accent) ? '#000000' : '#ffffff';
+  const muted = mixHex(t.text, t.card, 0.32);
+  let subtle = mixHex(t.card, t.text, 0.1);
+  if (!meets(t.text, [subtle])) subtle = t.card;
+  const mutedCandidate = ensureContrast(muted, [t.card, subtle]);
+  const mutedText = meets(mutedCandidate, [t.card, subtle]) ? mutedCandidate : t.text;
+  const inputCandidate = ensureContrast(mixHex(t.card, t.text, 0.22), [t.card, t.background, subtle], 3);
+  const input = meets(inputCandidate, [t.card, t.background, subtle], 3) ? inputCandidate : t.text;
+  const ringCandidate = ensureContrast(t.accent, [t.card, t.background, subtle], 3);
+  const ring = meets(ringCandidate, [t.card, t.background, subtle], 3) ? ringCandidate : t.text;
+  const line = mixHex(t.card, t.text, 0.22);
   return {
     '--background': hsl(t.background), '--foreground': hsl(t.text), '--card': hsl(t.card), '--card-foreground': hsl(t.text),
     '--popover': hsl(t.card), '--popover-foreground': hsl(t.text), '--primary': hsl(t.accent), '--primary-foreground': hsl(onAccent),
-    '--secondary': hsl(subtle), '--secondary-foreground': hsl(t.text), '--muted': hsl(subtle), '--muted-foreground': hsl(ensureContrast(muted, [t.card], 4.5)),
-    '--accent': hsl(subtle), '--accent-foreground': hsl(t.text), '--border': hsl(line), '--input': hsl(line), '--ring': hsl(t.accent),
+    '--secondary': hsl(subtle), '--secondary-foreground': hsl(t.text), '--muted': hsl(subtle), '--muted-foreground': hsl(mutedText),
+    '--accent': hsl(subtle), '--accent-foreground': hsl(t.text), '--border': hsl(line), '--input': hsl(input), '--ring': hsl(ring),
     '--pg-bg': t.background, '--pg-glow': t.glow, '--pg-card': t.card, '--pg-accent': t.accent, '--pg-text': t.text, '--pg-on-accent': onAccent,
     '--pg-radius': t.radius === 'round' ? '1.5rem' : '0.9rem', '--pg-heading-font': FONTS[t.font], '--pg-scheme': light ? 'light' : 'dark',
     '--pg-card-alpha': t.cardStyle === 'glass' ? '.82' : '1', '--pg-card-shadow': t.cardStyle === 'soft' ? '0 18px 48px -20px' : t.cardStyle === 'glass' ? '0 18px 48px -24px' : '0 0 0 0',
