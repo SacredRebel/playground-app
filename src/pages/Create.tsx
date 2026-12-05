@@ -11,8 +11,8 @@ import ToolsSection from './Tools';
 const makers = [
   { to: '/world-builder', emoji: '🏗️', name: 'World Builder', desc: 'Lay out a community world' },
   { to: '/asset-studio', emoji: '🎨', name: 'Asset studio', desc: 'Plan its people and buildings' },
-  { to: '/projects', emoji: '📋', name: 'Projects', desc: 'Your projects and boards' },
-  { to: '/zomes', emoji: '🧩', name: 'Zomes', desc: 'Holochain modules' },
+  { to: '/projects', emoji: '📋', name: 'Projects', desc: 'Legacy editor · storage unavailable' },
+  { to: '/zomes', emoji: '🧩', name: 'Zomes', desc: 'Planned modules and related tools' },
 ];
 const socialPlatforms = ['Facebook', 'Instagram', 'Twitter', 'LinkedIn', 'TikTok'];
 const studioTools = [
@@ -23,7 +23,7 @@ const studioTools = [
 
 export default function Create() {
   return (
-    <Page emoji="🔗" eyebrow="Make and link" title="Create & Connect" purpose="Build worlds and plans here. Social and content integrations are planned for the v2 backend; nothing here is connected yet.">
+    <Page emoji="🔗" eyebrow="Make and link" title="Create & Connect" purpose="Open existing Playground workspaces. External social, content and Holochain integrations are planned, not connected.">
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {makers.map(m => (
           <li key={m.to}><Link to={m.to} className="flex min-h-11 h-full items-center gap-3 rounded-3xl border bg-card p-4 transition hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">

@@ -1,0 +1,10 @@
+export type CatalogState = 'workspace' | 'planned';
+export type CatalogFilter = 'all' | CatalogState;
+export type CatalogLink = { to: '/world-builder' | '/asset-studio' | '/avatar' | '/missions'; label: string };
+export type CatalogEntry = { id: string; name: string; description: string; icon: string; state: CatalogState; links: readonly CatalogLink[] };
+export const zomeCatalog: readonly CatalogEntry[];
+export const softwareCatalog: readonly CatalogEntry[];
+export const hardwareCatalog: readonly CatalogEntry[];
+export function searchCatalog(entries: readonly CatalogEntry[], query: string, state?: CatalogFilter): CatalogEntry[];
+export function catalogFilter(value: string | null): CatalogFilter;
+export function statusLabel(state: CatalogState): string;

@@ -1,144 +1,29 @@
-import { Button } from '../components/ui/button';
-import { Glyph } from '../components/theme/Glyph';
+import {useState} from 'react';
+import {useSearchParams} from 'react-router-dom';
+import {Button} from '../components/ui/button';
+import {Input} from '../components/ui/input';
+import {EmptyState} from '../components/kit/Page';
+import {ModuleCatalogCard} from '../components/catalog/ModuleCatalogCard';
+import {catalogFilter,hardwareCatalog,searchCatalog,softwareCatalog,type CatalogFilter} from '../lib/playground/module-catalog.mjs';
 
-// Creator tools, folded into Create & Connect (/create#tools). /tools still opens it.
-// Nothing launches yet: every tool says so.
-const softwareTools = [
-    {
-      name: "AI Content Generator",
-      description: "Create engaging content with AI-powered writing assistance",
-      icon: "🤖",
-      status: "Available"
-    },
-    {
-      name: "3D Model Builder",
-      description: "Design and create 3D models for your virtual worlds",
-      icon: "🧊",
-      status: "Available"
-    },
-    {
-      name: "Mindforge",
-      description: "Advanced AI thinking and reasoning platform",
-      icon: "🧠",
-      status: "Available"
-    },
-    {
-      name: "Render Engine",
-      description: "High-performance 3D rendering and visualization",
-      icon: "🎨",
-      status: "Available"
-    },
-    {
-      name: "Analytics Dashboard",
-      description: "Track performance and engagement across your digital assets",
-      icon: "📊",
-      status: "Available"
-    },
-    {
-      name: "NFT Minter",
-      description: "Create and mint NFTs directly from your digital creations",
-      icon: "💎",
-      status: "Beta"
-    },
-    {
-      name: "Voice Synthesizer",
-      description: "Generate realistic voice overs and audio content",
-      icon: "🎙️",
-      status: "Coming Soon"
-    },
-    {
-      name: "Collaboration Suite",
-      description: "Real-time collaboration tools for team projects",
-      icon: "👥",
-      status: "Available"
-    }
-  ];
-
-const hardwareTools = [
-    {
-      name: "Smartphone",
-      description: "Mobile device for on-the-go access and AR experiences",
-      icon: "📱",
-      status: "Available"
-    },
-    {
-      name: "Computer",
-      description: "High-performance desktop or laptop for intensive tasks",
-      icon: "💻",
-      status: "Available"
-    },
-    {
-      name: "VR Glasses",
-      description: "Virtual reality headsets for immersive experiences",
-      icon: "🥽",
-      status: "Available"
-    },
-    {
-      name: "Drones",
-      description: "Aerial devices for capturing and exploration",
-      icon: "🚁",
-      status: "Available"
-    },
-    {
-      name: "Hologram Device",
-      description: "3D holographic projection and display technology",
-      icon: "📡",
-      status: "Beta"
-    },
-    {
-      name: "Smart Watch",
-      description: "Wearable device for notifications and health tracking",
-      icon: "⌚",
-      status: "Available"
-    },
-    {
-      name: "Motion Capture",
-      description: "Advanced motion tracking for animation and VR",
-      icon: "🎯",
-      status: "Available"
-    },
-    {
-      name: "Neural Interface",
-      description: "Brain-computer interface technology",
-      icon: "🧬",
-      status: "Coming Soon"
-    }
-  ];
-
-// Status chips use the theme's own colours, so they read on every mood.
-const chip = (status: string) => status === 'Available' ? 'bg-primary/15 text-primary' : status === 'Beta' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground';
-
-function Column({ title, emoji, tools }: { title: string; emoji: string; tools: typeof softwareTools }) {
-  return (
-    <div className="space-y-3">
-      <h3 className="flex items-center gap-2 text-lg font-semibold"><span aria-hidden><Glyph e={emoji}/></span>{title}</h3>
-      <ul className="space-y-3">
-        {tools.map(tool => (
-          <li key={tool.name} className="rounded-3xl border bg-card p-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-3"><span className="text-2xl" aria-hidden><Glyph e={tool.icon}/></span><span className="font-semibold">{tool.name}</span></span>
-              <span className={'shrink-0 rounded-full px-2.5 py-1 text-xs ' + chip(tool.status)}>{tool.status}</span>
-            </div>
-            <p className="mt-2 text-sm text-muted-foreground">{tool.description}</p>
-            <Button className="mt-3 w-full" variant="outline" disabled title="Tool launches are wired up in a later pass">Coming Soon</Button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
+const filters:readonly {id:CatalogFilter;label:string}[]=[{id:'all',label:'All tools'},{id:'workspace',label:'Open workspaces'},{id:'planned',label:'Planned'}];
 export default function ToolsSection() {
-  return (
-    <section id="tools" aria-labelledby="tools-title" className="scroll-mt-24 space-y-4 rounded-[2rem] border bg-card/60 p-5 sm:p-7">
-      <div>
-        <h2 id="tools-title" className="text-2xl font-semibold">Creator tools</h2>
-        <p className="text-sm text-muted-foreground">Software and hardware for your creative work. None of them launch yet.</p>
-      </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Column title="Software Tools" emoji="💻" tools={softwareTools}/>
-        <Column title="Hardware Tools" emoji="🔧" tools={hardwareTools}/>
-      </div>
-    </section>
-  );
+  const [params,setParams]=useSearchParams();
+  const filter=catalogFilter(params.get('tools'));
+  const [query,setQuery]=useState('');
+  const software=searchCatalog(softwareCatalog,query,filter);
+  const hardware=searchCatalog(hardwareCatalog,query,filter);
+  function choose(next:CatalogFilter){
+    setParams(previous=>{const updated=new URLSearchParams(previous);if(next==='all')updated.delete('tools');else updated.set('tools',next);return updated;},{replace:true,preventScrollReset:true});
+  }
+  return <section id="tools" aria-labelledby="tools-title" className="scroll-mt-24 space-y-4 rounded-[2rem] border bg-card/60 p-4 sm:p-7">
+    <header><h2 id="tools-title" className="text-2xl font-semibold">Creator tools</h2><p className="text-sm text-muted-foreground">Open an existing workspace or explore planned integrations. A workspace link does not guarantee account storage, hardware access or decentralized functionality.</p></header>
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter creator tools">{filters.map(item=><Button key={item.id} type="button" variant={filter===item.id?'default':'outline'} aria-pressed={filter===item.id} className="min-h-11" onClick={()=>choose(item.id)}>{item.label}</Button>)}</div>
+    <div className="flex flex-wrap gap-2"><Input aria-label="Search creator tools" placeholder="Search creator tools…" className="h-11 min-w-0 flex-1 max-w-md" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<Button type="button" variant="outline" className="min-h-11" onClick={()=>setQuery('')}>Clear search</Button>}</div>
+    <p role="status" className="text-sm text-muted-foreground">{software.length+hardware.length} results</p>
+    {software.length+hardware.length===0?<EmptyState emoji="🔎" title="No matching tools"><Button variant="link" onClick={()=>{setQuery('');choose('all')}}>Reset filters</Button></EmptyState>:<>
+      {software.length>0&&<section aria-labelledby="software-tools"><h3 id="software-tools" className="mb-3 text-lg font-semibold">Software tools</h3><ul className="grid gap-3 sm:grid-cols-2">{software.map(entry=><ModuleCatalogCard key={entry.id} entry={entry}/>)}</ul></section>}
+      {hardware.length>0&&<section aria-labelledby="hardware-tools"><h3 id="hardware-tools" className="mb-3 text-lg font-semibold">Hardware concepts — not connected</h3><ul className="grid gap-3 sm:grid-cols-2">{hardware.map(entry=><ModuleCatalogCard key={entry.id} entry={entry}/>)}</ul></section>}
+    </>}
+  </section>;
 }
