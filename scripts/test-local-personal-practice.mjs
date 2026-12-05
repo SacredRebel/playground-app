@@ -33,6 +33,13 @@ for(const [table,row,key] of [['personal_goals',goal,'user_id,goal_id'],['person
  assert.equal(check(await a.from(table).select('*')).length,1);
 }
 assert.ok((await a.from('personal_goals').update({title:' '}).eq('goal_id',goal_id)).error);
+assert.ok((await a.from('personal_goals').update({title:'x'+' '.repeat(120)}).eq('goal_id',goal_id)).error,'padding must not bypass stored title limit');
+assert.ok((await a.from('personal_goals').update({status:'invented'}).eq('goal_id',goal_id)).error);
+assert.equal(check(await b.from('personal_goals').update({title:'tamper'}).eq('goal_id',goal_id).select()).length,0);
+assert.ok((await a.from('personal_practice_checkins').update({reflection:'x'.repeat(1001)}).eq('practice_date',date)).error);
+assert.ok((await a.from('personal_practice_checkins').insert({...daily,practice_date:'1999-12-31'})).error);
+assert.equal(check(await b.from('personal_practice_checkins').update({minutes:50}).eq('practice_date',date).select()).length,0);
+
 assert.ok((await a.from('personal_practice_checkins').update({minutes:-1}).eq('practice_date',date)).error);
 assert.deepEqual(check(await a.rpc('get_progress')),before,'practice cannot affect verified progression');
 const {client:reload}=await login(emails[0]);
@@ -43,6 +50,8 @@ const stale=createClient(url,anon,{...opts,global:{headers:{Authorization:'Beare
 check(await a.auth.signOut({scope:'global'}));
 for(const table of ['personal_goals','personal_practice_checkins']){
  assert.equal(check(await stale.from(table).select('*')).length,0);
+ assert.equal(check(await stale.from(table).update(table==='personal_goals'?{title:'stale'}:{minutes:99}).eq('user_id',aid).select()).length,0);
+ assert.equal(check(await stale.from(table).delete().eq('user_id',aid).select()).length,0);
  assert.ok((await stale.from(table).insert(table==='personal_goals'?goal:daily)).error);
 }
 const {client:again}=await login(emails[0]);
