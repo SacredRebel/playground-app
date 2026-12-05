@@ -7,7 +7,7 @@ import {useNodeCatalog} from '../hooks/useNodes';
 import {useHigherSelf} from '../hooks/useHigherSelf';
 import {useHumanAvatar} from '../contexts/HumanAvatarContext';
 import {categories} from '../lib/playground/adapter';
-import {portalCommunities,portalTargets} from '../components/portal/portalTargets';
+import {portalCommunities,portalTargets,portalProgress} from '../components/portal/portalTargets';
 
 function Gateway({open}:{open:boolean}){return <svg viewBox="0 0 200 200" className="h-36 w-36 shrink-0 text-[var(--pg-accent)] sm:h-44 sm:w-44" aria-hidden fill="none" stroke="currentColor">
  <circle cx="100" cy="100" r="92" strokeWidth="1.2" opacity=".45"/><circle cx="100" cy="100" r="84" strokeWidth=".6" opacity=".35" strokeDasharray="2 5"/>
@@ -34,11 +34,11 @@ export function PortalJourney(){
  const {nodes,status}=useNodeCatalog();const {value}=useHigherSelf();const {model}=useHumanAvatar();const {still}=useInterfaceTheme();
  const communities=portalCommunities(nodes);const [picked,setPicked]=useState('');const [category,setCategory]=useState('');
  const node=communities.find(n=>n.id===picked)??communities[0];const go=node&&portalTargets(node,category);
- const done=[Boolean(value.name||model),Boolean(picked),Boolean(category)];const ready=done.filter(Boolean).length;
+ const done=portalProgress(Boolean(value.name||model),Boolean(node),Boolean(category));const ready=done.slice(0,3).filter(Boolean).length;
  const labels=['Character','Community','Purpose','Step through'];
  return <section aria-labelledby="portal-title" className="mx-auto max-w-4xl space-y-4">
   <header className="flex flex-col items-center gap-5 rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_25%_20%,var(--pg-glow),var(--pg-card)_65%)] p-6 text-center text-[var(--pg-text)] sm:flex-row sm:text-left"><Gateway open={ready===3}/><div><p className="text-[11px] uppercase tracking-[.25em] text-[var(--pg-accent)]">Playground · community entry</p><h2 id="portal-title" className="mt-1 text-2xl font-semibold sm:text-3xl">Community portal</h2><p className="mt-2 text-sm text-[color-mix(in_srgb,var(--pg-text)_85%,transparent)]">Bring your character, choose a community and a way to help, then step through. Nothing here joins you to anything: joining happens on a verified community's card, after you sign in.</p></div></header>
-  <ol aria-label="Journey progress" className="grid grid-cols-4 gap-2 text-[11px] uppercase tracking-wider text-[color-mix(in_srgb,var(--pg-text)_70%,transparent)]">{labels.map((l,i)=>{const on=i<3?done[i]:ready===3;return <li key={l} className="space-y-1"><span className="block h-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-[var(--pg-accent)] transition-[width] duration-500" style={{width:on?'100%':'0%'}}/></span><span className={on?'text-[var(--pg-accent)]':''}>{l}<span className="sr-only">{on?' · done':' · to do'}</span></span></li>})}</ol>
+  <ol aria-label="Journey progress" className="grid grid-cols-4 gap-2 text-[11px] uppercase tracking-wider text-[color-mix(in_srgb,var(--pg-text)_70%,transparent)]">{labels.map((l,i)=>{const on=done[i];return <li key={l} className="space-y-1"><span className="block h-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-[var(--pg-accent)] transition-[width] duration-500" style={{width:on?'100%':'0%'}}/></span><span className={on?'text-[var(--pg-accent)]':''}>{l}<span className="sr-only">{i===3?' · not entered':on?' · done':' · to do'}</span></span></li>})}</ol>
   <Step n={1} title="Your character" icon={<UserRound className="h-5 w-5 text-[var(--pg-accent)]" aria-hidden/>} done={done[0]} still={still}>
    <p className="text-sm">{value.name||model?<><span className="font-medium">{value.name||'Unnamed traveller'}</span> · {model?model.name.replace(/-pilot\.glb$/i,''):'built-in character'}</>:'No character yet. Make one, or step through as a guest.'}</p>
    <div className="mt-3 flex flex-wrap gap-2"><Link className={PILL+OFF} to="/avatar">Avatar System</Link><Link className={PILL+OFF} to="/higher-self">Higher Self</Link></div></Step>
@@ -50,10 +50,10 @@ export function PortalJourney(){
   <AnimatePresence mode="wait">{node&&go&&<motion.section key={node.id} initial={still?false:{opacity:0,scale:.98}} animate={{opacity:1,scale:1}} exit={still?undefined:{opacity:0}} transition={{duration:.35}} className={CARD+' border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)] shadow-[0_0_40px_-10px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]'} aria-labelledby="step-4">
    <h2 id="step-4" className="mb-3 flex items-center gap-3 font-semibold"><span className={'grid h-8 w-8 shrink-0 place-items-center rounded-full border '+(ready===3?'border-[var(--pg-accent)] bg-[var(--pg-accent)] text-[var(--pg-on-accent)]':'border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] text-[var(--pg-accent)]')}>4</span><Sparkles className="h-5 w-5 text-[var(--pg-accent)]" aria-hidden/>Step through · {node.name}</h2>
    <div className="flex flex-wrap gap-2">
-    {go.world&&<a className={CTA+'bg-[var(--pg-accent)] text-[var(--pg-on-accent)] shadow-[0_0_24px_color-mix(in_srgb,var(--pg-accent)_50%,transparent)] hover:bg-[var(--pg-accent)]'} href={go.world} target="_blank" rel="noreferrer">{`Enter ${node.name} Worlds`}</a>}
+    {go.world&&<a className={CTA+'bg-[var(--pg-accent)] text-[var(--pg-on-accent)] shadow-[0_0_24px_color-mix(in_srgb,var(--pg-accent)_50%,transparent)] hover:bg-[var(--pg-accent)]'} href={go.world} target="_blank" rel="noreferrer">{`Enter ${node.name} Worlds`}<span className="sr-only"> (opens in a new tab)</span></a>}
     <Link className={CTA+(go.world?'border border-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)] hover:bg-white/10':'bg-[var(--pg-accent)] text-[var(--pg-on-accent)] hover:bg-[var(--pg-accent)]')} to={go.missions}>{category?`Discover ${category} missions`:'Discover missions'}</Link>
     <Link className={CTA+'border border-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)] hover:bg-white/10'} to={go.card}>Open community card</Link>
    </div>
-   <p className="mt-3 text-sm text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)]">{go.joinOpen&&status==='published'?'This community is verified: join it from its card once you are signed in.':`Joining is not open: ${node.name} is a ${node.status}${status==='published'?'':' card in the preview directory'}. You can still explore and take public missions.`}</p></motion.section>}</AnimatePresence>
+   {go.world&&<p className="mt-2 text-xs text-muted-foreground">Worlds currently opens in a separate browser tab. Your Playground character and session are not transferred by this link.</p>}<p className="mt-3 text-sm text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)]">{go.joinOpen&&status==='published'?'This community is verified: join it from its card once you are signed in.':`Joining is not open: ${node.name} is a ${node.status}${status==='published'?'':' card in the preview directory'}. You can still explore and take public missions.`}</p></motion.section>}</AnimatePresence>
  </section>
 }
