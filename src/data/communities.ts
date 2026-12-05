@@ -55,7 +55,6 @@ const online = (id: string, name: string, website: string, description: string, 
 export const onlineCommunities: Node[] = [
   online('lemuria-worlds', 'Lemuria Worlds', LEMURIA_WORLDS_URL, "Walk the Sanctuary and Lemuria's seven worlds in 3D.", "Lemuria's spatial worlds · concept", 'lemuria'),
   online('lightbody-love', 'Lightbody Love', 'https://www.instagram.com/lightbody.love/', 'Spiritual growth and consciousness expansion community.', 'Online community'),
-  online('edenverse', 'Edenverse', 'https://edenverse.buildglare.com/', 'A paradise of digital experiences and virtual gardens.', 'Online world'),
   online('decentraland', 'Decentraland', 'https://decentraland.org/', 'Virtual world owned by its users, built on blockchain.', 'Outside virtual world · a link, not run by Playground'),
   online('metaworld', 'Metaworld', 'https://horizon.meta.com/', "Meta's Horizon virtual reality social platform.", 'Outside virtual world · a link, not run by Playground'),
 ];
