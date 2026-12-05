@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {characterCard,encodeCard,withCard} from '../src/character/card';
 import {stickVector} from '../src/components/home/Joystick';
-import {worldFor} from '../src/lib/playground/worlds';
+import {worldFor,WORLD_INPUT_PROTOCOL,acceptsWorldInputAck,type WorldInputRequest} from '../src/lib/playground/worlds';
 
 const decode=(text:string)=>JSON.parse(Buffer.from(text,'base64url').toString());
 describe('character card',()=>{
@@ -29,5 +29,28 @@ describe('joystick',()=>{
   expect(stickVector(1,1,56)).toEqual([0,0]);
   expect(Math.hypot(...stickVector(500,500,56))).toBeCloseTo(1);
   expect(stickVector(0,-28,56)).toEqual([0,-.5]);
+ });
+});
+
+describe('world phone input acknowledgement',()=>{
+ const origin='https://lemuria-worlds.vercel.app';
+ const frame={} as Window;
+ const request:WorldInputRequest={protocol:WORLD_INPUT_PROTOCOL,kind:'set',session:'visit-1',seq:2,paused:true};
+ const ack={...request,kind:'ack'};
+ const accepts=(data:unknown,from=origin,source:Window|null=frame)=>acceptsWorldInputAck({data,origin:from,source},origin,frame,request);
+ it('accepts only the current matching pause response',()=>{
+  expect(accepts(ack)).toBe(true);
+  for(const data of [{...ack,kind:'set'},{...ack,protocol:'unknown'},{...ack,session:'old'},{...ack,seq:1},{...ack,paused:false},{...ack,token:'unexpected'},null,[]])expect(accepts(data)).toBe(false);
+ });
+ it('rejects messages from another origin or frame',()=>{
+  expect(accepts(ack,'https://other.example')).toBe(false);
+  expect(accepts(ack,origin,{} as Window)).toBe(false);
+  expect(accepts(ack,origin,null)).toBe(false);
+  expect(acceptsWorldInputAck({data:ack,origin,source:null},origin,null,request)).toBe(false);
+ });
+ it('cannot apply a pause acknowledgement to a later resume',()=>{
+  const resume={...request,seq:3,paused:false};
+  expect(acceptsWorldInputAck({data:ack,origin,source:frame},origin,frame,resume)).toBe(false);
+  expect(acceptsWorldInputAck({data:{...resume,kind:'ack'},origin,source:frame},origin,frame,resume)).toBe(true);
  });
 });
