@@ -23,13 +23,19 @@ async function signIn(page,user){
  await page.getByText(/Role: (participant|steward)/).waitFor();
  assert.equal(check(await service.from('profiles').select('id,public_opt_in').eq('id',user.id).single()).public_opt_in,false);
 }
-// The current globe exposes real HTML marker buttons, not the retired Discover drawer.
-// Use a stable, reduced-motion viewport and assert the actual community sheet opens.
+// U-07 clusters globe markers, so a synthetic regional pin need not be a standalone button.
+// Exercise the supported Explore directory and real shared community card without bypassing UI or auth.
 async function openCommunity(page,device){
  const name='Local journey fixture '+device;
- await page.goto(app+'/');
- await page.getByRole('button',{name:name+', verified. Open community card',exact:true}).click({timeout:30000});
- await page.getByRole('dialog').getByRole('heading',{name,exact:true}).waitFor();
+ await page.goto(app+'/explore?view=list&kind=all');
+ await page.getByText('Published community directory',{exact:true}).waitFor({timeout:30000});
+ await page.getByRole('textbox',{name:'Search communities'}).fill(name);
+ const card=page.getByRole('article').filter({has:page.getByRole('heading',{name,exact:true})});
+ await card.getByText(/^verified · /).waitFor();
+ await card.getByRole('button',{name:'Open its card',exact:true}).click({timeout:30000});
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('heading',{name,exact:true}).waitFor();
+ await dialog.getByText('verified',{exact:true}).waitFor();
 }
 const browser=await chromium.launch({executablePath:process.env.PLAYGROUND_CHROMIUM||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 await mkdir('artifacts/journey',{recursive:true});
