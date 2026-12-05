@@ -6,6 +6,7 @@ on:
       - '.github/workflows/local-supabase.yml'
       - 'scripts/test-local-*.mjs'
       - 'scripts/import-mission-drafts.mjs'
+      - 'scripts/migration-inventory.mjs'
       - 'src/lib/playground/profile-bootstrap.ts'
   push:
     branches: [main]
@@ -25,6 +26,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Committed migration inventory
+        run: |
+          node scripts/migration-inventory.mjs --self-test
+          node scripts/migration-inventory.mjs . "$(git rev-parse HEAD)" prxxjicrzhfosqggqtup >/tmp/playground-committed-migrations.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: committed-migration-inventory-${{ matrix.practice }}
+          path: /tmp/playground-committed-migrations.json
+          if-no-files-found: error
       - uses: supabase/setup-cli@v1
         with:
           version: 2.81.3
