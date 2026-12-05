@@ -51,6 +51,16 @@ jobs:
             # Start with the pre-B-06 baseline; keep the exact forward file outside the tree.
             mv supabase/migrations/20261205071253_personal_practice.sql /tmp/playground-personal-practice.sql
           fi
+          # B-07: pin exact CLI-generated migration from accepted fresh run 47547118527.
+          B07="supabase/migrations/20261205171922_interface_preferences.sql"
+          test -f "$B07"
+          test "$(find supabase/migrations -name '*_interface_preferences.sql' | wc -l)" -eq 1
+          cmp "$B07" supabase/schema-drafts/interface-preferences.sql
+          mkdir -p /tmp/playground-b07
+          cp "$B07" /tmp/playground-b07/
+          if test "${{ matrix.practice }}" = upgrade; then
+            rm "$B07"
+          fi
           test -f supabase/migrations/20261201233459_community_participation.sql
           test -f supabase/migrations/20261201205906_reward_qa.sql
           test -f supabase/migrations/20261202031741_community_applications.sql
@@ -86,6 +96,11 @@ jobs:
               node scripts/test-local-identity.mjs
             fi
             node scripts/test-local-personal-practice.mjs
+            if test "${{ matrix.practice }}" = upgrade; then
+              cp /tmp/playground-b07/*_interface_preferences.sql supabase/migrations/
+              supabase migration up --local --include-all
+            fi
+            node scripts/test-local-interface-preferences.mjs
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
@@ -115,6 +130,11 @@ jobs:
         with:
           name: authenticated-local-journey-${{ matrix.practice }}
           path: artifacts/journey/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: interface-preferences-migration-${{ matrix.practice }}
+          path: /tmp/playground-b07/*_interface_preferences.sql
       - name: Stop disposable stack
         if: always()
         run: supabase stop --no-backup

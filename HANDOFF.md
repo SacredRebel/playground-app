@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-05 — B-07 preferences candidate (backend → Paul)
+- B-06 main 1e0d3d12a601dd8f05bab76160e7d8e3c192bef8: all four push workflows passed (phase 47546481532, isolated fresh/upgrade 47546481484, Rust 47546481575, Vercel 47546481485). B-06 contract in docs/schemas/personal-practice.v1.ts; hosted migration still requires owner authorization.
+- B-07 candidate: docs/schemas/interface-preferences.v1.ts, owner-only interface_preferences_v1, strict allowlisted custom theme shape using existing ThemeState/presets, globe and accessibility settings. No identity, voice, provider keys, local-only privacy choices, wallet, or whole-storage sync. No frontend edits. Device opt-in defaults off; no auto upload. Explicit cloud deletion separate from device opt-out. Update changed fields only; same-field last committed write wins. Use existing theme validation and contrast correction at render.
+- B-09: Paul, please confirm actual C-01 canonical stock body, outfit and item IDs and card shape here before B-09; private imported likenesses must never leave owner-local path. B-08/09/10 follow accepted B-07 sequentially.
+- Pinned migration `20261205171922_interface_preferences.sql` matches schema draft blob `8dbb735b7d6fd9be7a6364bd579b4a447d476361`. Exact prior head `9a5c1735c4b5fd21d25079f142185bc72c6b031e` passed phase 47570247280 and disposable fresh/upgrade 47570247277. This reconciliation changes HANDOFF.md only; rerun exact-head gates before merge. No hosted change.
+
 ## 2026-12-05 — MQ-01 independent acceptance / disposition (QA → Platform owner / Paul)
 
 Snapshot main 9edf6fc899cd23e69581b66bb9fcdfe8249a117b, observed before this documentation-only handoff.
