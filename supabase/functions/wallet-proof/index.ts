@@ -1,4 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.49.4';
+import {readDevnetHoldings} from '../_shared/devnet-holdings.mjs';
 const origins=new Set(['http://localhost:8080','http://127.0.0.1:8080','https://app.lemuria.life','https://playground.lemuria.life',...(Deno.env.get('PLAYGROUND_ALLOWED_ORIGINS')||'').split(',').filter(Boolean)]);
 const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 function decode(s:string){if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s))throw Error();let n=0n;for(const c of s)n=n*58n+BigInt(alphabet.indexOf(c));const a:number[]=[];while(n){a.unshift(Number(n&255n));n>>=8n}for(const c of s){if(c!=='1')break;a.unshift(0)}if(a.length!==32)throw Error();return new Uint8Array(a)}
@@ -13,6 +14,26 @@ Deno.serve(async req=>{
   const u=await caller.auth.getUser(token);if(u.error||!u.data.user)return out(401,{error:'Session denied'});
   const b=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'),session=JSON.parse(atob(b.padEnd(Math.ceil(b.length/4)*4,'='))).session_id;
   const reader=req.body?.getReader();if(!reader)return out(400,{error:'Invalid request'});let raw='',size=0;const decoder=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();return out(413,{error:'Request too large'})}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();const body=JSON.parse(raw);
+  // The ledger action accepts only paging controls; the linked address is server-owned.
+  // Use the caller JWT and existing RLS, never the service role for ledger reads.
+  if(body?.action==='ledger'){
+   if(!Object.keys(body).every(k=>['action','p_limit','p_before_at','p_before_key'].includes(k)))return out(400,{error:'Invalid ledger request'});
+   const own=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:'Bearer '+token}}});
+   const {action,...query}=body;
+   const ledger=await own.rpc('community_ledger_v1',query);
+   if(ledger.error||!ledger.data)return out(403,{error:'Ledger unavailable'});
+   const data=ledger.data;
+   if(data.wallet.status!=='linked')return out(200,data);
+   const address=data.wallet.address;decode(address);
+   const mint=Deno.env.get('PLAYGROUND_DEVNET_MINT')||'';
+   if(mint)decode(mint);
+   const holdings=await readDevnetHoldings(address,mint);
+   // Revalidate the current active session and exact wallet link after network I/O.
+   const link=await own.from('wallet_links').select('address,verified_at').maybeSingle();
+   if(link.error||!link.data||link.data.address!==address||Date.parse(link.data.verified_at)!==Date.parse(data.wallet.verifiedAt))return out(409,{error:'Wallet link unavailable'});
+   const states=[holdings.sol.status,holdings.token.status].filter(s=>s!=='not_configured');
+   return out(200,{...data,wallet:{...data.wallet,holdingsStatus:states.every(s=>s==='read')?'read':states.some(s=>s==='read')?'partial':'unavailable',holdings}});
+  }
   const user=u.data.user.id,address=String(body.address||''),key=decode(address);
   if(body.action==='challenge'){const r=await admin.rpc('new_wallet_challenge',{p_user:user,p_session:session,p_address:address,p_origin:origin});if(r.error)return out(409,{error:'Challenge unavailable'});return out(200,{id:r.data.id,message:message(r.data)})}
   if(body.action!=='confirm'||typeof body.id!=='string'||!/^[0-9a-f-]{36}$/i.test(body.id)||typeof body.signature!=='string'||body.signature.length>100)return out(400,{error:'Invalid proof'});

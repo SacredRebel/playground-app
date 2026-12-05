@@ -9,15 +9,21 @@ async function user(role){const email=crypto.randomUUID()+'@example.com';const u
 const [a,b,steward,admin]=await Promise.all([user(),user(),user('steward'),user('admin')]);
 const suffix=crypto.randomUUID(),nodes=['ledger-a-'+suffix,'ledger-b-'+suffix],mid='ledger-'+suffix,item='fixture-'+suffix;
 const ledger=(u,p={})=>u.c.rpc('community_ledger_v1',p);
+const edge=(u,body)=>fetch(url+'/functions/v1/wallet-proof',{method:'POST',headers:{origin:'http://127.0.0.1:8080',authorization:'Bearer '+u.session.access_token,apikey:process.env.ANON_KEY,'content-type':'application/json'},body:JSON.stringify(body)});
 try{
  assert.ok((await guest.rpc('community_ledger_v1')).error);
  assert.ok((await ledger(a,{p_limit:0})).error);
  assert.ok((await ledger(a,{p_limit:101})).error);
  assert.ok((await ledger(a,{p_before_key:'invalid'})).error);
  const empty=check(await ledger(a));assert.equal(empty.schemaVersion,1);assert.deepEqual(empty.items,[]);assert.equal(empty.nextCursor,null);assert.equal(empty.progress.verifiedXp,0);assert.equal(empty.wallet.status,'unlinked');assert.equal(empty.privatePractice,'excluded');assert.equal(empty.simulatedAchievements,'excluded');
+ const edgeEmpty=await edge(a,{action:'ledger'});assert.equal(edgeEmpty.status,200,await edgeEmpty.clone().text());assert.deepEqual(await edgeEmpty.json(),empty);
+ assert.equal((await edge(a,{action:'ledger',address:'11111111111111111111111111111111'})).status,400);
+ assert.equal((await edge(a,{action:'ledger',mint:'11111111111111111111111111111111'})).status,400);
  const row={name:'Disposable ledger fixture',description:'Local test only',region:'north-america',status:'verified',source_url:'https://example.com',consent_confirmed:true,verification_confirmed:true,public_opt_in:true,node_type:'community'};
  check(await service.from('nodes').insert(nodes.map(id=>({...row,id}))));
  for(const id of nodes)check(await a.c.rpc('join_community',{p_node:id}));
+ // Tie both timestamps deliberately to test the second ordering key.
+ check(await service.from('community_memberships').update({joined_at:'2026-01-01T00:00:00Z'}).eq('user_id',a.id));
  assert.equal(check(await ledger(a)).items.filter(x=>x.kind==='membership').length,2);
  assert.deepEqual(check(await ledger(b)).items,[]);
  const draft=check(await service.from('missions').select('*').eq('id','energy-04').eq('version',1).single());
@@ -51,6 +57,7 @@ try{
  check(await service.from('nodes').update({public_opt_in:false}).eq('id',nodes[1]));assert.equal(check(await ledger(a)).items.find(x=>x.kind==='membership').status,'unavailable');
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.session.access_token}}});
  check(await a.c.rpc('delete_my_account'));assert.ok((await stale.rpc('community_ledger_v1')).error);
+ assert.ok((await edge(a,{action:'ledger'})).status>=400);
  assert.equal(check(await service.from('community_item_grants_v1').select('*').eq('instance_id',i)).length,0);
  assert.equal(check(await service.from('community_memberships').select('*').eq('user_id',a.id)).length,0);
  assert.equal(check(await service.from('verified_contributions').select('*').eq('participant',a.id)).length,0);

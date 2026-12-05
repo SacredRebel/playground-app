@@ -117,8 +117,9 @@ jobs:
               cp /tmp/playground-b08/*_community_ledger.sql supabase/migrations/
               supabase migration up --local --include-all
             fi
-            node scripts/test-local-community-ledger.mjs
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
+            node scripts/test-devnet-holdings-read.mjs
+            node scripts/test-local-community-ledger.mjs
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
             node scripts/test-local-community-participation.mjs

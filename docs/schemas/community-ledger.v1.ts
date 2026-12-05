@@ -14,6 +14,15 @@ export type LedgerWallet =
  | {status:'unlinked';network:'devnet';holdingsStatus:'not_read'}
  | {status:'linked';network:'devnet';source:'wallet_links';address:string;verifiedAt:string;holdingsStatus:'not_read'};
 export type CommunityLedgerV1 = {schemaVersion:1;platformRole:'participant'|'steward'|'admin'|null;progress:LedgerProgress;progressSource:'get_progress';items:LedgerEntry[];nextCursor:LedgerCursor|null;wallet:LedgerWallet;privatePractice:'excluded';simulatedAchievements:'excluded'};
-// Existing devnet.ts readers consume the linked address and configured test mint.
-// Never treat a linked address or an unread/unavailable holding as a balance.
-// The SQL RPC never calls a chain or returns fabricated zero holdings.
+// SQL RPC never performs network I/O. wallet-proof action:'ledger' enriches only
+// the server-linked address using finalized devnet RPC reads, then rechecks RLS.
+export type DevnetAmount =
+ | {status:'read';source:'solana-devnet-rpc';baseUnits:string;decimals:number|null;slot:number;mint?:string}
+ | {status:'unavailable';source:'solana-devnet-rpc';mint?:string};
+export type LedgerHoldings = {sol:DevnetAmount;token:DevnetAmount|{status:'not_configured'};observedAt:string};
+export type CommunityLedgerWithHoldingsV1 = Omit<CommunityLedgerV1,'wallet'> & {
+ wallet:LedgerWallet | (Omit<Extract<LedgerWallet,{status:'linked'}>,'holdingsStatus'> & {holdingsStatus:'read'|'partial'|'unavailable';holdings:LedgerHoldings})
+};
+export type LedgerRequest = LedgerQuery & {action:'ledger'};
+// Optional approved backend-only PLAYGROUND_DEVNET_MINT; no mint configured by this change.
+// Never treat not_read, unavailable, or not_configured as a zero balance.
