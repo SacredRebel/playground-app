@@ -38,8 +38,9 @@ function Tile({title,children,placeholder}:{title:string;children:ReactNode;plac
 
 function Workspace({guest}:{guest:boolean}){
  const {session,profile,role}=useIdentity();const {data:progress}=useVerifiedProgress();const {value,loading,error}=useHigherSelf();const memberships=useMyCommunities();
- const [active,setActive]=useState<MissionInstance[]|null>(null);
- useEffect(()=>{let on=true;if(!session||!backend)return;adapter.getMyMissions().then(p=>{if(on)setActive(p.items.filter(i=>!DONE.has(i.state)))}).catch(()=>{if(on)setActive([])});return()=>{on=false}},[session]);
+ const [active,setActive]=useState<{state:'loading'|'error'}|{state:'ready';items:MissionInstance[]}>({state:'loading'});
+ const [attempt,setAttempt]=useState(0);
+ useEffect(()=>{let on=true;if(!session||!backend)return;setActive({state:'loading'});adapter.getMyMissions().then(p=>{if(on)setActive({state:'ready',items:p.items.filter(i=>!DONE.has(i.state))})}).catch(()=>{if(on)setActive({state:'error'})});return()=>{on=false}},[session,attempt]);
  const path=paths.find(p=>p.id===value.path);const review=reviewSections(role);
  const next=guest?{to:'/account?next=dashboard',label:'Sign in to begin'}:!value.name?{to:'/higher-self',label:'Create your Higher Self'}:session&&!memberships.data.length?{to:'/portal',label:'Find your community'}:{to:'/missions',label:'Choose a mission'};
  return <>
@@ -62,7 +63,7 @@ function Workspace({guest}:{guest:boolean}){
   </div>
   <section className="space-y-3 rounded-2xl border bg-card p-5" aria-labelledby="active-missions"><div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="active-missions" className="text-lg font-semibold">Active missions</h2><Link className="text-sm underline" to="/my-missions">My missions</Link></div>
    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-    <Tile title="🌱 Playground library">{!session?<p className="text-sm text-muted-foreground">Sign in to see the missions you accepted.</p>:active===null?<p role="status" className="text-sm">Loading…</p>:active.length?<ul className="space-y-1 text-sm">{active.slice(0,4).map(i=><li key={i.instanceId}><Link className="underline" to={'/missions/'+i.mission.id}>{i.mission.id}</Link> <span className="text-muted-foreground">· {i.state.replace(/_/g,' ')}</span></li>)}</ul>:<p className="text-sm">None active. <Link className="underline" to="/missions">Choose one</Link></p>}</Tile>
+    <Tile title="🌱 Playground library">{!session?<p className="text-sm text-muted-foreground">Sign in to see the missions you accepted.</p>:active.state==='loading'?<p role="status" className="text-sm">Loading…</p>:active.state==='error'?<div className="space-y-2"><p role="status" className="text-sm">Your missions are unavailable right now. No mission status has been confirmed.</p><Button type="button" size="sm" variant="outline" onClick={()=>setAttempt(n=>n+1)}>Retry active missions</Button></div>:active.state==='ready'&&active.items.length?<ul className="space-y-1 text-sm">{active.items.slice(0,4).map(i=><li key={i.instanceId}><Link className="underline" to={'/missions/'+i.mission.id}>{i.mission.id}</Link> <span className="text-muted-foreground">· {i.state.replace(/_/g,' ')}</span></li>)}</ul>:<p className="text-sm">None active. <Link className="underline" to="/missions">Choose one</Link></p>}</Tile>
     <Tile title="🏡 Community">{session&&memberships.data.length?<ul className="space-y-1 text-sm">{memberships.data.map(m=><li key={m.id}><Link className="underline" to={'/node/'+m.id}>{m.name}</Link></li>)}</ul>:<p className="text-sm text-muted-foreground">Join a verified community to see its missions. <Link className="underline" to="/portal">Community portal</Link></p>}</Tile>
     <Tile title="🏆 Playground challenges"><p className="text-sm text-muted-foreground">Team campaigns across regions.</p><Link className="text-sm underline" to="/challenges">See challenges</Link></Tile>
     <Tile title="💛 Personal" placeholder><p className="text-sm text-muted-foreground">Personal goals are coming.</p></Tile>
