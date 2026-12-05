@@ -68,7 +68,7 @@ export function CharacterStudio(){
  const download=<p className="text-xs text-muted-foreground">{error||'A realistic human is a 4–5 MB download from a pinned public repository, checked by its hash. Nothing about you is sent.'}</p>;
  return <div className="grid gap-4 lg:grid-cols-[3fr_2fr] lg:items-start" aria-label="Avatar System">
   <div className="contents lg:sticky lg:top-20 lg:block lg:space-y-3">
-   <div className="sticky top-16 z-10 h-[46dvh] min-h-[320px] overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_50%_35%,var(--pg-glow),var(--pg-card)_60%,var(--pg-bg))] shadow-[0_20px_60px_-20px_color-mix(in_srgb,var(--pg-bg)_80%,transparent)] lg:relative lg:top-0 lg:h-[64dvh] lg:min-h-[420px]" data-testid="avatar-stage">
+   <div className="sticky top-16 z-10 h-[46dvh] min-h-[320px] overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_50%_35%,var(--pg-glow),var(--pg-card)_60%,var(--pg-bg))] shadow-[0_20px_60px_-20px_color-mix(in_srgb,var(--pg-bg)_80%,transparent)] lg:relative lg:top-0 lg:h-[56dvh] lg:min-h-[420px]" data-testid="avatar-stage">
     <div className="absolute inset-0" aria-label="3D character preview">
      <Canvas dpr={[1,1.5]} camera={{position:[0,1.25,4.6],fov:32}} gl={{antialias:true,alpha:true}}>
       <hemisphereLight args={['#fff1d6','#1e2742',1.35]}/>

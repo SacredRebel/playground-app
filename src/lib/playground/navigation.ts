@@ -32,6 +32,7 @@ export const places:Record<string,Place>={
  '/dashboard':{label:'Dashboard',next:{to:'/missions',label:'Choose a mission',emoji:'🌱'}},
  '/avatar':{label:'Avatar System',parent:'/dashboard',next:{to:'/communities',label:'Walk into a community',emoji:'🏡'}},
  '/higher-self':{label:'Higher Self',parent:'/dashboard',next:{to:'/avatar',label:'Try your character',emoji:'👤'}},
+ '/higher-self/practice':{label:'Goals and practice',parent:'/dashboard',next:{to:'/missions',label:'Practise with a mission',emoji:'🌱'}},
  '/account':{label:'Profile',parent:'/dashboard',next:{to:'/higher-self',label:'Shape your Higher Self',emoji:'✨'}},
  '/connect':{label:'Connect',parent:'/dashboard',next:{to:'/communities',label:'Meet a community',emoji:'🏡'}},
  '/progress':{label:'Evolution',parent:'/dashboard',next:{to:'/missions',label:'Take the next mission',emoji:'🌱'}},

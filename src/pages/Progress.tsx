@@ -32,7 +32,7 @@ function Ring({xp,rank}:{xp:number;rank:string}){
 }
 
 export default function Progress(){
- const {data,error,connected,signedIn}=useVerifiedProgress();const {session}=useIdentity();
+ const {data,error,connected,signedIn}=useVerifiedProgress();const {session,loading}=useIdentity();
  const [opt,setOpt]=useState(false),[region,setRegion]=useState('global'),[filter,setFilter]=useState('global'),[category,setCategory]=useState('all'),[board,setBoard]=useState<Board|null>(null),[notice,setNotice]=useState('');
  useEffect(()=>{let active=true;setOpt(false);setRegion('global');if(backend&&session)backend.from('progression_preferences').select('leaderboard_opt_in,region').eq('user_id',session.user.id).maybeSingle().then(({data})=>{if(active&&data){setOpt(data.leaderboard_opt_in);setRegion(data.region)}});return()=>{active=false}},[session?.user.id]);
  useEffect(()=>{let active=true;setBoard(null);if(backend)backend.rpc('leaderboard',{p_region:filter,p_category:category}).then(({data,error})=>{if(active){if(error)setNotice(error.message);else setBoard(data as Board)}});return()=>{active=false}},[filter,category,opt]);
@@ -44,10 +44,9 @@ export default function Progress(){
   setNotice(error?error.message:'Preference saved. Refresh the board to see changes.');
   if(!error){const r=await backend.rpc('leaderboard',{p_region:filter,p_category:category});if(!r.error)setBoard(r.data as Board)}
  }
- const shown=data??(signedIn?null:demo),next=shown?nextRank(shown.verifiedXp):null;
+ const shown=data??(signedIn||loading?null:demo),next=shown?nextRank(shown.verifiedXp):null;
  const most=Math.max(1,...Object.values(shown?.skills??{}));
- return <MePage>
-  <header><h1 className="text-3xl font-bold">Your Higher Self evolution</h1><p className="text-muted-foreground">Grow through verified contribution. XP is nontransferable, has no cash value and is not a measure of spiritual worth.</p></header>
+ return <MePage emoji="🌱" eyebrow="Evolution" title="Your Higher Self evolution" purpose="Grow through verified contribution. XP is nontransferable, has no cash value and is not a measure of spiritual worth.">
   {error&&<p role="alert">{error}</p>}
   {!shown&&<p role="status" className={card}>{error?'Your progress could not be loaded.':'Loading your verified progress…'}</p>}
   {shown&&<>

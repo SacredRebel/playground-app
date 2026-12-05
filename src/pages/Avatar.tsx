@@ -16,12 +16,7 @@ export default function Avatar() {
   const { data: progress } = useVerifiedProgress();
   const { hash } = useLocation();
   return (
-    <MePage width="max-w-6xl">
-      <header>
-        <p className="text-sm text-muted-foreground">Avatar System</p>
-        <h1 className="text-3xl font-bold">Avatar Creation Studio</h1>
-        <p className="text-muted-foreground">Your human, your colours, your movements. Changes show at once; save to keep your name, colours and path.</p>
-      </header>
+    <MePage width="xl" emoji="👤" eyebrow="Avatar System" title="Avatar Creation Studio" purpose="Your human, your colours, your movements. Changes show at once; save to keep your name, colours and path.">
 
       <CharacterStudio />
 
