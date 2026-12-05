@@ -14,6 +14,10 @@ permissions:
 jobs:
   local:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        practice: [fresh, upgrade]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +43,14 @@ jobs:
             supabase migration new integrator_social
             cat supabase/schema-drafts/social-world.sql supabase/schema-drafts/connect-network.sql > "$(find supabase/migrations -name '*_integrator_social.sql' | head -1)"
           fi
+          # B-06: pin the exact CLI-created file from accepted fresh run 47492871324.
+          test -f supabase/migrations/20261205071253_personal_practice.sql
+          test "$(find supabase/migrations -name '*_personal_practice.sql' | wc -l)" -eq 1
+          cmp supabase/migrations/20261205071253_personal_practice.sql supabase/schema-drafts/personal-practice.sql
+          if test "${{ matrix.practice }}" = upgrade; then
+            # Start with the pre-B-06 baseline; keep the exact forward file outside the tree.
+            mv supabase/migrations/20261205071253_personal_practice.sql /tmp/playground-personal-practice.sql
+          fi
           test -f supabase/migrations/20261201233459_community_participation.sql
           test -f supabase/migrations/20261201205906_reward_qa.sql
           test -f supabase/migrations/20261202031741_community_applications.sql
@@ -63,6 +75,17 @@ jobs:
             set +a
             node scripts/test-local-disabled-legacy.mjs
             node scripts/test-local-identity.mjs
+            if test "${{ matrix.practice }}" = upgrade; then
+              # Upgrade the already initialized disposable baseline; no hosted connection.
+              supabase migration up --help
+              mv /tmp/playground-personal-practice.sql supabase/migrations/20261205071253_personal_practice.sql
+              # Disposable world/social drafts get later CLI timestamps. Include the one
+              # earlier missing pinned migration; never run this command against hosted.
+              supabase migration up --local --include-all
+              cmp supabase/migrations/20261205071253_personal_practice.sql supabase/schema-drafts/personal-practice.sql
+              node scripts/test-local-identity.mjs
+            fi
+            node scripts/test-local-personal-practice.mjs
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
@@ -90,7 +113,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: authenticated-local-journey
+          name: authenticated-local-journey-${{ matrix.practice }}
           path: artifacts/journey/
       - name: Stop disposable stack
         if: always()
