@@ -61,6 +61,18 @@ jobs:
           if test "${{ matrix.practice }}" = upgrade; then
             rm "$B07"
           fi
+          # B-08 candidate: generate only via pinned CLI, then pin accepted artifact in a follow-up.
+          mkdir -p /tmp/playground-b08
+          if ! find supabase/migrations -name '*_community_ledger.sql' | grep -q .; then
+            sleep 1
+            supabase migration new community_ledger
+            cp supabase/schema-drafts/community-ledger.sql "$(find supabase/migrations -name '*_community_ledger.sql' | head -1)"
+          fi
+          B08="$(find supabase/migrations -name '*_community_ledger.sql' | head -1)"
+          test "$(find supabase/migrations -name '*_community_ledger.sql' | wc -l)" -eq 1
+          cmp "$B08" supabase/schema-drafts/community-ledger.sql
+          cp "$B08" /tmp/playground-b08/
+          if test "${{ matrix.practice }}" = upgrade; then rm "$B08"; fi
           test -f supabase/migrations/20261201233459_community_participation.sql
           test -f supabase/migrations/20261201205906_reward_qa.sql
           test -f supabase/migrations/20261202031741_community_applications.sql
@@ -101,6 +113,11 @@ jobs:
               supabase migration up --local --include-all
             fi
             node scripts/test-local-interface-preferences.mjs
+            if test "${{ matrix.practice }}" = upgrade; then
+              cp /tmp/playground-b08/*_community_ledger.sql supabase/migrations/
+              supabase migration up --local --include-all
+            fi
+            node scripts/test-local-community-ledger.mjs
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
@@ -135,6 +152,11 @@ jobs:
         with:
           name: interface-preferences-migration-${{ matrix.practice }}
           path: /tmp/playground-b07/*_interface_preferences.sql
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: community-ledger-migration-${{ matrix.practice }}
+          path: /tmp/playground-b08/*_community_ledger.sql
       - name: Stop disposable stack
         if: always()
         run: supabase stop --no-backup
