@@ -3,7 +3,7 @@
 create table public.personal_goals (
  user_id uuid not null references auth.users(id) on delete cascade,
  goal_id uuid not null,
- title text not null check(char_length(btrim(title)) between 1 and 120),
+ title text not null check(char_length(title) between 1 and 120 and char_length(btrim(title))>=1),
  status text not null default 'active' check(status in ('active','completed','archived')),
  primary key(user_id,goal_id)
 );
