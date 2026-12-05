@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Bell, Box, CalendarDays, ChevronRight, Compass, Gamepad2, Globe2, GraduationCap, House, Leaf, MapPin, Radio, Search, Settings, Sparkles, UserRound, Users } from 'lucide-react';
+import { ArrowRight, Bell, Box, CalendarDays, ChevronRight, Compass, Gamepad2, Globe2, GraduationCap, House, Leaf, MapPin, Menu, Radio, Search, Settings, Sparkles, UserRound, Users } from 'lucide-react';
 import { LemuriaMark } from './LemuriaSidebar';
 import { useHigherSelf } from '../hooks/useHigherSelf';
 import { useVerifiedProgress } from '../hooks/useVerifiedProgress';
 import { useIdentity } from '../contexts/IdentityContext';
 import { adapter, isPreview, type MissionSummary } from '../lib/playground/adapter';
 import { paths } from '../lib/playground/higher-self';
+import { nextRank } from '../lib/playground/ranks';
+import { sanctuaryRoot, type SanctuaryManifest } from '../lib/playground/sanctuary';
 import './world-portal-hub.css';
 
 const sanctuary = '/worlds/lemurian-sanctuary';
@@ -25,11 +27,41 @@ const cards = [
   ['/world-builder', 'Create & Build', 'Design your own world', Box, 'build'],
 ] as const;
 
+function VillageMapLink() {
+  const [manifest, setManifest] = useState<SanctuaryManifest>();
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(sanctuaryRoot + 'manifest.json', { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (data?.schema === 'lemuria-world-asset/v1' && Array.isArray(data.districts) && !controller.signal.aborted) {
+          setManifest(data);
+        }
+      })
+      .catch(() => { /* The link works without the map preview. */ });
+    return () => controller.abort();
+  }, []);
+
+  return (
+    <Link className="hub-map" to={village + '#village-guide'} aria-label="Open village map">
+      {manifest ? <span className="hub-map-plot" aria-hidden="true">
+        <span className="hub-map-north">N</span>
+        {manifest.districts?.map(district => <span key={district.id} className="hub-map-point" title={district.label}
+          style={{ left: (district.x - manifest.bounds.minX) / (manifest.bounds.maxX - manifest.bounds.minX) * 100 + '%',
+            top: (district.z - manifest.bounds.minZ) / (manifest.bounds.maxZ - manifest.bounds.minZ) * 100 + '%' }}/>)}
+      </span> : <Compass size={30}/>}
+      <span>Village map</span>
+    </Link>
+  );
+}
+
 export function WorldPortalHub() {
   const navigate = useNavigate();
   const { profile, session } = useIdentity();
   const { value } = useHigherSelf();
   const { data: progress, error: progressError } = useVerifiedProgress();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const upcomingRank = progress && nextRank(progress.verifiedXp);
   const [query, setQuery] = useState('');
   const [missions, setMissions] = useState<MissionSummary[]>();
   const [missionError, setMissionError] = useState(false);
@@ -54,17 +86,19 @@ export function WorldPortalHub() {
           if (query.trim()) navigate('/missions?q=' + encodeURIComponent(query.trim()));
         }}>
           <button type="submit" aria-label="Submit mission search"><Search size={17}/></button>
-          <input aria-label="Search missions" placeholder="Search missions…" value={query} onChange={event => setQuery(event.target.value)} maxLength={100}/>
+          <input type="search" aria-label="Search missions" placeholder="Search missions…" value={query} onChange={event => setQuery(event.target.value)} maxLength={100}/>
         </form>
         <div className="hub-header-links">
           <Link aria-label="Connect inbox" to="/connect"><Bell size={20}/></Link>
           <Link aria-label="Communities" to="/communities"><Users size={21}/></Link>
           <Link aria-label="My account" to="/account"><UserRound size={20}/></Link>
+          <button className="hub-menu-toggle" type="button" aria-label="Playground menu" aria-expanded={menuOpen}
+            aria-controls="hub-navigation" onClick={() => setMenuOpen(open => !open)}><Menu size={20}/></button>
         </div>
       </header>
       <div className="hub-grid">
-        <nav className="hub-nav hub-glass" aria-label="Playground">
-          {nav.map(([to, label, Icon]) => <Link key={label} to={to} aria-current={to === '/world-portal' ? 'page' : undefined}><Icon size={19}/>{label}</Link>)}
+        <nav id="hub-navigation" className="hub-nav hub-glass" data-open={menuOpen} aria-label="Playground">
+          {nav.map(([to, label, Icon]) => <Link key={label} to={to} onClick={() => setMenuOpen(false)} aria-current={to === '/world-portal' ? 'page' : undefined}><Icon size={19}/>{label}</Link>)}
         </nav>
         <section className="hub-profile hub-glass" aria-labelledby="hub-profile-title">
           <Link to="/higher-self" className="hub-portrait" aria-label="Customize my Higher Self"><UserRound size={58}/></Link>
@@ -74,6 +108,10 @@ export function WorldPortalHub() {
             <span>{progress?.rank ?? 'Verified progress'}</span>
             <strong>{progress ? progress.verifiedXp.toLocaleString() + ' XP' : progressError ? 'Unavailable' : session ? 'View' : 'Sign in'}</strong>
           </Link>
+          {progress && upcomingRank && <div className="hub-rank-meter">
+            <progress aria-label={'Verified XP toward ' + upcomingRank.rank} value={progress.verifiedXp} max={upcomingRank.xp}/>
+            <small>{(upcomingRank.xp - progress.verifiedXp).toLocaleString()} XP to {upcomingRank.rank}</small>
+          </div>}
           <div className="hub-profile-links">
             <Link to="/higher-self"><Sparkles/>Higher Self</Link>
             <Link to="/my-missions"><Leaf/>My missions</Link>
@@ -91,7 +129,7 @@ export function WorldPortalHub() {
               <Link to={village + '#sanctuary-xr'}><Gamepad2 size={18}/>AR / VR</Link>
             </nav>
           </div>
-          <Link className="hub-map" to={village + '#village-guide'} aria-label="Open village map"><Compass size={32}/><span>Village map</span></Link>
+          <VillageMapLink/>
           <div className="hub-world-entry">
             <button type="button" onClick={() => navigate(sanctuary)}><Compass size={19}/>Enter Lemuria</button>
             <Link to={village}><MapPin size={18}/>Explore the village</Link>
@@ -108,7 +146,7 @@ export function WorldPortalHub() {
           </section>
           <section className="hub-paper">
             <div className="hub-panel-title"><h2><Radio size={18}/>Gather Together</h2></div>
-            <div className="hub-gather"><span className="hub-mission-art"/><div><strong>Community Circle</strong><p>Meet other travelers in the shared Sanctuary.</p><Link to={sanctuary}>Enter Sanctuary <ArrowRight size={13}/></Link></div></div>
+            <div className="hub-gather"><span className="hub-mission-art"/><div><strong>Community Circle</strong><p>Open the Sanctuary to see available room options.</p><Link to={sanctuary}>Enter Sanctuary <ArrowRight size={13}/></Link></div></div>
           </section>
         </aside>
         <nav className="hub-launchers" aria-label="Playground tools">

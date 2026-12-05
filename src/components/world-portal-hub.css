@@ -107,3 +107,23 @@
   .hub-tile { gap: 5px; padding: 8px; font-size: 13px; }
   .hub-tile svg:first-child { width: 19px; }
 }
+
+.hub-header-links .hub-menu-toggle { display: none; }
+.hub-map-plot {
+  width: 47px; height: 47px; position: relative; border-radius: 50%; border: 1px solid #c7e7dc77;
+  background: linear-gradient(90deg,transparent 48%,#d6eadf55 49%,#d6eadf55 51%,transparent 52%),
+    linear-gradient(transparent 48%,#d6eadf55 49%,#d6eadf55 51%,transparent 52%);
+}
+.hub-map-north { position: absolute; top: 0; left: 50%; translate: -50% 0; color: #fff5d5; font-size: 9px; }
+.hub-map-point { position: absolute; translate: -50% -50%; width: 6px; height: 6px; border: 1px solid white; border-radius: 50%; background: #86ebcd; box-shadow: 0 0 5px #86ebcd; }
+.hub-rank-meter { display: grid; gap: 4px; margin-block: 8px 0; color: #f1e5cc; }
+.hub-rank-meter progress { width: 100%; height: 7px; accent-color: #e5c47c; }
+.hub-rank-meter small { font-size: 11px; }
+@media(max-width:520px) {
+  .hub-header-links { order: 2; }
+  .hub-header-links a, .hub-header-links .hub-menu-toggle { width: 32px; height: 34px; }
+  .hub-header-links .hub-menu-toggle { display: grid; place-items: center; border: 1px solid #d8e5df69; border-radius: 8px; }
+  .hub-nav { display: none; }
+  .hub-nav[data-open="true"] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hub-rank-meter { grid-column: 1/-1; }
+}
