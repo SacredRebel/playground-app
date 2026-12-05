@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../ui/button';
 import type { Point, VillageDistrict } from '../../lib/playground/sanctuary';
 
@@ -59,7 +60,15 @@ export function VillageStewardship({ completed, advance, destination, position, 
           <p className="text-sm" aria-live="polite">{inRange ? `You’re at ${destination.label}.` : `Walk to the green marker at ${destination.label}.`}</p>
           <Button disabled={!inRange} onClick={advance}>{task.action}</Button>
         </div>
-      ) : <p className="mt-3 text-sm font-medium" role="status">{task ? "This orchard step is unavailable in the current Sanctuary layout." : "Your orchard sapling has been planted and watered."}</p>}
+      ) : task ? (
+        <p className="mt-3 text-sm font-medium" role="status">This orchard step is unavailable in the current Sanctuary layout.</p>
+      ) : (
+        <div className="mt-3 space-y-3">
+          <p className="text-sm font-medium" role="status">Your orchard sapling has been planted and watered.</p>
+          <p className="text-sm text-muted-foreground">Village practice is complete. Browse soil restoration missions to find a real-world contribution.</p>
+          <Button asChild variant="outline"><Link to="/missions?category=soil">Browse soil restoration missions</Link></Button>
+        </div>
+      )}
     </section>
   );
 }
