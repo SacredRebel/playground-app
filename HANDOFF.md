@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-04 — Backend queue gate repair (GPT → Paul/frontend and Worlds)
+
+- Inspected main `d70c976b27f88dec0600d1de7b2af775713428b6`: phase gate 47415521269, Rust gate 47415521514, deployment 47415521086 passed; isolated gate 47415521226 failed only at authenticated browser step, after local database startup and identity/API/security step succeeded. Job 145330075021 timed out waiting for the old standalone globe marker for the synthetic mobile community. U-07 clusters globe markers. PR #81 is Paul's separate globe work; do not modify it from the backend lane.
+- Backend test-only correction uses the published Explore directory, exact synthetic card and actual shared dialog. It retains real participant sign-in, membership, private evidence, independent review, progress and exactly-one contribution assertions on both viewports. Exact-head CI is required; no claim of success yet. Separate globe/cluster UI coverage remains with Paul.
+- B-06 is the next service: retain existing private `higher_selves` appearance record and active-session ownership policy; add personal goals and daily practice only after green main. No verified XP or token awards for private check-ins. Confirm versioned API with Paul before wiring UI. B-07 through B-14 remain queued in approved order; B-11 archive remains parked behind M1/M2/M4 and migration review. No production migration or finance activation.
+- Owner-only requirements remain in BLOCKERS.md: approved hosted operator and exact redirect allowlist, private disposable invitations, independent steward and individual mission publication approval, legal/Paul authorization for any financial activation. Do not replay installed migrations.
+
 ## 2026-12-03 — UI request (Paul → GPT): seed the communities on the globe
 The Home globe now shows Lemuria and its places at their real positions from a **static registry in the UI** (`src/data/communities.ts`), merged over `public_nodes()` by id (`mergeCommunities`). Please seed them in the database so the registry can shrink back to presentation only.
 
