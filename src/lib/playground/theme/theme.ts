@@ -118,7 +118,7 @@ export function themeVars(input: Theme): Record<string, string> {
   const mutedCandidate = ensureContrast(muted, [t.card, subtle]);
   const mutedText = meets(mutedCandidate, [t.card, subtle]) ? mutedCandidate : t.text;
   const inputCandidate = ensureContrast(mixHex(t.card, t.text, 0.22), [t.card, t.background, subtle], 3);
-  const input = meets(inputCandidate, [t.card, t.background, subtle], 3) ? inputCandidate : t.text;
+  const inputBorder = meets(inputCandidate, [t.card, t.background, subtle], 3) ? inputCandidate : t.text;
   const ringCandidate = ensureContrast(t.accent, [t.card, t.background, subtle], 3);
   const ring = meets(ringCandidate, [t.card, t.background, subtle], 3) ? ringCandidate : t.text;
   const line = mixHex(t.card, t.text, 0.22);
@@ -126,7 +126,7 @@ export function themeVars(input: Theme): Record<string, string> {
     '--background': hsl(t.background), '--foreground': hsl(t.text), '--card': hsl(t.card), '--card-foreground': hsl(t.text),
     '--popover': hsl(t.card), '--popover-foreground': hsl(t.text), '--primary': hsl(t.accent), '--primary-foreground': hsl(onAccent),
     '--secondary': hsl(subtle), '--secondary-foreground': hsl(t.text), '--muted': hsl(subtle), '--muted-foreground': hsl(mutedText),
-    '--accent': hsl(subtle), '--accent-foreground': hsl(t.text), '--border': hsl(line), '--input': hsl(input), '--ring': hsl(ring),
+    '--accent': hsl(subtle), '--accent-foreground': hsl(t.text), '--border': hsl(line), '--input': hsl(inputBorder), '--ring': hsl(ring),
     '--pg-bg': t.background, '--pg-glow': t.glow, '--pg-card': t.card, '--pg-accent': t.accent, '--pg-text': t.text, '--pg-on-accent': onAccent,
     '--pg-radius': t.radius === 'round' ? '1.5rem' : '0.9rem', '--pg-heading-font': FONTS[t.font], '--pg-scheme': light ? 'light' : 'dark',
     '--pg-card-alpha': t.cardStyle === 'glass' ? '.82' : '1', '--pg-card-shadow': t.cardStyle === 'soft' ? '0 18px 48px -20px' : t.cardStyle === 'glass' ? '0 18px 48px -24px' : '0 0 0 0',
