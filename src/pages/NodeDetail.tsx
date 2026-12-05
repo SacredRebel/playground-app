@@ -7,6 +7,7 @@ import {Button} from '../components/ui/button';
 import {useNodeCatalog} from '../hooks/useNodes';
 import {useEffect,useState} from 'react';
 import {Glyph} from '../components/theme/Glyph';
+import {worldFor} from '../lib/playground/worlds';
 import {WorldCards} from '../components/community/WorldCards';
 
 const EMOJI:Record<string,string>={network:'🌍',property:'🏡',community:'🌱'};
@@ -37,6 +38,7 @@ export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
    {node.listed&&<p className={SOFT+' border-dashed text-sm'}>Listed from a public map. Nobody from this place has claimed it on Playground yet, so nothing here is verified.</p>}
    {node.status==='proposal'&&<p className={SOFT+' text-sm'}>Proposal only. No private land access or on-site missions authorized.</p>}
    {node.worldsUrl&&<Button asChild className="w-full"><a href={node.worldsUrl} target="_blank" rel="noreferrer"><Globe2 className="h-4 w-4" aria-hidden/>{`Enter ${node.name} Worlds`}</a></Button>}
+   {worldFor(node.id)&&<Button asChild variant="outline" className="w-full"><Link to={'/enter/'+node.id}><span aria-hidden><Glyph e="🌎"/></span>Walk in with your character</Link></Button>}
    {node.officialUrl&&<Button asChild variant="outline" className="w-full"><a href={node.officialUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" aria-hidden/>Official site</a></Button>}
    {id==='lemuria'&&<section className="space-y-2"><h3 className="font-semibold">Lemuria's seven worlds</h3><WorldCards compact/></section>}
    {registry||node.online?<Button asChild variant="outline" className="w-full"><Link onClick={onClose} to="/missions"><Target className="h-4 w-4" aria-hidden/>Missions</Link></Button>

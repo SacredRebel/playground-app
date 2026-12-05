@@ -21,7 +21,7 @@ export function menu(role:string|null,finance:boolean):MenuGroup[]{
  if(finance)end.push({path:'/wallet',label:'Wallet',detail:'Test network only',emoji:'👛'});
  if(role==='steward'||role==='admin')end.push({path:'/steward-review',label:'Steward',detail:'Review and manage contributions',emoji:'🛡️'});
  end.push({path:'/settings',label:'Settings',detail:'Make Playground yours',emoji:'⚙️'});
- return [{label:null,items:[{path:'/',label:'Globe Home',detail:'Discover communities across Earth',emoji:'🌍'},{path:'/dashboard',label:'Dashboard',detail:'Today: your self, missions and evolution',emoji:'☀️'},{path:'/missions',label:'Missions',detail:'Contribute to the real world',emoji:'🌱'},{path:'/avatar',label:'Avatar System',detail:'Your character and its movements',emoji:'👤'},{path:'/explore',label:'Explore',detail:'Every community and world: list, map, globe',emoji:'🌎'}]},{label:'Create',items:create},{label:null,items:end}];
+ return [{label:null,items:[{path:'/',label:'Globe Home',detail:'Discover communities across Earth',emoji:'🌍'},{path:'/home',label:'Home',detail:'Your own space and your phone',emoji:'🏠'},{path:'/dashboard',label:'Dashboard',detail:'Today: your self, missions and evolution',emoji:'☀️'},{path:'/missions',label:'Missions',detail:'Contribute to the real world',emoji:'🌱'},{path:'/avatar',label:'Avatar System',detail:'Your character and its movements',emoji:'👤'},{path:'/explore',label:'Explore',detail:'Every community and world: list, map, globe',emoji:'🌎'}]},{label:'Create',items:create},{label:null,items:end}];
 }
 // Every page's place in Playground: its label, the page above it, and one next step.
 // Paths with ":id" match one dynamic segment. Root of every breadcrumb is Playground (the globe home).
@@ -29,6 +29,7 @@ export type Step={to:string;label:string;emoji:string};
 export type Place={label:string;parent?:string;next:Step;staff?:boolean;finance?:boolean};
 export const ROOT={to:'/',label:'Playground'};
 export const places:Record<string,Place>={
+ '/home':{label:'Home',next:{to:'/missions',label:'Take a mission',emoji:'🌱'}},
  '/dashboard':{label:'Dashboard',next:{to:'/missions',label:'Choose a mission',emoji:'🌱'}},
  '/avatar':{label:'Avatar System',parent:'/dashboard',next:{to:'/communities',label:'Walk into a community',emoji:'🏡'}},
  '/higher-self':{label:'Higher Self',parent:'/dashboard',next:{to:'/avatar',label:'Try your character',emoji:'👤'}},

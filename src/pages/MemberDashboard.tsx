@@ -1,6 +1,6 @@
 import {ContributionPreferences} from '../components/ContributionPreferences';
 import {Link} from 'react-router-dom';
-import {useEffect,useState,type ReactNode} from 'react';
+import type {ReactNode} from 'react';
 import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {PageHeader} from '../components/PageHeader';
@@ -11,18 +11,16 @@ import {Figure} from '../components/profile/ProfileSummary';
 import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import {useHigherSelf} from '../hooks/useHigherSelf';
 import {useMyCommunities} from '../hooks/useCommunityParticipation';
-import {adapter} from '../lib/playground/adapter';
+import {useActiveMissions} from '../hooks/useActiveMissions';
 import {paths} from '../lib/playground/higher-self';
 import {memberSections,quickLinks,reviewSections} from '../lib/playground/member-dashboard';
 import {FINANCE_PAGES} from '../lib/flags';
-import type {MissionInstance} from '../../docs/missions/adapter-contract.v1';
 import {ArrowRight} from 'lucide-react';
 import {Glyph} from '../components/theme/Glyph';
 // Paul's original emoji language, in memberSections order.
 const icons=['👤','🔗','🌱','📋','🌍','✨','🏗️','🏡','🛠️','⚙️'];
 const EYEBROW='text-xs uppercase tracking-[.2em] text-primary/80';
 const SOFT='text-sm text-primary';
-const DONE=new Set(['verified','rejected','cancelled','expired']);
 
 export default function MemberDashboard(){
  const {session,loading}=useIdentity();const guest=Boolean(backend&&!session);
@@ -38,8 +36,7 @@ function Tile({title,children,placeholder}:{title:string;children:ReactNode;plac
 
 function Workspace({guest}:{guest:boolean}){
  const {session,profile,role}=useIdentity();const {data:progress}=useVerifiedProgress();const {value,loading,error}=useHigherSelf();const memberships=useMyCommunities();
- const [active,setActive]=useState<MissionInstance[]|null>(null);
- useEffect(()=>{let on=true;if(!session||!backend)return;adapter.getMyMissions().then(p=>{if(on)setActive(p.items.filter(i=>!DONE.has(i.state)))}).catch(()=>{if(on)setActive([])});return()=>{on=false}},[session]);
+ const active=useActiveMissions();
  const path=paths.find(p=>p.id===value.path);const review=reviewSections(role);
  const next=guest?{to:'/account?next=dashboard',label:'Sign in to begin'}:!value.name?{to:'/higher-self',label:'Create your Higher Self'}:session&&!memberships.data.length?{to:'/portal',label:'Find your community'}:{to:'/missions',label:'Choose a mission'};
  return <>
@@ -52,7 +49,7 @@ function Workspace({guest}:{guest:boolean}){
      {value.name&&!loading&&!error&&<p className="text-sm text-muted-foreground">Contribution path: {path?.label}</p>}
     </div></div>
     {session&&<p className="mt-2 text-sm text-muted-foreground">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}
-    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/higher-self">Create or edit avatar</Link></Button><Button asChild variant="outline"><Link to="/avatar">Avatar System</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
+    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/home"><span aria-hidden><Glyph e="🏠"/></span> Home</Link></Button><Button asChild variant="outline"><Link to="/higher-self">Create or edit avatar</Link></Button><Button asChild variant="outline"><Link to="/avatar">Avatar System</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
    </section>
    <section className="flex flex-col justify-between gap-3 rounded-2xl border border-primary/60 bg-card p-5 shadow-[0_0_40px_-12px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]" aria-labelledby="next-step"><div><p className={SOFT}>☀️ One next step</p><h2 id="next-step" className="mt-2 text-2xl font-semibold">{next.label}</h2></div><Button asChild size="lg"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button></section>
   </div>

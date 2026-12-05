@@ -36,6 +36,8 @@ import Account from "./pages/Account";
 import Privacy from "./pages/Privacy";
 import Help from "./pages/Help";
 import Home from "./pages/Home";
+import MyHome from "./pages/MyHome";
+import EnterWorld from "./pages/EnterWorld";
 import Settings from "./pages/Settings";
 import Avatar from "./pages/Avatar";
 import Create from "./pages/Create";
@@ -99,6 +101,8 @@ function AppRoutes() {
       <NightShell />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/home" element={<MyHome />} />
+        <Route path="/enter/:communityId" element={<EnterWorld />} />
         <Route path="/avatar" element={<Avatar />} />
         {/* Explore merges Explore Worlds, Communities and the Community portal; the old URLs open it with a preset view. */}
         {["/explore", "/worlds", "/communities", "/portal"].map(path => <Route key={path} path={path} element={<Explore />} />)}
