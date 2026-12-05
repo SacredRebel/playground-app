@@ -1,4 +1,4 @@
-import {normalizeStyle,readStyle,styleKey} from '../lib/playground/avatar-style';
+import {normalizeStyle,readStyle,styleKey} from '../character/avatar-style';
 import {useEffect,useState} from 'react';
 import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';

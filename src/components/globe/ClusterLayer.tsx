@@ -68,16 +68,17 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
     if (!points.current) return;
     points.current.updateWorldMatrix(true, false);
     const m = points.current.matrixWorld;
-    const screen = [];
+    const screen = [], ring = [];
     for (let i = 0; i < nodes.length; i++) {
       world.copy(local[i]).applyMatrix4(m);
       toCam.copy(camera.position).sub(world).normalize();
       if (nodes[i].online ? hiddenByEarth(camera.position, world) : world.dot(toCam) / world.length() < 0.12) continue; // behind the Earth
       ndc.copy(world).project(camera);
       if (Math.abs(ndc.x) > 1.1 || Math.abs(ndc.y) > 1.1) continue;
-      screen.push({ id: nodes[i].id, x: (ndc.x + 1) * 0.5 * size.width, y: (1 - ndc.y) * 0.5 * size.height, rank: nodeRank(nodes[i]) });
+      (nodes[i].online ? ring : screen).push({ id: nodes[i].id, x: (ndc.x + 1) * 0.5 * size.width, y: (1 - ndc.y) * 0.5 * size.height, rank: nodeRank(nodes[i]) });
     }
-    const cs = clusterByScreen(screen, 130, 30), sig = clusterSignature(cs);
+    // An online community floats on the ring and never hides a place on the ground (or the other way round).
+    const cs = [...clusterByScreen(screen, 130, 30), ...clusterByScreen(ring, 130, 30)], sig = clusterSignature(cs);
     clusters.current = cs;
     if (sig !== signature.current) { signature.current = sig; onClusters(cs); }
     for (const c of cs) { const el = elements.current.get(c.lead); if (el) el.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, -50%)`; }

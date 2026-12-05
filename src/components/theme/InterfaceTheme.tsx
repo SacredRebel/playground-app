@@ -1,6 +1,7 @@
 import {createContext,useContext,useEffect,useMemo,useState,type ReactNode} from 'react';
 import {useReducedMotion} from 'framer-motion';
 import {useIdentity} from '../../contexts/IdentityContext';
+import {useSettings} from '../../contexts/SettingsContext';
 import {DEFAULT_THEME,themeVars,type Theme} from '../../lib/playground/theme/theme';
 import {findTheme,themeStore,type ThemeState} from '../../lib/playground/theme/storage';
 
@@ -15,7 +16,8 @@ export function InterfaceThemeProvider({children}: {children: ReactNode}) {
   const {session} = useIdentity(); const uid = session?.user.id ?? 'guest';
   const [state, setState] = useState<ThemeState>(() => themeStore.load(uid));
   const [draft, setDraft] = useState<Theme | null>(null);
-  const reduced = Boolean(useReducedMotion());
+  const {settings} = useSettings();
+  const reduced = Boolean(useReducedMotion()) || settings.reducedMotion;
   useEffect(() => { setState(themeStore.load(uid)); setDraft(null); }, [uid]);
   const theme = draft ?? findTheme(state);
   useEffect(() => {

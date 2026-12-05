@@ -1,5 +1,5 @@
 import {buildHumanPilot} from './avatar-pilot.mjs';
-import manifest from '../../data/stock-human-avatars.v1.json';
+import manifest from './data/stock-human-avatars.v1.json';
 export const stockAvatars=manifest.assets;
 export async function downloadStockAvatar(id:string,signal?:AbortSignal):Promise<File>{
  const a=stockAvatars.find(x=>x.id===id);if(!a)throw Error('Unknown stock character.');

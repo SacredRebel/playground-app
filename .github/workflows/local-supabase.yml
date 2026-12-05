@@ -51,13 +51,9 @@ jobs:
             # Start with the pre-B-06 baseline; keep the exact forward file outside the tree.
             mv supabase/migrations/20261205071253_personal_practice.sql /tmp/playground-personal-practice.sql
           fi
-          # B-07 candidate: generate in disposable CI, then pin accepted bytes in follow-up.
-          if ! find supabase/migrations -name '*_interface_preferences.sql' | grep -q .; then
-            sleep 1
-            supabase migration new interface_preferences
-            cp supabase/schema-drafts/interface-preferences.sql "$(find supabase/migrations -name '*_interface_preferences.sql' | head -1)"
-          fi
-          B07="$(find supabase/migrations -name '*_interface_preferences.sql')"
+          # B-07: pin exact CLI-generated migration from accepted fresh run 47547118527.
+          B07="supabase/migrations/20261205171922_interface_preferences.sql"
+          test -f "$B07"
           test "$(find supabase/migrations -name '*_interface_preferences.sql' | wc -l)" -eq 1
           cmp "$B07" supabase/schema-drafts/interface-preferences.sql
           mkdir -p /tmp/playground-b07
