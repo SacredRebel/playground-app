@@ -62,8 +62,18 @@ try {
     assert.match(page.url(), /district=orchard#village-guide$/);
     await page.reload();
     await page.getByRole('button', { name: 'Community Orchard', exact: true, pressed: true }).waitFor();
+    const guide = page.getByRole('region', { name: 'Village guide' });
+    await guide.getByRole('button', { name: 'Market Square' }).click();
+    assert.match(page.url(), /district=market#village-guide$/);
+    await page.reload();
+    await guide.getByRole('button', { name: 'Market Square', pressed: true }).waitFor();
+
     await page.goBack();
+    await map.locator('.hub-map-point').nth(3).waitFor();
+    await page.route('**/worlds/lemurian-sanctuary/manifest.json', route => route.fulfill({ status: 503 }), { times: 1 });
     await map.click();
+    await page.getByRole('alert').filter({ hasText: 'Sanctuary unavailable' }).waitFor();
+    await page.getByRole('button', { name: 'Retry loading Sanctuary' }).click();
     await page.getByRole('heading', { name: 'Village guide' }).waitFor();
     assert.ok(page.url().endsWith('#village-guide'));
     await page.getByRole('button', { name: 'Return to playable Sanctuary' }).click();
@@ -71,7 +81,7 @@ try {
     await page.getByRole('button', { name: 'Move north' }).click();
     await page.getByText(/position 0, -1/).waitFor();
     assert.deepEqual(errors, []);
-    console.log('PASS ' + name + ' navigation, district and mission search, saved waypoint, and Sanctuary movement');
+    console.log('PASS ' + name + ' navigation, district and mission search, updated waypoint, missing-manifest recovery, and Sanctuary movement');
     await page.close();
   }
 } finally {

@@ -8,7 +8,8 @@ import { useIdentity } from '../contexts/IdentityContext';
 import { adapter, isPreview, type MissionSummary } from '../lib/playground/adapter';
 import { paths } from '../lib/playground/higher-self';
 import { nextRank } from '../lib/playground/ranks';
-import { sanctuaryRoot, type SanctuaryManifest, type VillageDistrict } from '../lib/playground/sanctuary';
+import { type SanctuaryManifest, type VillageDistrict } from '../lib/playground/sanctuary';
+import { useSanctuaryManifest } from '../hooks/useSanctuaryManifest';
 import './world-portal-hub.css';
 
 const sanctuary = '/worlds/lemurian-sanctuary';
@@ -26,24 +27,6 @@ const cards = [
   ['/tools', 'Academy', 'Learning and tools', GraduationCap, 'academy'],
   ['/world-builder', 'Create & Build', 'Design your own world', Box, 'build'],
 ] as const;
-
-function useVillageManifest() {
-  const [manifest, setManifest] = useState<SanctuaryManifest>();
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(sanctuaryRoot + 'manifest.json', { signal: controller.signal })
-      .then(response => response.ok ? response.json() : null)
-      .then(data => {
-        if (data?.schema === 'lemuria-world-asset/v1' && Array.isArray(data.districts) && !controller.signal.aborted) {
-          setManifest(data);
-        }
-      })
-      .catch(() => { /* The link works without the map preview. */ });
-    return () => controller.abort();
-  }, []);
-
-  return manifest;
-}
 
 function districtPath(district: VillageDistrict) {
   return village + '&district=' + encodeURIComponent(district.id) + '#village-guide';
@@ -72,7 +55,7 @@ export function WorldPortalHub() {
   const upcomingRank = progress && nextRank(progress.verifiedXp);
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const manifest = useVillageManifest();
+  const { manifest } = useSanctuaryManifest();
   const term = query.trim().toLowerCase();
   const places = term ? manifest?.districts?.filter(district => district.label.toLowerCase().includes(term)) ?? [] : [];
   const [missions, setMissions] = useState<MissionSummary[]>();
