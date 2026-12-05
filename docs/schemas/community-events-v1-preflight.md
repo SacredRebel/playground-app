@@ -22,3 +22,19 @@ For real acceptance, backend owner must seed disposable fresh and upgrade DBs wi
 
 ## Final synchronization
 The runner now rejects missing/malformed/hosted URL configuration with an explicit error, requires local legacy JWT role claims (no service-role key), requires distinct member and outsider subjects, and rejects vacuous fixtures (20 public results, a positive other-node control, forbidden nodes empty, distinct node IDs). JWT claim inspection is only a test configuration guard; the database must validate signatures and authorization. The current runner intentionally requires legacy local anon JWT, not an opaque publishable key. Real attendance adapter remains owner-gated. Local runner self-test: 14/14 pass; unconfigured live mode exits nonzero. No hosted or database test was executed. Archive only, no implementation PR or migration.
+
+## Maximum-production acceptance refinement (2026-12-05)
+
+Supersedes the earlier fixture/runner details above, not the wire contract. Add a ninth fixture node `restricted`: verified/consented/opted-in, at least one approved member-visible event and empty results for anon, outsider and revoked. All nine distinct node IDs must be present, no unrecognized fixtures; event IDs must be disjoint between nodes for all roles. Three distinct authenticated subjects; the revoked account should have a still-parseable signed credential but no valid restricted access. If Auth rejects it before reaching RPC, test that denial separately and use a valid-session account with revoked membership for the restricted-node check. Do not equate a gateway error with an empty result.
+
+The checker validates calendar dates, positive duration, timezone-bearing ISO timestamps with up to six fractional digits, microsecond start ordering and exact matching detail URL. Owner must enforce these in the backend, not trust the consumer. The HTTP helper distinguishes structured errors and successful empty/204 results, enforces loopback, rejects redirects, bounds timeouts, and exposes `callRpc` and `expectRpcError(name,args,role,{status,code})` in addition to strict-success `rpc`. Each reviewed adapter function must dispatch minimum requests (pagination 2, unauthorizedWrites 1, duplicateRsvp 2, capacityRace 2, cancelledAndExpiredRsvp 2, revocation 1). The activity gate detects no-op adapters; it cannot certify actual authorization or persistence and is not a substitute for substantive assertions.
+
+Reproduction commands from the archive root (Node 22.16+):
+```sh
+node scripts/community-events-v1.test.mjs --self-test
+node scripts/community-events-http.test.mjs
+git -C ../lemuria-worlds show 9d749ab33f27a643db4b81a507b4cb61835fb55f:app/src/plugs/community-card.ts > /tmp/mb06-worlds-consumer.ts
+MB06_WORLDS_CONSUMER=/tmp/mb06-worlds-consumer.ts node scripts/community-events-consumer.test.mjs
+MB06_WORLDS_CONSUMER=/tmp/mb06-worlds-consumer.ts node scripts/community-events-consumer.test.mjs --strict
+```
+Observed 18+14+20=52 passes; strict run intentionally exits nonzero with six existing consumer defects, not waived/skipped. Review and explicitly update the source pin after Worlds fixes. No real database, RLS, capacity, pagination, frontend UI, or production acceptance was executed by these tests. The integration mode still requires disposable seeded Supabase and an approved adapter; existing migration owner sequencing governs.
