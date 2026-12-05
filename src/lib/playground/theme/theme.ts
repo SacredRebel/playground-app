@@ -75,13 +75,17 @@ export function autoFixContrast(t: Theme): ContrastReport {
   const fixed: string[] = [];
   let {card, glow} = t;
   let text = ensureContrast(t.text, [t.background, card, glow]);
-  if (!meets(text, [t.background, card, glow])) {
-    text = ensureContrast(t.text, [t.background]);
+  // Keep text on the same side of all surfaces: translucent cards and gradients
+  // must not interpolate across the foreground's luminance.
+  const compatible = (surface: string) => meets(text, [surface]) &&
+    (luminance(text) > luminance(surface)) === (luminance(text) > luminance(t.background));
+  if (![t.background, card, glow].every(compatible)) {
+    text = contrast('#000000', t.background) >= contrast('#ffffff', t.background) ? '#000000' : '#ffffff';
     const repair = (surface: string) => {
-      if (meets(text, [surface])) return surface;
+      if (compatible(surface)) return surface;
       for (let step = 1; step <= 100; step++) {
         const c = mixHex(surface, t.background, step / 100);
-        if (meets(text, [c])) return c;
+        if (compatible(c)) return c;
       }
       return t.background;
     };
