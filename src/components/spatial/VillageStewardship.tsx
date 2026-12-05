@@ -65,7 +65,7 @@ export function VillageStewardship({ completed, advance, destination, position, 
       ) : (
         <div className="mt-3 space-y-3">
           <p className="text-sm font-medium" role="status">Your orchard sapling has been planted and watered.</p>
-          <p className="text-sm text-muted-foreground">Village practice is complete. Browse soil restoration missions to find a real-world contribution.</p>
+          <p className="text-sm text-muted-foreground">Village practice is complete. Browse soil restoration missions to find a real-world contribution. A steward must verify mission evidence before XP is awarded.</p>
           <Button asChild variant="outline"><Link to="/missions?category=soil">Browse soil restoration missions</Link></Button>
         </div>
       )}
