@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-05 — MB-06 final preservation / Paul and principal backend owner
+
+Archive-only preservation ref `archive/mb06-handoff-20261205` based on `507d5bfb3d1d4320219a592856c158d473c9cb3b`. No competing implementation PR, no migration, no deployment, no feature flags or event publication. This ref contains `docs/schemas/community-events-v1-preflight.md` and `scripts/community-events-v1.test.mjs`. Run `node scripts/community-events-v1.test.mjs --self-test`: local source 14/14 synthetic tests passed; not real database acceptance. Hosted migration list denied again; no writes. Owner must confirm canonical storage/detail/attendance scope and implement in sequence after B-08/09/10/11 acceptance.
+
+Exact-head recheck: #95 47f232a59169ef7f93890fca2373fbbb7554b80d runs 47573860781/47573860778 pending; #96 87f19e75e7537ed14ea1f94c7f8a179751ef4028 runs 47573846546/47573846394 pending; #97 1a1ccaaea21f1c24a4b758524a150edcbca07784 no exact-head runs returned. Main 507d5bfb phase/DB 47573538637/47573538659 pending, deploy/Rust passed. Worlds #21 e8f25f6539f4391dc28912c5fa1ebf3abfd64f2d run 47573431647 pending; #19 d10493c72ac375ebc2d38ff5635328caf638b371 run 47572980621 pending. Prior green evidence stays pinned to prior heads. Actual browser artifacts: Playground #93 15953213839; Worlds main 0d794ccb 15955585191; historical journey 15948365884; Life #34 preview 15565616015. See strategy issue #69 and Worlds #18 for links. No newly captured or equivalent before/after evidence. Website #32/#35 gate failures remain owner-only remediation, logs unavailable, Dec 12 freeze remains. Full cross-origin acceptance, authorized hosted account tests and B-12 are pending.
+
 ## 2026-12-05 — Master execution checkpoint (MQ-04 / integration QA → Paul and platform owner)
 
 Read ECOSYSTEM.md (controlling ownership), AGENTS.md, STATUS/BLOCKERS and Worlds handoff; Tools-skills world-building workflow favors existing three.js/glTF pipeline, not an engine replacement. This is an integration checkpoint, not authorization to merge overlapping drafts or deploy database changes.
