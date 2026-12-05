@@ -1,3 +1,4 @@
+import {PersonalPractice} from '../components/PersonalPractice';
 import {ContributionPreferences} from '../components/ContributionPreferences';
 import {Link} from 'react-router-dom';
 import {useEffect,useState,type ReactNode} from 'react';
@@ -57,7 +58,7 @@ function Workspace({guest}:{guest:boolean}){
    <section className="flex flex-col justify-between gap-3 rounded-2xl border border-primary/60 bg-card p-5 shadow-[0_0_40px_-12px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]" aria-labelledby="next-step"><div><p className={SOFT}>☀️ One next step</p><h2 id="next-step" className="mt-2 text-2xl font-semibold">{next.label}</h2></div><Button asChild size="lg"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button></section>
   </div>
   <div className="grid gap-4 md:grid-cols-2">
-   <section className="rounded-2xl border border-dashed p-5 space-y-2" aria-labelledby="practice"><p className={SOFT}>Today's practice</p><h2 id="practice" className="flex items-center gap-2 text-lg font-semibold"><span aria-hidden><Glyph e="🌅"/></span>Daily practice is coming</h2><p className="text-sm text-muted-foreground">A short daily practice for your Higher Self will appear here once it is ready. Nothing is tracked yet.</p></section>
+   <PersonalPractice/>
    <div className="space-y-2"><EvolutionPanel data={progress}/>{progress&&<p className="px-1 text-sm text-muted-foreground">Streak: {progress.streak} days · {progress.distinctDays} active days</p>}</div>
   </div>
   <section className="space-y-3 rounded-2xl border bg-card p-5" aria-labelledby="active-missions"><div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="active-missions" className="text-lg font-semibold">Active missions</h2><Link className="text-sm underline" to="/my-missions">My missions</Link></div>
@@ -65,7 +66,7 @@ function Workspace({guest}:{guest:boolean}){
     <Tile title="🌱 Playground library">{!session?<p className="text-sm text-muted-foreground">Sign in to see the missions you accepted.</p>:active===null?<p role="status" className="text-sm">Loading…</p>:active.length?<ul className="space-y-1 text-sm">{active.slice(0,4).map(i=><li key={i.instanceId}><Link className="underline" to={'/missions/'+i.mission.id}>{i.mission.id}</Link> <span className="text-muted-foreground">· {i.state.replace(/_/g,' ')}</span></li>)}</ul>:<p className="text-sm">None active. <Link className="underline" to="/missions">Choose one</Link></p>}</Tile>
     <Tile title="🏡 Community">{session&&memberships.data.length?<ul className="space-y-1 text-sm">{memberships.data.map(m=><li key={m.id}><Link className="underline" to={'/node/'+m.id}>{m.name}</Link></li>)}</ul>:<p className="text-sm text-muted-foreground">Join a verified community to see its missions. <Link className="underline" to="/portal">Community portal</Link></p>}</Tile>
     <Tile title="🏆 Playground challenges"><p className="text-sm text-muted-foreground">Team campaigns across regions.</p><Link className="text-sm underline" to="/challenges">See challenges</Link></Tile>
-    <Tile title="💛 Personal" placeholder><p className="text-sm text-muted-foreground">Personal goals are coming.</p></Tile>
+    <Tile title="💛 Personal"><p className="text-sm">Private goals and daily practice, separate from contribution rewards.</p><a className="text-sm underline" href="#practice">Open personal practice</a></Tile>
    </div></section>
   <div className="grid gap-4 md:grid-cols-2">{session?<MyCommunities/>:<section className="rounded-xl border border-dashed p-4"><h2 className="font-semibold">My communities</h2><p className="text-sm text-muted-foreground">{guest?'Demo: sign in to join a verified community.':'Accounts are not connected in this preview.'}</p></section>}<section className="rounded-xl border bg-card p-4 space-y-2"><h2 className="font-semibold">Quick links</h2><div className="flex flex-wrap gap-2">{quickLinks(FINANCE_PAGES).map(q=><Button key={q.path} asChild variant="outline" size="sm"><Link to={q.path}><span aria-hidden><Glyph e={q.emoji}/></span>{q.label}</Link></Button>)}</div></section></div>
   <ContributionPreferences uid={session?.user.id}/>
