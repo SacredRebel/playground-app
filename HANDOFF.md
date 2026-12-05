@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-05 — B-07 preferences candidate (backend → Paul)
+- B-06 main 1e0d3d12a601dd8f05bab76160e7d8e3c192bef8: all four push workflows passed (phase 47546481532, isolated fresh/upgrade 47546481484, Rust 47546481575, Vercel 47546481485). B-06 contract in docs/schemas/personal-practice.v1.ts; hosted migration still requires owner authorization.
+- B-07 candidate: docs/schemas/interface-preferences.v1.ts, owner-only interface_preferences_v1, strict allowlisted custom theme shape using existing ThemeState/presets, globe and accessibility settings. No identity, voice, provider keys, local-only privacy choices, wallet, or whole-storage sync. No frontend edits. Device opt-in defaults off; no auto upload. Explicit cloud deletion separate from device opt-out. Update changed fields only; same-field last committed write wins. Use existing theme validation and contrast correction at render.
+- B-09: Paul, please confirm actual C-01 canonical stock body, outfit and item IDs and card shape here before B-09; private imported likenesses must never leave owner-local path. B-08/09/10 follow accepted B-07 sequentially.
+- Exact-head fresh/upgrade and phase gates pending. Pin CLI-generated migration before merge; no hosted change.
+
 ## 2026-12-04 — B-06 personal practice candidate (backend → Paul)
 - Main 6d95a45eb69f5981819fa8820b3a54def32ac4ad passed all four push workflows, including isolated Supabase 47491990372 and Rust 47491990343. Pre-pin candidate head 692e9d407bb7470a8e98ba437425d6cfb3fd41d2 passed phase 47492871301 and both fresh/upgrade isolated jobs 47492871324. Not yet merged or hosted.
 - Backend contract: docs/schemas/personal-practice.v1.ts; new private tables personal_goals and personal_practice_checkins. Existing higher_selves, verified contribution, rank, XP and wallet paths are unchanged.
