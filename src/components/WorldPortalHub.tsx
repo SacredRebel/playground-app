@@ -60,6 +60,7 @@ export function WorldPortalHub() {
   const places = term ? manifest?.districts?.filter(district => district.label.toLowerCase().includes(term)) ?? [] : [];
   const [missions, setMissions] = useState<MissionSummary[]>();
   const [missionError, setMissionError] = useState(false);
+  const [missionAttempt, setMissionAttempt] = useState(0);
   const name = value.name || profile?.display_name || 'Lemuria Traveler';
   useEffect(() => {
     let active = true;
@@ -67,7 +68,7 @@ export function WorldPortalHub() {
       if (active) setMissions(items);
     }).catch(() => { if (active) setMissionError(true); });
     return () => { active = false; };
-  }, []);
+  }, [missionAttempt]);
 
   return (
     <div className="portal-hub">
@@ -147,7 +148,7 @@ export function WorldPortalHub() {
           <section className="hub-focus hub-glass"><Leaf size={23}/><div><h2>Today’s Focus</h2><p>Explore a mission or meet travelers in the Sanctuary.</p></div></section>
           <section className="hub-paper">
             <div className="hub-panel-title"><h2><Leaf size={18}/>{isPreview ? 'Draft Missions' : 'Featured Missions'}</h2><Link to="/missions">View all <ArrowRight size={13}/></Link></div>
-            {missionError ? <p role="status">Mission library unavailable.</p> : !missions ? <p role="status">Loading missions…</p> : !missions.length ? <p>No published missions yet.</p> : missions.map((mission, index) =>
+            {missionError ? <div><p role="status">Mission library unavailable.</p><button className="hub-mission-retry" type="button" onClick={() => { setMissionError(false); setMissionAttempt(attempt => attempt + 1); }}>Retry loading missions</button></div> : !missions ? <p role="status">Loading missions…</p> : !missions.length ? <p>No published missions yet.</p> : missions.map((mission, index) =>
               <Link className="hub-mission" key={mission.id + ':' + mission.version} to={'/missions/' + encodeURIComponent(mission.id) + '?version=' + mission.version + (isPreview ? '&draft=1' : '')}>
                 <span className={'hub-mission-art hub-mission-art-' + index}/><span><strong>{mission.title}</strong><small>{mission.expectedMinutes} min · {isPreview ? 'Draft' : mission.xp + ' XP'}</small></span><ChevronRight size={14}/>
               </Link>)}

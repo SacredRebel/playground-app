@@ -73,15 +73,48 @@ try {
     await page.route('**/worlds/lemurian-sanctuary/manifest.json', route => route.fulfill({ status: 503 }), { times: 1 });
     await map.click();
     await page.getByRole('alert').filter({ hasText: 'Sanctuary unavailable' }).waitFor();
+    const modelPath = '/worlds/lemurian-sanctuary/sanctuary.glb';
+    await page.route('**' + modelPath, route => route.fulfill({ status: 503 }), { times: 1 });
     await page.getByRole('button', { name: 'Retry loading Sanctuary' }).click();
+    const retryModel = page.getByRole('button', { name: 'Retry 3D Sanctuary' });
+    await retryModel.waitFor();
+    const modelResponse = page.waitForResponse(response => response.url().endsWith(modelPath) && response.ok());
+    await retryModel.click();
+    await modelResponse;
+    await retryModel.waitFor({ state: 'hidden' });
+
+    const north = page.getByRole('button', { name: 'Move north', exact: true });
+    await north.scrollIntoViewIfNeeded();
+    const box = await north.boundingBox();
+    assert.ok(box);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const marker = page.getByTitle('Your location', { exact: true });
+    const start = await marker.evaluate(element => parseFloat(element.style.top));
+    const cdp = mobile ? await page.context().newCDPSession(page) : null;
+    try {
+      if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      else { await page.mouse.move(x, y); await page.mouse.down(); }
+      await page.waitForFunction(initial => {
+        const marker = document.querySelector('[title="Your location"]');
+        return marker && initial - parseFloat(marker.style.top) > 3;
+      }, start);
+    } finally {
+      if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      else await page.mouse.up();
+    }
+    const stopped = await marker.getAttribute('style');
+    await page.waitForTimeout(350);
+    assert.equal(await marker.getAttribute('style'), stopped);
+
     await page.getByRole('heading', { name: 'Village guide' }).waitFor();
     assert.ok(page.url().endsWith('#village-guide'));
     await page.getByRole('button', { name: 'Return to playable Sanctuary' }).click();
     await page.getByRole('heading', { name: 'Central Lemurian Sanctuary', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Move north' }).click();
     await page.getByText(/position 0, -1/).waitFor();
-    assert.deepEqual(errors, []);
-    console.log('PASS ' + name + ' navigation, district and mission search, updated waypoint, missing-manifest recovery, and Sanctuary movement');
+    assert.deepEqual(errors.filter(error => !error.startsWith("Could not load /worlds/lemurian-sanctuary/sanctuary.glb:")), []);
+    console.log('PASS ' + name + ' navigation, district and mission search, waypoints, manifest and model recovery, held movement, and Sanctuary movement');
     await page.close();
   }
 } finally {

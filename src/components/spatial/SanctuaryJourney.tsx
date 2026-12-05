@@ -1,4 +1,5 @@
 import {VillageStewardship, plantingStage, useVillageStewardship, villageTasks} from './VillageStewardship';
+import {VillageMovementButton} from './VillageMovementButton';
 import {VillageGuide} from './VillageGuide';
 import {Component,Suspense,useEffect,useRef,useState,type ReactNode} from 'react';
 import {Canvas,useFrame} from '@react-three/fiber';
@@ -16,15 +17,21 @@ import {useVerifiedProgress} from '../../hooks/useVerifiedProgress';
 import {EvolutionPanel} from './EvolutionPanel';
 import {makeTabletopGlb} from '../../lib/playground/sanctuary-tabletop';
 import {walk,nearbyPortal,sanctuaryRoot,type Point,type SanctuaryManifest} from '../../lib/playground/sanctuary';
-class SceneBoundary extends Component<{children:ReactNode},{failed:boolean}>{
+class SceneBoundary extends Component<{children:ReactNode;onRetry:()=>void},{failed:boolean}>{
  state={failed:false};
  static getDerivedStateFromError(){return {failed:true}}
- render(){return this.state.failed?<div role="alert" className="p-6">3D is unavailable on this device. You can still explore the mission links below.</div>:this.props.children}
+ render(){return this.state.failed?<div className="space-y-3 p-6"><p role="alert">The 3D Sanctuary did not load. The village guide and mission links are still available.</p><Button variant="outline" onClick={this.props.onRetry}>Retry 3D Sanctuary</Button></div>:this.props.children}
 }
 function Landscape({onScene}:{onScene:(scene:Group|null)=>void}){const {scene}=useGLTF(sanctuaryRoot+'sanctuary.glb');useEffect(()=>{onScene(scene);return()=>onScene(null)},[scene,onScene]);const ripples=useRef<Texture[]>([]);const reduced=useRef(false);useEffect(()=>{const media=window.matchMedia('(prefers-reduced-motion: reduce)');const change=()=>{reduced.current=media.matches};change();media.addEventListener('change',change);const maps=new Set<Texture>();scene.traverse(o=>{if(o instanceof Mesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(mat instanceof MeshStandardMaterial&&/water/i.test(mat.name)&&mat.normalMap)maps.add(mat.normalMap)});ripples.current=[...maps];return()=>{media.removeEventListener('change',change);maps.forEach(m=>m.offset.set(0,0));ripples.current=[]}},[scene]);useFrame(({clock})=>{for(const t of ripples.current)t.offset.set(reduced.current?0:(clock.elapsedTime*.025)%1,reduced.current?0:(clock.elapsedTime*.013)%1)});return <primitive object={scene} dispose={null}/>}
 function Follow({p}:{p:Point}){const first=useRef(true);const desired=useRef(new Vector3());const target=useRef(new Vector3());useFrame(({camera},dt)=>{desired.current.set(p.x+3.2,8,p.z+5.2);target.current.set(p.x,1.3,p.z-2);if(first.current){camera.position.copy(desired.current);first.current=false}else camera.position.lerp(desired.current,Math.min(1,dt*5));camera.lookAt(target.current)});return null}
 const directions:Record<string,[number,number]>={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
 function Journey({m}:{m:SanctuaryManifest}){
+ const [sceneAttempt,setSceneAttempt]=useState(0);
+ function retryScene(){
+  useGLTF.clear(sanctuaryRoot+'sanctuary.glb');
+  setRenderer(null);
+  setSceneAttempt(previous=>previous+1);
+ }
  const [landscapeScene,setLandscapeScene]=useState<Group|null>(null);const [preparingQuickLook,setPreparingQuickLook]=useState(false);
  const {value}=useHigherSelf();const {data:progress}=useVerifiedProgress();const [p,setP]=useState(m.spawn);const [visited,setVisited]=useState<string[]>([]);const [overview,setOverview]=useState(true);const [renderer,setRenderer]=useState<WebGLRenderer|null>(null);const [xr,setXR]=useState<WorldXRMode|null>(null);
  const [smooth,setSmooth]=useState(false),[arScale,setARScale]=useState(.01),[yaw,setYaw]=useState(0);const [overlay,setOverlay]=useState<HTMLDivElement|null>(null);
@@ -32,7 +39,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  const district=params.get('district');
  const {hash,pathname}=useLocation();
  const navigate=useNavigate();
- const {completed, advance}=useVillageStewardship();
+ const {completed, advance, storageAvailable}=useVillageStewardship();
  const districts=m.districts??[];
  const destination=districts.find(district=>district.id===villageTasks[completed]?.district);
  const pinned=districts.find(area=>area.id===district);
@@ -53,7 +60,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  const step=(dx:number,dz:number)=>{if(!xr){setOverview(false);setP(v=>walk(m,v,dx*.8,dz*.8))}};
  return <div className="mx-auto max-w-6xl space-y-4">
  <p className="text-xs uppercase tracking-widest text-muted-foreground">Lemuria Life · World 01 · concept preview</p><h1 className="text-3xl font-bold">Lemurian Sanctuary</h1><p>Follow the lanes from the Sanctuary to the homes, market, workshops and community orchard. Fictional village concept.</p>
- <div className="h-[min(65vh,620px)] min-h-[280px] overflow-hidden rounded-2xl border bg-[#b5c9c2]"><SceneBoundary><Canvas frameloop={preparingQuickLook?'never':'always'} dpr={[1,1.5]} camera={{position:[35,43,53],fov:52,near:.2,far:180}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>setRenderer(gl)}>{xr!=='immersive-ar'&&<><color attach="background" args={['#c4d4d0']}/><fog attach="fog" args={['#c4d4d0',50,125]}/></>}<hemisphereLight args={[m.lighting.hemisphere.sky,m.lighting.hemisphere.ground,m.lighting.hemisphere.intensity]}/><directionalLight position={m.lighting.sun.position} intensity={m.lighting.sun.intensity}/><Suspense fallback={null}>{xr?<SanctuaryXRStage mode={xr} manifest={m} onTeleport={setP} smooth={smooth} arScale={arScale} yaw={yaw} ruler><Landscape onScene={setLandscapeScene}/></SanctuaryXRStage>:<><Landscape onScene={setLandscapeScene}/>
+ <div className="h-[min(65vh,620px)] min-h-[280px] overflow-hidden rounded-2xl border bg-[#b5c9c2]"><SceneBoundary key={sceneAttempt} onRetry={retryScene}><Canvas frameloop={preparingQuickLook?'never':'always'} dpr={[1,1.5]} camera={{position:[35,43,53],fov:52,near:.2,far:180}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>setRenderer(gl)}>{xr!=='immersive-ar'&&<><color attach="background" args={['#c4d4d0']}/><fog attach="fog" args={['#c4d4d0',50,125]}/></>}<hemisphereLight args={[m.lighting.hemisphere.sky,m.lighting.hemisphere.ground,m.lighting.hemisphere.intensity]}/><directionalLight position={m.lighting.sun.position} intensity={m.lighting.sun.intensity}/><Suspense fallback={null}>{xr?<SanctuaryXRStage mode={xr} manifest={m} onTeleport={setP} smooth={smooth} arScale={arScale} yaw={yaw} ruler><Landscape onScene={setLandscapeScene}/></SanctuaryXRStage>:<><Landscape onScene={setLandscapeScene}/>
  {m.portals.map(a=><group key={a.id} position={[a.x,.12,a.z]}><mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.65,.82,32]}/><meshBasicMaterial color="#d4ae66" toneMapped={false}/></mesh><mesh position={[0,.6,0]}><sphereGeometry args={[.11,10,8]}/><meshBasicMaterial color="#b2f0d0"/></mesh></group>)}
  {destination&&<group position={[destination.x,.09,destination.z]}>
   <mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.78,1,32]}/><meshBasicMaterial color="#3deaa0" toneMapped={false}/></mesh>
@@ -69,9 +76,9 @@ function Journey({m}:{m:SanctuaryManifest}){
  </group>}
  <group position={[m.spawn.x,.07,m.spawn.z]}><Character appearance={value} position={{x:p.x-m.spawn.x,z:p.z-m.spawn.z}} animated explorer={found} evolution={progress?.verifiedXp??0}/></group>
  {overview?<OrbitControls target={[0,0,0]} minDistance={22} maxDistance={95} maxPolarAngle={Math.PI*.46}/>:<Follow p={p}/>}</>}</Suspense></Canvas></SceneBoundary></div>
- <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">{value.name||'Your explorer'}</p><p className="text-sm text-muted-foreground">{xr?"Use the controls in your XR session.":"WASD / arrow keys or tap the directions."}</p><p className="text-sm">Portals discovered: {visited.length} / {m.portals.length}</p></div><div className="grid grid-cols-3 gap-1"><span/><Button disabled={!!xr} aria-label="Move north" onClick={()=>step(0,-1)}>↑</Button><span/><Button disabled={!!xr} aria-label="Move west" onClick={()=>step(-1,0)}>←</Button><Button disabled={!!xr} aria-label="Move south" onClick={()=>step(0,1)}>↓</Button><Button disabled={!!xr} aria-label="Move east" onClick={()=>step(1,0)}>→</Button></div><div className="flex gap-2"><Button disabled={!!xr} variant="outline" onClick={()=>setOverview(v=>!v)}>{overview?'Follow explorer':'Orbit view'}</Button><Button disabled={!!xr} variant="outline" onClick={()=>{setP(m.spawn)}}>Return to arrival</Button></div></div>
+ <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">{value.name||'Your explorer'}</p><p className="text-sm text-muted-foreground">{xr?"Use the controls in your XR session.":"WASD / arrow keys or press and hold a direction."}</p><p className="text-sm">Portals discovered: {visited.length} / {m.portals.length}</p></div><div className="grid grid-cols-3 gap-1"><span/><VillageMovementButton disabled={!!xr} direction="north" symbol="↑" onStep={()=>step(0,-1)}/><span/><VillageMovementButton disabled={!!xr} direction="west" symbol="←" onStep={()=>step(-1,0)}/><VillageMovementButton disabled={!!xr} direction="south" symbol="↓" onStep={()=>step(0,1)}/><VillageMovementButton disabled={!!xr} direction="east" symbol="→" onStep={()=>step(1,0)}/></div><div className="flex gap-2"><Button disabled={!!xr} variant="outline" onClick={()=>setOverview(v=>!v)}>{overview?'Follow explorer':'Orbit view'}</Button><Button disabled={!!xr} variant="outline" onClick={()=>{setP(m.spawn)}}>Return to arrival</Button></div></div>
  {!xr&&districts.length>0&&<>
-  <VillageStewardship completed={completed} advance={advance} destination={destination} position={p}/>
+  <VillageStewardship storageAvailable={storageAvailable} completed={completed} advance={advance} destination={destination} position={p}/>
   <VillageGuide selected={pinned?.id} onSelect={pinDistrict} bounds={m.bounds} districts={districts} position={p} objective={destination?.id}/>
  </>}
  <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={smooth} disabled={!!xr} onChange={e=>setSmooth(e.target.checked)}/>Enable slow thumbstick movement (off by default; teleport is the comfort mode)</label><div ref={setOverlay} id="sanctuary-xr" className="xr-overlay-root rounded-xl border p-3 space-y-2 bg-background text-foreground"><label className="block text-sm">AR scale 1:{Math.round(1/arScale)} · model width {(104*arScale).toFixed(2)} m<input className="block w-full" type="range" aria-label="AR model scale" min={.008} max={.035} step={.001} value={arScale} onChange={e=>setARScale(Number(e.target.value))}/></label><label className="block text-sm">AR rotation {yaw}°<input className="block w-full" type="range" min={-180} max={180} step={15} value={yaw} onChange={e=>setYaw(Number(e.target.value))}/></label><p className="text-xs">Gold bar represents one physical meter in tracked space, not a certified measurement. Overlay availability varies.</p><WorldXR renderer={renderer} onMode={setXR} placement overlay={overlay}/><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!!xr||exporting} onClick={()=>void exportTabletop()}>Export tabletop GLB</Button><Button asChild variant="outline"><a href={sanctuaryRoot+'sanctuary.glb'} download>Download full-scale GLB</a></Button><Button asChild variant="outline"><Link to="/world-builder">Edit modular assets</Link></Button></div><p role="status" className="text-xs">{exportStatus}</p></div>
