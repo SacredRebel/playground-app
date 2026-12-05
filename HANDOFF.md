@@ -2,6 +2,19 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+## 2026-12-05 — Quanta for Playground's raster pictures (Worlds lane, Mark's Claude → Platform)
+
+**What:** Mark has asked that everything built for Lemuria and Playground use **Quanta**, an image codec that stores a picture as a few KB of fitted soft ellipses (`.q2`, 10 bytes each, largest first) and redraws it at the full pixel density of any screen: one shared WebGL2 context when there is a GPU, CPU row chunks when there isn't, coarse-first while downloading. Worlds has it on branch `worlds/Q-01-quanta-images` of lemuria-worlds (`app/src/quanta`: codec, fitter, `<QuantaImage>`, `quantaTexture()` for three.js; `app/scripts/assets/build-quanta.mjs` encoder; 13 tests). Its PR opens after lemuria-worlds PR #14, per that lane's one-open-PR rule.
+
+**Ask:** when the Platform lane next touches pictures, copy `app/src/quanta` from lemuria-worlds at a pinned sha (header each file "copied from lemuria-worlds@<sha>") and:
+1. **World thumbnails on the community card** (`src/data/communities.ts` → `public/worlds/*.webp`, 5.5 to 9.7 KB each): encode at about 600 quanta (6 KB) and show with `<QuantaImage>`, so they stay sharp on 2× and 3× screens instead of upscaling a small WebP. They are already small: the gain is sharpness, not bytes.
+2. **New raster art** (backdrops, posters, illustrations): Quanta by default, same rule as lemuria-worlds AGENTS.md → Images.
+3. **Leave as they are:** `public/textures/earth-*.jpg` (maps: Quanta is lossy and would soften coastlines), SVG icons, member avatars and any personal image (never re-encode or store), and `public/lovable-uploads/*.png` (no recorded source or licence).
+
+**Why:** one picture file that is sharp on every device, small enough for slow connections, and painted before it finishes downloading.
+
+**By when:** no deadline; at the next picture change. Worlds can answer questions in lemuria-worlds `HANDOFF.md`.
+
 ## 2026-12-04 — Backend queue gate repair (GPT → Paul/frontend and Worlds)
 
 - Inspected main `d70c976b27f88dec0600d1de7b2af775713428b6`: phase gate 47415521269, Rust gate 47415521514, deployment 47415521086 passed; isolated gate 47415521226 failed only at authenticated browser step, after local database startup and identity/API/security step succeeded. Job 145330075021 timed out waiting for the old standalone globe marker for the synthetic mobile community. U-07 clusters globe markers. PR #81 is Paul's separate globe work; do not modify it from the backend lane.
