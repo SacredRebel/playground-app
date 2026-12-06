@@ -36,6 +36,7 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  assert.ok((await call(a.c,'chat',{...payload,scope:'nearby'})).error,'same sender cannot reuse ID with changed scope');
  assert.ok((await call(a.c,'chat',{...payload,id:crypto.randomUUID()})).error);
  await pause(260);assert.ok((await call(b.c,'chat',{...payload,text:'Spoof'})).error);
+ assert.ok((await call(b.c,'chat',payload)).error,'another account cannot replay the identical payload and ID');
  const lines=(await step(b.c,1,0)).lines;assert.equal(lines.filter(l=>l.text===payload.text).length,1);assert.equal(lines.find(l=>l.text===payload.text).name,'Fixture A');assert.ok(!JSON.stringify(lines).includes(a.id));
  // A fourth authenticated account was genuinely admitted and then revoked.
  sql("insert into playground_private.world_room_members(room,user_id,alias) values ('lemuria-sanctuary','"+revoked.id+"','Fixture Revoked'),('b11:fixture','"+a.id+"','Fixture A other room')");
@@ -62,6 +63,7 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  const other=check(await call(a.c,'poll',{x:0,z:0},'b11:fixture'));
  assert.equal(other.alias,'Fixture A other room');
  assert.deepEqual(other.peers,[]);assert.deepEqual(other.lines,[]);
+ await pause(260);assert.ok((await call(a.c,'chat',payload,'b11:fixture')).error,'same account cannot reuse message ID in another room');
  assert.deepEqual((await step(b.c,1,0)).peers,[]);
  check(await call(a.c,'leave',{},'b11:fixture'));
  await step(a.c,0,0);
@@ -106,5 +108,23 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.s.access_token}}});check(await a.c.auth.signOut({scope:'global'}));assert.ok((await call(stale,'poll',{x:0,z:0})).error);assert.ok((await stale.rpc('playground_connect_action',{p_action:'list',p_data:{}})).error);assert.ok((await stale.rpc('playground_shared_world_action',{p_action:'list',p_data:{}})).error);assert.ok((await stale.rpc('coop_advance',advance(0))).error);
  sql("update playground_private.world_room_members set active=true where user_id='"+b.id+"'");await pause(300);const afterLogout=check(await call(b.c,'poll',{x:0,z:0}));assert.equal(afterLogout.peers.length,0,'revoked session disappears immediately');
  const login=check(await service.auth.admin.generateLink({type:'magiclink',email:a.email}));check(await a.c.auth.verifyOtp({type:'email',token_hash:login.properties.hashed_token}));const rejoined=await step(a.c,0,0);assert.equal(rejoined.alias,'Fixture A');assert.ok(rejoined.peers.some(p=>p.name==='Fixture B'));assert.ok((await call(stale,'poll',{x:0,z:0})).error);
- console.log('PASS four independent Auth accounts, bounded movement, ordered message ID, malformed payload denial, cross-room isolation, expired presence, scoped reports, coop, logout and rejoin');
+ // Block is bilateral for visibility and delivery, including previously received text.
+ const currentBAlias=rejoined.peers.find(p=>p.name==='Fixture B').id;
+ await pause(260);
+ check(await call(a.c,'block',{target:currentBAlias}));
+ const hiddenFromA=await step(a.c,0,0),hiddenFromB=await step(b.c,0,0);
+ assert.ok(!hiddenFromA.peers.some(p=>p.name==='Fixture B'),'block hides target presence');
+ assert.ok(!hiddenFromB.peers.some(p=>p.name==='Fixture A'),'block hides blocker presence');
+ assert.ok(!hiddenFromB.lines.some(l=>l.messageId===payload.id),'block hides previously delivered messages');
+ const fromA={id:crypto.randomUUID(),text:'Blocked sender fixture A',scope:'room'};
+ const fromB={id:crypto.randomUUID(),text:'Blocked sender fixture B',scope:'room'};
+ await pause(260);
+ check(await call(a.c,'chat',fromA));
+ check(await call(b.c,'chat',fromB));
+ const viewA=await step(a.c,0,0),viewB=await step(b.c,0,0);
+ assert.ok(viewA.lines.some(l=>l.messageId===fromA.id),'sender retains own message');
+ assert.ok(viewB.lines.some(l=>l.messageId===fromB.id),'sender retains own message');
+ assert.ok(!viewA.lines.some(l=>l.messageId===fromB.id),'blocked target cannot deliver text to blocker');
+ assert.ok(!viewB.lines.some(l=>l.messageId===fromA.id),'blocker cannot deliver text to blocked target');
+ console.log('PASS four independent Auth accounts, bounded movement, scoped exact-once message IDs, malformed payload denial, cross-room isolation, expired presence, scoped reports, bilateral block privacy, coop, logout and rejoin');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}
