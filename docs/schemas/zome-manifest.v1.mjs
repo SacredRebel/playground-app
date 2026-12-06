@@ -9,8 +9,8 @@ export function validateZomeManifest(value, policy) {
   if (value.schemaVersion!==1 || value.adapterVersion!==1) return fail('incompatible');
   if (typeof value.id!=='string' || !/^[a-z][a-z0-9-]{0,63}$/.test(value.id)) return fail('id');
   if (typeof value.version!=='string' || value.version.length>32 || !/^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$/.test(value.version)) return fail('version');
-  if (typeof value.title!=='string' || value.title!==value.title.trim() || value.title.length<1 || value.title.length>100 || /[\u0000-\u001f\u007f]/.test(value.title)) return fail('title');
-  if (typeof value.description!=='string' || value.description.length>400 || /[\u0000-\u001f\u007f]/.test(value.description)) return fail('description');
+  if (typeof value.title!=='string' || !value.title.isWellFormed() || value.title!==value.title.trim() || value.title.length<1 || value.title.length>100 || /[\u0000-\u001f\u007f]/.test(value.title)) return fail('title');
+  if (typeof value.description!=='string' || !value.description.isWellFormed() || value.description.length>400 || /[\u0000-\u001f\u007f]/.test(value.description)) return fail('description');
   if (typeof value.bundleSha256!=='string' || !/^[0-9a-f]{64}$/.test(value.bundleSha256)) return fail('digest');
   if (!Array.isArray(value.permissions) || value.permissions.length>16) return fail('permissions');
   const seen=new Set();
