@@ -12,8 +12,10 @@ async function request(input:Request):Promise<Response>{
   headers:{apikey:config.publicKey,Authorization:'Bearer '+input.token,Accept:'application/json','Content-Type':'application/json'},
   ...(input.method==='POST'?{body:JSON.stringify(input.body)}:{})
  });
- const data=await response.json();
- if(!response.ok)return {ok:false,status:response.status,code:typeof data?.code==='string'?data.code:undefined,message:typeof data?.message==='string'?data.message:undefined};
+ let data:unknown;
+ try{data=await response.json()}catch{if(!response.ok)return {ok:false,status:response.status};throw Error('Invalid service response')}
+ const errorBody=data&&typeof data==='object'?data as Record<string,unknown>:{};
+ if(!response.ok)return {ok:false,status:response.status,code:typeof errorBody.code==='string'?errorBody.code:undefined,message:typeof errorBody.message==='string'?errorBody.message:undefined};
  return {ok:true,data};
 }
 export const privateProjects=createPrivateProjectService({

@@ -8,8 +8,10 @@ export function createPrivateProjectService({session,request}){
  const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
  const same=(a,b)=>a&&b&&a.userId===b.userId&&a.token===b.token;
  const count=v=>Number.isSafeInteger(v)&&v>=0;
- const project=(x,id,uid)=>obj(x)&&uuid(x.id)&&(!id||x.id===id)&&x.owner_id===uid&&str(x.title,120,1)&&str(x.description,4000)&&count(x.revision)&&('archived_at'in x);
- const task=(x,id,p)=>obj(x)&&x.id===id&&x.project_id===p&&str(x.title,160,1)&&str(x.description,4000)&&count(x.revision);
+ const timestamp=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
+ const times=x=>timestamp(x.created_at)&&timestamp(x.updated_at)&&(x.archived_at===null||timestamp(x.archived_at));
+ const project=(x,id,uid)=>obj(x)&&uuid(x.id)&&(!id||x.id===id)&&x.owner_id===uid&&str(x.title,120,1)&&str(x.description,4000)&&count(x.revision)&&times(x);
+ const task=(x,id,p)=>obj(x)&&x.id===id&&x.project_id===p&&str(x.title,160,1)&&str(x.description,4000)&&count(x.revision)&&times(x);
  const progress=x=>obj(x)&&['taskCount','linkedCount','verifiedCount','verifiedXp'].every(k=>count(x[k]))&&x.verifiedCount<=x.linkedCount&&x.linkedCount<=x.taskCount;
  function failure(r){
   if(r.status===401||r.status===403||r.code==='42501')return state('permission-denied','Sign in or check access.');
@@ -36,8 +38,8 @@ export function createPrivateProjectService({session,request}){
   listProjects(offset=0){return run(Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000,'GET','project_records_v1?select=id,owner_id,title,description,revision,archived_at,created_at,updated_at&order=updated_at.desc,id.asc&limit=50&offset='+offset,undefined,(x,u)=>Array.isArray(x)&&x.length<=50&&x.every(p=>project(p,null,u)),true)},
   saveProject({id,expected,title,description='',archive=false}){return rpc(uuid(id)&&rev(expected)&&str(title,120,1)&&str(description,4000)&&typeof archive==='boolean','save_project_v1',{p_id:id,p_expected:expected,p_title:title,p_description:description,p_archive:archive},(x,u)=>project(x,id,u))},
   saveTask({projectId,id,expected,title,description='',archive=false}){return rpc(uuid(projectId)&&uuid(id)&&rev(expected)&&str(title,160,1)&&str(description,4000)&&typeof archive==='boolean','save_project_task_v1',{p_project:projectId,p_id:id,p_expected:expected,p_title:title,p_description:description,p_archive:archive},x=>task(x,id,projectId))},
-  linkMission({projectId,taskId,instanceId}){return rpc([projectId,taskId,instanceId].every(uuid),'link_project_task_v1',{p_project:projectId,p_task:taskId,p_instance:instanceId},x=>obj(x)&&x.task_id===taskId&&x.instance_id===instanceId)},
-  appendLog({projectId,taskId=null,id,body}){return rpc(uuid(projectId)&&(taskId===null||uuid(taskId))&&uuid(id)&&str(body,4000,1),'append_project_log_v1',{p_project:projectId,p_task:taskId,p_id:id,p_body:body},x=>obj(x)&&x.id===id&&x.project_id===projectId&&x.task_id===taskId&&x.body===body)},
+  linkMission({projectId,taskId,instanceId}){return rpc([projectId,taskId,instanceId].every(uuid),'link_project_task_v1',{p_project:projectId,p_task:taskId,p_instance:instanceId},x=>obj(x)&&x.task_id===taskId&&x.instance_id===instanceId&&timestamp(x.linked_at))},
+  appendLog({projectId,taskId=null,id,body}){return rpc(uuid(projectId)&&(taskId===null||uuid(taskId))&&uuid(id)&&str(body,4000,1),'append_project_log_v1',{p_project:projectId,p_task:taskId,p_id:id,p_body:body},x=>obj(x)&&x.id===id&&x.project_id===projectId&&x.task_id===taskId&&x.body===body&&timestamp(x.created_at))},
   getProgress(projectId){return rpc(uuid(projectId),'project_progress_v1',{p_project:projectId},progress,true)}
  });
 }
