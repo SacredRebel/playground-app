@@ -1,17 +1,13 @@
-// Temporary candidate CI continuation after existing contribution/XP acceptance.
+// B-10 pinned acceptance; canonical workflow separately establishes fresh/upgrade startup provenance.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {readdirSync,copyFileSync,constants} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 assert.equal(process.env.GITHUB_ACTIONS,'true','CI only');
 assert.equal(process.env.API_URL,'http://127.0.0.1:54321','disposable only');
 const run=(cmd,args)=>execFileSync(cmd,args,{stdio:'inherit'});
+assert.deepEqual(readdirSync('supabase/migrations').filter(x=>x.endsWith('_private_projects.sql')),['20261206173232_private_projects.sql']);
+assert.deepEqual(readFileSync('supabase/migrations/20261206173232_private_projects.sql'),readFileSync('supabase/schema-drafts/private-projects.sql'),'pin differs from reviewed SQL');
+const installed=execFileSync('docker',['exec','supabase_db_playground-app','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"select count(*) from supabase_migrations.schema_migrations where version='20261206173232'"],{encoding:'utf8'}).trim();
+assert.equal(installed,'1','pinned B-10 must be installed');
 run(process.execPath,['scripts/test-project-canvas-import-candidate.mjs']);
-const dir='supabase/migrations',before=new Set(readdirSync(dir));
-assert.ok(![...before].some(x=>x.endsWith('_private_projects.sql')),'candidate only; canonical workflow required after pin');
-run('supabase',['migration','new','private_projects']);
-const created=readdirSync(dir).filter(x=>!before.has(x));
-assert.equal(created.length,1);assert.match(created[0],/^[0-9]{14}_private_projects\.sql$/);
-copyFileSync('supabase/schema-drafts/private-projects.sql',dir+'/'+created[0]);
-console.log('B-10 generated disposable candidate:',created[0]);
-run('supabase',['migration','up','--local','--include-all']);
 run(process.execPath,['scripts/test-local-private-projects.mjs']);
