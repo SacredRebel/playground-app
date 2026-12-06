@@ -25,6 +25,36 @@ export function validateZomeManifest(value, policy) {
 export function prepareZomeGrant(requested, reviewed, selected, policy) {
   const a=validateZomeManifest(requested,policy), b=validateZomeManifest(reviewed,policy);
   if (!a.ok || !b.ok || JSON.stringify(a.manifest)!==JSON.stringify(b.manifest)) return {ok:false,code:'registry_mismatch'};
-  if (!Array.isArray(selected) || selected.length>16 || new Set(selected).size!==selected.length || selected.some(p=>typeof p!=='string'||!a.manifest.permissions.includes(p))) return {ok:false,code:'grant_invalid'};
+  if (!Array.isArray(selected) || selected.length>16 || new Set(selected).size!==selected.length || [...selected].some(p=>typeof p!=='string'||!a.manifest.permissions.includes(p))) return {ok:false,code:'grant_invalid'};
   return {ok:true,grant:{id:a.manifest.id,version:a.manifest.version,bundleSha256:a.manifest.bundleSha256,permissions:[...selected].sort()}};
+}
+
+// Candidate lifecycle only. The reviewed entry, policy and saved record must come
+// from the trusted adapter, never the request payload. No code is loaded or run.
+// Registry withdrawal/revision changes invalidate previously issued consent.
+function approvedRegistryEntry(entry, policy) {
+  if (!entry || entry.status!=='approved' || !Number.isSafeInteger(entry.revision) || entry.revision<1) return null;
+  const result=validateZomeManifest(entry.manifest,policy);
+  return result.ok ? {revision:entry.revision,manifest:result.manifest} : null;
+}
+export function prepareZomeConsent(requested, entry, selected, policy) {
+  const reviewed=approvedRegistryEntry(entry,policy);
+  if (!reviewed) return {ok:false,code:'registry_unavailable'};
+  const prepared=prepareZomeGrant(requested,reviewed.manifest,selected,policy);
+  if (!prepared.ok) return prepared;
+  return {ok:true,consent:{status:'active',registryRevision:reviewed.revision,...prepared.grant}};
+}
+export function checkZomeConsent(record, entry, permission, policy) {
+  const reviewed=approvedRegistryEntry(entry,policy);
+  if (!reviewed || !record || record.status!=='active' || record.registryRevision!==reviewed.revision) return false;
+  const m=reviewed.manifest;
+  if (record.id!==m.id || record.version!==m.version || record.bundleSha256!==m.bundleSha256) return false;
+  const prepared=prepareZomeGrant(m,m,record.permissions,policy);
+  return prepared.ok && typeof permission==='string' && prepared.grant.permissions.includes(permission);
+}
+// A revocation intent must be persisted atomically by the owner-authorized adapter.
+// This helper never claims an actual installation or durable revocation.
+export function prepareZomeRevocation(record, expectedRevision) {
+  if (!record || !['active','revoked'].includes(record.status) || !Number.isSafeInteger(expectedRevision) || expectedRevision<1 || record.registryRevision!==expectedRevision) return {ok:false,code:'stale_consent'};
+  return {ok:true,consent:{...record,status:'revoked',permissions:[]}};
 }
