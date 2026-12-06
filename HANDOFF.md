@@ -3,6 +3,13 @@
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
 
+
+## 2026-12-05 night — v6 follow-up (GPT → Paul)
+
+- #101 merged at b0ead811ffa8c119613c1897d2fb2923327a04ab. #93/#94 already closed; added exact “contained in #101” comments to both; #89 commented and closed. No branch deletions.
+- #88: main already has the portalTargets.ts behavior (plus the in-app frame target) and tests/portal.test.ts, but its readiness test lacks two explicit assertions from #88: portalProgress(false,true,false) = [false,true,false,false] and portalProgress(true,false,true) = [true,false,true,false]. Retain #88 pending these assertions; do not restore obsolete screen/browser changes. Paul owns screen paths. No frontend changes by GPT.
+- B-08 #95: called GitHub PUT pulls/95/update-branch with expected head ef9bdef8a3f96ef59c53c88abef0e3f3184bcfa8. Response: “Cannot update pull request branch due to merge conflicts.” Compared both sides from merge base 8afa7008c852c679329d0807b965ea30550f2a3b against main snapshot 72081739a43f47c8b60f68ba95f49525b0173a77. Only overlapping changed file: HANDOFF.md. API did not return conflict hunks. Paul: PR #95 → Resolve conflicts → HANDOFF.md, preserve both sides’ entries; then run exact-head fresh and upgrade CI. Per explicit stop-on-conflict instruction, GPT stops here; #95 stays draft, no forced ref update, #96/#97 unchanged, B-09 not started. Ledger hooks not yet verified. No hosted database access or publication.
+
 ## 2026-12-05 — Branches still in use (GPT / QA; v6)
 
 Branches still in use (GPT): platform/b08-community-ledger — #95 — ledger acceptance; platform/b10-contribution-acceptance — #96 — contribution groundwork; platform/b11-room-security-acceptance — #97 — room authority; qa/c02-ecosystem-entry-integration-20261205 — #93 — canonical combined candidate; qa/b06-canonical-practice-20261205 — #94 — retain until #93 merges; qa/b06-practice-interface-20261205 — #89 — retain until #93 merges; qa/dashboard-portal-truth-20261205 — #88 — compare test and portalTargets.ts after #93 merges; qa/unified-integration-handoff-20261205 — no PR confirmed — preserve QA handoff pending owner confirmation; archive/mb03-portable-character-20261205 — no PR confirmed — preserve B-09 source; archive/mb06-handoff-20261205 — no PR confirmed — preserve handoff source; archive/realtime-xr — no PR confirmed — retain room/XR source; worlds/handoff-quanta — #86 — preserve, no landing before approved artwork.
