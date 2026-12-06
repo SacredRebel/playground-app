@@ -76,13 +76,29 @@ try{
  assert.equal(ok(await check(a.c)),true);
  assert.ok((await revoke(a.c,1)).error,'stale revoke must not erase renewed consent at same registry epoch');
  assert.equal(ok(await check(a.c)),true);
+ // Same-account consent mutation and revocation race against one revision.
+ const concurrent=await Promise.all([
+  set(a.c,{p_expected:3,p_registry_revision:current.revision,p_selected:[perms[1]]}),
+  revoke(a.c,3)
+ ]);
+ assert.equal(concurrent.filter(x=>!x.error).length,1,'only one conflicting consent mutation may win');
+ const winner=concurrent.find(x=>!x.error).data,loser=concurrent.find(x=>x.error).error;
+ assert.equal(loser.message,'Consent revision conflict');assert.equal(winner.revision,4);
+ assert.deepEqual(ok(await a.c.from(consents).select('*').single()),winner);
+ assert.equal(ok(await check(a.c)),false);
+ assert.equal(ok(await check(a.c,perms[1])),winner.status==='active');
+ assert.equal(ok(await check(b.c)),true,'concurrent mutation cannot affect B');
+ const renewedAfterRace=ok(await set(a.c,{p_expected:4,p_registry_revision:current.revision}));
+ assert.equal(renewedAfterRace.revision,5);assert.equal(ok(await check(a.c)),true);
+ assert.equal((await revoke(a.c,3)).error?.message,'Consent revision conflict');
+ assert.equal(ok(await check(a.c)),true);
  ok(await service.from(registry).update({status:'withdrawn'}).eq('id',id).eq('version',version));
  assert.equal(ok(await check(a.c)),false);assert.equal(ok(await read(a.c)),null);
  assert.equal(ok(await check(b.c)),false,'registry withdrawal must revoke access for every account');
- assert.equal(ok(await revoke(a.c,3)).status,'revoked');
+ assert.equal(ok(await revoke(a.c,5)).status,'revoked');
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.session.access_token}}});
  ok(await a.c.auth.signOut({scope:'global'}));assert.deepEqual(ok(await stale.from(consents).select('*')),[]);assert.equal(ok(await check(stale)),false);
- assert.ok((await revoke(stale,4)).error);
+ assert.ok((await revoke(stale,6)).error);
  const link=ok(await service.auth.admin.generateLink({type:'magiclink',email:a.session.user.email}));ok(await a.c.auth.verifyOtp({type:'email',token_hash:link.properties.hashed_token}));
  ok(await a.c.rpc('delete_my_account'));
  assert.deepEqual(ok(await service.from(consents).select('*').eq('user_id',a.id)),[]);
