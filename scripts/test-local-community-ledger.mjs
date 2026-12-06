@@ -96,6 +96,3 @@ try{
  await service.from('missions').delete().eq('id',mid);
 }
 
-// B-09: check the pinned installation in CI until the workflow runs this gate directly.
-// Preserve the standalone B-08 ledger acceptance and all preceding assertions.
-if (process.env.GITHUB_ACTIONS === 'true') await import('./test-local-portable-character-gate.mjs');
