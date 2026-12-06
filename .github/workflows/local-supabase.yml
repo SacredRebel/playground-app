@@ -250,18 +250,6 @@ jobs:
           for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
           node scripts/test-local-browser-journey.mjs
           node scripts/test-local-community-browser.mjs
-      - name: Authenticated participant and steward browser journey
-        run: |
-          set -a
-          source /tmp/playground-local.env
-          set +a
-          test "$API_URL" = "http://127.0.0.1:54321"
-          npm install --no-save --package-lock=false playwright@1.51.1
-          npx playwright install --with-deps chromium
-          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" VITE_APP_ENV=development npm run dev -- --host 127.0.0.1 --port 8080 >/tmp/playground-local-app.log 2>&1 &
-          for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
-          node scripts/test-local-browser-journey.mjs
-          node scripts/test-local-community-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
