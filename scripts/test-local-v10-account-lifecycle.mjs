@@ -10,7 +10,8 @@ const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl
 const client=()=>createClient(url,process.env.ANON_KEY,opts),service=createClient(url,process.env.SERVICE_ROLE_KEY,opts),guest=client();
 const ok=r=>{assert.equal(r.error,null,r.error?.message);return r.data};
 const users=[],suffix=crypto.randomUUID().slice(0,12),node='b14-'+suffix,room='b14:'+suffix,zome='b14-'+suffix,permission='fixture.read-'+suffix,version='1.0.0',digest='a'.repeat(64);
-const date=new Date().toISOString().slice(0,10),event=crypto.randomUUID();
+const date=new Date().toISOString().slice(0,10),event=crypto.randomUUID(),mission='b14-'+crypto.randomUUID();
+let contribution=null;
 function sql(query){
  return execFileSync('docker',['exec','supabase_db_playground-app','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',query],{encoding:'utf8'}).trim();
 }
@@ -43,17 +44,20 @@ async function populate(u,label,body){
  sql("insert into playground_private.world_room_members(room,user_id,alias) values ('"+room+"','"+u.id+"','"+label+"')");
  ok(await roomCall(c,'poll',{x:0,z:0}));
 }
-async function assertPrivate(u,other){
+async function assertPrivate(u,other,expectedXp=0){
  for(const [table,col] of ownTables){
   const own=ok(await u.c.from(table).select(col));
   assert.deepEqual(own,[{[col]:u.id}],table+' owner record');
   assert.deepEqual(ok(await u.c.from(table).select(col).eq(col,other.id)),[],table+' cross-account denial');
  }
- assert.equal(ok(await rpc(u.c,'get_progress')).verifiedXp,0,'private activities never mint XP');
+ const progress=ok(await rpc(u.c,'get_progress'));
+ assert.equal(progress.verifiedXp,expectedXp,'only independent contribution review can award XP');
+ assert.equal(progress.completedCount,expectedXp===0?0:1);
  const ledger=ok(await rpc(u.c,'community_ledger_v1'));
- assert.equal(ledger.progress.verifiedXp,0);assert.equal(ledger.items.filter(x=>x.kind==='membership'&&x.nodeId===node).length,1);
+ assert.deepEqual(ledger.progress,progress,'ledger and canonical progress agree');assert.equal(ledger.items.filter(x=>x.kind==='membership'&&x.nodeId===node).length,1);
+ assert.equal(ledger.items.filter(x=>x.kind==='contribution').length,expectedXp===0?0:1);
  assert.equal(ledger.privatePractice,'excluded');assert.ok(!JSON.stringify(ledger).includes('Private Fixture'));
- const project=ok(await rpc(u.c,'project_progress_v1',{p_project:u.project}));assert.equal(project.verifiedXp,0);
+ const project=ok(await rpc(u.c,'project_progress_v1',{p_project:u.project}));assert.equal(project.verifiedXp,expectedXp);assert.equal(project.verifiedCount,expectedXp===0?0:1);
  assert.equal(ok(await rpc(u.c,'project_progress_v1',{p_project:other.project})),null);
  assert.equal(ok(await consent(u.c)),true);assert.equal(ok(await events(u.c))[0].id,event);
 }
@@ -70,6 +74,33 @@ try{
  assert.equal(aCard.body,'aarav');assert.equal(bCard.body,'ananya');
  assert.deepEqual(Object.keys(aCard).sort(),['body','colors','items','outfit','v']);
  assert.ok(!JSON.stringify(aCard).includes(a.id));assert.ok(!JSON.stringify(aCard).includes('Fixture A'));
+ // One real contribution journey through the canonical mission authority, not a direct XP fixture.
+ const steward=await account(),admin=await account();
+ ok(await service.from('roles').insert([{user_id:steward.id,role:'steward'},{user_id:admin.id,role:'admin'}]));
+ const source=ok(await service.from('missions').select('*').eq('id','energy-04').eq('version',1).single());
+ assert.ok(source.xp>0,'fixture mission must award positive XP');
+ ok(await service.from('missions').insert({...source,id:mission,status:'published',capacity:1,ends_at:'2099-01-01'}));
+ const instance=ok(await rpc(a.c,'accept_mission',{p_ref:{id:mission,version:1},p_key:'b14-accept'})).instanceId;
+ const task=crypto.randomUUID();
+ ok(await rpc(a.c,'save_project_task_v1',{p_project:a.project,p_id:task,p_expected:-1,p_title:'Verified mission task',p_description:'',p_archive:false}));
+ ok(await rpc(a.c,'link_project_task_v1',{p_project:a.project,p_task:task,p_instance:instance}));
+ assert.equal(ok(await rpc(a.c,'project_progress_v1',{p_project:a.project})).verifiedXp,0);
+ const evidence=ok(await rpc(a.c,'stage_text',{p_instance:instance,p_revision:0,p_text:'Private B-14 evidence '+crypto.randomUUID()}));
+ ok(await rpc(a.c,'submit_evidence',{p_instance:instance,p_revision:0,p_evidence:[evidence],p_key:'b14-submit'}));
+ assert.equal(ok(await rpc(a.c,'get_progress')).verifiedXp,0);
+ assert.ok((await rpc(a.c,'review_contribution',{p_instance:instance,p_revision:1,p_decision:'verified',p_reason:'Self-review forbidden'})).error);
+ assert.deepEqual(ok(await b.c.from('evidence_text').select('id').eq('instance_id',instance)),[]);
+ ok(await rpc(admin.c,'assign_review',{p_instance:instance,p_reviewer:steward.id}));
+ const review={p_instance:instance,p_revision:1,p_decision:'verified',p_reason:'Independent disposable B-14 review'};
+ (await Promise.all([rpc(steward.c,'review_contribution',review),rpc(steward.c,'review_contribution',review)])).forEach(ok);
+ contribution={instance,xp:source.xp};
+ assert.equal(ok(await a.c.from('verified_contributions').select('instance_id').eq('instance_id',instance)).length,1);
+ await assertPrivate(a,b,contribution.xp);await assertPrivate(b,a);
+ // Prove a positive visibility control immediately before revoking A's session.
+ await new Promise(r=>setTimeout(r,300));ok(await roomCall(a.c,'poll',{x:0,z:0}));
+ await new Promise(r=>setTimeout(r,300));
+ const beforeLogout=ok(await roomCall(b.c,'poll',{x:0,z:0}));
+ assert.ok(beforeLogout.peers.some(p=>p.name==='Fixture A'),'A visible immediately before logout');
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.session.access_token}}});
  ok(await a.c.auth.signOut({scope:'global'}));
  for(const [table,col] of ownTables)assert.deepEqual(ok(await stale.from(table).select(col)),[],table+' stale session');
@@ -81,21 +112,24 @@ try{
  assert.ok(!liveB.peers.some(p=>p.name==='Fixture A'),'revoked room peer immediately hidden');
  const l=ok(await service.auth.admin.generateLink({type:'magiclink',email:a.session.user.email}));
  const reauth=ok(await a.c.auth.verifyOtp({type:'email',token_hash:l.properties.hashed_token})).session;
- await assertPrivate(a,b);assert.deepEqual(ok(await card(a.c)),aCard);
+ await assertPrivate(a,b,contribution.xp);assert.deepEqual(ok(await card(a.c)),aCard);
  const deleted=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+reauth.access_token}}});
  ok(await rpc(a.c,'delete_my_account'));
  for(const [table,col] of ownTables){
   assert.deepEqual(ok(await service.from(table).select(col).eq(col,a.id)),[],table+' deletion cascade');
   assert.deepEqual(ok(await deleted.from(table).select(col)),[],table+' deleted token');
  }
+ assert.deepEqual(ok(await service.from('verified_contributions').select('instance_id').eq('instance_id',contribution.instance)),[]);
+ assert.deepEqual(ok(await service.from('mission_instances').select('id').eq('id',contribution.instance)),[]);
  assert.equal(sql("select count(*) from playground_private.world_room_members where user_id='"+a.id+"'"),'0');
  assert.equal(sql("select count(*) from playground_private.social_room_members where uid='"+a.id+"'"),'0');
  assert.equal(ok(await card(deleted)),null);assert.equal(ok(await consent(deleted)),false);assert.deepEqual(ok(await events(deleted)),[]);
  assert.ok((await roomCall(deleted,'poll',{x:0,z:0})).error);
  await assertPrivate(b,a);assert.deepEqual(ok(await card(b.c)),bCard);
- console.log('PASS B-14 same-account integrated privacy, character, practice, preferences, membership, ledger, projects, world drafts, room session, event reads, consent, logout, deletion and unaffected second account');
+ console.log('PASS B-14 integrated privacy, character, practice, preferences, membership, independent review, exact-once XP parity, ledger, projects, world drafts, room session, event reads, consent, logout, deletion and unaffected second account');
 }finally{
  for(const id of users)await service.auth.admin.deleteUser(id);
+ await service.from('missions').delete().eq('id',mission);
  await service.from('nodes').delete().eq('id',node);
  await service.from('zome_registry_v1').delete().eq('id',zome);
  await service.from('zome_permission_policy_v1').delete().eq('permission',permission);
