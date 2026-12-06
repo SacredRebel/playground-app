@@ -16,4 +16,4 @@ export type PrivateProjectService = {
  appendLog(input:{projectId:string;taskId?:string|null;id:string;body:string}):Promise<Result<Log>>;
  getProgress(projectId:string):Promise<Result<Progress>>;
 };
-export function createPrivateProjectService(options:{session:()=>Promise<{userId:string;token:string}|null>;request:(request:Request)=>Promise<Response>}):PrivateProjectService;
+export function createPrivateProjectService(options:{expectedSession?:{userId:string;token:string};session:()=>Promise<{userId:string;token:string}|null>;request:(request:Request)=>Promise<Response>}):PrivateProjectService;

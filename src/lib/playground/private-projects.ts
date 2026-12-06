@@ -18,7 +18,8 @@ async function request(input:Request):Promise<Response>{
  if(!response.ok)return {ok:false,status:response.status,code:typeof errorBody.code==='string'?errorBody.code:undefined,message:typeof errorBody.message==='string'?errorBody.message:undefined};
  return {ok:true,data};
 }
-export const privateProjects=createPrivateProjectService({
+export const privateProjectsForSession=(expectedSession:{userId:string;token:string})=>createPrivateProjectService({
+ expectedSession,
  session:async()=>{
   if(!backend)return null;
   const {data,error}=await backend.auth.getSession();

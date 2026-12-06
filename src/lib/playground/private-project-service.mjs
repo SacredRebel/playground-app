@@ -1,6 +1,6 @@
 // Private project operations over the accepted B-10 authority. No graph, collaboration, or XP writes.
 // The transport must bind each request to the captured existing session token, not mutable global auth.
-export function createPrivateProjectService({session,request}){
+export function createPrivateProjectService({session,request,expectedSession}){
  const state=(kind,reason)=>({kind,...(reason?{reason}:{})});
  const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
  const rev=v=>Number.isInteger(v)&&v>=-1&&v<=2147483647;
@@ -24,6 +24,7 @@ export function createPrivateProjectService({session,request}){
   if(!valid)return state('recovery','Invalid request.');
   try{
    const before=await session();
+   if(expectedSession&&!same(expectedSession,before))return state('permission-denied','Session changed. Reload.');
    if(!before||!uuid(before.userId)||typeof before.token!=='string'||!before.token)return state('permission-denied','Sign in first.');
    const r=await request({method,path,body,token:before.token});
    if(!same(before,await session()))return state('permission-denied','Session changed. Reload.');
