@@ -17,6 +17,10 @@ function runZomeManifestTests(validate,prepare) {
   check(!validate({...m,title:'\ud800'},policy).ok,'reject unpaired title surrogate');
   check(!validate({...m,description:'\udfff'},policy).ok,'reject unpaired description surrogate');
   check(validate({...m,title:'🌱',description:'🌍'},policy).ok,'accept well-formed astral text');
+  check(validate({...m,title:'🌱'.repeat(100),description:'🌍'.repeat(400)},policy).ok,'Unicode scalar bounds match PostgreSQL');
+  check(!validate({...m,title:'🌱'.repeat(101)},policy).ok,'Unicode title overflow denied');
+  check(!validate({...m,description:'🌍'.repeat(401)},policy).ok,'Unicode description overflow denied');
+  check(!validate({...m,title:'\u00a0Fixture\ufeff'},policy).ok,'Unicode padding denied');
   return n;
 }
 console.log(`PASS ${runZomeManifestTests(validateZomeManifest,prepareZomeGrant)} B-13 candidate manifest/grant assertions`);
@@ -39,9 +43,16 @@ check(!checkZomeConsent(c.consent,{...entry,status:'withdrawn'},'draft.read',pol
 check(!checkZomeConsent(c.consent,{...entry,manifest:{...m,bundleSha256:'c'.repeat(64)}},'draft.read',policy),'changed digest invalidates consent');
 check(!checkZomeConsent(c.consent,entry,'draft.read',{allowedPermissions:['profile.read']}),'policy withdrawal invalidates consent');
 check(!checkZomeConsent({...c.consent,permissions:Array(1)},entry,'draft.read',policy),'malformed persisted grants denied');
-check(!prepareZomeRevocation(c.consent,2).ok,'stale revoke denied');
-const revoked=prepareZomeRevocation(c.consent,1);check(revoked.ok&&revoked.consent.status==='revoked'&&revoked.consent.permissions.length===0,'revoke clears permissions');
+check(!prepareZomeRevocation(c.consent,0).ok,'unsaved grant intent cannot revoke persisted consent');
+const saved={...c.consent,revision:0};
+check(!prepareZomeRevocation(saved,2).ok,'stale revoke denied');
+const revoked=prepareZomeRevocation(saved,0);check(revoked.ok&&revoked.consent.status==='revoked'&&revoked.consent.permissions.length===0&&revoked.consent.revision===1,'revoke clears permissions and advances consent revision');
 check(!checkZomeConsent(revoked.consent,entry,'draft.read',policy),'revoked consent cannot authorize');
-check(prepareZomeRevocation(revoked.consent,1).ok,'retry revoke is idempotent');
+check(prepareZomeRevocation(revoked.consent,0).ok,'retry revoke is idempotent');
+check(prepareZomeRevocation(revoked.consent,1).ok,'current revision revoke is idempotent');
+const renewed={...saved,revision:2};
+check(!prepareZomeRevocation(renewed,0).ok,'old revoke cannot erase fresh consent at same registry epoch');
+check(prepareZomeRevocation(renewed,2).ok,'fresh revision may revoke');
+check(!prepareZomeRevocation({...revoked.consent,permissions:['draft.read']},0).ok,'malformed revoked record denied');
 check(checkZomeConsent(c.consent,entry,'draft.read',policy),'original record unchanged');
 console.log('PASS '+n+' B-13 candidate lifecycle assertions');
