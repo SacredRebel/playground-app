@@ -230,6 +230,14 @@ jobs:
             node scripts/test-local-reward-qa.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
+      - name: Final cross-service lifecycle and exact installed migration inventory
+        run: |
+          set -a
+          source /tmp/playground-local.env
+          set +a
+          test "$API_URL" = "http://127.0.0.1:54321"
+          node --test scripts/test-v11-release-inventory.mjs scripts/test-hosted-migration-inventory.mjs
+          node scripts/test-local-v10-release-gate.mjs "${{ matrix.practice }}"
       - name: Authenticated participant and steward browser journey
         run: |
           set -a
