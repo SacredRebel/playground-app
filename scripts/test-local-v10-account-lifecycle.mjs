@@ -101,13 +101,13 @@ try{
  assert.ok((await rpc(a.c,'review_contribution',{p_instance:instance,p_revision:1,p_decision:'verified',p_reason:'Self-review forbidden'})).error);
  assert.deepEqual(ok(await b.c.from('evidence_text').select('id').eq('instance_id',instance)),[]);
  ok(await rpc(admin.c,'assign_review',{p_instance:instance,p_reviewer:steward.id}));
+ assert.equal(ok(await steward.c.from('evidence_text').select('id').eq('instance_id',instance)).length,1,'independent reviewer actually has evidence access');
  const review={p_instance:instance,p_revision:1,p_decision:'verified',p_reason:'Independent disposable B-14 review'};
  (await Promise.all([rpc(steward.c,'review_contribution',review),rpc(steward.c,'review_contribution',review)])).forEach(ok);
  contribution={instance,xp:source.xp};
  assert.equal(ok(await a.c.from('verified_contributions').select('instance_id').eq('instance_id',instance)).length,1);
  await assertPrivate(a,b,contribution.xp);await assertPrivate(b,a);
  for(const u of [a,b])assert.ok(!JSON.stringify(ok(await rpc(u.c,'community_ledger_v1'))).includes(evidenceMarker),'ledger must not expose private evidence text');
- assert.equal(ok(await steward.c.from('evidence_text').select('id').eq('instance_id',instance)).length,1,'independent reviewer actually has evidence access');
  // Actual same-client account switch across all owner projections.
  const switching=client();
  async function switchAccount(u){
