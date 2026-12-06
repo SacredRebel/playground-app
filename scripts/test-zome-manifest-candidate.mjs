@@ -1,4 +1,4 @@
-import {validateZomeManifest,prepareZomeGrant} from '../docs/schemas/zome-manifest.v1.mjs';
+import {validateZomeManifest,prepareZomeGrant,prepareZomeConsent,checkZomeConsent,prepareZomeRevocation} from '../docs/schemas/zome-manifest.v1.mjs';
 function runZomeManifestTests(validate,prepare) {
   const policy={allowedPermissions:['profile.read','draft.read']}, m={schemaVersion:1,id:'test-zome',version:'1.0.0',adapterVersion:1,title:'Test only',description:'Disposable fixture',bundleSha256:'a'.repeat(64),permissions:['profile.read','draft.read']};
   let n=0; const check=(v,msg)=>{if(!v)throw Error(msg);n++;};
@@ -17,3 +17,28 @@ function runZomeManifestTests(validate,prepare) {
   return n;
 }
 console.log(`PASS ${runZomeManifestTests(validateZomeManifest,prepareZomeGrant)} B-13 candidate manifest/grant assertions`);
+
+const policy={allowedPermissions:['profile.read','draft.read']},m={schemaVersion:1,id:'fixture-zome',version:'1.0.0',adapterVersion:1,title:'Test only',description:'Fixture',bundleSha256:'a'.repeat(64),permissions:['profile.read','draft.read']};
+const entry={status:'approved',revision:1,manifest:m};
+let n=0;const check=(x,msg)=>{if(!x)throw Error(msg);n++;};
+check(!prepareZomeGrant(m,m,Array(1),policy).ok,'sparse grant denied');
+check(!prepareZomeConsent(m,{...entry,status:'draft'},[],policy).ok,'unreviewed registry denied');
+check(!prepareZomeConsent(m,{...entry,status:'withdrawn'},[],policy).ok,'withdrawn registry denied');
+check(!prepareZomeConsent(m,{...entry,revision:0},[],policy).ok,'invalid registry revision denied');
+check(!prepareZomeConsent(m,{...entry,revision:1.2},[],policy).ok,'fractional revision denied');
+check(!prepareZomeConsent({...m,bundleSha256:'b'.repeat(64)},entry,[],policy).ok,'bundle mismatch denied');
+check(!prepareZomeConsent(m,entry,undefined,policy).ok,'explicit consent required');
+const c=prepareZomeConsent(m,entry,['draft.read'],policy);check(c.ok,'approved explicit consent');
+check(checkZomeConsent(c.consent,entry,'draft.read',policy),'selected grant available');
+check(!checkZomeConsent(c.consent,entry,'profile.read',policy),'unselected permission denied');
+check(!checkZomeConsent(c.consent,{...entry,revision:2},'draft.read',policy),'registry revision invalidates old consent');
+check(!checkZomeConsent(c.consent,{...entry,status:'withdrawn'},'draft.read',policy),'withdrawal invalidates consent');
+check(!checkZomeConsent(c.consent,{...entry,manifest:{...m,bundleSha256:'c'.repeat(64)}},'draft.read',policy),'changed digest invalidates consent');
+check(!checkZomeConsent(c.consent,entry,'draft.read',{allowedPermissions:['profile.read']}),'policy withdrawal invalidates consent');
+check(!checkZomeConsent({...c.consent,permissions:Array(1)},entry,'draft.read',policy),'malformed persisted grants denied');
+check(!prepareZomeRevocation(c.consent,2).ok,'stale revoke denied');
+const revoked=prepareZomeRevocation(c.consent,1);check(revoked.ok&&revoked.consent.status==='revoked'&&revoked.consent.permissions.length===0,'revoke clears permissions');
+check(!checkZomeConsent(revoked.consent,entry,'draft.read',policy),'revoked consent cannot authorize');
+check(prepareZomeRevocation(revoked.consent,1).ok,'retry revoke is idempotent');
+check(checkZomeConsent(c.consent,entry,'draft.read',policy),'original record unchanged');
+console.log('PASS '+n+' B-13 candidate lifecycle assertions');
