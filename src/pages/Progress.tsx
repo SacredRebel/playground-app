@@ -2,7 +2,7 @@ import {useState,useEffect} from 'react';
 import {Link} from 'react-router-dom';
 import {MePage} from '../components/me/MePage';
 import {Button} from '../components/ui/button';
-import {useVerifiedProgress,type VerifiedProgress} from '../hooks/useVerifiedProgress';
+import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import {thresholds,cosmetics,nextRank,rankFor,rankFraction} from '../lib/playground/ranks';
 import {backend} from '../lib/playground/client';
 import {useIdentity} from '../contexts/IdentityContext';
@@ -14,8 +14,6 @@ const kinds=[
  {id:'media',emoji:'🎬',colour:'#e88fd0'},{id:'technology',emoji:'🛠️',colour:'#7aa2ff'},{id:'land',emoji:'🌳',colour:'#9dbb55'},{id:'network',emoji:'🕸️',colour:'#4fd1b5'},
 ];
 const rankEmoji=['🌰','🌱','🌿','🏗️','🛡️','👑'];
-// Shown to signed-out visitors only, always under a "Demo" label.
-const demo={rank:'Sprout',verifiedXp:240,completedCount:4,badges:['First Step','Water Friend'],skills:{water:2,soil:1,community:1},streak:3,distinctDays:4} as unknown as VerifiedProgress;
 const card='space-y-3 rounded-3xl border bg-card p-4';
 const select='mt-1 block min-h-11 rounded-2xl border bg-background px-3 text-sm';
 type Board={entries:{alias:string;xp:number}[];suppressed:boolean};
@@ -44,13 +42,12 @@ export default function Progress(){
   setNotice(error?error.message:'Preference saved. Refresh the board to see changes.');
   if(!error){const r=await backend.rpc('leaderboard',{p_region:filter,p_category:category});if(!r.error)setBoard(r.data as Board)}
  }
- const shown=data??(signedIn||loading?null:demo),next=shown?nextRank(shown.verifiedXp):null;
+ const shown=data,next=shown?nextRank(shown.verifiedXp):null;
  const most=Math.max(1,...Object.values(shown?.skills??{}));
  return <MePage emoji="🌱" eyebrow="Evolution" title="Your Higher Self evolution" purpose="Grow through verified contribution. XP is nontransferable, has no cash value and is not a measure of spiritual worth.">
   {error&&<p role="alert">{error}</p>}
-  {!shown&&<p role="status" className={card}>{error?'Your progress could not be loaded.':'Loading your verified progress…'}</p>}
+  {!shown&&<p role="status" className={card}>{!connected?'Verified progress is unavailable in this preview.':loading?'Checking your account…':!signedIn?<><Link className="inline-flex min-h-11 items-center underline" to="/account">Sign in</Link> to see your own verified progress. You can still explore without an account.</>:error?'Your progress could not be loaded.':'Loading your verified progress…'}</p>}
   {shown&&<>
-   {!data&&<p role="note" className="rounded-2xl border border-dashed border-[var(--pg-accent)] p-3 text-sm">✨ <strong>Demo — example only.</strong> These are not your numbers. {connected?<><Link className="underline" to="/account">Sign in</Link> to see your own verified progress.</>:'Accounts are not connected in this preview.'}</p>}
    <section className={card+' text-center'}>
     <Ring xp={shown.verifiedXp} rank={shown.rank}/>
     <p className="text-sm">{next?`${(next.xp-shown.verifiedXp).toLocaleString()} XP until ${next.rank}`:'All rank milestones reached.'}</p>
