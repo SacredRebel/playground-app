@@ -16,12 +16,18 @@ export const worldLinks=[{path:'/explore',label:'Explore'},{path:'/land-atlas',l
 export type MenuItem={path:string;label:string;detail:string;emoji:string};
 export type MenuGroup={label:string|null;items:MenuItem[]};
 export function menu(role:string|null,finance:boolean):MenuGroup[]{
- const create:MenuItem[]=[{path:'/projects',label:'Projects',detail:'Your projects and boards',emoji:'📋'},{path:'/create',label:'Create & Connect',detail:'Make and link things together',emoji:'🔗'},{path:'/world-builder',label:'Create & build',detail:'Design worlds and collaborate',emoji:'🏗️'},{path:'/create#tools',label:'Tools',detail:'Builder tools, inside Create',emoji:'🛠️'},{path:'/zomes',label:'Zomes',detail:'Holochain modules',emoji:'🧩'}];
- const end:MenuItem[]=[];
- if(finance)end.push({path:'/wallet',label:'Wallet',detail:'Test network only',emoji:'👛'});
- if(role==='steward'||role==='admin')end.push({path:'/steward-review',label:'Steward',detail:'Review and manage contributions',emoji:'🛡️'});
- end.push({path:'/settings',label:'Settings',detail:'Make Playground yours',emoji:'⚙️'});
- return [{label:null,items:[{path:'/',label:'Globe Home',detail:'Discover communities across Earth',emoji:'🌍'},{path:'/home',label:'Home',detail:'Your own space and your phone',emoji:'🏠'},{path:'/dashboard',label:'Dashboard',detail:'Today: your self, missions and evolution',emoji:'☀️'},{path:'/missions',label:'Missions',detail:'Contribute to the real world',emoji:'🌱'},{path:'/avatar',label:'Avatar System',detail:'Your character and its movements',emoji:'👤'},{path:'/explore',label:'Explore',detail:'Every community and world: list, map, globe',emoji:'🌎'}]},{label:'Create',items:create},{label:null,items:end}];
+ const item=(path:string,label:string,detail:string,emoji:string):MenuItem=>({path,label,detail,emoji});
+ const more:MenuItem[]=[];
+ if(finance)more.push(item('/wallet','Wallet','Test network only','👛'));
+ if(role==='steward'||role==='admin')more.push(item('/steward-review','Steward','Review and manage contributions','🛡️'));
+ more.push(item('/settings','Settings','Make Playground yours','⚙️'));
+ return [
+ {label:'HOME',items:[item('/home','Home','Your own space and phone','🏠'),item('/dashboard','Dashboard','Your day and next step','☀️'),item('/avatar','My character','Customize your appearance','👤'),item('/account','My account','Your profile and privacy choices','🔒')]},
+ {label:'EXPLORE',items:[item('/explore','Explore','Discover communities and worlds','🌎'),item('/','Globe','Discover communities across Earth','🌍'),item('/connect','Connect','People and contacts','🔗'),item('/land-atlas','Land atlas','Explore places and proposals','🗺️')]},
+ {label:'CONTRIBUTE',items:[item('/missions','Missions','Contribute to the real world','🌱'),item('/my-missions','My missions','Follow your contributions and reviews','📋'),item('/challenges','Challenges','Explore community campaigns','🏆')]},
+ {label:'CREATE',items:[item('/create','Create & Connect','Projects, worlds and tools','🔗'),item('/projects','Projects','Your projects and boards','📋'),item('/world-builder','Create & build','Design worlds and collaborate','🏗️'),item('/create#tools','Tools','Builder tools, inside Create','🛠️'),item('/zomes','App modules','Explore optional tools','🧩')]},
+ {label:'EVOLVE',items:[item('/progress','Progress','See verified contributions','✨'),item('/higher-self/practice','Goals and practice','Reflect and develop daily','🌅')]},
+ {label:'More',items:more}];
 }
 // Every page's place in Playground: its label, the page above it, and one next step.
 // Paths with ":id" match one dynamic segment. Root of every breadcrumb is Playground (the globe home).
