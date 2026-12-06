@@ -30,12 +30,14 @@ const consent=c=>rpc(c,'check_zome_consent_v1',{p_id:zome,p_version:version,p_pe
 const roomCall=(c,action,data={})=>rpc(c,'playground_world_action',{p_room:room,p_action:action,p_data:data});
 async function populate(u,label,body){
  const c=u.c;
+ // Different saved values, not just different account IDs, expose stale/cross-account reads.
+ u.saved={label,body,theme:body==='aarav'?'forest':'ocean',motion:body==='aarav',layout:{version:1,status:'concept_only',name:label+' private world',pieces:[{id:'garden',kind:'garden',x:body==='aarav'?2:-2,z:0,rotation:0,scale:1}]}};
  ok(await c.from('profiles').insert({id:u.id,display_name:label,public_opt_in:false}));
  ok(await c.from('higher_selves').insert({user_id:u.id,name:label,path:'earth',skin:'#b97a57',hair:'#33251d',outfit:'#176b5b',stock_body:body}));
  ok(await c.from('personal_goals').insert({user_id:u.id,goal_id:u.goal,title:'Private '+label,status:'active'}));
  ok(await c.from('personal_practice_checkins').insert({user_id:u.id,practice_date:date,completed:true,minutes:20,reflection:'Private reflection '+u.id}));
- ok(await c.from('interface_preferences_v1').insert({user_id:u.id}));
- ok(await c.from('world_drafts').insert({id:u.draft,owner_id:u.id,layout:{version:1,status:'concept_only',name:label,pieces:[]}}));
+ ok(await c.from('interface_preferences_v1').insert({user_id:u.id,active_theme_id:u.saved.theme,reduced_motion:u.saved.motion}));
+ ok(await c.from('world_drafts').insert({id:u.draft,owner_id:u.id,layout:u.saved.layout}));
  ok(await rpc(c,'join_community',{p_node:node}));
  ok(await rpc(c,'save_project_v1',{p_id:u.project,p_expected:-1,p_title:label,p_description:'Private disposable project',p_archive:false}));
  ok(await rpc(c,'save_project_task_v1',{p_project:u.project,p_id:u.task,p_expected:-1,p_title:'Private '+label,p_description:'',p_archive:false}));
@@ -52,6 +54,11 @@ async function assertPrivate(u,other,expectedXp=0){
   assert.deepEqual(own,[{[col]:u.id}],table+' owner record');
   assert.deepEqual(ok(await u.c.from(table).select(col).eq(col,other.id)),[],table+' cross-account denial');
  }
+ assert.deepEqual(ok(await u.c.from('profiles').select('display_name,public_opt_in').single()),{display_name:u.saved.label,public_opt_in:false});
+ assert.deepEqual(ok(await u.c.from('higher_selves').select('stock_body,name').single()),{stock_body:u.saved.body,name:u.saved.label});
+ assert.deepEqual(ok(await u.c.from('interface_preferences_v1').select('active_theme_id,reduced_motion').single()),{active_theme_id:u.saved.theme,reduced_motion:u.saved.motion});
+ assert.deepEqual(ok(await u.c.from('world_drafts').select('id,layout').single()),{id:u.draft,layout:u.saved.layout});
+ assert.deepEqual(ok(await u.c.from('personal_goals').select('goal_id,title,status').single()),{goal_id:u.goal,title:'Private '+u.saved.label,status:'active'});
  assert.deepEqual(ok(await u.c.from('project_tasks_v1').select('id').eq('id',u.task)),[{id:u.task}]);
  assert.deepEqual(ok(await u.c.from('project_logs_v1').select('id,body').eq('id',u.log)),[{id:u.log,body:'Private log '+u.id}]);
  assert.equal(ok(await u.c.from('personal_practice_checkins').select('reflection').single()).reflection,'Private reflection '+u.id);
@@ -124,6 +131,12 @@ try{
  assert.ok((await card(switching)).error);assert.ok((await consent(switching)).error);
  assert.deepEqual(ok(await events(switching)),[]);
  const switchedAgain=await switchAccount(a);await assertPrivate(switchedAgain,b,contribution.xp);assert.deepEqual(ok(await card(switching)),aCard);
+ // Owner edit made through the returning client must persist in the original client.
+ const editedLayout={...a.saved.layout,name:'Fixture A updated world'};
+ const updated=ok(await switching.from('world_drafts').update({layout:editedLayout}).eq('id',a.draft).select('id,layout').single());
+ assert.deepEqual(updated,{id:a.draft,layout:editedLayout});
+ a.saved.layout=editedLayout;
+ await assertPrivate(a,b,contribution.xp);await assertPrivate(b,a);
  ok(await switching.auth.signOut({scope:'local'}));
  // Independent withdrawal: A loses event/consent access; B retains it.
  ok(await rpc(a.c,'leave_community',{p_node:node}));
