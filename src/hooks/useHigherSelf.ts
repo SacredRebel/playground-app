@@ -30,7 +30,7 @@ export function useHigherSelf(){
    if(!live())return;
    if(res.error){setError(res.error.message);setLoading(false);return}
    setSchema(state);
-   const row=res.data as Record<string,unknown>|null;
+   const row=res.data as unknown as Record<string,unknown>|null;
    const account=state==='available'?characterFromRow(row):null;setSaved(account);
    const style=readStyle(uid);
    // Reload on a new device: with consent, an empty device adopts the account character. A local choice is never overwritten silently.
