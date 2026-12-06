@@ -46,16 +46,27 @@ jobs:
           supabase --version
           supabase start --help
           supabase migration new --help
-          # World draft candidate: create local CLI migration only; pin exact file after successful CI.
-          if ! find supabase/migrations -name '*_world_drafts.sql' | grep -q .; then
-            supabase migration new world_drafts
-            cp supabase/schema-drafts/world-drafts.sql "$(find supabase/migrations -name '*_world_drafts.sql' | head -1)"
-          fi
-          if ! find supabase/migrations -name '*_integrator_social.sql' | grep -q .; then
-            sleep 1
-            supabase migration new integrator_social
-            cat supabase/schema-drafts/social-world.sql supabase/schema-drafts/connect-network.sql > "$(find supabase/migrations -name '*_integrator_social.sql' | head -1)"
-          fi
+          # Exact CLI-generated filenames from successful fresh job 146182954352.
+          WORLD_DRAFT=supabase/migrations/20261206174904_world_drafts.sql
+          SOCIAL_BASE=supabase/migrations/20261206174905_integrator_social.sql
+          test -f "$WORLD_DRAFT"
+          test -f "$SOCIAL_BASE"
+          test -f supabase/migrations/20261206174906_social_world_b11_forward.sql
+          test "$(find supabase/migrations -name '*_world_drafts.sql' | wc -l)" -eq 1
+          test "$(find supabase/migrations -name '*_integrator_social.sql' | wc -l)" -eq 1
+          cmp "$WORLD_DRAFT" supabase/schema-drafts/world-drafts.sql
+          cat supabase/schema-drafts/social-world-b11-baseline.sql supabase/schema-drafts/connect-network.sql | cmp - "$SOCIAL_BASE"
+          test "$(find supabase/migrations -name '*_social_world_b11_forward.sql' | wc -l)" -eq 1
+          B11=$(find supabase/migrations -name '*_social_world_b11_forward.sql')
+          B11_NAME=$(basename "$B11")
+          test "$B11_NAME" = 20261206174906_social_world_b11_forward.sql
+          printf '%s\n' "$B11_NAME" | grep -Eq '^[0-9]{14}_social_world_b11_forward[.]sql$'
+          B11_VERSION=${B11_NAME%%_*}
+          cmp "$B11" supabase/schema-drafts/social-world-b11-forward.sql
+          mkdir -p /tmp/playground-b11
+          cp "$WORLD_DRAFT" "$SOCIAL_BASE" "$B11" /tmp/playground-b11/
+          cmp "$B11" "/tmp/playground-b11/$B11_NAME"
+          if test "${{ matrix.practice }}" = upgrade; then rm "$B11"; fi
           # B-06: pin the exact CLI-created file from accepted fresh run 47492871324.
           test -f supabase/migrations/20261205071253_personal_practice.sql
           test "$(find supabase/migrations -name '*_personal_practice.sql' | wc -l)" -eq 1
@@ -116,6 +127,9 @@ jobs:
           B10_INSTALLED=$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='20261206173232'")
           if test "${{ matrix.practice }}" = upgrade; then test "$B10_INSTALLED" = 0; else test "$B10_INSTALLED" = 1; fi
           echo "B-10 initial installed count: $B10_INSTALLED"
+          B11_INSTALLED=$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='$B11_VERSION'")
+          if test "${{ matrix.practice }}" = upgrade; then test "$B11_INSTALLED" = 0; else test "$B11_INSTALLED" = 1; fi
+          echo "B-11 initial installed count: $B11_INSTALLED"
           supabase status -o env >/tmp/playground-local.env
           set -a
           source /tmp/playground-local.env
@@ -180,6 +194,22 @@ jobs:
             node scripts/test-local-community-applications.mjs
             node scripts/test-local-shared-identity-store.mjs
             node scripts/test-local-world-drafts.mjs
+            node scripts/test-b11-forward-parity.mjs
+            B11_STAGED=$(find /tmp/playground-b11 -name '*_social_world_b11_forward.sql')
+            test -f "$B11_STAGED"
+            B11_NAME=$(basename "$B11_STAGED")
+            printf '%s\n' "$B11_NAME" | grep -Eq '^[0-9]{14}_social_world_b11_forward[.]sql$'
+            B11_VERSION=${B11_NAME%%_*}
+            if test "${{ matrix.practice }}" = upgrade; then
+              B11_STATE=/tmp/b11-legacy.json
+              node scripts/test-local-b11-forward-upgrade.mjs seed "$B11_STATE"
+              cp "$B11_STAGED" supabase/migrations/
+              cmp "supabase/migrations/$B11_NAME" supabase/schema-drafts/social-world-b11-forward.sql
+              supabase migration up --local --include-all
+              node scripts/test-local-b11-forward-upgrade.mjs verify "$B11_STATE"
+            fi
+            test "$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='$B11_VERSION'")" = 1
+            cmp "supabase/migrations/$B11_NAME" supabase/schema-drafts/social-world-b11-forward.sql
             node scripts/test-local-world-room.mjs
             node scripts/test-local-social-network.mjs
             node scripts/test-local-reward-qa.mjs
@@ -223,6 +253,12 @@ jobs:
         with:
           name: private-projects-migration-${{ matrix.practice }}
           path: /tmp/playground-b10/20261206173232_private_projects.sql
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: social-world-b11-migrations-${{ matrix.practice }}
+          path: /tmp/playground-b11/*.sql
           if-no-files-found: error
       - name: Stop disposable stack
         if: always()

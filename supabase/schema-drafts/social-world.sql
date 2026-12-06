@@ -27,7 +27,7 @@ create table playground_private.social_blocks (
 create table playground_private.social_room_messages (
  id uuid primary key default gen_random_uuid(), room text not null,
  sender uuid not null references auth.users(id) on delete cascade,
- body text not null check(char_length(body) between 1 and 280),
+ body text not null check(char_length(body) between 1 and 280 and body ~ '[^[:space:]]'),
  scope text not null check(scope in ('nearby','room')),
  created_at timestamptz not null default clock_timestamp()
 );
@@ -40,7 +40,7 @@ create table playground_private.social_reports (
  id uuid primary key default gen_random_uuid(),
  reporter uuid not null references auth.users(id) on delete cascade,
  target uuid not null references auth.users(id) on delete cascade,
- room text not null, reason text not null check(char_length(reason) between 1 and 280),
+ room text not null, reason text not null check(char_length(reason) between 1 and 280 and reason ~ '[^[:space:]]'),
  created_at timestamptz not null default clock_timestamp()
 );
 create index social_room_messages_time on playground_private.social_room_messages(room,created_at desc);
@@ -76,8 +76,9 @@ begin
  if p_action='leave' then update playground_private.social_room_members set seen=null,session_id=null where room=p_room and uid=u and session_id=sid;return '{}'::jsonb;end if;
  if m.seen is not null and m.seen>t-interval '15 seconds' and m.session_id is distinct from sid and exists(select 1 from auth.sessions sess where sess.id=m.session_id and sess.user_id=u and (sess.not_after is null or sess.not_after>t)) then raise exception 'Account already active in this room';end if;
  if p_action='chat' and (jsonb_typeof(p_data->'text') is distinct from 'string' or jsonb_typeof(p_data->'scope') is distinct from 'string') then raise exception 'Invalid chat';end if;
- if p_action='chat' and p_data ? 'id' then
-  if jsonb_typeof(p_data->'id') is distinct from 'string' then raise exception 'Invalid or rate-limited chat';end if;
+ -- Stable client retry ID is mandatory: never synthesize a different ID on retry.
+ if p_action='chat' then
+  if jsonb_typeof(p_data->'id') is distinct from 'string' or (p_data->>'id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then raise exception 'Invalid or rate-limited chat';end if;
   request_id:=(p_data->>'id')::uuid;
   select * into prior from playground_private.social_room_messages where id=request_id;
   if found then
@@ -105,8 +106,12 @@ begin
   update playground_private.social_room_members set last_request=t where room=p_room and uid=u;
   if p_action='chat' then
    body:=btrim(p_data->>'text');scope:=p_data->>'scope';
-   if body is null or char_length(body) not between 1 and 280 or scope is null or scope not in ('nearby','room') or (m.last_chat is not null and t-m.last_chat<interval '1 second') then raise exception 'Invalid or rate-limited chat';end if;
-   insert into playground_private.social_room_messages(id,room,sender,body,scope) values(coalesce(request_id,gen_random_uuid()),p_room,u,body,scope) returning id into msg;
+   if body is null or body !~ '[^[:space:]]' or char_length(body) not between 1 and 280 or scope is null or scope not in ('nearby','room') or (m.last_chat is not null and t-m.last_chat<interval '1 second') then raise exception 'Invalid or rate-limited chat';end if;
+   -- Different room locks do not serialize a global message UUID collision.
+   -- Normalize that conflict to the same opaque denial as a foreign replay.
+   insert into playground_private.social_room_messages(id,room,sender,body,scope) values(request_id,p_room,u,body,scope)
+    on conflict(id) do nothing returning id into msg;
+   if not found then raise exception 'Message unavailable';end if;
    insert into playground_private.social_room_receipts(message,recipient) select msg,r.uid from playground_private.social_room_members r where r.room=p_room and r.enabled and exists(select 1 from playground_private.world_room_members a where a.room=r.room and a.user_id=r.uid and a.active) and r.seen>t-interval '15 seconds' and exists(select 1 from auth.sessions sess where sess.id=r.session_id and sess.user_id=r.uid and (sess.not_after is null or sess.not_after>t)) and not playground_private.social_blocked(u,r.uid) and (scope='room' or (r.x-m.x)^2+(r.z-m.z)^2<=16);
    update playground_private.social_room_members set last_chat=t where room=p_room and uid=u;
   else
@@ -114,7 +119,7 @@ begin
    select uid into dest from playground_private.social_room_members where room=p_room and alias_id=(p_data->>'target')::uuid and enabled and seen>t-interval '15 seconds' and exists(select 1 from playground_private.world_room_members a where a.room=p_room and a.user_id=playground_private.social_room_members.uid and a.active) and exists(select 1 from auth.sessions sess where sess.id=playground_private.social_room_members.session_id and sess.user_id=playground_private.social_room_members.uid and (sess.not_after is null or sess.not_after>t));
    if dest is null or dest=u then raise exception 'Traveler unavailable';end if;
    if p_action='block' then insert into playground_private.social_blocks(owner,target) values(u,dest) on conflict do nothing;
-   else if jsonb_typeof(p_data->'reason') is distinct from 'string' then raise exception 'Invalid report';end if;body:=btrim(p_data->>'reason');if body is null or char_length(body) not between 1 and 280 or exists(select 1 from playground_private.social_reports where reporter=u and created_at>t-interval '1 minute') then raise exception 'Invalid or rate-limited report';end if;
+   else if jsonb_typeof(p_data->'reason') is distinct from 'string' then raise exception 'Invalid report';end if;body:=btrim(p_data->>'reason');if body is null or body !~ '[^[:space:]]' or char_length(body) not between 1 and 280 or exists(select 1 from playground_private.social_reports where reporter=u and created_at>t-interval '1 minute') then raise exception 'Invalid or rate-limited report';end if;
     insert into playground_private.social_reports(reporter,target,room,reason) values(u,dest,p_room,body);
    end if;
   end if;
