@@ -95,3 +95,4 @@ try{
  await service.from('nodes').delete().in('id',nodes);
  await service.from('missions').delete().eq('id',mid);
 }
+
