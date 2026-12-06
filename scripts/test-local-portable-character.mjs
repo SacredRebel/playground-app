@@ -51,6 +51,30 @@ try {
  assert.ok((await guest.rpc(rpc)).error);
  ok(await b.from(table).insert({...base,user_id:bid,name:'B',stock_body:'ananya'}));
  assert.equal(ok(await b.rpc(rpc)).body,'ananya');
+ // Reuse a single client across genuine Auth account transitions, without global sign-out.
+ const switcher=client();
+ async function switchTo(email){
+  const link=ok(await admin.auth.admin.generateLink({type:'magiclink',email}));
+  return ok(await switcher.auth.verifyOtp({type:'email',token_hash:link.properties.hashed_token})).session;
+ }
+ assert.equal((await switchTo(sa.user.email)).user.id,aid);
+ assert.deepEqual(ok(await switcher.rpc(rpc)),card);
+ assert.deepEqual(ok(await switcher.from(table).select('user_id,character_id')), [{user_id:aid,character_id:legacy.character_id}]);
+ assert.equal((await switchTo(sb.user.email)).user.id,bid);
+ const bCard=ok(await b.rpc(rpc));
+ assert.deepEqual(ok(await switcher.rpc(rpc)),bCard);
+ assert.notDeepEqual(bCard,card);
+ const switchedRows=ok(await switcher.from(table).select('user_id,character_id'));
+ assert.equal(switchedRows.length,1);
+ assert.equal(switchedRows[0].user_id,bid);
+ assert.notEqual(switchedRows[0].character_id,legacy.character_id);
+ assert.equal(ok(await switcher.from(table).select('character_id').eq('user_id',aid)).length,0);
+ assert.equal(ok(await switcher.from(table).update({stock_body:null}).eq('user_id',aid).select()).length,0);
+ ok(await switcher.auth.signOut({scope:'local'}));
+ assert.ok((await switcher.rpc(rpc)).error);
+ assert.equal((await switchTo(sa.user.email)).user.id,aid);
+ assert.deepEqual(ok(await switcher.rpc(rpc)),card);
+ ok(await switcher.auth.signOut({scope:'local'}));
  // Obtain actual verified contribution via B-08's accepted workflow. Only disposable IDs.
  const steward=client(),reviewAdmin=client();const ss=await fixture(steward),sr=await fixture(reviewAdmin);
  ok(await admin.from('roles').insert([{user_id:ss.user.id,role:'steward'},{user_id:sr.user.id,role:'admin'}]));
