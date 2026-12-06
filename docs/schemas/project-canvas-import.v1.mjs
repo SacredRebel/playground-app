@@ -15,7 +15,16 @@ export function parseProjectCanvasV1(json) {
   const color=v=>typeof v==='string'&&/^#[a-fA-F0-9]{6}$/.test(v);
   if(!exact(p,['id','name','nodes','connections','settings'],['description','created_at','updated_at']))return failure('project_shape');
   if(!id(p.id)||!str(p.name,120,1)||!optional(p,'description',v=>str(v,4000)))return failure('project_fields');
-  for(const k of ['created_at','updated_at'])if(!optional(p,k,v=>typeof v==='string'&&v.length<=40&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(v)&&Number.isFinite(Date.parse(v))))return failure('timestamp');
+  // Date.parse alone accepts rollover dates (e.g. February 30 and 24:00).
+  // Preserve supported fractional precision while requiring an exact UTC calendar roundtrip.
+  const timestamp=v=>{
+    if(typeof v!=='string'||v.length>40)return false;
+    const m=/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,3}))?Z$/.exec(v);
+    if(!m||m[0]!==v)return false;
+    const ms=Date.parse(v);
+    return Number.isFinite(ms)&&new Date(ms).toISOString()===`${m[1]}.${(m[2]??'').padEnd(3,'0')}Z`;
+  };
+  for(const k of ['created_at','updated_at'])if(!optional(p,k,timestamp))return failure('timestamp');
   if(!Array.isArray(p.nodes)||p.nodes.length>500||!Array.isArray(p.connections)||p.connections.length>1000)return failure('graph_size');
   const nodes=new Set(),edges=new Set();
   for(const n of p.nodes){
