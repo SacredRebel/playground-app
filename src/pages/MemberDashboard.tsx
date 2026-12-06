@@ -1,6 +1,6 @@
 import {ContributionPreferences} from '../components/ContributionPreferences';
 import {Link} from 'react-router-dom';
-import {useEffect,useState,type ReactNode} from 'react';
+import type {ReactNode} from 'react';
 import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {PageHeader} from '../components/PageHeader';
@@ -11,18 +11,16 @@ import {Figure} from '../components/profile/ProfileSummary';
 import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import {useHigherSelf} from '../hooks/useHigherSelf';
 import {useMyCommunities} from '../hooks/useCommunityParticipation';
-import {adapter} from '../lib/playground/adapter';
+import {useActiveMissions} from '../hooks/useActiveMissions';
 import {paths} from '../lib/playground/higher-self';
 import {memberSections,quickLinks,reviewSections} from '../lib/playground/member-dashboard';
 import {FINANCE_PAGES} from '../lib/flags';
-import type {MissionInstance} from '../../docs/missions/adapter-contract.v1';
 import {ArrowRight} from 'lucide-react';
 import {Glyph} from '../components/theme/Glyph';
 // Paul's original emoji language, in memberSections order.
 const icons=['👤','🔗','🌱','📋','🌍','✨','🏗️','🏡','🛠️','⚙️'];
 const EYEBROW='text-xs uppercase tracking-[.2em] text-primary/80';
 const SOFT='text-sm text-primary';
-const DONE=new Set(['verified','rejected','cancelled','expired']);
 
 export default function MemberDashboard(){
  const {session,loading}=useIdentity();const guest=Boolean(backend&&!session);
@@ -38,8 +36,7 @@ function Tile({title,children,placeholder}:{title:string;children:ReactNode;plac
 
 function Workspace({guest}:{guest:boolean}){
  const {session,profile,role}=useIdentity();const {data:progress}=useVerifiedProgress();const {value,loading,error}=useHigherSelf();const memberships=useMyCommunities();
- const [active,setActive]=useState<MissionInstance[]|null>(null);
- useEffect(()=>{let on=true;if(!session||!backend)return;adapter.getMyMissions().then(p=>{if(on)setActive(p.items.filter(i=>!DONE.has(i.state)))}).catch(()=>{if(on)setActive([])});return()=>{on=false}},[session]);
+ const {active,unavailable,retry}=useActiveMissions();
  const path=paths.find(p=>p.id===value.path);const review=reviewSections(role);
  const next=guest?{to:'/account?next=dashboard',label:'Sign in to begin'}:!value.name?{to:'/higher-self',label:'Create your Higher Self'}:session&&!memberships.data.length?{to:'/portal',label:'Find your community'}:{to:'/missions',label:'Choose a mission'};
  return <>
@@ -52,7 +49,7 @@ function Workspace({guest}:{guest:boolean}){
      {value.name&&!loading&&!error&&<p className="text-sm text-muted-foreground">Contribution path: {path?.label}</p>}
     </div></div>
     {session&&<p className="mt-2 text-sm text-muted-foreground">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}
-    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/avatar">Create or edit avatar</Link></Button><Button asChild variant="outline"><Link to="/avatar">Avatar System</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
+    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/home"><span aria-hidden><Glyph e="🏠"/></span> Home</Link></Button><Button asChild variant="outline"><Link to="/avatar">Create or edit avatar</Link></Button><Button asChild variant="outline"><Link to="/avatar">Avatar System</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
    </section>
    <section className="flex flex-col justify-between gap-3 rounded-2xl border border-primary/60 bg-card p-5 shadow-[0_0_40px_-12px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]" aria-labelledby="next-step"><div><p className={SOFT}>☀️ One next step</p><h2 id="next-step" className="mt-2 text-2xl font-semibold">{next.label}</h2></div><Button asChild size="lg"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button></section>
   </div>
@@ -62,7 +59,7 @@ function Workspace({guest}:{guest:boolean}){
   </div>
   <section className="space-y-3 rounded-2xl border bg-card p-5" aria-labelledby="active-missions"><div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="active-missions" className="text-lg font-semibold">Active missions</h2><Link className="text-sm underline" to="/my-missions">My missions</Link></div>
    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-    <Tile title="🌱 Playground library">{!session?<p className="text-sm text-muted-foreground">Sign in to see the missions you accepted.</p>:active===null?<p role="status" className="text-sm">Loading…</p>:active.length?<ul className="space-y-1 text-sm">{active.slice(0,4).map(i=><li key={i.instanceId}><Link className="underline" to={'/missions/'+i.mission.id}>{i.mission.id}</Link> <span className="text-muted-foreground">· {i.state.replace(/_/g,' ')}</span></li>)}</ul>:<p className="text-sm">None active. <Link className="underline" to="/missions">Choose one</Link></p>}</Tile>
+    <Tile title="🌱 Playground library">{!session?<p className="text-sm text-muted-foreground">Sign in to see the missions you accepted.</p>:unavailable?<div className="space-y-2"><p role="status" className="text-sm">Your missions are unavailable right now. No mission status has been confirmed.</p><Button type="button" size="sm" variant="outline" onClick={retry}>Retry active missions</Button></div>:active===null?<p role="status" className="text-sm">Loading…</p>:active.length?<ul className="space-y-1 text-sm">{active.slice(0,4).map(i=><li key={i.instanceId}><Link className="underline" to={'/missions/'+i.mission.id}>{i.mission.id}</Link> <span className="text-muted-foreground">· {i.state.replace(/_/g,' ')}</span></li>)}</ul>:<p className="text-sm">None active. <Link className="underline" to="/missions">Choose one</Link></p>}</Tile>
     <Tile title="🏡 Community">{session&&memberships.data.length?<ul className="space-y-1 text-sm">{memberships.data.map(m=><li key={m.id}><Link className="underline" to={'/node/'+m.id}>{m.name}</Link></li>)}</ul>:<p className="text-sm text-muted-foreground">Join a verified community to see its missions. <Link className="underline" to="/portal">Community portal</Link></p>}</Tile>
     <Tile title="🏆 Playground challenges"><p className="text-sm text-muted-foreground">Team campaigns across regions.</p><Link className="text-sm underline" to="/challenges">See challenges</Link></Tile>
     <Tile title="💛 Personal"><p className="text-sm text-muted-foreground">Private goals and daily practice.</p><Link className="text-sm underline" to="/higher-self/practice">Goals and practice</Link></Tile>

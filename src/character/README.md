@@ -13,6 +13,7 @@ Every generic character feature lives in this folder and nothing in it imports f
 | Flat "simple figure" and the `Character` switch | `Character.tsx` |
 | Outfits: whole-body looks a community registers | `outfits.ts` |
 | Walking controller and follow camera | `walk.ts` |
+| Character card for community worlds | `card.ts` |
 | Inventory slots (empty until B-08 / B-09) | `inventory.ts` |
 | Saved choice on this device (swap for accounts at B-09) | `character-store.ts` |
 
@@ -30,6 +31,19 @@ import {HumanAvatarProvider, Character, useWalk, circleBounds, FollowCamera} fro
 ```
 
 The provider must sit above the `Canvas` host component; `@react-three/fiber` 8 forwards the context into the scene.
+
+## The character card
+
+When a person walks into a community world, Playground adds `#character=<base64url JSON>` to the
+world's address (`card.ts`). The fragment never reaches a server.
+
+```json
+{"v":1,"body":"aarav","colors":{"skin":"#b57a55","hair":"#33251d","outfit":"#176b5b","eyes":null},"outfit":null,"items":[]}
+```
+
+`body` is `aarav`, `ananya`, `figure` or `null`. A colour equal to `naturalColors` means natural.
+`outfit` and `items` stay empty until community looks and the ledger (B-08) exist. No name, email or
+file name is ever included. A world must validate the card before using it.
 
 ## Consuming it from lemuria-worlds (pinned package)
 

@@ -7,6 +7,7 @@ import {Button} from '../components/ui/button';
 import {useNodeCatalog} from '../hooks/useNodes';
 import {useEffect,useState} from 'react';
 import {Glyph} from '../components/theme/Glyph';
+import {worldFor} from '../lib/playground/worlds';
 import {WorldCards} from '../components/community/WorldCards';
 
 const EMOJI:Record<string,string>={network:'🌍',property:'🏡',community:'🌱'};
@@ -36,7 +37,8 @@ export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
    <p className="flex gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0 mt-0.5" aria-hidden/>{node.online?'Online community: no physical place, so it floats above the globe in a ring.':registry?'Placed at the property centre from the public EcoVillage map; not a surveyed point or a live presence.':'Regional placement only, not a surveyed location or live presence.'}</p>
    {node.listed&&<p className={SOFT+' border-dashed text-sm'}>Listed from a public map. Nobody from this place has claimed it on Playground yet, so nothing here is verified.</p>}
    {node.status==='proposal'&&<p className={SOFT+' text-sm'}>Proposal only. No private land access or on-site missions authorized.</p>}
-   {node.worldsUrl&&<Button asChild className="w-full"><a href={node.worldsUrl} target="_blank" rel="noreferrer"><Globe2 className="h-4 w-4" aria-hidden/>{`Enter ${node.name} Worlds`}</a></Button>}
+   {worldFor(node.id)&&<Button asChild className="w-full"><Link onClick={onClose} to="/enter/lemuria"><span aria-hidden><Glyph e="🌎"/></span>Enter Lemuria Worlds</Link></Button>}
+   {node.worldsUrl&&<Button asChild variant="outline" className="w-full"><a href={node.worldsUrl} target="_blank" rel="noreferrer"><Globe2 className="h-4 w-4" aria-hidden/>Open {node.name} Worlds in a new tab</a></Button>}
    {node.officialUrl&&<Button asChild variant="outline" className="w-full"><a href={node.officialUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" aria-hidden/>Official site</a></Button>}
    {id==='lemuria'&&<section className="space-y-2"><h3 className="font-semibold">Lemuria's seven worlds</h3><WorldCards compact/></section>}
    {registry||node.online?<Button asChild variant="outline" className="w-full"><Link onClick={onClose} to="/missions"><Target className="h-4 w-4" aria-hidden/>Missions</Link></Button>
