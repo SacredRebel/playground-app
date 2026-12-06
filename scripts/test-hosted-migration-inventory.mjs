@@ -1,0 +1,32 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {compareMigrationHistory} from './compare-hosted-migration-inventory.mjs';
+function suite(compare,check){
+ const project='prxxjicrzhfosqggqtup',sha='a'.repeat(40);
+ const row=(v,n)=>({version:v,name:n,path:`supabase/migrations/${v}_${n}.sql`,sha256:'b'.repeat(64),bytes:20});
+ const rows=[row('20261201000001','identity'),row('20261202000001','practice'),row('20261203000001','projects')];
+ const review=()=>({project_ref:project,source_commit:sha,migrations:rows.map(x=>({...x}))});
+ const host=(n=3)=>({project_ref:project,complete:true,migrations:rows.slice(0,n).map(({version,name})=>({version,name}))});
+ const ok=(label,mutate,verify)=>check(label,()=>{let a=review(),b=host();mutate(a,b);return verify(compare(a,b))});
+ const bad=(label,mutate,pattern)=>check(label,()=>{let a=review(),b=host();mutate(a,b);try{compare(a,b);return false}catch(e){return pattern.test(e.message)}});
+ ok('complete exact match',()=>{},r=>r.status==='version-name-match'&&r.matched_count===3&&r.pending.length===0&&r.authorization==='NONE');
+ ok('missing suffix only',(a,b)=>{b.migrations=host(1).migrations},r=>r.status==='review-required'&&r.pending.length===2&&r.pending[0].sha256==='b'.repeat(64)&&r.authorization==='NONE');
+ ok('unordered input normalized',(a,b)=>{a.migrations.reverse();b.migrations.reverse()},r=>r.matched_count===3&&r.pending.length===0);
+ bad('wrong hosted project',(a,b)=>b.project_ref='other',/project reference mismatch/);
+ bad('wrong reviewed project',a=>a.project_ref='other',/project reference mismatch/);
+ bad('incomplete inventory',(a,b)=>b.complete=false,/attest complete/);
+ bad('empty hosted inventory',(a,b)=>b.migrations=[],/missing or empty/);
+ bad('empty reviewed inventory',a=>a.migrations=[],/missing or empty/);
+ bad('unknown hosted version',(a,b)=>b.migrations.push({version:'20261204000001',name:'unknown'}),/Unknown hosted version/);
+ bad('historical gap',(a,b)=>b.migrations.splice(1,1),/Historical gap/);
+ bad('name mismatch',(a,b)=>b.migrations[0].name='other',/name mismatch/);
+ bad('duplicate hosted version',(a,b)=>b.migrations.push({...b.migrations[0]}),/duplicate version/);
+ bad('duplicate reviewed version',a=>a.migrations.push({...a.migrations[0]}),/duplicate version/);
+ bad('invalid timestamp',(a,b)=>b.migrations[0].version='20260230000001',/invalid version/);
+ bad('invalid migration name',(a,b)=>b.migrations[0].name='../x',/invalid version\/name/);
+ bad('abbreviated Git commit',a=>a.source_commit='abc',/Exact reviewed Git commit/);
+ bad('invalid digest',a=>a.migrations[0].sha256='bad',/provenance/);
+ bad('path mismatch',a=>a.migrations[0].path='other.sql',/provenance/);
+ bad('invalid byte length',a=>a.migrations[0].bytes=0,/provenance/);
+}
+suite(compareMigrationHistory,(label,fn)=>test(label,()=>assert.equal(fn(),true)));
