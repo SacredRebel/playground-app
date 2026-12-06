@@ -17,7 +17,8 @@ const required=[
  ['portable_character','portable-character'],
  ['private_projects','private-projects'],
  ['world_drafts','world-drafts'],
- ['integrator_social',['social-world','connect-network']],
+ ['integrator_social',['social-world-b11-baseline','connect-network']],
+ ['social_world_b11_forward','social-world-b11-forward'],
  ['community_events','community-events'],
  ['zome_consents','zome-consents']
 ];
