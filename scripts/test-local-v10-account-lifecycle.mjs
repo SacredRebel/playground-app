@@ -33,13 +33,13 @@ async function populate(u,label,body){
  ok(await c.from('profiles').insert({id:u.id,display_name:label,public_opt_in:false}));
  ok(await c.from('higher_selves').insert({user_id:u.id,name:label,path:'earth',skin:'#b97a57',hair:'#33251d',outfit:'#176b5b',stock_body:body}));
  ok(await c.from('personal_goals').insert({user_id:u.id,goal_id:u.goal,title:'Private '+label,status:'active'}));
- ok(await c.from('personal_practice_checkins').insert({user_id:u.id,practice_date:date,completed:true,minutes:20,reflection:label}));
+ ok(await c.from('personal_practice_checkins').insert({user_id:u.id,practice_date:date,completed:true,minutes:20,reflection:'Private reflection '+u.id}));
  ok(await c.from('interface_preferences_v1').insert({user_id:u.id}));
  ok(await c.from('world_drafts').insert({id:u.draft,owner_id:u.id,layout:{version:1,status:'concept_only',name:label,pieces:[]}}));
  ok(await rpc(c,'join_community',{p_node:node}));
  ok(await rpc(c,'save_project_v1',{p_id:u.project,p_expected:-1,p_title:label,p_description:'Private disposable project',p_archive:false}));
  ok(await rpc(c,'save_project_task_v1',{p_project:u.project,p_id:u.task,p_expected:-1,p_title:'Private '+label,p_description:'',p_archive:false}));
- ok(await rpc(c,'append_project_log_v1',{p_project:u.project,p_task:u.task,p_id:u.log,p_body:'Private log '+label}));
+ ok(await rpc(c,'append_project_log_v1',{p_project:u.project,p_task:u.task,p_id:u.log,p_body:'Private log '+u.id}));
  const r=ok(await rpc(c,'reviewed_zome_manifest_v1',{p_id:zome,p_version:version}));
  assert.equal(r.manifest.bundleSha256,digest);
  ok(await rpc(c,'set_zome_consent_v1',{p_id:zome,p_version:version,p_registry_revision:r.revision,p_digest:digest,p_selected:[permission],p_expected:-1,p_consent:true}));
@@ -53,7 +53,8 @@ async function assertPrivate(u,other,expectedXp=0){
   assert.deepEqual(ok(await u.c.from(table).select(col).eq(col,other.id)),[],table+' cross-account denial');
  }
  assert.deepEqual(ok(await u.c.from('project_tasks_v1').select('id').eq('id',u.task)),[{id:u.task}]);
- assert.deepEqual(ok(await u.c.from('project_logs_v1').select('id').eq('id',u.log)),[{id:u.log}]);
+ assert.deepEqual(ok(await u.c.from('project_logs_v1').select('id,body').eq('id',u.log)),[{id:u.log,body:'Private log '+u.id}]);
+ assert.equal(ok(await u.c.from('personal_practice_checkins').select('reflection').single()).reflection,'Private reflection '+u.id);
  assert.deepEqual(ok(await u.c.from('project_tasks_v1').select('id').eq('id',other.task)),[]);
  assert.deepEqual(ok(await u.c.from('project_logs_v1').select('id').eq('id',other.log)),[]);
  const progress=ok(await rpc(u.c,'get_progress'));
@@ -62,7 +63,9 @@ async function assertPrivate(u,other,expectedXp=0){
  const ledger=ok(await rpc(u.c,'community_ledger_v1'));
  assert.deepEqual(ledger.progress,progress,'ledger and canonical progress agree');assert.equal(ledger.items.filter(x=>x.kind==='membership'&&x.nodeId===node).length,1);
  assert.equal(ledger.items.filter(x=>x.kind==='contribution').length,expectedXp===0?0:1);
- assert.equal(ledger.privatePractice,'excluded');assert.ok(!JSON.stringify(ledger).includes('Private Fixture'));
+ assert.equal(ledger.privatePractice,'excluded');
+ const serialized=JSON.stringify(ledger);
+ for(const account of [u,other])for(const marker of ['Private reflection '+account.id,'Private log '+account.id])assert.ok(!serialized.includes(marker),'private text must never enter ledger projection');
  const project=ok(await rpc(u.c,'project_progress_v1',{p_project:u.project}));assert.equal(project.verifiedXp,expectedXp);assert.equal(project.verifiedCount,expectedXp===0?0:1);
  assert.equal(ok(await rpc(u.c,'project_progress_v1',{p_project:other.project})),null);
  assert.equal(ok(await consent(u.c)),true);assert.equal(ok(await events(u.c))[0].id,event);
