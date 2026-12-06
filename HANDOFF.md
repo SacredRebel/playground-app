@@ -1,5 +1,10 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-06 UTC — B-10 project attribution hardening (GPT → Paul)
+
+- [#106](https://github.com/SacredRebel/playground-app/pull/106) continues from B-09 merged main `26624a7`. The project/task/log RPCs reject whitespace-only content. Attempting to link one mission instance to another task returns a project-domain conflict and retains the original association. Tests now cover a participant's own mission with evidence already staged.
+- Disposable Auth acceptance passed against the reviewed B-10 candidate with these function updates. Existing owner-only retrieval, write denial, independent review, exact-once XP and deletion assertions still pass. Canvas import checks passed (60). No hosted data, migration pin, public or shared project behavior, or canvas UI integration. Owner: preserve the pin/fresh/upgrade gate and approve the canvas persistence contract separately before wiring the screen.
+
 ## 2026-12-06 UTC — V10 B-09 candidate gate correction
 
 - Mark requested the blocker correction; apply only the previously reviewed owner patch to existing draft #103, preserving both handoff histories and B-08/B-09 assertions. Fresh starts with pinned B-09; upgrade starts without it, applies B-08, seeds legacy users, restores exact B-09 and verifies history and rows. Owner review and exact-head phase/fresh/upgrade acceptance remain mandatory. No hosted action or main merge.

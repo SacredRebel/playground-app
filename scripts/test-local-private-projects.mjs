@@ -7,7 +7,7 @@ assert.ok(process.env.ANON_KEY&&process.env.SERVICE_ROLE_KEY);
 const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
 const client=()=>createClient(url,process.env.ANON_KEY,opts),service=createClient(url,process.env.SERVICE_ROLE_KEY,opts);
 const ok=r=>{assert.equal(r.error,null,r.error?.message);return r.data};
-const users=[],mid='b10-'+crypto.randomUUID();
+const users=[],mid='b10-'+crypto.randomUUID(),stagedMid=mid+'-staged';
 async function user(role){
  const email='b10-'+crypto.randomUUID()+'@example.com';
  const u=ok(await service.auth.admin.createUser({email,email_confirm:true})).user;users.push(u.id);
@@ -28,6 +28,9 @@ try{
  const saveTask=(c,p=task)=>c.rpc('save_project_task_v1',p);
  const link=(c,i,t=tid)=>c.rpc('link_project_task_v1',{p_project:pid,p_task:t,p_instance:i});
  const addLog=(c,p=log)=>c.rpc('append_project_log_v1',p);
+ for (const blank of ['   ', '\t\n', ' \r\n\t ']) {
+  assert.equal((await save(a.c,{...project,p_title:blank})).error?.message,'Invalid project request');
+ }
  const first=ok(await save(a.c));assert.equal(first.owner_id,a.id);assert.equal(first.revision,0);
  assert.deepEqual(ok(await save(a.c)),first);
  assert.ok((await save(a.c,{...project,p_title:'Different replay'})).error);
@@ -39,6 +42,10 @@ try{
  ok(await saveTask(a.c,{...task,p_id:tid2,p_title:'Second task'}));
  assert.ok((await saveTask(b.c)).error);
  const invalid=await saveTask(a.c,{...task,p_id:crypto.randomUUID(),p_title:' '.repeat(3)});assert.ok(invalid.error);
+ for (const blank of ['\t\n', ' \r\n\t ']) {
+  assert.equal((await saveTask(a.c,{...task,p_id:crypto.randomUUID(),p_title:blank})).error?.message,'Invalid task request');
+  assert.equal((await addLog(a.c,{...log,p_body:blank})).error?.message,'Invalid log request');
+ }
  const logged=ok(await addLog(a.c));assert.deepEqual(ok(await addLog(a.c)),logged);
  assert.ok((await addLog(a.c,{...log,p_body:'Conflicting replay'})).error);
  assert.ok((await addLog(b.c)).error);
@@ -55,7 +62,12 @@ try{
  const j=ok(await b.c.rpc('accept_mission',{p_ref:ref,p_key:'b10-accept-b'})).instanceId;
  assert.ok((await link(a.c,j)).error);assert.ok((await link(b.c,i)).error);
  const linked=await Promise.all([link(a.c,i),link(a.c,i)]);linked.forEach(ok);assert.deepEqual(linked[0].data,linked[1].data);
- assert.ok((await link(a.c,i,tid2)).error);assert.ok((await link(a.c,j)).error);
+ assert.equal((await link(a.c,i,tid2)).error?.message,'Mission instance already associated');
+ assert.ok((await link(a.c,j)).error);
+ ok(await service.from('missions').insert({...draft,id:stagedMid,status:'published',capacity:1,ends_at:'2099-01-01'}));
+ const staged=ok(await a.c.rpc('accept_mission',{p_ref:{id:stagedMid,version:1},p_key:'b10-accept-staged'})).instanceId;
+ ok(await a.c.rpc('stage_text',{p_instance:staged,p_revision:0,p_text:'Disposable pre-association evidence for B-10.'}));
+ assert.equal((await link(a.c,staged,tid2)).error?.message,'Only an unstaged accepted mission can be associated');
  assert.deepEqual(ok(await progress(a.c)),{taskCount:2,linkedCount:1,verifiedCount:0,verifiedXp:0});
  // Real, nonempty mutations against existing rows; an empty PATCH may be a PostgREST no-op.
  const attempts=[
@@ -109,5 +121,5 @@ try{
  console.log('PASS B-10 private project/task/log persistence, conflict/replay, immutable mission attribution, independent review, exact-once XP, isolation and deletion');
 }finally{
  for(const id of users)await service.auth.admin.deleteUser(id);
- await service.from('missions').delete().eq('id',mid);
+ await service.from('missions').delete().in('id',[mid,stagedMid]);
 }

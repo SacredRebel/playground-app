@@ -68,7 +68,7 @@ create function playground_private.save_project_v1(p_id uuid,p_expected integer,
  declare p public.project_records_v1%rowtype; u uuid:=auth.uid();
  begin
  if not playground_private.active_session() or p_id is null or p_expected is null or p_expected< -1
- or p_title is null or char_length(btrim(p_title)) not between 1 and 120
+ or p_title is null or p_title !~ '[^[:space:]]' or char_length(btrim(p_title)) not between 1 and 120
  or p_description is null or char_length(p_description)>4000 or p_archive is null then raise exception 'Invalid project request'; end if;
  if p_expected=-1 then
   if p_archive then raise exception 'Cannot create archived project'; end if;
@@ -89,7 +89,7 @@ create function playground_private.save_project_task_v1(p_project uuid,p_id uuid
  declare p public.project_records_v1%rowtype;t public.project_tasks_v1%rowtype;
  begin
  if not playground_private.active_session() or p_id is null or p_expected is null or p_expected< -1
- or p_title is null or char_length(btrim(p_title)) not between 1 and 160
+ or p_title is null or p_title !~ '[^[:space:]]' or char_length(btrim(p_title)) not between 1 and 160
  or p_description is null or char_length(p_description)>4000 or p_archive is null then raise exception 'Invalid task request'; end if;
  select * into p from public.project_records_v1 where id=p_project and owner_id=auth.uid() for update;
  if not found or p.archived_at is not null then raise exception 'Project unavailable'; end if;
@@ -127,14 +127,16 @@ create function playground_private.link_project_task_v1(p_project uuid,p_task uu
  select * into i from public.mission_instances where id=p_instance and participant=auth.uid() for update;
  if not found or i.state<>'accepted' or i.revision<>0
  or exists(select 1 from public.evidence_text e where e.instance_id=i.id) then raise exception 'Only an unstaged accepted mission can be associated'; end if;
- insert into public.project_task_links_v1(task_id,instance_id) values(t.id,i.id) returning * into l;
+ insert into public.project_task_links_v1(task_id,instance_id) values(t.id,i.id)
+ on conflict(instance_id) do nothing returning * into l;
+ if not found then raise exception 'Mission instance already associated'; end if;
  return l;
  end $$;
 create function playground_private.append_project_log_v1(p_project uuid,p_task uuid,p_id uuid,p_body text)
  returns public.project_logs_v1 language plpgsql security definer set search_path='' as $$
  declare p public.project_records_v1%rowtype;l public.project_logs_v1%rowtype;
  begin
- if not playground_private.active_session() or p_id is null or p_body is null
+ if not playground_private.active_session() or p_id is null or p_body is null or p_body !~ '[^[:space:]]'
  or char_length(btrim(p_body)) not between 1 and 4000 then raise exception 'Invalid log request'; end if;
  select * into p from public.project_records_v1 where id=p_project and owner_id=auth.uid() for update;
  if not found then raise exception 'Project unavailable'; end if;
