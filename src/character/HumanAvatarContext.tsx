@@ -1,4 +1,4 @@
-import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
+import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {Box3,Mesh,MeshStandardMaterial,Vector3,LoadingManager,type Texture} from 'three';
 import {defaultStockPreset,parseStockPreset,type StockPreset} from './stock-preset.mjs';
@@ -17,6 +17,8 @@ type State={
  importModel:(file:File)=>Promise<boolean>;importStock:(id:string)=>Promise<boolean>;loadLook:(look:Look)=>Promise<boolean>;clear:()=>void;
  previewAction:PilotClip;setPreviewAction:(action:PilotClip)=>void;
  stockPreset:StockPreset|null;setStockPreset:(preset:StockPreset)=>void;
+ // Adopt a record from the host's account store. Ignored unless it is for the current owner.
+ restore:(ownerId:string|null,record:CharacterRecord)=>void;
 };
 const Context=createContext<State|undefined>(undefined);
 function disposeModel(m:Model|null){if(!m)return;m.dye?.dispose();const textures=new Set<Texture>();m.gltf.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){for(const value of Object.values(mat))if(value&&typeof value==='object'&&'isTexture'in value&&value.isTexture)textures.add(value as Texture);mat.dispose()}}});textures.forEach(t=>t.dispose())}
@@ -79,6 +81,19 @@ export function HumanAvatarProvider({ownerId:uid,children}:{ownerId:string|null;
   finally{if(request===generation.current)setLoading(false)}
  }
  function setStockPreset(preset:StockPreset){const next=parseStockPreset(preset);if(model?.stockId!==next.stockId||owner.current!==uid)throw Error('Load the matching stock avatar first');setPreset(next);remember({preset:next})}
+ const restore=useCallback((ownerId:string|null,next:CharacterRecord)=>{
+  if(ownerId!==uid||owner.current!==uid||!isBody(next.body))return;
+  const cur=readCharacter(uid);
+  if(cur.body===next.body&&JSON.stringify(cur.preset)===JSON.stringify(next.preset))return;
+  const record:CharacterRecord={version:1,body:next.body,preset:next.preset?.stockId===next.body?next.preset:null};
+  saveCharacter(uid,record);setSaved({owner:uid,record});
+  // A different body reloads through ensureBody; the same body only takes the new proportions.
+  const m=previous.current;
+  if(m&&m.stockId===record.body){if(record.preset)setPreset(record.preset);return}
+  // A private imported model on screen stays; the saved body applies when it is removed.
+  if(m&&!m.stockId){attempted.current='';return}
+  download.current?.abort();generation.current++;setModel(null);setPreset(null);setLoading(false);setError('');attempted.current='';
+ },[uid]);
  // Called by whatever draws the character, so the 4-5 MB body downloads only where it is shown.
  function ensureBody(){
   const body=record.body,key=(uid??'')+':'+body;
@@ -86,6 +101,6 @@ export function HumanAvatarProvider({ownerId:uid,children}:{ownerId:string|null;
   attempted.current=key;void importStock(body);
  }
  const mine=owner.current===uid;
- return <Context.Provider value={{model:mine?model:null,loading,error,body:record.body,ensureBody,chooseFigure,importModel,importStock,loadLook,clear,previewAction,setPreviewAction,stockPreset:mine?stockPreset:null,setStockPreset}}>{children}</Context.Provider>
+ return <Context.Provider value={{model:mine?model:null,loading,error,body:record.body,ensureBody,chooseFigure,importModel,importStock,loadLook,clear,previewAction,setPreviewAction,stockPreset:mine?stockPreset:null,setStockPreset,restore}}>{children}</Context.Provider>
 }
 export function useHumanAvatar(){const c=useContext(Context);if(!c)throw Error('HumanAvatarProvider missing');return c}

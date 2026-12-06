@@ -1,5 +1,11 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-06 UTC — V10.1 B-09 UI wiring (Claude → Paul)
+
+- Base: main `26624a7` (#103 merged at exact head `9fb79b7`). Branch `feat/b09-account-character-ui`: consented account character on the existing Avatar System (no new screen). Opt-in per account and device; saving writes only stock body, bounded preset and listed eye colour; without consent the account columns are never touched; "Remove from my account" clears them. New device with consent and no local body adopts the account copy; a differing local choice is only replaced by an explicit "Use account character here". World entry reads `my_portable_character_card_v1` only with consent, re-validates it client-side, aborts on account switch/logout/unmount or after 4 s and falls back to the device card. Load and save use account-bound request tickets so stale answers never land after a switch. A server without B-09 is detected (42703/PGRST204/PGRST202) and the UI says storage is not switched on; nothing breaks.
+- Dashboard source fixes from the V8 note: one Avatar System link, next step points to /avatar, membership loading/error no longer reads as "Find your community" and offers retry. Mission links are unversioned everywhere (no canonical versioned route exists yet) — left as is.
+- Not done / needs owner: hosted B-09 migration is not applied (owner authorization required); real two-origin browser journey, 390 px/desktop screenshots and B-10 ownership decisions are still open. No hosted, finance or world-repo changes.
+
 ## 2026-12-06 UTC — V10 B-09 candidate gate correction
 
 - Mark requested the blocker correction; apply only the previously reviewed owner patch to existing draft #103, preserving both handoff histories and B-08/B-09 assertions. Fresh starts with pinned B-09; upgrade starts without it, applies B-08, seeds legacy users, restores exact B-09 and verifies history and rows. Owner review and exact-head phase/fresh/upgrade acceptance remain mandatory. No hosted action or main merge.
