@@ -1,7 +1,7 @@
 // B-13 disposable candidate/pinned acceptance. Never link or connect to hosted.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {copyFileSync,constants,readFileSync,readdirSync} from 'node:fs';
+import {copyFileSync,lstatSync,readFileSync,readdirSync} from 'node:fs';
 assert.equal(process.env.GITHUB_ACTIONS,'true','CI only');
 assert.equal(process.env.API_URL,'http://127.0.0.1:54321','disposable only');
 assert.match(readFileSync('supabase/config.toml','utf8'),/^project_id = "playground-app"$/m);
@@ -17,7 +17,12 @@ if(mode==='candidate'){
  run('supabase',['migration','new','zome_consents']);
  const created=readdirSync(directory).filter(x=>!before.has(x));
  assert.equal(created.length,1);assert.match(created[0],/^[0-9]{14}_zome_consents\.sql$/);
- copyFileSync(draft,directory+'/'+created[0],constants.COPYFILE_EXCL);
+ const target=directory+'/'+created[0];
+ const stat=lstatSync(target);
+ assert.ok(stat.isFile()&&!stat.isSymbolicLink()&&stat.size===0,'CLI must create one empty regular migration file');
+ // Supabase CLI already creates the empty file; COPYFILE_EXCL would reject it.
+ copyFileSync(draft,target);
+ assert.deepEqual(readFileSync(target),readFileSync(draft),'candidate bytes differ from reviewed draft');
  console.log('B-13 generated disposable candidate:',created[0]);
  run('supabase',['migration','up','--local','--include-all']);
 }
