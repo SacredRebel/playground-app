@@ -129,5 +129,25 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  assert.ok(viewB.lines.some(l=>l.messageId===fromB.id),'sender retains own message');
  assert.ok(!viewA.lines.some(l=>l.messageId===fromB.id),'blocked target cannot deliver text to blocker');
  assert.ok(!viewB.lines.some(l=>l.messageId===fromA.id),'blocker cannot deliver text to blocked target');
+ // Exercise the existing account-before-room lock under actual concurrent RPCs.
+ check(await call(a.c,'leave'));
+ await pause(300);
+ for(let attempt=0;attempt<3;attempt++){
+   const destinations=[room,'b11:fixture'];
+   const race=await Promise.all(destinations.map(target=>call(a.c,'poll',{x:0,z:0},target)));
+   assert.equal(race.filter(r=>!r.error).length,1,'simultaneous cross-room join must admit exactly one room');
+   const winner=race.findIndex(r=>!r.error),loser=1-winner;
+   assert.match(race[loser].error.message,/Leave the previous world first/,'loser denied by account room authority');
+   check(await call(a.c,'leave',{},destinations[loser]));
+   await pause(260);
+   assert.ok((await call(a.c,'poll',{x:0,z:0},destinations[loser])).error,'losing-room leave is not a switch');
+   check(await call(a.c,'leave',{},destinations[winner]));
+   await pause(260);
+   const switched=check(await call(a.c,'poll',{x:0,z:0},destinations[loser]));
+   assert.equal(switched.alias,destinations[loser]===room?'Fixture A':'Fixture A other room');
+   check(await call(a.c,'leave',{},destinations[loser]));
+   await pause(260);
+ }
+ console.log('PASS B-11 concurrent cross-room admission and originating-room leave');
  console.log('PASS four independent Auth accounts, bounded movement, scoped exact-once message IDs, malformed payload denial, cross-room isolation, expired presence, scoped reports, bilateral block privacy, coop, logout and rejoin');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}
