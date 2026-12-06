@@ -46,6 +46,19 @@ try{
   assert.equal((await saveTask(a.c,{...task,p_id:crypto.randomUUID(),p_title:blank})).error?.message,'Invalid task request');
   assert.equal((await addLog(a.c,{...log,p_body:blank})).error?.message,'Invalid log request');
  }
+ // Bound the stored value, not its trimmed length. Preserve exact valid content/replay.
+ const padded={...log,p_id:crypto.randomUUID(),p_body:'x'+' '.repeat(3999)};
+ const paddedRow=ok(await addLog(a.c,padded));
+ assert.equal(paddedRow.body,padded.p_body);
+ assert.deepEqual(ok(await addLog(a.c,padded)),paddedRow);
+ const unicode={...log,p_id:crypto.randomUUID(),p_body:'🌱'.repeat(4000)};
+ assert.equal(ok(await addLog(a.c,unicode)).body,unicode.p_body);
+ for(const body of ['x'+' '.repeat(4000),' '.repeat(4000)+'x','🌱'.repeat(4001),'\t\n']){
+  const id=crypto.randomUUID();
+  assert.equal((await addLog(a.c,{...log,p_id:id,p_body:body})).error?.message,'Invalid log request');
+  assert.equal((await service.from('project_logs_v1').insert({id,project_id:pid,task_id:tid,body})).error?.code,'23514');
+  assert.deepEqual(ok(await service.from('project_logs_v1').select('id').eq('id',id)),[]);
+ }
  const logged=ok(await addLog(a.c));assert.deepEqual(ok(await addLog(a.c)),logged);
  assert.ok((await addLog(a.c,{...log,p_body:'Conflicting replay'})).error);
  assert.ok((await addLog(b.c)).error);

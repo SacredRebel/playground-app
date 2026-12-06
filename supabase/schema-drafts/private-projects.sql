@@ -31,7 +31,7 @@ create table public.project_logs_v1 (
  id uuid primary key,
  project_id uuid not null references public.project_records_v1(id) on delete cascade,
  task_id uuid,
- body text not null check(char_length(btrim(body)) between 1 and 4000),
+ body text not null check(char_length(body) between 1 and 4000 and body ~ '[^[:space:]]'),
  created_at timestamptz not null default now(),
  foreign key(project_id,task_id) references public.project_tasks_v1(project_id,id) on delete cascade
 );
@@ -137,7 +137,7 @@ create function playground_private.append_project_log_v1(p_project uuid,p_task u
  declare p public.project_records_v1%rowtype;l public.project_logs_v1%rowtype;
  begin
  if not playground_private.active_session() or p_id is null or p_body is null or p_body !~ '[^[:space:]]'
- or char_length(btrim(p_body)) not between 1 and 4000 then raise exception 'Invalid log request'; end if;
+ or char_length(p_body) not between 1 and 4000 then raise exception 'Invalid log request'; end if;
  select * into p from public.project_records_v1 where id=p_project and owner_id=auth.uid() for update;
  if not found then raise exception 'Project unavailable'; end if;
  select * into l from public.project_logs_v1 where id=p_id and project_id=p.id;
