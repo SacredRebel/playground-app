@@ -58,6 +58,25 @@ try{
  await insert(unicodeEvent);
  for(const c of [guest,a.c]){const rows=ok(await rpc(c,unicodeNode));assertRows(rows,[unicodeEvent.id]);assert.equal(rows[0].title,unicodeEvent.title);assert.equal(rows[0].summary,unicodeEvent.summary);}
  for(const patch of [{title:'🌱'.repeat(141)},{summary:'🌍'.repeat(401)},{title:'\u00a0\u3000\ufeff'}])assert.ok((await service.from(events).insert(make(unicodeNode,patch))).error,'Unicode bounds/blank denial');
+ // Explicit UTC wire precision and finite four-digit year boundaries.
+ const timeNode=await node();
+ const precise=make(timeNode,{starts_at:'2099-01-01T01:02:03.123456+02:00',ends_at:'2099-01-01T03:02:03.654321+02:00'});
+ await insert(precise);
+ for(const c of [guest,a.c]){
+  const rows=ok(await rpc(c,timeNode));assertRows(rows,[precise.id]);
+  assert.equal(rows[0].startsAt,'2098-12-31T23:02:03.123456Z');
+  assert.equal(rows[0].endsAt,'2099-01-01T01:02:03.654321Z');
+ }
+ for(const patch of [
+  {starts_at:'1999-12-31T23:59:59.999999Z'},
+  {ends_at:'10000-01-01T00:00:00Z'},
+  {starts_at:'-infinity'},
+  {ends_at:'infinity'},
+ ]) {
+  const result=await service.from(events).insert(make(timeNode,patch));
+  assert.ok(result.error,'Invalid timestamp boundary must be denied');
+ }
+ assertRows(ok(await rpc(guest,timeNode)),[precise.id]);
  const members=make(restricted,{audience:'members'}),otherEvent=make(other,{format:'in_person',physical_permission_confirmed:true});
  await insert(members,otherEvent,...forbidden.map(id=>make(id)));
  assertRows(ok(await rpc(guest,other)),[otherEvent.id]);
