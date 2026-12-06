@@ -40,7 +40,7 @@ create trigger zome_registry_revision before update on public.zome_registry_v1
 -- A policy change invalidates prior reviewed consent even if permission is later re-enabled.
 -- The registry revision is the invalidation epoch, not a client-provided timestamp.
 create function playground_private.invalidate_zome_policy_v1() returns trigger
- language plpgsql set search_path='' as $
+ language plpgsql set search_path='' as $$
 declare before_permission text; after_permission text;
 begin
  if tg_op='UPDATE' then
@@ -51,7 +51,7 @@ begin
  update public.zome_registry_v1 set revision=revision+1
  where before_permission=any(permissions) or after_permission=any(permissions);
  if tg_op='DELETE' then return old;else return new;end if;
-end $;
+end $$;
 revoke all on function playground_private.invalidate_zome_policy_v1() from public,anon,authenticated;
 create trigger zome_policy_invalidation after insert or update or delete on public.zome_permission_policy_v1
  for each row execute function playground_private.invalidate_zome_policy_v1();
