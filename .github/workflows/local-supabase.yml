@@ -5,6 +5,9 @@ on:
       - 'supabase/**'
       - '.github/workflows/local-supabase.yml'
       - 'scripts/test-local-*.mjs'
+      - 'scripts/test-portable-character-contract.mjs'
+      - 'scripts/fixtures/mb03/**'
+      - 'src/character/stock-preset.mjs'
       - 'scripts/import-mission-drafts.mjs'
       - 'scripts/migration-inventory.mjs'
       - 'src/lib/playground/profile-bootstrap.ts'
@@ -80,6 +83,15 @@ jobs:
           cp "$B08" /tmp/playground-b08/
           cmp "$B08" "/tmp/playground-b08/$(basename "$B08")"
           if test "${{ matrix.practice }}" = upgrade; then rm "$B08"; fi
+          # B-09: exact migration generated in successful candidate job 145971104704.
+          B09="supabase/migrations/20261206054440_portable_character.sql"
+          test -f "$B09"
+          test "$(find supabase/migrations -name '*_portable_character.sql' | wc -l)" -eq 1
+          cmp "$B09" supabase/schema-drafts/portable-character.sql
+          mkdir -p /tmp/playground-b09
+          cp "$B09" /tmp/playground-b09/
+          cmp "$B09" "/tmp/playground-b09/$(basename "$B09")"
+          if test "${{ matrix.practice }}" = upgrade; then rm "$B09"; fi
           test -f supabase/migrations/20261201233459_community_participation.sql
           test -f supabase/migrations/20261201205906_reward_qa.sql
           test -f supabase/migrations/20261202031741_community_applications.sql
@@ -88,6 +100,10 @@ jobs:
           find supabase/migrations -maxdepth 1 -name '*.sql' | sort
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
+          # Prove the initial migration history, rather than inferring it from later tests.
+          B09_INSTALLED=$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='20261206054440'")
+          if test "${{ matrix.practice }}" = upgrade; then test "$B09_INSTALLED" = 0; else test "$B09_INSTALLED" = 1; fi
+          echo "B-09 initial installed count: $B09_INSTALLED"
           supabase status -o env >/tmp/playground-local.env
           set -a
           source /tmp/playground-local.env
@@ -127,6 +143,16 @@ jobs:
             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
             node scripts/test-devnet-holdings-read.mjs
             node scripts/test-local-community-ledger.mjs
+            if test "${{ matrix.practice }}" = upgrade; then
+              STATE=/tmp/playground-b09/legacy.json
+              node scripts/test-local-portable-character-upgrade.mjs seed "$STATE"
+              cp /tmp/playground-b09/20261206054440_portable_character.sql supabase/migrations/
+              cmp supabase/migrations/20261206054440_portable_character.sql supabase/schema-drafts/portable-character.sql
+              supabase migration up --local --include-all
+              node scripts/test-local-portable-character-upgrade.mjs verify "$STATE"
+            fi
+            test "$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='20261206054440'")" = 1
+            node scripts/test-local-portable-character-gate.mjs
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
             node scripts/test-local-community-participation.mjs
@@ -165,6 +191,12 @@ jobs:
         with:
           name: community-ledger-migration-${{ matrix.practice }}
           path: /tmp/playground-b08/*_community_ledger.sql
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portable-character-migration-${{ matrix.practice }}
+          path: /tmp/playground-b09/20261206054440_portable_character.sql
+          if-no-files-found: error
       - name: Stop disposable stack
         if: always()
         run: supabase stop --no-backup
