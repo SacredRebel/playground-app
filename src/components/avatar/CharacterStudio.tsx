@@ -59,12 +59,12 @@ export function BodyChoice({big}:{big?:boolean}){
 export function CharacterStudio(){
  const {model,loading,error,body,previewAction,setPreviewAction}=useKit();
  const {theme,ambient}=useInterfaceTheme();const {data:progress}=useVerifiedProgress();
- const {value,setValue,loading:accountLoading,error:accountError,save,connected,signedIn}=useHigherSelf();
+ const {value,setValue,loading:accountLoading,error:accountError,save,connected,signedIn,accountCharacter:sync}=useHigherSelf();
  const [view,setView]=useState<View>('front'),[revision,setRevision]=useState(0),[walking,setWalking]=useState(false),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const walk=useWalk({bounds:walkArea,enabled:walking});
  const picking=body===null&&!model;
  const clips=model?higherSelfClipNames.filter(n=>model.animations.includes(n)):[];
- async function submit(e:FormEvent){e.preventDefault();setBusy(true);setNotice('');try{await save(value);setNotice(connected?'Higher Self saved to your account.':'Saved on this device.')}catch(err){setNotice(err instanceof Error?err.message:'Save failed')}finally{setBusy(false)}}
+ async function submit(e:FormEvent){e.preventDefault();setBusy(true);setNotice('');try{await save(value);setNotice(!connected?'Saved on this device.':sync.consent&&sync.state==='available'?'Higher Self and character saved to your account.':'Higher Self saved to your account. Your body choice stays on this device.')}catch(err){setNotice(err instanceof Error?err.message:'Save failed')}finally{setBusy(false)}}
  const download=<p className="text-xs text-muted-foreground">{error||'A realistic human is a 4–5 MB download from a pinned public repository, checked by its hash. Nothing about you is sent.'}</p>;
  return <div className="grid gap-4 lg:grid-cols-[3fr_2fr] lg:items-start" aria-label="Avatar System">
   <div className="contents lg:sticky lg:top-20 lg:block lg:space-y-3">
@@ -113,9 +113,31 @@ export function CharacterStudio(){
    {model&&!model.stockId&&<p className="text-sm text-muted-foreground">Colours dye the stock humans and the simple figure. Your imported model keeps its own.</p>}
    <AvatarStyleControls value={value.style} onChange={style=>setValue({...value,style})}/>
    <fieldset className="space-y-2"><legend className="font-semibold">Choose your starting path</legend>{paths.map(p=><label key={p.id} className="flex min-h-11 items-center gap-3 rounded-2xl border p-3"><input type="radio" name="path" checked={value.path===p.id} onChange={()=>setValue({...value,path:p.id})}/><span>{p.label}<small className="block text-muted-foreground">{p.description}</small></span></label>)}</fieldset>
+   {connected&&signedIn&&<AccountCharacterSync sync={sync} body={body} busy={busy} onNotice={setNotice}/>}
    <Button className="min-h-11 w-full" disabled={busy||accountLoading||(connected&&!signedIn)}>{busy?'Saving…':'Save Higher Self'}</Button>
    {connected&&!signedIn&&<Link className="block underline" to="/account">Sign in to save</Link>}
    <p role="status" className="text-sm">{notice||accountError}</p>
   </form>
  </div>
+}
+
+type Sync=ReturnType<typeof useHigherSelf>['accountCharacter'];
+const bodyLabel=(id:string|null|undefined)=>stockAvatars.find(a=>a.id===id)?.label??(id==='figure'?'Simple figure':'none');
+// Explicit, reversible consent for the account copy and the portable card. Nothing is sent before it is ticked and saved.
+function AccountCharacterSync({sync,body,busy,onNotice}:{sync:Sync;body:string|null;busy:boolean;onNotice:(text:string)=>void}){
+ const [working,setWorking]=useState(false);
+ if(sync.state==='unknown')return null;
+ if(sync.state==='unavailable')return <p className="rounded-2xl border p-3 text-sm text-muted-foreground">Account character storage is not switched on for this server yet. Your body choice stays on this device.</p>;
+ const differs=sync.saved&&sync.saved.record.body!==body;
+ async function remove(){setWorking(true);try{await sync.removeAccountCharacter();onNotice('Character removed from your account. This device keeps its copy.')}catch(e){onNotice(e instanceof Error?e.message:'Could not remove')}finally{setWorking(false)}}
+ return <fieldset className="space-y-2 rounded-2xl border p-3">
+  <legend className="px-1 text-sm font-semibold">Keep my character with my account</legend>
+  <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-1 h-5 w-5" checked={sync.consent} disabled={busy||working} onChange={e=>sync.setConsent(e.target.checked)}/>
+   <span>Save my stock body, its proportions and eye colour to my Playground account, so it reloads on my other devices and enters community worlds as a character card.<small className="block text-muted-foreground">The card carries appearance only: never your name, email, account, imported models or photos. Takes effect when you save.</small></span></label>
+  <p className="text-xs text-muted-foreground" aria-live="polite">On your account: {sync.saved?bodyLabel(sync.saved.record.body):'nothing saved'}{differs?` · this device: ${bodyLabel(body)}`:''}</p>
+  <div className="flex flex-wrap gap-2">
+   {differs&&<Button type="button" variant="outline" className="min-h-11" disabled={busy||working} onClick={()=>{sync.adoptAccountCharacter();onNotice('Using your account character on this device.')}}>Use account character here</Button>}
+   {sync.saved&&<Button type="button" variant="outline" className="min-h-11" disabled={busy||working} onClick={()=>void remove()}>{working?'Removing…':'Remove from my account'}</Button>}
+  </div>
+ </fieldset>;
 }
