@@ -124,6 +124,11 @@ jobs:
           test ! -L supabase/migrations/20261206182108_community_events.sql
           cmp supabase/migrations/20261206182108_community_events.sql supabase/schema-drafts/community-events.sql
           node scripts/test-local-staged-backend-migration.mjs b12 stage "${{ matrix.practice }}"
+          # Exact B-13 migration accepted in fresh job 146243437303.
+          test -f supabase/migrations/20261206205511_zome_consents.sql
+          test ! -L supabase/migrations/20261206205511_zome_consents.sql
+          cmp supabase/migrations/20261206205511_zome_consents.sql supabase/schema-drafts/zome-consents.sql
+          node scripts/test-local-staged-backend-migration.mjs b13 stage "${{ matrix.practice }}"
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
           # Prove the initial migration history, rather than inferring it from later tests.
@@ -144,6 +149,7 @@ jobs:
           curl --fail --silent --show-error "$API_URL/auth/v1/health" >/dev/null
           echo "Local Auth health passed"
           node scripts/test-local-staged-backend-migration.mjs b12 startup "${{ matrix.practice }}"
+          node scripts/test-local-staged-backend-migration.mjs b13 startup "${{ matrix.practice }}"
       - name: Identity integration gate when present
         run: |
           if test -f scripts/test-local-identity.mjs; then
@@ -220,6 +226,7 @@ jobs:
             node scripts/test-local-world-room.mjs
             node scripts/test-local-social-network.mjs
             node scripts/test-local-staged-backend-migration.mjs b12 accept "${{ matrix.practice }}"
+            node scripts/test-local-staged-backend-migration.mjs b13 accept "${{ matrix.practice }}"
             node scripts/test-local-reward-qa.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
@@ -273,6 +280,12 @@ jobs:
         with:
           name: community-events-migration-${{ matrix.practice }}
           path: /tmp/playground-b12/*_community_events.sql
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zome-consents-migration-${{ matrix.practice }}
+          path: /tmp/playground-b13/*_zome_consents.sql
           if-no-files-found: error
       - name: Stop disposable stack
         if: always()
