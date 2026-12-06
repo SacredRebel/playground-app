@@ -46,12 +46,19 @@ try{
  assert.equal(ok(await check(a.c)),true);assert.equal(ok(await check(a.c,perms[1])),false);
  for(const c of [b.c,admin.c]){assert.equal(ok(await check(c)),false);assert.deepEqual(ok(await c.from(consents).select('*')),[]);}
  assert.ok((await check(guest)).error);
+ // Direct table denial must be authorization failure, not a malformed request or network error.
+ const denied=(r,label)=>assert.equal(r.error?.code,'42501',label+' must deny raw access');
  for(const c of [a.c,b.c,admin.c,guest]){
-  assert.ok((await c.from(registry).update({status:'withdrawn'}).eq('id',id)).error);
-  assert.ok((await c.from(policy).update({enabled:false}).eq('permission',perms[0])).error);
-  assert.ok((await c.from(consents).update({permissions:perms}).eq('user_id',a.id)).error);
-  assert.ok((await c.from(consents).delete().eq('user_id',a.id)).error);
+  denied(await c.from(registry).select('*'),'Raw registry read');
+  denied(await c.from(policy).select('*'),'Raw policy read');
+  denied(await c.from(registry).update({status:'withdrawn'}).eq('id',id),'Raw registry update');
+  denied(await c.from(policy).update({enabled:false}).eq('permission',perms[0]),'Raw policy update');
+  denied(await c.from(consents).insert({user_id:b.id,zome_id:id,version,registry_revision:2,bundle_sha256:digest,permissions:[perms[0]],status:'active'}),'Raw consent insert');
+  denied(await c.from(consents).update({permissions:perms}).eq('user_id',a.id),'Raw consent update');
+  denied(await c.from(consents).delete().eq('user_id',a.id),'Raw consent delete');
  }
+ assert.equal(ok(await check(a.c)),true,'denied writes cannot alter legitimate existing grant');
+ assert.equal(ok(await check(b.c)),false,'denied raw insert cannot create grant');
  // A policy epoch invalidates every registry that includes the permission, but not unrelated modules.
  for(const [moduleId,permission] of [[sharedId,perms[0]],[independentId,perms[1]]]){
   ok(await service.from(registry).insert({id:moduleId,version,title:'Independent reviewed fixture',bundle_sha256:digest,permissions:[permission],status:'approved'}));
