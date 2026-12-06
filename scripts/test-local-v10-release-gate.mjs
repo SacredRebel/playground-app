@@ -26,7 +26,7 @@ const versions=new Set();
 for(const [suffix,drafts] of required){
  const matches=names.filter(x=>x.endsWith('_'+suffix+'.sql'));
  assert.equal(matches.length,1,suffix+' must have exactly one reviewed migration');
- const name=matches[0];assert.match(name,/^[0-9]{14}_[a-z_]+[.]sql$/);
+ const name=matches[0];assert.match(name,/^[0-9]{14}_[a-z0-9_]+[.]sql$/);
  const path=migrations+'/'+name,stat=lstatSync(path);
  assert.ok(stat.isFile()&&!stat.isSymbolicLink(),suffix+' must be a regular file');
  const expected=Buffer.concat((Array.isArray(drafts)?drafts:[drafts]).map(x=>readFileSync('supabase/schema-drafts/'+x+'.sql')));
