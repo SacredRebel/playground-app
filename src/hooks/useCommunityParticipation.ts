@@ -4,7 +4,7 @@ import {backend} from '../lib/playground/client';
 type Membership={id:string;name:string;status:string};
 type Mission={id:string;version:number;title:string;expectedMinutes:number};
 export function useMyCommunities(){
- const {session}=useIdentity();const uid=session?.user.id;const q=useQuery({queryKey:['my-communities',uid],enabled:Boolean(backend&&uid),retry:false,queryFn:async()=>{if(!backend||!uid)throw Error('Sign in first');const r=await backend.rpc('list_my_communities');if(r.error)throw Error(r.error.message);return r.data as Membership[]}});return {data:uid?q.data??[]:[],loading:Boolean(uid&&q.isLoading),error:q.error?.message,connected:Boolean(backend),signedIn:Boolean(uid)};
+ const {session}=useIdentity();const uid=session?.user.id;const q=useQuery({queryKey:['my-communities',uid],enabled:Boolean(backend&&uid),retry:false,queryFn:async()=>{if(!backend||!uid)throw Error('Sign in first');const r=await backend.rpc('list_my_communities');if(r.error)throw Error(r.error.message);return r.data as Membership[]}});return {data:uid?q.data??[]:[],loading:Boolean(uid&&q.isLoading),error:q.error?.message,retry:()=>void q.refetch(),connected:Boolean(backend),signedIn:Boolean(uid)};
 }
 export function useCommunityParticipation(id:string,enabled:boolean){
  const {session}=useIdentity();const uid=session?.user.id;const cache=useQueryClient();const memberships=useMyCommunities();const q=useQuery({queryKey:['community-missions',id],enabled:Boolean(enabled&&backend),retry:false,queryFn:async()=>{if(!backend)throw Error('Community service unavailable');const r=await backend.rpc('community_missions',{p_node:id});if(r.error)throw Error(r.error.message);return r.data as Mission[]}});

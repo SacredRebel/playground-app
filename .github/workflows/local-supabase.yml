@@ -124,6 +124,10 @@ jobs:
           test ! -L supabase/migrations/20261206182108_community_events.sql
           cmp supabase/migrations/20261206182108_community_events.sql supabase/schema-drafts/community-events.sql
           node scripts/test-local-staged-backend-migration.mjs b12 stage "${{ matrix.practice }}"
+          # Exact B-13 migration accepted in fresh job 146243437303.
+          test -f supabase/migrations/20261206205511_zome_consents.sql
+          test ! -L supabase/migrations/20261206205511_zome_consents.sql
+          cmp supabase/migrations/20261206205511_zome_consents.sql supabase/schema-drafts/zome-consents.sql
           node scripts/test-local-staged-backend-migration.mjs b13 stage "${{ matrix.practice }}"
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
@@ -234,6 +238,18 @@ jobs:
           test "$API_URL" = "http://127.0.0.1:54321"
           node --test scripts/test-v11-release-inventory.mjs scripts/test-hosted-migration-inventory.mjs
           node scripts/test-local-v10-release-gate.mjs "${{ matrix.practice }}"
+      - name: Authenticated participant and steward browser journey
+        run: |
+          set -a
+          source /tmp/playground-local.env
+          set +a
+          test "$API_URL" = "http://127.0.0.1:54321"
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" VITE_APP_ENV=development npm run dev -- --host 127.0.0.1 --port 8080 >/tmp/playground-local-app.log 2>&1 &
+          for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node scripts/test-local-browser-journey.mjs
+          node scripts/test-local-community-browser.mjs
       - name: Authenticated participant and steward browser journey
         run: |
           set -a
