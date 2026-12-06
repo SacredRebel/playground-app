@@ -20,7 +20,7 @@ async function account(){
  assert.match(u.id,/^[0-9a-f-]{36}$/);users.push(u.id);
  const c=client(),l=ok(await service.auth.admin.generateLink({type:'magiclink',email}));
  const session=ok(await c.auth.verifyOtp({type:'email',token_hash:l.properties.hashed_token})).session;
- return {c,id:u.id,session,project:crypto.randomUUID(),draft:crypto.randomUUID(),goal:crypto.randomUUID()};
+ return {c,id:u.id,session,project:crypto.randomUUID(),draft:crypto.randomUUID(),goal:crypto.randomUUID(),task:crypto.randomUUID(),log:crypto.randomUUID()};
 }
 const ownTables=[['profiles','id'],['higher_selves','user_id'],['personal_goals','user_id'],['personal_practice_checkins','user_id'],['interface_preferences_v1','user_id'],['world_drafts','owner_id'],['community_memberships','user_id'],['project_records_v1','owner_id'],['zome_account_consents_v1','user_id']];
 const rpc=(c,name,args={})=>c.rpc(name,args);
@@ -38,6 +38,8 @@ async function populate(u,label,body){
  ok(await c.from('world_drafts').insert({id:u.draft,owner_id:u.id,layout:{version:1,status:'concept_only',name:label,pieces:[]}}));
  ok(await rpc(c,'join_community',{p_node:node}));
  ok(await rpc(c,'save_project_v1',{p_id:u.project,p_expected:-1,p_title:label,p_description:'Private disposable project',p_archive:false}));
+ ok(await rpc(c,'save_project_task_v1',{p_project:u.project,p_id:u.task,p_expected:-1,p_title:'Private '+label,p_description:'',p_archive:false}));
+ ok(await rpc(c,'append_project_log_v1',{p_project:u.project,p_task:u.task,p_id:u.log,p_body:'Private log '+label}));
  const r=ok(await rpc(c,'reviewed_zome_manifest_v1',{p_id:zome,p_version:version}));
  assert.equal(r.manifest.bundleSha256,digest);
  ok(await rpc(c,'set_zome_consent_v1',{p_id:zome,p_version:version,p_registry_revision:r.revision,p_digest:digest,p_selected:[permission],p_expected:-1,p_consent:true}));
@@ -50,6 +52,10 @@ async function assertPrivate(u,other,expectedXp=0){
   assert.deepEqual(own,[{[col]:u.id}],table+' owner record');
   assert.deepEqual(ok(await u.c.from(table).select(col).eq(col,other.id)),[],table+' cross-account denial');
  }
+ assert.deepEqual(ok(await u.c.from('project_tasks_v1').select('id').eq('id',u.task)),[{id:u.task}]);
+ assert.deepEqual(ok(await u.c.from('project_logs_v1').select('id').eq('id',u.log)),[{id:u.log}]);
+ assert.deepEqual(ok(await u.c.from('project_tasks_v1').select('id').eq('id',other.task)),[]);
+ assert.deepEqual(ok(await u.c.from('project_logs_v1').select('id').eq('id',other.log)),[]);
  const progress=ok(await rpc(u.c,'get_progress'));
  assert.equal(progress.verifiedXp,expectedXp,'only independent contribution review can award XP');
  assert.equal(progress.completedCount,expectedXp===0?0:1);
@@ -107,6 +113,9 @@ try{
  assert.equal(ok(await card(stale)),null);assert.equal(ok(await consent(stale)),false);
  assert.deepEqual(ok(await events(stale)),[]);assert.ok((await roomCall(stale,'poll',{x:0,z:0})).error);
  assert.ok((await rpc(stale,'community_ledger_v1')).error);
+ assert.equal(ok(await rpc(stale,'project_progress_v1',{p_project:a.project})),null);
+ for(const table of ['project_tasks_v1','project_logs_v1','project_task_links_v1'])assert.deepEqual(ok(await stale.from(table).select('*')),[],table+' stale session');
+ assert.ok((await rpc(stale,'append_project_log_v1',{p_project:a.project,p_task:a.task,p_id:crypto.randomUUID(),p_body:'Stale write'})).error);
  await new Promise(r=>setTimeout(r,260));
  const liveB=ok(await roomCall(b.c,'poll',{x:0,z:0}));
  assert.ok(!liveB.peers.some(p=>p.name==='Fixture A'),'revoked room peer immediately hidden');
@@ -119,6 +128,8 @@ try{
   assert.deepEqual(ok(await service.from(table).select(col).eq(col,a.id)),[],table+' deletion cascade');
   assert.deepEqual(ok(await deleted.from(table).select(col)),[],table+' deleted token');
  }
+ for(const table of ['project_tasks_v1','project_logs_v1'])assert.deepEqual(ok(await service.from(table).select('id').eq('project_id',a.project)),[],table+' deletion cascade');
+ assert.deepEqual(ok(await service.from('project_task_links_v1').select('task_id').eq('task_id',task)),[]);
  assert.deepEqual(ok(await service.from('verified_contributions').select('instance_id').eq('instance_id',contribution.instance)),[]);
  assert.deepEqual(ok(await service.from('mission_instances').select('id').eq('id',contribution.instance)),[]);
  assert.equal(sql("select count(*) from playground_private.world_room_members where user_id='"+a.id+"'"),'0');
