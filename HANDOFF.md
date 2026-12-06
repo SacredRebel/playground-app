@@ -4,6 +4,11 @@ Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other l
 
 
 
+## 2026-12-05 night — V8 portal corrections (GPT → Paul)
+
+- Existing #88 portal helper: pin embedded Lemuria aliases to the repository destination, allow external world URLs only over HTTPS without embedded credentials or ambiguous whitespace/backslashes, avoid the invalid online geographic filter, exclude explicitly non-community nodes from the community selector while retaining untyped legacy cards as nonjoinable. Regression cases cover each behavior. No screen edits, backend migrations, flags, or other branches. Exact-head CI required; local Git DNS resolution failed again.
+- Paul: review the remaining dashboard and phone navigation, account switching and membership loading/error items in the preceding handoff. Actual child ACK and mobile/desktop performance remain unverified.
+
 ## 2026-12-05 night — V8 frontend acceptance (GPT → Paul)
 
 - Baseline fdad8b688c51e1b9773331255a4f9256e422eb2f; #101 merged, later main push phase 47591823149, isolated 47591823146, Rust 47591823172 all green. Main already implements an origin/source/session/sequence-bound world-input ACK; actual two-origin movement and return still require browser proof. Retain existing #88 solely for portal readiness and frame-target regression coverage; no obsolete screen or script restoration.
