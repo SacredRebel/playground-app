@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Bell, Box, CalendarDays, ChevronRight, Compass, Gamepad2, Globe2, GraduationCap, House, Leaf, MapPin, Menu, Radio, Search, Settings, Sparkles, UserRound, Users } from 'lucide-react';
 import { LemuriaMark } from './LemuriaSidebar';
@@ -46,7 +46,16 @@ function VillageMapLink({ manifest }: { manifest?: SanctuaryManifest }) {
   );
 }
 
-export function WorldPortalHub() {
+export function WorldPortalHub({ game, onPlay }: { game?: ReactNode; onPlay: () => void }) {
+  const gameRegion = useRef<HTMLElement>(null);
+  const playButton = useRef<HTMLButtonElement>(null);
+  const wasPlaying = useRef(false);
+  const playing = Boolean(game);
+  useEffect(() => {
+    if (playing) gameRegion.current?.focus();
+    else if (wasPlaying.current) playButton.current?.focus();
+    wasPlaying.current = playing;
+  }, [playing]);
   const navigate = useNavigate();
   const { profile, session } = useIdentity();
   const { value } = useHigherSelf();
@@ -105,7 +114,7 @@ export function WorldPortalHub() {
             aria-controls="hub-navigation" onClick={() => setMenuOpen(open => !open)}><Menu size={20}/></button>
         </div>
       </header>
-      <div className="hub-grid">
+      <div className="hub-grid" data-playing={playing}>
         <nav id="hub-navigation" className="hub-nav hub-glass" data-open={menuOpen} aria-label="Playground">
           {nav.map(([to, label, Icon]) => <Link key={label} to={to} onClick={() => setMenuOpen(false)} aria-current={to === '/world-portal' ? 'page' : undefined}><Icon size={19}/>{label}</Link>)}
         </nav>
@@ -127,7 +136,10 @@ export function WorldPortalHub() {
             <Link to="/progress"><Globe2/>Impact</Link>
           </div>
         </section>
-        <section className="hub-world" aria-labelledby="hub-title">
+        {playing ? <section ref={gameRegion} className="hub-game" tabIndex={-1} aria-label="Playable Sanctuary">
+          <div className="hub-game-bar"><h1>The World Portal</h1><Link to={sanctuary}>Open full world <ArrowRight size={15}/></Link></div>
+          {game}
+        </section> : <section className="hub-world" aria-labelledby="hub-title">
           <div className="hub-world-head">
             <h1 id="hub-title">The World Portal</h1>
             <p>Meet · Explore · Collaborate · Create real-world impact</p>
@@ -140,10 +152,11 @@ export function WorldPortalHub() {
           </div>
           <VillageMapLink manifest={manifest}/>
           <div className="hub-world-entry">
-            <button type="button" onClick={() => navigate(sanctuary)}><Compass size={19}/>Enter Lemuria</button>
+            <button type="button" ref={playButton} onClick={onPlay}><Gamepad2 size={19}/>Play in Portal</button>
+            <button className="hub-full-entry" type="button" onClick={() => navigate(sanctuary)}><Compass size={19}/>Enter Lemuria</button>
             <Link to={village}><MapPin size={18}/>Explore the village</Link>
           </div>
-        </section>
+        </section>}
         <aside className="hub-rail" aria-label="Missions and community">
           <section className="hub-focus hub-glass"><Leaf size={23}/><div><h2>Today’s Focus</h2><p>Explore a mission or meet travelers in the Sanctuary.</p></div></section>
           <section className="hub-paper">

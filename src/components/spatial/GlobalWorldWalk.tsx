@@ -15,7 +15,7 @@ import {activities,activityAt,canPlay,startActivity,type PlayState} from '../../
 import {SanctuaryAssetScene} from './SanctuaryAssetScene';
 import {Link} from 'react-router-dom';
 import {fieldPath} from '../../lib/playground/concept-journey';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
 import type {WebGLRenderer} from 'three';
@@ -62,7 +62,7 @@ function WorldWalk({portals,color,onDiscover,room='sandbox',sanctuary=false,imme
   }
  },[saveKey,garden,progress]);
 
- useWorldGamepad(active&&!xr&&!activeActivity,(x,z)=>{setSprint(false);movePlayer(x,z)},()=>{
+ const interact=()=>{
   if(sanctuary&&nearbyPlot&&garden[nearbyPlot.id]<2){
    setGarden(s=>tendPlot(s,nearbyPlot.id,actual,s[nearbyPlot.id]===0?'seed':'water'));
    return;
@@ -71,7 +71,10 @@ function WorldWalk({portals,color,onDiscover,room='sandbox',sanctuary=false,imme
   const activity=sanctuary?activityAt(close.id):undefined;
   if(activity)setActivityId(activity.id);
   else onDiscover(close);
- });
+ };
+ const interaction=useRef(interact);
+ useEffect(()=>{interaction.current=interact});
+ useWorldGamepad(active&&!xr&&!activeActivity,(x,z)=>{setSprint(false);movePlayer(x,z)},interact);
 
  useEffect(()=>{
   if(!active||xr||activeActivity)return;
@@ -79,6 +82,11 @@ function WorldWalk({portals,color,onDiscover,room='sandbox',sanctuary=false,imme
   function key(e:KeyboardEvent){
    if(e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
    if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,button,a,[contenteditable]'))return;
+   if(e.key.toLowerCase()==='e'){
+    e.preventDefault();
+    if(!e.repeat)interaction.current();
+    return;
+   }
    const label=({arrowup:'Move north',w:'Move north',arrowleft:'Move west',a:'Move west',arrowdown:'Move south',s:'Move south',arrowright:'Move east',d:'Move east'} as Record<string,string>)[e.key.toLowerCase()];
    const direction=steps.find(step=>step[0]===label);
    if(!direction)return;

@@ -135,3 +135,20 @@
 .hub-search-results a:hover, .hub-search-results a:focus-visible { background: #e0eee4; }
 
 .hub-mission-retry { min-height: 40px; font-size: 12px; font-weight: 650; text-decoration: underline; }
+
+.hub-world-entry .hub-full-entry { color: #f6f9f3; background: #153d39ee; border-color: #c2e2d4; }
+.hub-grid[data-playing="true"] { grid-template-columns: minmax(142px,12.5%) minmax(0,1fr); }
+.hub-grid[data-playing="true"] > :is(.hub-profile,.hub-rail) { display: none; }
+.hub-game {
+  grid-column: 2; min-width: 0; padding: clamp(10px,1.5vw,19px); scroll-margin-top: 8px;
+  color: hsl(var(--foreground)); background: hsl(var(--background));
+  border: 1px solid #93b6a0; border-radius: 16px;
+}
+.hub-game-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid hsl(var(--border)); }
+.hub-game-bar h1 { font-size: 1.15rem; font-weight: 680; }
+.hub-game-bar a { display: inline-flex; align-items: center; min-height: 36px; gap: 5px; font-size: .85rem; text-decoration: underline; }
+.hub-game .immersive-world > div:nth-child(2) > div:nth-child(2) { max-height: none; overflow: visible; }
+@media (max-width:950px) {
+  .hub-grid[data-playing="true"] { grid-template-columns: minmax(0,1fr); }
+  .hub-game { grid-column: 1; }
+}
