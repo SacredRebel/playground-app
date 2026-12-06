@@ -17,6 +17,7 @@ import {memberSections,quickLinks,reviewSections} from '../lib/playground/member
 import {FINANCE_PAGES} from '../lib/flags';
 import {ArrowRight} from 'lucide-react';
 import {Glyph} from '../components/theme/Glyph';
+import {chooseNextAction} from '../lib/playground/next-action';
 // Paul's original emoji language, in memberSections order.
 const icons=['👤','🔗','🌱','📋','🌍','✨','🏗️','🏡','🛠️','⚙️'];
 const EYEBROW='text-xs uppercase tracking-[.2em] text-primary/80';
@@ -27,7 +28,7 @@ export default function MemberDashboard(){
  return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-6xl space-y-5 px-4 pt-24 pb-24">
   <header className="relative overflow-hidden rounded-[2rem] bg-card p-7 sm:p-10"><p className={EYEBROW}>Playground · Today</p><h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Your Playground dashboard</h1><p className="mt-2 text-muted-foreground">Your Higher Self, today's practice, your missions and how you are evolving.</p></header>
   {backend&&loading?<p role="status">Checking your account…</p>:<>
-   {guest&&<section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/50 bg-primary/10 p-4"><p><span className="mr-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary">Demo · sign in to make it yours</span>A preview of your private workspace. Free participation; no wallet or purchase required.</p><div className="flex gap-2"><Button asChild><Link to="/account?next=dashboard">Sign in to Playground</Link></Button><Button asChild variant="outline"><Link to="/communities">Explore communities</Link></Button></div></section>}
+   {guest&&<section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/50 bg-primary/10 p-4"><p><span className="mr-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary">Demo · sign in to make it yours</span>A preview of your private workspace. Free participation; no wallet or purchase required.</p><div className="flex gap-2"><Button asChild><Link to="/account?next=dashboard">Sign in to Playground</Link></Button><Button asChild variant="outline"><Link to="/enter/lemuria">Explore a world as a guest</Link></Button></div></section>}
    <Workspace key={session?.user.id??'preview'} guest={guest}/></>}
  </div></main>
 }
@@ -38,7 +39,7 @@ function Workspace({guest}:{guest:boolean}){
  const {session,profile,role}=useIdentity();const {data:progress}=useVerifiedProgress();const {value,loading,error}=useHigherSelf();const memberships=useMyCommunities();
  const {active,unavailable,retry}=useActiveMissions();
  const path=paths.find(p=>p.id===value.path);const review=reviewSections(role);
- const next=guest?{to:'/account?next=dashboard',label:'Sign in to begin'}:!value.name?{to:'/avatar',label:'Create your Higher Self'}:session&&!memberships.loading&&!memberships.error&&!memberships.data.length?{to:'/portal',label:'Find your community'}:{to:'/missions',label:'Choose a mission'};
+ const next=chooseNextAction({signedIn:Boolean(session),connected:Boolean(backend),characterLoading:loading,characterError:Boolean(error),characterNamed:Boolean(value.name),activeMissionCount:active?.length??null,missionsUnavailable:unavailable,membershipsLoading:memberships.loading,membershipsUnavailable:Boolean(memberships.error),membershipCount:memberships.data.length});
  return <>
   <div className="grid gap-4 lg:grid-cols-3">
    <section className="rounded-2xl border bg-card p-5 lg:col-span-2" aria-labelledby="hs-card">
@@ -49,9 +50,9 @@ function Workspace({guest}:{guest:boolean}){
      {value.name&&!loading&&!error&&<p className="text-sm text-muted-foreground">Contribution path: {path?.label}</p>}
     </div></div>
     {session&&<p className="mt-2 text-sm text-muted-foreground">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}
-    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/home"><span aria-hidden><Glyph e="🏠"/></span> Home</Link></Button><Button asChild variant="outline"><Link to="/avatar">Avatar System</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
+    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/home"><span aria-hidden><Glyph e="🏠"/></span> Home</Link></Button><Button asChild variant="outline"><Link to="/avatar">My character</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
    </section>
-   <section className="flex flex-col justify-between gap-3 rounded-2xl border border-primary/60 bg-card p-5 shadow-[0_0_40px_-12px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]" aria-labelledby="next-step"><div><p className={SOFT}>☀️ One next step</p><h2 id="next-step" className="mt-2 text-2xl font-semibold">{next.label}</h2></div><Button asChild size="lg"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button></section>
+   <section className="flex flex-col justify-between gap-3 rounded-2xl border border-primary/60 bg-card p-5 shadow-[0_0_40px_-12px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]" aria-labelledby="next-step"><div><p className={SOFT}>☀️ One next step</p><h2 id="next-step" className="mt-2 text-2xl font-semibold">{next.label}</h2><p className="mt-2 text-sm text-muted-foreground">{next.reason}</p></div><Button asChild size="lg"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button></section>
   </div>
   <div className="grid gap-4 md:grid-cols-2">
    <section className="rounded-2xl border bg-card p-5 space-y-2" aria-labelledby="practice"><p className={SOFT}>Today's practice</p><h2 id="practice" className="flex items-center gap-2 text-lg font-semibold"><span aria-hidden><Glyph e="🌅"/></span>Goals and daily practice</h2><p className="text-sm text-muted-foreground">Your private Higher Self goals and a daily check-in. Never XP, never rewards.</p><Button asChild variant="outline" size="sm"><Link to="/higher-self/practice">Open goals and practice<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button></section>
