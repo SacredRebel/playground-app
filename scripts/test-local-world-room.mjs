@@ -110,6 +110,9 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  const login=check(await service.auth.admin.generateLink({type:'magiclink',email:a.email}));check(await a.c.auth.verifyOtp({type:'email',token_hash:login.properties.hashed_token}));const rejoined=await step(a.c,0,0);assert.equal(rejoined.alias,'Fixture A');assert.ok(rejoined.peers.some(p=>p.name==='Fixture B'));assert.ok((await call(stale,'poll',{x:0,z:0})).error);
  // Block is bilateral for visibility and delivery, including previously received text.
  const currentBAlias=rejoined.peers.find(p=>p.name==='Fixture B').id;
+ const visibleBeforeBlock=await step(b.c,0,0);
+ assert.ok(visibleBeforeBlock.peers.some(p=>p.name==='Fixture A'),'both peers visible before block');
+ assert.ok(visibleBeforeBlock.lines.some(l=>l.messageId===payload.id),'historical message actually visible before block');
  await pause(260);
  check(await call(a.c,'block',{target:currentBAlias}));
  const hiddenFromA=await step(a.c,0,0),hiddenFromB=await step(b.c,0,0);
