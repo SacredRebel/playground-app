@@ -1,0 +1,76 @@
+// B-13 candidate durable consent acceptance; real disposable accounts, no runtime or hosted access.
+import assert from 'node:assert/strict';
+import {createClient} from '@supabase/supabase-js';
+const url=process.env.API_URL;
+assert.equal(url,'http://127.0.0.1:54321','disposable only');
+assert.ok(process.env.ANON_KEY&&process.env.SERVICE_ROLE_KEY);
+const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
+const client=()=>createClient(url,process.env.ANON_KEY,opts),service=createClient(url,process.env.SERVICE_ROLE_KEY,opts);
+const ok=r=>{assert.equal(r.error,null,r.error?.message);return r.data};
+const users=[],suffix=crypto.randomUUID().slice(0,12),id='b13-'+suffix,version='1.0.0',perms=['fixture.read-'+suffix,'fixture.write-'+suffix];
+async function user(){
+ const email='b13-'+crypto.randomUUID()+'@example.com';const u=ok(await service.auth.admin.createUser({email,email_confirm:true})).user;users.push(u.id);
+ const c=client(),l=ok(await service.auth.admin.generateLink({type:'magiclink',email}));const session=ok(await c.auth.verifyOtp({type:'email',token_hash:l.properties.hashed_token})).session;
+ return {c,id:u.id,session};
+}
+const key={p_id:id,p_version:version},digest='a'.repeat(64);
+const registry='zome_registry_v1',policy='zome_permission_policy_v1',consents='zome_account_consents_v1';
+const read=c=>c.rpc('reviewed_zome_manifest_v1',key);
+const check=(c,p=perms[0])=>c.rpc('check_zome_consent_v1',{...key,p_permission:p});
+const set=(c,patch={})=>c.rpc('set_zome_consent_v1',{...key,p_registry_revision:2,p_digest:digest,p_selected:[perms[0]],p_expected:-1,p_consent:true,...patch});
+const revoke=(c,rev)=>c.rpc('revoke_zome_consent_v1',{...key,p_expected:rev});
+try{
+ const a=await user(),b=await user(),admin=await user(),guest=client();
+ ok(await service.from('roles').insert({user_id:admin.id,role:'admin'}));
+ ok(await service.from(policy).insert(perms.map(permission=>({permission,enabled:true}))));
+ ok(await service.from(registry).insert({id,version,title:'Fixture module only',bundle_sha256:digest,permissions:perms}));
+ assert.equal(ok(await read(a.c)),null);assert.ok((await read(guest)).error);
+ assert.ok((await set(a.c)).error);
+ ok(await service.from(registry).update({status:'approved'}).eq('id',id).eq('version',version));
+ const reviewed=ok(await read(a.c));assert.equal(reviewed.revision,2);assert.equal(reviewed.manifest.bundleSha256,digest);
+ assert.deepEqual(reviewed.manifest.permissions,perms);
+ assert.equal(ok(await check(a.c)),false);
+ for(const patch of [{p_consent:false},{p_consent:null},{p_registry_revision:1},{p_digest:'b'.repeat(64)},{p_selected:['unapproved']},{p_selected:[perms[0],perms[0]]},{p_selected:[null]},{p_expected:0}])
+  assert.ok((await set(a.c,patch)).error,JSON.stringify(patch));
+ const pair=await Promise.all([set(a.c),set(a.c)]);pair.forEach(ok);assert.deepEqual(pair[0].data,pair[1].data);
+ assert.equal(pair[0].data.user_id,a.id);assert.equal(pair[0].data.revision,0);
+ assert.equal(ok(await check(a.c)),true);assert.equal(ok(await check(a.c,perms[1])),false);
+ for(const c of [b.c,admin.c]){assert.equal(ok(await check(c)),false);assert.deepEqual(ok(await c.from(consents).select('*')),[]);}
+ assert.ok((await check(guest)).error);
+ for(const c of [a.c,b.c,admin.c,guest]){
+  assert.ok((await c.from(registry).update({status:'withdrawn'}).eq('id',id)).error);
+  assert.ok((await c.from(policy).update({enabled:false}).eq('permission',perms[0])).error);
+  assert.ok((await c.from(consents).update({permissions:perms}).eq('user_id',a.id)).error);
+  assert.ok((await c.from(consents).delete().eq('user_id',a.id)).error);
+ }
+ ok(await service.from(policy).update({enabled:false}).eq('permission',perms[0]));
+ assert.equal(ok(await check(a.c)),false);assert.equal(ok(await read(a.c)),null);
+ assert.ok((await set(a.c,{p_expected:0})).error);
+ ok(await service.from(policy).update({enabled:true}).eq('permission',perms[0]));
+ assert.equal(ok(await check(a.c)),true);
+ ok(await service.from(registry).update({description:'Revised reviewed description'}).eq('id',id).eq('version',version));
+ assert.equal(ok(await read(a.c)).revision,3);assert.equal(ok(await check(a.c)),false);
+ assert.ok((await set(a.c,{p_expected:0})).error);
+ const revised=ok(await set(a.c,{p_expected:0,p_registry_revision:3,p_selected:perms}));assert.equal(revised.revision,1);
+ assert.equal(ok(await check(a.c,perms[1])),true);
+ const revoked=ok(await revoke(a.c,1));assert.equal(revoked.status,'revoked');assert.deepEqual(revoked.permissions,[]);
+ assert.deepEqual(ok(await revoke(a.c,1)),revoked);
+ assert.equal(ok(await check(a.c)),false);assert.ok((await set(a.c,{p_expected:1,p_registry_revision:3})).error);
+ const fresh=ok(await set(a.c,{p_expected:2,p_registry_revision:3}));assert.equal(fresh.revision,3);
+ assert.equal(ok(await check(a.c)),true);
+ ok(await service.from(registry).update({status:'withdrawn'}).eq('id',id).eq('version',version));
+ assert.equal(ok(await check(a.c)),false);assert.equal(ok(await read(a.c)),null);
+ assert.equal(ok(await revoke(a.c,3)).status,'revoked');
+ const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.session.access_token}}});
+ ok(await a.c.auth.signOut({scope:'global'}));assert.deepEqual(ok(await stale.from(consents).select('*')),[]);assert.equal(ok(await check(stale)),false);
+ assert.ok((await revoke(stale,4)).error);
+ const link=ok(await service.auth.admin.generateLink({type:'magiclink',email:a.session.user.email}));ok(await a.c.auth.verifyOtp({type:'email',token_hash:link.properties.hashed_token}));
+ ok(await a.c.rpc('delete_my_account'));
+ assert.deepEqual(ok(await service.from(consents).select('*').eq('user_id',a.id)),[]);
+ assert.equal(ok(await check(b.c)),false);
+ console.log('PASS B-13 real Auth, explicit consent, digest/revision binding, privilege isolation, policy withdrawal, replay-safe revoke, stale session and deletion');
+}finally{
+ for(const uid of users)await service.auth.admin.deleteUser(uid);
+ await service.from(registry).delete().eq('id',id);
+ await service.from(policy).delete().in('permission',perms);
+}
