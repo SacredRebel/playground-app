@@ -28,7 +28,12 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  const msg={p_room:room,p_id:id,p_body:'Fixture text only'};
  for(const c of [guest,a.c,b.c,outsider.c]){for(const [rpc,args] of [['world_room_read',{p_room:room}],['world_room_send',msg],['world_room_step',{p_room:room,p_x:0,p_z:0}],['world_room_leave',{p_room:room}]])assert.ok((await c.rpc(rpc,args)).error);}
  const payload={id,text:'Fixture text only',scope:'room'};
- await pause(260);check(await call(a.c,'chat',payload));await pause(260);check(await call(a.c,'chat',payload));
+ await pause(260);
+ assert.ok((await call(a.c,'chat',{text:payload.text,scope:payload.scope})).error,'missing stable retry ID denied');
+ assert.ok((await call(a.c,'chat',{...payload,id:'not-a-uuid'})).error,'invalid retry ID denied');
+ check(await call(a.c,'chat',payload));await pause(260);check(await call(a.c,'chat',payload));
+ await pause(260);assert.ok((await call(a.c,'chat',{...payload,text:'Changed retry body'})).error,'same sender cannot reuse ID with changed body');
+ assert.ok((await call(a.c,'chat',{...payload,scope:'nearby'})).error,'same sender cannot reuse ID with changed scope');
  assert.ok((await call(a.c,'chat',{...payload,id:crypto.randomUUID()})).error);
  await pause(260);assert.ok((await call(b.c,'chat',{...payload,text:'Spoof'})).error);
  const lines=(await step(b.c,1,0)).lines;assert.equal(lines.filter(l=>l.text===payload.text).length,1);assert.equal(lines.find(l=>l.text===payload.text).name,'Fixture A');assert.ok(!JSON.stringify(lines).includes(a.id));
