@@ -47,7 +47,7 @@ try{
   for(const table of tables)assert.deepEqual(ok(await u.c.from(table).select('*')),[]);
   assert.equal(ok(await progress(u.c)),null);
  }
- for(const table of tables){assert.ok((await guest.from(table).select('*')).error);assert.ok((await a.c.from(table).insert({})).error);assert.ok((await a.c.from(table).update({})).error);assert.ok((await a.c.from(table).delete()).error);}
+ for(const table of tables)assert.ok((await guest.from(table).select('*')).error);
  const draft=ok(await service.from('missions').select('*').eq('id','energy-04').eq('version',1).single());
  ok(await service.from('missions').insert({...draft,id:mid,status:'published',capacity:2,ends_at:'2099-01-01'}));
  const ref={id:mid,version:1};
@@ -57,6 +57,22 @@ try{
  const linked=await Promise.all([link(a.c,i),link(a.c,i)]);linked.forEach(ok);assert.deepEqual(linked[0].data,linked[1].data);
  assert.ok((await link(a.c,i,tid2)).error);assert.ok((await link(a.c,j)).error);
  assert.deepEqual(ok(await progress(a.c)),{taskCount:2,linkedCount:1,verifiedCount:0,verifiedXp:0});
+ // Real, nonempty mutations against existing rows; an empty PATCH may be a PostgREST no-op.
+ const attempts=[
+  {table:'project_records_v1',key:'id',id:pid,patch:{title:'Unauthorized direct edit'},insert:{id:crypto.randomUUID(),owner_id:a.id,title:'Unauthorized direct create'}},
+  {table:'project_tasks_v1',key:'id',id:tid,patch:{title:'Unauthorized direct edit'},insert:{id:crypto.randomUUID(),project_id:pid,title:'Unauthorized direct create'}},
+  {table:'project_task_links_v1',key:'task_id',id:tid,patch:{instance_id:j},insert:{task_id:tid2,instance_id:j}},
+  {table:'project_logs_v1',key:'id',id:lid,patch:{body:'Unauthorized direct edit'},insert:{id:crypto.randomUUID(),project_id:pid,task_id:tid,body:'Unauthorized direct create'}}
+ ];
+ for(const {table,key,id,patch,insert} of attempts){
+  const before=ok(await a.c.from(table).select('*').eq(key,id).single());
+  for(const c of [a.c,b.c,steward.c,admin.c,guest]){
+   for(const result of [await c.from(table).insert(insert),await c.from(table).update(patch).eq(key,id),await c.from(table).delete().eq(key,id)])
+    assert.equal(result.error?.code,'42501',table+' direct write must be denied by privilege');
+  }
+  assert.deepEqual(ok(await a.c.from(table).select('*').eq(key,id).single()),before);
+ }
+
  const ev=ok(await a.c.rpc('stage_text',{p_instance:i,p_revision:0,p_text:'Disposable private B-10 contribution '+crypto.randomUUID()}));
  const submit={p_instance:i,p_revision:0,p_evidence:[ev],p_key:'b10-submit'};
  ok(await a.c.rpc('submit_evidence',submit));
