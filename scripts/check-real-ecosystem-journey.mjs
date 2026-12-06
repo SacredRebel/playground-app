@@ -55,12 +55,12 @@ export async function installBuiltOrigins(context){
  // Only the two existing integrity-checked stock model URLs may use external network.
  for(const body of ['aarav','ananya'])await context.route(stockRoot+body+'.glb',r=>r.continue());
 }
-export async function chooseAccountCharacter(page,device){
+export async function chooseAccountCharacter(page,device,consented=true){
  const body=device==='mobile'?'ananya':'aarav';
  const button=page.getByRole('button',{name:device==='mobile'?'Human character B':'Human character A',exact:true}).first();
  await button.click();await page.waitForFunction(label=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()===label&&b.getAttribute('aria-pressed')==='true'),device==='mobile'?'Human character B':'Human character A',{timeout:90000});
  const consent=page.getByRole('checkbox',{name:/Save my stock body/});
- await consent.check();return body;
+ if(consented)await consent.check();return body;
 }
 export async function runWorldLeg(page,{body,missionId,missionVersion=1,device}){
  assert.equal(new URL(page.url()).origin,HOST);
@@ -93,11 +93,13 @@ export async function runWorldLeg(page,{body,missionId,missionVersion=1,device})
  await frame.evaluate(()=>new Promise(r=>{const t=performance.now();const tick=()=>performance.now()-t>=500?r():requestAnimationFrame(tick);requestAnimationFrame(tick)}));
  const still=await position();assert.ok(Math.hypot(still[0]-stopped[0],still[1]-stopped[1])<.06,'World moved during confirmed pause');
  await phone.getByRole('navigation',{name:'Phone apps'}).getByRole('button',{name:'Missions',exact:true}).click();
+ if(missionId){
  const missionLink=phone.getByRole('link',{name:missionId,exact:true});await missionLink.waitFor({timeout:30000});
  const target=new URL(await missionLink.getAttribute('href'),HOST);assert.equal(target.origin,HOST);assert.equal(target.pathname,'/missions/'+missionId);assert.equal(Number(target.searchParams.get('version')||1),missionVersion);
  // Open the actual mission route from the actual host phone; no mock mission response.
  const popupPromise=page.waitForEvent('popup');await missionLink.click();const popup=await popupPromise;
  try{await popup.waitForURL(u=>u.origin===HOST&&u.pathname===target.pathname);await popup.getByRole('heading',{name:'Evidence (private)',exact:true}).waitFor({timeout:30000})}finally{await popup.close()}
+ }else{await phone.getByText('Sign in to see the missions you accepted.',{exact:true}).waitFor();}
  await page.screenshot({path:'artifacts/journey/'+device+'-world-phone-paused.png'});
  await phone.getByRole('button',{name:'Close the phone'}).click();
  await frame.waitForFunction(()=>document.querySelector('[data-world-input]')?.dataset.worldInput==='ready');
@@ -114,14 +116,27 @@ export async function assertHomeProgress(page,xp,device){
  await page.screenshot({path:'artifacts/journey/'+device+'-verified-home-phone.png'});
  await phone.getByRole('button',{name:'Close the phone'}).click();
 }
+export async function assertGuestAndAccountIsolation(page,device){
+ await page.goto(HOST+'/account');await page.getByRole('button',{name:'Sign out',exact:true}).click();
+ await page.getByRole('button',{name:'Send sign-in link',exact:true}).waitFor();
+ await page.goto(HOST+'/home');await page.getByTestId('home-room').waitFor();
+ await page.getByRole('button',{name:/^Phone(?: P)?$/}).click();
+ const phone=page.getByRole('dialog',{name:'Playground phone'});
+ await phone.getByText('Nothing to show yet',{exact:true}).waitFor();
+ await phone.getByRole('button',{name:'Close the phone'}).click();
+ await page.goto(HOST+'/avatar');
+ const body=await chooseAccountCharacter(page,device,false);
+ await runWorldLeg(page,{body,missionId:null,device:device+'-guest'});
+}
 function extendCanonical(source){
- const add="import {installBuiltOrigins,chooseAccountCharacter,runWorldLeg,assertHomeProgress} from './check-real-ecosystem-journey.mjs';\n";
+ const add="import {installBuiltOrigins,chooseAccountCharacter,runWorldLeg,assertHomeProgress,assertGuestAndAccountIsolation} from './check-real-ecosystem-journey.mjs';\n";
  source=replaceExactly(source,"const url=process.env.API_URL,app=process.env.PLAYGROUND_TEST_APP_URL||'http://127.0.0.1:8080';assert.match(app,/^http:\\/\\/127\\.0\\.0\\.1:[0-9]+$/);",add+"const url=process.env.API_URL,app='https://playground.example';");
  source=replaceExactly(source,"  for(const pg of [page,review])","  await installBuiltOrigins(context);await installBuiltOrigins(staffContext);\n  for(const pg of [page,review])");
  source=replaceExactly(source,"  await page.getByLabel('Character name').fill('Local explorer');","  const body=await chooseAccountCharacter(page,device);\n  await page.getByLabel('Character name').fill('Local explorer');");
  source=replaceExactly(source,"await page.getByText('Higher Self saved to your account.').waitFor();","await page.getByText('Higher Self and character saved to your account.',{exact:true}).waitFor();");
  source=replaceExactly(source,"  const missionRpc='**/rest/v1/rpc/my_missions';","  await runWorldLeg(page,{body,missionId,missionVersion:mission.version,device});\n  const missionRpc='**/rest/v1/rpc/my_missions';");
  source=replaceExactly(source,"  assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);","  await assertHomeProgress(page,mission.xp,device);\n  assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);");
+ source=replaceExactly(source,"  assert.equal(errors.length,0,'Unexpected uncaught browser error');","  await assertGuestAndAccountIsolation(page,device);\n  const other=await account();await signIn(page,other);await assertHomeProgress(page,0,device+'-other-account');\n  assert.equal(errors.length,0,'Unexpected uncaught browser error');");
  return source;
 }
 async function main(){
