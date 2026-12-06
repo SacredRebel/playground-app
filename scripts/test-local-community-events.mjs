@@ -27,7 +27,8 @@ const node=async(patch={})=>{
 const events='community_events_v1',rpc=(c,id)=>c.rpc('community_events',{p_node:id});
 const now=Date.now(),at=ms=>new Date(now+ms).toISOString(),hour=3600000;
 const make=(node_id,patch={})=>({id:crypto.randomUUID(),node_id,title:'Disposable approved event',summary:'Fixture only',
- status:'published',public_copy_approved:true,audience:'public',format:'online',starts_at:at(hour),ends_at:at(2*hour),...patch});
+ // PostgREST bulk inserts union keys across rows; make the safe default explicit on every fixture.
+ status:'published',public_copy_approved:true,physical_permission_confirmed:false,audience:'public',format:'online',starts_at:at(hour),ends_at:at(2*hour),...patch});
 const insert=async(...rows)=>{ok(await service.from(events).insert(rows));return rows;};
 const ids=rows=>rows.map(x=>x.id);
 const fields=['id','title','summary','status','startsAt','endsAt','format','locationLabel','url'].sort();
@@ -80,6 +81,9 @@ try{
  assertRows(ok(await rpc(guest,timeNode)),[precise.id]);
  const members=make(restricted,{audience:'members'}),otherEvent=make(other,{format:'in_person',physical_permission_confirmed:true});
  await insert(members,otherEvent,...forbidden.map(id=>make(id)));
+ const permissions=ok(await service.from(events).select('id,physical_permission_confirmed').in('id',[members.id,otherEvent.id]));
+ assert.equal(permissions.find(x=>x.id===members.id)?.physical_permission_confirmed,false,'online row retains explicit safe default');
+ assert.equal(permissions.find(x=>x.id===otherEvent.id)?.physical_permission_confirmed,true,'approved physical row retains explicit permission');
  assertRows(ok(await rpc(guest,other)),[otherEvent.id]);
  assert.equal(ok(await rpc(guest,other))[0].locationLabel,'North America');
  for(const id of [...forbidden,empty,'b12-unknown',null,'x'.repeat(256)])for(const c of [guest,a.c,admin.c])assert.deepEqual(ok(await rpc(c,id)),[]);
