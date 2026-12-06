@@ -70,6 +70,8 @@ export async function runWorldLeg(page,{body,missionId,missionVersion=1,device})
  const src=new URL(await iframe.getAttribute('src'));
  assert.equal(src.origin,WORLD);assert.equal(src.search,'');assert.match(src.hash,/^#character=[A-Za-z0-9_-]+$/);
  verifyCard(JSON.parse(Buffer.from(src.hash.slice(11),'base64url').toString('utf8')),body);
+ if(missionId)await page.getByText('Your account character came with you; your name and account stay in Playground.',{exact:false}).waitFor({timeout:15000});
+ else await page.getByText('Character body handoff is a preview; sign-in and full appearance are separate.',{exact:false}).waitFor({timeout:15000});
  const frame=await (await iframe.elementHandle()).contentFrame();assert.ok(frame);
  const entry=frame.getByRole('textbox',{name:'Starter character name'});
  await entry.waitFor({timeout:60000});await entry.fill('Disposable explorer');
@@ -125,7 +127,7 @@ export async function assertGuestAndAccountIsolation(page,device){
  await phone.getByText('Nothing to show yet',{exact:true}).waitFor();
  await phone.getByRole('button',{name:'Close the phone'}).click();
  await page.goto(HOST+'/avatar');
- const body=await chooseAccountCharacter(page,device,false);
+ const body=await chooseAccountCharacter(page,device==='mobile'?'desktop':'mobile',false);
  await runWorldLeg(page,{body,missionId:null,device:device+'-guest'});
 }
 function extendCanonical(source){
@@ -134,9 +136,10 @@ function extendCanonical(source){
  source=replaceExactly(source,"  for(const pg of [page,review])","  await installBuiltOrigins(context);await installBuiltOrigins(staffContext);\n  for(const pg of [page,review])");
  source=replaceExactly(source,"  await page.getByLabel('Character name').fill('Local explorer');","  const body=await chooseAccountCharacter(page,device);\n  await page.getByLabel('Character name').fill('Local explorer');");
  source=replaceExactly(source,"await page.getByText('Higher Self saved to your account.').waitFor();","await page.getByText('Higher Self and character saved to your account.',{exact:true}).waitFor();");
+ source=replaceExactly(source,"  assert.equal(check(await service.from('higher_selves').select('name').eq('user_id',participant.id).single()).name,'Local explorer');","  assert.equal(check(await service.from('higher_selves').select('name,stock_body').eq('user_id',participant.id).single()).stock_body,body);\n  assert.equal(check(await service.from('higher_selves').select('name').eq('user_id',participant.id).single()).name,'Local explorer');");
  source=replaceExactly(source,"  const missionRpc='**/rest/v1/rpc/my_missions';","  await runWorldLeg(page,{body,missionId,missionVersion:mission.version,device});\n  const missionRpc='**/rest/v1/rpc/my_missions';");
  source=replaceExactly(source,"  assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);","  await assertHomeProgress(page,mission.xp,device);\n  assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);");
- source=replaceExactly(source,"  assert.equal(errors.length,0,'Unexpected uncaught browser error');","  await assertGuestAndAccountIsolation(page,device);\n  const other=await account();await signIn(page,other);await assertHomeProgress(page,0,device+'-other-account');\n  assert.equal(errors.length,0,'Unexpected uncaught browser error');");
+ source=replaceExactly(source,"  assert.equal(errors.length,0,'Unexpected uncaught browser error');","  await assertGuestAndAccountIsolation(page,device);\n  const other=await account();await signIn(page,other);await assertHomeProgress(page,0,device+'-other-account');\n  assert.equal(check(await service.from('higher_selves').select('stock_body').eq('user_id',other.id).maybeSingle())?.stock_body??null,null);\n  assert.equal(errors.length,0,'Unexpected uncaught browser error');");
  return source;
 }
 async function main(){
