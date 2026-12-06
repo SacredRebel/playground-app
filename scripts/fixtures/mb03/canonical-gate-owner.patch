@@ -1,7 +1,10 @@
 diff --git a/.github/workflows/local-supabase.yml b/.github/workflows/local-supabase.yml
 --- a/.github/workflows/local-supabase.yml
 +++ b/.github/workflows/local-supabase.yml
-@@ -7,2 +7,5 @@
+@@ -4,8 +4,11 @@
+     paths:
+       - 'supabase/**'
+       - '.github/workflows/local-supabase.yml'
 -      - 'scripts/test-local-*.mjs'
 -      - 'scripts/import-mission-drafts.mjs'
 +      - 'scripts/test-local-*.mjs'
@@ -9,7 +12,13 @@ diff --git a/.github/workflows/local-supabase.yml b/.github/workflows/local-supa
 +      - 'scripts/fixtures/mb03/**'
 +      - 'src/character/stock-preset.mjs'
 +      - 'scripts/import-mission-drafts.mjs'
-@@ -82,2 +85,11 @@
+       - 'scripts/migration-inventory.mjs'
+       - 'src/lib/playground/profile-bootstrap.ts'
+   push:
+@@ -79,8 +82,17 @@
+           mkdir -p /tmp/playground-b08
+           cp "$B08" /tmp/playground-b08/
+           cmp "$B08" "/tmp/playground-b08/$(basename "$B08")"
 -          if test "${{ matrix.practice }}" = upgrade; then rm "$B08"; fi
 -          test -f supabase/migrations/20261201233459_community_participation.sql
 +          if test "${{ matrix.practice }}" = upgrade; then rm "$B08"; fi
@@ -23,7 +32,13 @@ diff --git a/.github/workflows/local-supabase.yml b/.github/workflows/local-supa
 +          cmp "$B09" "/tmp/playground-b09/$(basename "$B09")"
 +          if test "${{ matrix.practice }}" = upgrade; then rm "$B09"; fi
 +          test -f supabase/migrations/20261201233459_community_participation.sql
-@@ -90,2 +102,6 @@
+           test -f supabase/migrations/20261201205906_reward_qa.sql
+           test -f supabase/migrations/20261202031741_community_applications.sql
+           test -f supabase/migrations/20261202033240_shared_identity_store.sql
+@@ -87,8 +99,12 @@
+           test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -ge 12
+           find supabase/migrations -maxdepth 1 -name '*.sql' | sort
+           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
 -          echo "Disposable Supabase started"
 -          supabase status -o env >/tmp/playground-local.env
 +          echo "Disposable Supabase started"
@@ -32,7 +47,13 @@ diff --git a/.github/workflows/local-supabase.yml b/.github/workflows/local-supa
 +          if test "${{ matrix.practice }}" = upgrade; then test "$B09_INSTALLED" = 0; else test "$B09_INSTALLED" = 1; fi
 +          echo "B-09 initial installed count: $B09_INSTALLED"
 +          supabase status -o env >/tmp/playground-local.env
-@@ -129,2 +145,12 @@
+           set -a
+           source /tmp/playground-local.env
+           set +a
+@@ -126,8 +142,18 @@
+             fi
+             if test -f scripts/test-local-missions.mjs; then node scripts/test-local-missions.mjs; fi
+             node scripts/test-devnet-holdings-read.mjs
 -            node scripts/test-local-community-ledger.mjs
 -            if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
 +            node scripts/test-local-community-ledger.mjs
@@ -47,7 +68,13 @@ diff --git a/.github/workflows/local-supabase.yml b/.github/workflows/local-supa
 +            test "$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='20261206054440'")" = 1
 +            node scripts/test-local-portable-character-gate.mjs
 +            if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
-@@ -168,1 +194,7 @@
+             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
+             node scripts/test-local-community-participation.mjs
+             node scripts/test-local-community-applications.mjs
+@@ -165,6 +191,12 @@
+         with:
+           name: community-ledger-migration-${{ matrix.practice }}
+           path: /tmp/playground-b08/*_community_ledger.sql
 -      - name: Stop disposable stack
 +      - uses: actions/upload-artifact@v4
 +        if: always()
@@ -56,10 +83,15 @@ diff --git a/.github/workflows/local-supabase.yml b/.github/workflows/local-supa
 +          path: /tmp/playground-b09/20261206054440_portable_character.sql
 +          if-no-files-found: error
 +      - name: Stop disposable stack
+         if: always()
+         run: supabase stop --no-backup
 diff --git a/scripts/test-local-community-ledger.mjs b/scripts/test-local-community-ledger.mjs
 --- a/scripts/test-local-community-ledger.mjs
 +++ b/scripts/test-local-community-ledger.mjs
-@@ -99,3 +98,0 @@
+@@ -96,6 +96,3 @@
+  await service.from('missions').delete().eq('id',mid);
+ }
+ 
 -// B-09: check the pinned installation in CI until the workflow runs this gate directly.
 -// Preserve the standalone B-08 ledger acceptance and all preceding assertions.
 -if (process.env.GITHUB_ACTIONS === 'true') await import('./test-local-portable-character-gate.mjs');
