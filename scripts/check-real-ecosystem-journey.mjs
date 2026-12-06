@@ -100,7 +100,7 @@ export async function runWorldLeg(page,{body,missionId,missionVersion=1,device})
  try{await popup.waitForURL(u=>u.origin===HOST&&u.pathname===target.pathname);await popup.getByRole('heading',{name:'Evidence (private)',exact:true}).waitFor({timeout:30000})}finally{await popup.close()}
  await page.screenshot({path:'artifacts/journey/'+device+'-world-phone-paused.png'});
  await phone.getByRole('button',{name:'Close the phone'}).click();
- await frame.waitForFunction(()=>document.querySelector('[data-world-input]')?.dataset.worldInput==='active'||document.querySelector('[data-world-input]')?.dataset.worldInput==='resumed');
+ await frame.waitForFunction(()=>document.querySelector('[data-world-input]')?.dataset.worldInput==='ready');
  assert.equal(await move.isDisabled(),false);const resumed=await position();await move.click();
  await frame.waitForFunction(p=>{const c=document.querySelector('.world-hud-canvas canvas');return Math.hypot(Number(c?.dataset.renderedX)-p[0],Number(c?.dataset.renderedZ)-p[1])>.1},resumed,{timeout:20000});
  await bar.getByRole('link',{name:'Home',exact:true}).click();await page.getByTestId('home-room').waitFor();
