@@ -102,6 +102,33 @@ try{
  contribution={instance,xp:source.xp};
  assert.equal(ok(await a.c.from('verified_contributions').select('instance_id').eq('instance_id',instance)).length,1);
  await assertPrivate(a,b,contribution.xp);await assertPrivate(b,a);
+ // Actual same-client account switch across all owner projections.
+ const switching=client();
+ async function switchAccount(u){
+  const link=ok(await service.auth.admin.generateLink({type:'magiclink',email:u.session.user.email}));
+  const signed=ok(await switching.auth.verifyOtp({type:'email',token_hash:link.properties.hashed_token})).session;
+  assert.equal(signed.user.id,u.id);
+  return {...u,c:switching,session:signed};
+ }
+ const switchedA=await switchAccount(a);await assertPrivate(switchedA,b,contribution.xp);assert.deepEqual(ok(await card(switching)),aCard);
+ const switchedB=await switchAccount(b);await assertPrivate(switchedB,a);assert.deepEqual(ok(await card(switching)),bCard);
+ assert.deepEqual(ok(await switching.from('evidence_text').select('id').eq('instance_id',contribution.instance)),[]);
+ assert.ok((await rpc(switching,'append_project_log_v1',{p_project:a.project,p_task:a.task,p_id:crypto.randomUUID(),p_body:'Cross-account write denied'})).error);
+ ok(await switching.auth.signOut({scope:'local'}));
+ assert.ok((await card(switching)).error);assert.ok((await consent(switching)).error);
+ assert.deepEqual(ok(await events(switching)),[]);
+ const switchedAgain=await switchAccount(a);await assertPrivate(switchedAgain,b,contribution.xp);assert.deepEqual(ok(await card(switching)),aCard);
+ ok(await switching.auth.signOut({scope:'local'}));
+ // Independent withdrawal: A loses event/consent access; B retains it.
+ ok(await rpc(a.c,'leave_community',{p_node:node}));
+ assert.deepEqual(ok(await events(a.c)),[]);assert.equal(ok(await events(b.c))[0].id,event);
+ ok(await rpc(a.c,'join_community',{p_node:node}));
+ const revoked=ok(await rpc(a.c,'revoke_zome_consent_v1',{p_id:zome,p_version:version,p_expected:0}));
+ assert.equal(revoked.status,'revoked');assert.equal(ok(await consent(a.c)),false);assert.equal(ok(await consent(b.c)),true);
+ const registry=ok(await rpc(a.c,'reviewed_zome_manifest_v1',{p_id:zome,p_version:version}));
+ const renewed=ok(await rpc(a.c,'set_zome_consent_v1',{p_id:zome,p_version:version,p_registry_revision:registry.revision,p_digest:digest,p_selected:[permission],p_expected:revoked.revision,p_consent:true}));
+ assert.equal(renewed.revision,revoked.revision+1);assert.ok((await rpc(a.c,'revoke_zome_consent_v1',{p_id:zome,p_version:version,p_expected:0})).error);
+ await assertPrivate(a,b,contribution.xp);await assertPrivate(b,a);
  // Prove a positive visibility control immediately before revoking A's session.
  await new Promise(r=>setTimeout(r,300));ok(await roomCall(a.c,'poll',{x:0,z:0}));
  await new Promise(r=>setTimeout(r,300));
