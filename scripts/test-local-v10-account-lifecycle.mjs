@@ -94,7 +94,8 @@ try{
  ok(await rpc(a.c,'save_project_task_v1',{p_project:a.project,p_id:task,p_expected:-1,p_title:'Verified mission task',p_description:'',p_archive:false}));
  ok(await rpc(a.c,'link_project_task_v1',{p_project:a.project,p_task:task,p_instance:instance}));
  assert.equal(ok(await rpc(a.c,'project_progress_v1',{p_project:a.project})).verifiedXp,0);
- const evidence=ok(await rpc(a.c,'stage_text',{p_instance:instance,p_revision:0,p_text:'Private B-14 evidence '+crypto.randomUUID()}));
+ const evidenceMarker='Private B-14 evidence '+crypto.randomUUID();
+ const evidence=ok(await rpc(a.c,'stage_text',{p_instance:instance,p_revision:0,p_text:evidenceMarker}));
  ok(await rpc(a.c,'submit_evidence',{p_instance:instance,p_revision:0,p_evidence:[evidence],p_key:'b14-submit'}));
  assert.equal(ok(await rpc(a.c,'get_progress')).verifiedXp,0);
  assert.ok((await rpc(a.c,'review_contribution',{p_instance:instance,p_revision:1,p_decision:'verified',p_reason:'Self-review forbidden'})).error);
@@ -105,6 +106,8 @@ try{
  contribution={instance,xp:source.xp};
  assert.equal(ok(await a.c.from('verified_contributions').select('instance_id').eq('instance_id',instance)).length,1);
  await assertPrivate(a,b,contribution.xp);await assertPrivate(b,a);
+ for(const u of [a,b])assert.ok(!JSON.stringify(ok(await rpc(u.c,'community_ledger_v1'))).includes(evidenceMarker),'ledger must not expose private evidence text');
+ assert.equal(ok(await steward.c.from('evidence_text').select('id').eq('instance_id',instance)).length,1,'independent reviewer actually has evidence access');
  // Actual same-client account switch across all owner projections.
  const switching=client();
  async function switchAccount(u){
@@ -137,6 +140,20 @@ try{
  await new Promise(r=>setTimeout(r,300));
  const beforeLogout=ok(await roomCall(b.c,'poll',{x:0,z:0}));
  assert.ok(beforeLogout.peers.some(p=>p.name==='Fixture A'),'A visible immediately before logout');
+ // Exercise durable chat and receipts before logout/deletion, not merely empty-table checks.
+ const aMessage=crypto.randomUUID(),bMessage=crypto.randomUUID();
+ const msg=(c,id,text)=>roomCall(c,'chat',{id,text,scope:'room'});
+ await new Promise(r=>setTimeout(r,300));
+ ok(await msg(a.c,aMessage,'Disposable message A'));
+ await new Promise(r=>setTimeout(r,300));
+ const bChat=ok(await msg(b.c,bMessage,'Disposable message B'));
+ assert.ok(bChat.lines.some(l=>l.messageId===aMessage&&l.text==='Disposable message A'));
+ assert.ok(bChat.lines.some(l=>l.messageId===bMessage&&l.text==='Disposable message B'));
+ for(const id of [aMessage,bMessage]){
+  assert.equal(sql("select count(*) from playground_private.social_room_messages where id='"+id+"'"),'1');
+  assert.equal(sql("select count(*) from playground_private.social_room_receipts where message='"+id+"'"),'2');
+ }
+
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.session.access_token}}});
  ok(await a.c.auth.signOut({scope:'global'}));
  for(const [table,col] of ownTables)assert.deepEqual(ok(await stale.from(table).select(col)),[],table+' stale session');
@@ -164,6 +181,12 @@ try{
  assert.deepEqual(ok(await service.from('mission_instances').select('id').eq('id',contribution.instance)),[]);
  assert.equal(sql("select count(*) from playground_private.world_room_members where user_id='"+a.id+"'"),'0');
  assert.equal(sql("select count(*) from playground_private.social_room_members where uid='"+a.id+"'"),'0');
+ assert.equal(sql("select count(*) from playground_private.social_room_messages where sender='"+a.id+"'"),'0');
+ assert.equal(sql("select count(*) from playground_private.social_room_receipts where recipient='"+a.id+"'"),'0');
+ assert.equal(sql("select count(*) from playground_private.social_room_receipts where message='"+aMessage+"'"),'0');
+ assert.equal(sql("select count(*) from playground_private.social_room_messages where id='"+bMessage+"' and sender='"+b.id+"'"),'1');
+ assert.equal(sql("select count(*) from playground_private.social_room_receipts where message='"+bMessage+"' and recipient='"+b.id+"'"),'1');
+
  assert.equal(ok(await card(deleted)),null);assert.equal(ok(await consent(deleted)),false);assert.deepEqual(ok(await events(deleted)),[]);
  assert.ok((await roomCall(deleted,'poll',{x:0,z:0})).error);
  await assertPrivate(b,a);assert.deepEqual(ok(await card(b.c)),bCard);
