@@ -64,15 +64,21 @@ try{
  assert.ok((await set(a.c,{p_expected:0,p_registry_revision:reapproved.revision})).error);
  const revised=ok(await set(a.c,{p_expected:0,p_registry_revision:current.revision,p_selected:perms}));assert.equal(revised.revision,1);
  assert.equal(ok(await check(a.c,perms[1])),true);
+ // Independent account grant is persisted and never overwritten by A's revoke/renew/delete.
+ const bGrant=ok(await set(b.c,{p_registry_revision:current.revision,p_selected:[perms[0]]}));
+ assert.equal(bGrant.user_id,b.id);assert.equal(bGrant.revision,0);
+ assert.equal(ok(await check(b.c)),true);assert.deepEqual(ok(await a.c.from(consents).select('*').eq('user_id',b.id)),[]);
  const revoked=ok(await revoke(a.c,1));assert.equal(revoked.status,'revoked');assert.deepEqual(revoked.permissions,[]);
  assert.deepEqual(ok(await revoke(a.c,1)),revoked);
  assert.equal(ok(await check(a.c)),false);assert.ok((await set(a.c,{p_expected:1,p_registry_revision:current.revision})).error);
+ assert.equal(ok(await check(b.c)),true,'A revocation must not revoke B');
  const fresh=ok(await set(a.c,{p_expected:2,p_registry_revision:current.revision}));assert.equal(fresh.revision,3);
  assert.equal(ok(await check(a.c)),true);
  assert.ok((await revoke(a.c,1)).error,'stale revoke must not erase renewed consent at same registry epoch');
  assert.equal(ok(await check(a.c)),true);
  ok(await service.from(registry).update({status:'withdrawn'}).eq('id',id).eq('version',version));
  assert.equal(ok(await check(a.c)),false);assert.equal(ok(await read(a.c)),null);
+ assert.equal(ok(await check(b.c)),false,'registry withdrawal must revoke access for every account');
  assert.equal(ok(await revoke(a.c,3)).status,'revoked');
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.session.access_token}}});
  ok(await a.c.auth.signOut({scope:'global'}));assert.deepEqual(ok(await stale.from(consents).select('*')),[]);assert.equal(ok(await check(stale)),false);
@@ -81,6 +87,7 @@ try{
  ok(await a.c.rpc('delete_my_account'));
  assert.deepEqual(ok(await service.from(consents).select('*').eq('user_id',a.id)),[]);
  assert.equal(ok(await check(b.c)),false);
+ assert.deepEqual(ok(await b.c.from(consents).select('*').eq('user_id',b.id)),[bGrant],'deleting A must preserve B consent record even when registry is withdrawn');
  console.log('PASS B-13 real Auth, explicit consent, digest/revision binding, privilege isolation, policy withdrawal, replay-safe revoke, stale session and deletion');
 }finally{
  for(const uid of users)await service.auth.admin.deleteUser(uid);
