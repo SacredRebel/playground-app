@@ -47,3 +47,4 @@ if(process.env.TEST_PROGRESSION==='1'){
  check(await admin.c.from('team_missions').insert({team_id:team.id,mission_id:'energy-04',version:1}));assert.equal(check(await call(a,'team_catalog',{p_team:team.id})).length,1);
  console.log('PASS authoritative XP reload, no client award, category badge, opt-in privacy, 10-user cohort and suppression, team join/leave, admin campaign and team mapping');
 }
+
