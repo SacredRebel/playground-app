@@ -15,7 +15,17 @@ try{
  assert.equal(check(await b.c.from('world_drafts').delete().eq('id',id).select('id')).length,0);
  assert.ok((await b.c.from('world_drafts').insert({...row,id:crypto.randomUUID()})).error);
  for(const bad of [{...layout,status:'built'},{...layout,status:null},{...layout,extra:'private'},{...layout,pieces:[layout.pieces[0],layout.pieces[0]]},{...layout,pieces:[{...layout.pieces[0],scale:0}]},{...layout,pieces:[{...layout.pieces[0],x:null}]}])assert.ok((await a.c.from('world_drafts').update({layout:bad}).eq('id',id)).error);
- for(let i=1;i<20;i++)check(await a.c.from('world_drafts').insert({...row,id:crypto.randomUUID()}));
+ // Race two valid writes for the last available owner slot, without affecting B.
+ for(let i=1;i<19;i++)check(await a.c.from('world_drafts').insert({...row,id:crypto.randomUUID()}));
+ const race=await Promise.all([a.c.from('world_drafts').insert({...row,id:crypto.randomUUID()}),a.c.from('world_drafts').insert({...row,id:crypto.randomUUID()})]);
+ assert.equal(race.filter(x=>!x.error).length,1);
+ assert.equal(check(await a.c.from('world_drafts').select('id')).length,20);
+ const bid=crypto.randomUUID();
+ check(await b.c.from('world_drafts').insert({id:bid,owner_id:b.id,layout}));
+ assert.equal(check(await b.c.from('world_drafts').select('id')).length,1);
+ assert.equal(check(await a.c.from('world_drafts').select('id').eq('id',bid)).length,0);
+ assert.equal(check(await b.c.from('world_drafts').update({layout:{...layout,name:'Outsider edit'}}).eq('id',id).select('id')).length,0);
+ assert.ok((await a.c.from('world_drafts').update({id:crypto.randomUUID()}).eq('id',id)).error);
  assert.ok((await a.c.from('world_drafts').insert({...row,id:crypto.randomUUID()})).error);
  check(await a.c.from('world_drafts').upsert({...row,layout:{...layout,name:'Edited'}}).select('id').single());
  assert.equal(check(await a.c.from('world_drafts').select('id')).length,20);
@@ -23,5 +33,16 @@ try{
  check(await a.c.from('world_drafts').delete().eq('id',id));
  check(await a.c.from('world_drafts').insert({...row,id:crypto.randomUUID()}));
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.s.access_token}}});check(await a.c.auth.signOut({scope:'global'}));assert.equal(check(await stale.from('world_drafts').select('id')).length,0);
- console.log('PASS world draft owner isolation, validation, quota, update, delete and revoked session');
+ assert.equal(check(await stale.from('world_drafts').update({layout}).eq('owner_id',a.id).select('id')).length,0);
+ assert.equal(check(await stale.from('world_drafts').delete().eq('owner_id',a.id).select('id')).length,0);
+ assert.ok((await stale.from('world_drafts').insert({...row,id:crypto.randomUUID()})).error);
+ const link=check(await service.auth.admin.generateLink({type:'magiclink',email:a.s.user.email}));
+ const fresh=check(await a.c.auth.verifyOtp({type:'email',token_hash:link.properties.hashed_token})).session;
+ const deletedClient=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+fresh.access_token}}});
+ check(await a.c.rpc('delete_my_account'));
+ assert.equal(check(await service.from('world_drafts').select('id').eq('owner_id',a.id)).length,0);
+ assert.equal(check(await deletedClient.from('world_drafts').select('id')).length,0);
+ assert.deepEqual(check(await b.c.from('world_drafts').select('id')),[{id:bid}]);
+ users.splice(users.indexOf(a.id),1);
+ console.log('PASS world draft owner isolation, concurrent quota, immutable identity, stale writes, deletion and independent account preservation');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}
