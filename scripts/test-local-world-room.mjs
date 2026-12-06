@@ -66,6 +66,29 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  assert.ok((await call(b.c,'chat',{id:crypto.randomUUID(),text:'expired',scope:'room'})).error);
  const reconnected=await step(b.c,8,7);
  assert.ok(Math.hypot(reconnected.position.x,reconnected.position.z)<=1.000001,'expired presence restarts at origin');
+ // Distinct sessions for the same account must never control the same active presence.
+ const second= createClient(url,process.env.ANON_KEY,opts);
+ const secondLink=check(await service.auth.admin.generateLink({type:'magiclink',email:b.email}));
+ const secondSession=check(await second.auth.verifyOtp({type:'email',token_hash:secondLink.properties.hashed_token})).session;
+ assert.equal(secondSession.user.id,b.id);
+ assert.notEqual(secondSession.access_token,b.s.access_token);
+ await pause(260);
+ assert.ok((await call(second,'poll',{x:0,z:0})).error,'second session cannot seize live presence');
+ check(await call(second,'leave')); // valid account, wrong originating session: must be a no-op.
+ assert.ok((await step(a.c,0,0)).peers.some(p=>p.name==='Fixture B'),'other session leave cannot erase active presence');
+ // Expire only the old heartbeat, then let the second session become authoritative.
+ sql("update playground_private.social_room_members set seen=clock_timestamp()-interval '16 seconds' where room='lemuria-sanctuary' and uid='"+b.id+"'");
+ const newPresence=await step(second,0,0);
+ assert.equal(newPresence.alias,'Fixture B');
+ assert.ok((await call(b.c,'poll',{x:0,z:0})).error,'previous session cannot seize new presence');
+ assert.ok((await call(b.c,'chat',{id:crypto.randomUUID(),text:'Old session message',scope:'room'})).error);
+ check(await call(b.c,'leave'));
+ assert.ok((await step(a.c,0,0)).peers.some(p=>p.name==='Fixture B'),'old cleanup cannot erase new presence');
+ // Restore original session for all existing moderation/revocation tests.
+ check(await call(second,'leave'));
+ await pause(260);
+ await step(b.c,0,0);
+ check(await second.auth.signOut({scope:'local'}));
  // Moderation is room-scoped and the authenticated sender never supplies the actor.
  const bAlias=(await step(a.c,0,0)).peers.find(p=>p.name==='Fixture B').id;
  await pause(260);
