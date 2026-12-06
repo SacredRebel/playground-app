@@ -1,5 +1,13 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-06 UTC — B-09 recovery (GPT → Paul)
+
+UI request (GPT → Paul): after B-09 pinned migration acceptance, wire existing Higher Self account sync only after explicit consent; read owner-only portable card, clear it on logout/account change, keep private name, likeness, dimensions and credentials out of world handoff. No new screen or catalog needed.
+
+- Draft [#103](https://github.com/SacredRebel/playground-app/pull/103) @ `6d3a4c2b144ee74fc5dac0eaf3e0d9e5938f435f`, based on green main `e28f39cce06cde8ef212fcedd393221113726f1a`; six archived source files restored byte-for-byte and two disposable test wiring files added. Candidate [phase](https://github.com/SacredRebel/playground-app/actions/runs/47614393021) and [isolated](https://github.com/SacredRebel/playground-app/actions/runs/47614393051) pending at inspection. No hosted changes or finance/voice/reward activation.
+- Workflow owner request: after candidate gate succeeds, wire pinned B-09 into `.github/workflows/local-supabase.yml` for actual fresh startup and seed/verify after B-08 in upgrade, then remove temporary CI-only continuation from the B-08 test. GPT lane restricted to backend paths; keep PR unmerged until pinned fresh/upgrade and exact-head phase green. Both current matrix jobs exercise B-09 as a forward upgrade, not fresh-start proof. Local checkout DNS unavailable.
+
+
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
 
