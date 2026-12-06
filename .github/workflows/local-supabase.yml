@@ -118,6 +118,12 @@ jobs:
           test -f supabase/migrations/20261202033240_shared_identity_store.sql
           test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -ge 12
           find supabase/migrations -maxdepth 1 -name '*.sql' | sort
+          node scripts/test-staged-backend-migration.mjs
+          # Exact B-12 migration accepted in fresh job 146193466799.
+          test -f supabase/migrations/20261206182108_community_events.sql
+          test ! -L supabase/migrations/20261206182108_community_events.sql
+          cmp supabase/migrations/20261206182108_community_events.sql supabase/schema-drafts/community-events.sql
+          node scripts/test-local-staged-backend-migration.mjs b12 stage "${{ matrix.practice }}"
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
           # Prove the initial migration history, rather than inferring it from later tests.
@@ -137,6 +143,7 @@ jobs:
           test "${API_URL}" = "http://127.0.0.1:54321"
           curl --fail --silent --show-error "$API_URL/auth/v1/health" >/dev/null
           echo "Local Auth health passed"
+          node scripts/test-local-staged-backend-migration.mjs b12 startup "${{ matrix.practice }}"
       - name: Identity integration gate when present
         run: |
           if test -f scripts/test-local-identity.mjs; then
@@ -212,6 +219,7 @@ jobs:
             cmp "supabase/migrations/$B11_NAME" supabase/schema-drafts/social-world-b11-forward.sql
             node scripts/test-local-world-room.mjs
             node scripts/test-local-social-network.mjs
+            node scripts/test-local-staged-backend-migration.mjs b12 accept "${{ matrix.practice }}"
             node scripts/test-local-reward-qa.mjs
             if test -f supabase/tests/phase4-security.sql; then docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/phase4-security.sql; fi
           fi
@@ -259,6 +267,12 @@ jobs:
         with:
           name: social-world-b11-migrations-${{ matrix.practice }}
           path: /tmp/playground-b11/*.sql
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: community-events-migration-${{ matrix.practice }}
+          path: /tmp/playground-b12/*_community_events.sql
           if-no-files-found: error
       - name: Stop disposable stack
         if: always()
