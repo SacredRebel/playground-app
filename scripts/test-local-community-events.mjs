@@ -9,6 +9,7 @@ const service=createClient(url,process.env.SERVICE_ROLE_KEY,opts);
 const client=()=>createClient(url,process.env.ANON_KEY,opts);
 const guest=client(),accounts=[],nodes=[];
 const ok=r=>{assert.equal(r.error,null,r.error?.message);return r.data};
+const denied=(r,code,label)=>{assert.equal(r.error?.code,code,label+': expected '+code+', received '+(r.error?.code??'success'));};
 async function user(){
  const email='b12-'+crypto.randomUUID()+'@example.com';
  const u=ok(await service.auth.admin.createUser({email,email_confirm:true})).user;
@@ -57,7 +58,7 @@ try{
  const unicodeEvent=make(unicodeNode,{title:'🌱'.repeat(140),summary:'🌍'.repeat(400)});
  await insert(unicodeEvent);
  for(const c of [guest,a.c]){const rows=ok(await rpc(c,unicodeNode));assertRows(rows,[unicodeEvent.id]);assert.equal(rows[0].title,unicodeEvent.title);assert.equal(rows[0].summary,unicodeEvent.summary);}
- for(const patch of [{title:'🌱'.repeat(141)},{summary:'🌍'.repeat(401)},{title:'\u00a0\u3000\ufeff'}])assert.ok((await service.from(events).insert(make(unicodeNode,patch))).error,'Unicode bounds/blank denial');
+ for(const patch of [{title:'🌱'.repeat(141)},{summary:'🌍'.repeat(401)},{title:'\u00a0\u3000\ufeff'}])denied(await service.from(events).insert(make(unicodeNode,patch)),'23514','Unicode bounds/blank denial');
  // Explicit UTC wire precision and finite four-digit year boundaries.
  const timeNode=await node();
  const precise=make(timeNode,{starts_at:'2099-01-01T01:02:03.123456+02:00',ends_at:'2099-01-01T03:02:03.654321+02:00'});
@@ -74,7 +75,7 @@ try{
   {ends_at:'infinity'},
  ]) {
   const result=await service.from(events).insert(make(timeNode,patch));
-  assert.ok(result.error,'Invalid timestamp boundary must be denied');
+  denied(result,'23514','Invalid timestamp boundary must violate CHECK');
  }
  assertRows(ok(await rpc(guest,timeNode)),[precise.id]);
  const members=make(restricted,{audience:'members'}),otherEvent=make(other,{format:'in_person',physical_permission_confirmed:true});
@@ -115,15 +116,15 @@ try{
  ok(await service.from('nodes').update({status:'concept',verification_confirmed:false}).eq('id',mixed));
  for(const c of [guest,a.c,b.c,admin.c])assert.deepEqual(ok(await rpc(c,mixed)),[]);
  for(const c of [guest,a.c,b.c,steward.c,admin.c]){
-  assert.ok((await c.from(events).select('*')).error);
-  assert.ok((await c.from(events).insert(make(publicNode))).error);
-  assert.ok((await c.from(events).update({status:'cancelled'}).eq('id',active.id)).error);
-  assert.ok((await c.from(events).delete().eq('id',active.id)).error);
+  denied(await c.from(events).select('*'),'42501','Direct event read');
+  denied(await c.from(events).insert(make(publicNode)),'42501','Direct event insert');
+  denied(await c.from(events).update({status:'cancelled'}).eq('id',active.id),'42501','Direct event update');
+  denied(await c.from(events).delete().eq('id',active.id),'42501','Direct event delete');
  }
  for(const patch of [{title:''},{title:' \t\n '},{title:'x'.repeat(141)},{title:' '.repeat(140)+'x'},{title:'x'+' '.repeat(140)},{summary:'x'.repeat(401)},{format:'unknown'},
   {audience:'unknown'},{ends_at:at(hour)},{starts_at:'infinity'},{public_copy_approved:false},
   {format:'in_person',physical_permission_confirmed:false}])
-  assert.ok((await service.from(events).insert(make(publicNode,patch))).error,JSON.stringify(patch));
+  denied(await service.from(events).insert(make(publicNode,patch)),'23514',JSON.stringify(patch));
  ok(await service.from(events).update({status:'cancelled'}).eq('id',active.id));
  assertRows(ok(await rpc(guest,publicNode)),ids(ties).sort().slice(0,20));
  ok(await service.from('nodes').update({public_opt_in:false}).eq('id',publicNode));
