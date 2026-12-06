@@ -46,33 +46,20 @@ jobs:
           supabase --version
           supabase start --help
           supabase migration new --help
-          # World draft candidate: create local CLI migration only; pin exact file after successful CI.
-          if ! find supabase/migrations -name '*_world_drafts.sql' | grep -q .; then
-            supabase migration new world_drafts
-            cp supabase/schema-drafts/world-drafts.sql "$(find supabase/migrations -name '*_world_drafts.sql' | head -1)"
-          fi
-          if ! find supabase/migrations -name '*_integrator_social.sql' | grep -q .; then
-            sleep 1
-            supabase migration new integrator_social
-            cat supabase/schema-drafts/social-world-b11-baseline.sql supabase/schema-drafts/connect-network.sql > "$(find supabase/migrations -name '*_integrator_social.sql' | head -1)"
-          fi
-          # B-11: preserve the exact prior combined baseline and generate one forward candidate.
+          # Exact CLI-generated filenames from successful fresh job 146182954352.
+          WORLD_DRAFT=supabase/migrations/20261206174904_world_drafts.sql
+          SOCIAL_BASE=supabase/migrations/20261206174905_integrator_social.sql
+          test -f "$WORLD_DRAFT"
+          test -f "$SOCIAL_BASE"
+          test -f supabase/migrations/20261206174906_social_world_b11_forward.sql
           test "$(find supabase/migrations -name '*_world_drafts.sql' | wc -l)" -eq 1
           test "$(find supabase/migrations -name '*_integrator_social.sql' | wc -l)" -eq 1
-          WORLD_DRAFT=$(find supabase/migrations -name '*_world_drafts.sql')
-          SOCIAL_BASE=$(find supabase/migrations -name '*_integrator_social.sql')
           cmp "$WORLD_DRAFT" supabase/schema-drafts/world-drafts.sql
           cat supabase/schema-drafts/social-world-b11-baseline.sql supabase/schema-drafts/connect-network.sql | cmp - "$SOCIAL_BASE"
-          if ! find supabase/migrations -name '*_social_world_b11_forward.sql' | grep -q .; then
-            sleep 1
-            supabase migration new social_world_b11_forward
-            B11_NEW=$(find supabase/migrations -name '*_social_world_b11_forward.sql')
-            test -f "$B11_NEW" && test ! -L "$B11_NEW" && test ! -s "$B11_NEW"
-            cp supabase/schema-drafts/social-world-b11-forward.sql "$B11_NEW"
-          fi
           test "$(find supabase/migrations -name '*_social_world_b11_forward.sql' | wc -l)" -eq 1
           B11=$(find supabase/migrations -name '*_social_world_b11_forward.sql')
           B11_NAME=$(basename "$B11")
+          test "$B11_NAME" = 20261206174906_social_world_b11_forward.sql
           printf '%s\n' "$B11_NAME" | grep -Eq '^[0-9]{14}_social_world_b11_forward[.]sql$'
           B11_VERSION=${B11_NAME%%_*}
           cmp "$B11" supabase/schema-drafts/social-world-b11-forward.sql
