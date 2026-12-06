@@ -18,8 +18,8 @@ create table public.zome_registry_v1 (
  id text not null check(id ~ '^[a-z][a-z0-9-]{0,63}$'),
  version text not null check(version ~ '^(0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})$'),
  adapter_version integer not null default 1 check(adapter_version=1),
- title text not null check(title=btrim(title) and char_length(title) between 1 and 100 and title !~ '[[:cntrl:]]'),
- description text not null default '' check(char_length(description)<=400 and description !~ '[[:cntrl:]]'),
+ title text not null check(title=btrim(title, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF') and char_length(title) between 1 and 100 and title !~ U&'[\0001-\001F\007F]'),
+ description text not null default '' check(char_length(description)<=400 and description !~ U&'[\0001-\001F\007F]'),
  bundle_sha256 text not null check(bundle_sha256 ~ '^[0-9a-f]{64}$'),
  permissions text[] not null default '{}' check(playground_private.valid_zome_permissions_v1(permissions)),
  status text not null default 'draft' check(status in ('draft','approved','withdrawn')),
@@ -40,7 +40,7 @@ create trigger zome_registry_revision before update on public.zome_registry_v1
 -- A policy change invalidates prior reviewed consent even if permission is later re-enabled.
 -- The registry revision is the invalidation epoch, not a client-provided timestamp.
 create function playground_private.invalidate_zome_policy_v1() returns trigger
- language plpgsql set search_path='' as $
+ language plpgsql set search_path='' as $$
 declare before_permission text; after_permission text;
 begin
  if tg_op='UPDATE' then
@@ -51,7 +51,7 @@ begin
  update public.zome_registry_v1 set revision=revision+1
  where before_permission=any(permissions) or after_permission=any(permissions);
  if tg_op='DELETE' then return old;else return new;end if;
-end $;
+end $$;
 revoke all on function playground_private.invalidate_zome_policy_v1() from public,anon,authenticated;
 create trigger zome_policy_invalidation after insert or update or delete on public.zome_permission_policy_v1
  for each row execute function playground_private.invalidate_zome_policy_v1();

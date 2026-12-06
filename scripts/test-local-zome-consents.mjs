@@ -28,6 +28,15 @@ try{
  assert.ok((await set(a.c)).error);
  ok(await service.from(registry).update({status:'approved'}).eq('id',id).eq('version',version));
  const reviewed=ok(await read(a.c));assert.equal(reviewed.revision,2);assert.equal(reviewed.manifest.bundleSha256,digest);
+ // Registry text validation matches the JS manifest Unicode scalar bounds.
+ const unicodeId=id+'-unicode',unicode={id:unicodeId,version,title:'🌱'.repeat(100),description:'🌍'.repeat(400),bundle_sha256:digest,permissions:[],status:'approved'};
+ ok(await service.from(registry).insert(unicode));
+ try {
+  const projection=ok(await a.c.rpc('reviewed_zome_manifest_v1',{p_id:unicodeId,p_version:version}));
+  assert.equal(projection.manifest.title,unicode.title);assert.equal(projection.manifest.description,unicode.description);
+  for(const patch of [{title:'🌱'.repeat(101)},{description:'🌍'.repeat(401)},{title:'\u00a0Fixture\ufeff'},{title:'\t'},{description:'bad\u007f'}])
+   assert.equal((await service.from(registry).update(patch).eq('id',unicodeId).eq('version',version)).error?.code,'23514','registry text constraint');
+ } finally {ok(await service.from(registry).delete().eq('id',unicodeId).eq('version',version));}
  assert.deepEqual(reviewed.manifest.permissions,perms);
  assert.equal(ok(await check(a.c)),false);
  for(const patch of [{p_consent:false},{p_consent:null},{p_registry_revision:1},{p_digest:'b'.repeat(64)},{p_selected:['unapproved']},{p_selected:[perms[0],perms[0]]},{p_selected:[null]},{p_expected:0}])
@@ -59,6 +68,8 @@ try{
  assert.deepEqual(ok(await revoke(a.c,1)),revoked);
  assert.equal(ok(await check(a.c)),false);assert.ok((await set(a.c,{p_expected:1,p_registry_revision:current.revision})).error);
  const fresh=ok(await set(a.c,{p_expected:2,p_registry_revision:current.revision}));assert.equal(fresh.revision,3);
+ assert.equal(ok(await check(a.c)),true);
+ assert.ok((await revoke(a.c,1)).error,'stale revoke must not erase renewed consent at same registry epoch');
  assert.equal(ok(await check(a.c)),true);
  ok(await service.from(registry).update({status:'withdrawn'}).eq('id',id).eq('version',version));
  assert.equal(ok(await check(a.c)),false);assert.equal(ok(await read(a.c)),null);

@@ -9,8 +9,8 @@ export function validateZomeManifest(value, policy) {
   if (value.schemaVersion!==1 || value.adapterVersion!==1) return fail('incompatible');
   if (typeof value.id!=='string' || !/^[a-z][a-z0-9-]{0,63}$/.test(value.id)) return fail('id');
   if (typeof value.version!=='string' || value.version.length>32 || !/^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$/.test(value.version)) return fail('version');
-  if (typeof value.title!=='string' || !value.title.isWellFormed() || value.title!==value.title.trim() || value.title.length<1 || value.title.length>100 || /[\u0000-\u001f\u007f]/.test(value.title)) return fail('title');
-  if (typeof value.description!=='string' || !value.description.isWellFormed() || value.description.length>400 || /[\u0000-\u001f\u007f]/.test(value.description)) return fail('description');
+  if (typeof value.title!=='string' || !value.title.isWellFormed() || value.title!==value.title.trim() || Array.from(value.title).length<1 || Array.from(value.title).length>100 || /[\u0000-\u001f\u007f]/.test(value.title)) return fail('title');
+  if (typeof value.description!=='string' || !value.description.isWellFormed() || Array.from(value.description).length>400 || /[\u0000-\u001f\u007f]/.test(value.description)) return fail('description');
   if (typeof value.bundleSha256!=='string' || !/^[0-9a-f]{64}$/.test(value.bundleSha256)) return fail('digest');
   if (!Array.isArray(value.permissions) || value.permissions.length>16) return fail('permissions');
   const seen=new Set();
@@ -55,6 +55,10 @@ export function checkZomeConsent(record, entry, permission, policy) {
 // A revocation intent must be persisted atomically by the owner-authorized adapter.
 // This helper never claims an actual installation or durable revocation.
 export function prepareZomeRevocation(record, expectedRevision) {
-  if (!record || !['active','revoked'].includes(record.status) || !Number.isSafeInteger(expectedRevision) || expectedRevision<1 || record.registryRevision!==expectedRevision) return {ok:false,code:'stale_consent'};
-  return {ok:true,consent:{...record,status:'revoked',permissions:[]}};
+  // Registry epochs and consent revisions are independent; stale revocation
+  // must not erase renewed consent against an unchanged registry entry.
+  if (!record || !['active','revoked'].includes(record.status) || !Number.isSafeInteger(record.revision) || record.revision<0 || !Number.isSafeInteger(expectedRevision) || expectedRevision<0) return {ok:false,code:'stale_consent'};
+  if (record.status==='revoked' && (record.revision===expectedRevision || record.revision-1===expectedRevision) && Array.isArray(record.permissions) && record.permissions.length===0) return {ok:true,consent:{...record,permissions:[]}};
+  if (record.revision!==expectedRevision || record.status!=='active' || record.revision>=2147483647) return {ok:false,code:'stale_consent'};
+  return {ok:true,consent:{...record,status:'revoked',permissions:[],revision:record.revision+1}};
 }
