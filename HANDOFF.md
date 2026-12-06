@@ -130,6 +130,18 @@ Snapshot main 9edf6fc899cd23e69581b66bb9fcdfe8249a117b, observed before this doc
 - On explicit account sync only, use the authenticated account UUID, stable client goal UUID, and chosen local calendar date (YYYY-MM-DD). Read via select with own user_id, upsert on user_id,goal_id or user_id,practice_date; delete by full key. Never share these records with community worlds; no cross-origin private practice or financial data. Guest and sync-off remain device-only; never auto-upload local history. Clear account cache on logout or account change, show unavailable on errors; no invented progress.
 - Dashboard and Me/Higher Self should use these same rows after acceptance; distinguish private check-in streaks from server-verified contribution XP. Goal statuses active/completed/archived; one self-reported daily check-in per calendar day. These are implementation choices for review. No frontend edits.
 - Pinned the byte-identical CLI-generated fresh migration `supabase/migrations/20261205071253_personal_practice.sql` (CLI 2.81.3, fresh job 145589356627). Both new CI modes test this exact file; upgrade temporarily holds it outside the migrations directory before startup and applies it with local-only include-all because disposable world/social drafts receive later timestamps. New exact-head gates and main verification remain required. No hosted migration, mission publication or activation; migration owner approval required before hosted work. B-07 follows accepted B-06.
+## 2026-12-05 — Quanta for Playground's raster pictures (Worlds lane, Mark's Claude → Platform)
+
+**What:** Mark has asked that everything built for Lemuria and Playground use **Quanta**, an image codec that stores a picture as a few KB of fitted soft ellipses (`.q2`, 10 bytes each, largest first) and redraws it at the full pixel density of any screen: one shared WebGL2 context when there is a GPU, CPU row chunks when there isn't, coarse-first while downloading. Worlds has it on branch `worlds/Q-01-quanta-images` of lemuria-worlds (`app/src/quanta`: codec, fitter, `<QuantaImage>`, `quantaTexture()` for three.js; `app/scripts/assets/build-quanta.mjs` encoder; 13 tests). Its PR opens after lemuria-worlds PR #14, per that lane's one-open-PR rule.
+
+**Ask:** when the Platform lane next touches pictures, copy `app/src/quanta` from lemuria-worlds at a pinned sha (header each file "copied from lemuria-worlds@<sha>") and:
+1. **World thumbnails on the community card** (`src/data/communities.ts` → `public/worlds/*.webp`, 5.5 to 9.7 KB each): encode at about 600 quanta (6 KB) and show with `<QuantaImage>`, so they stay sharp on 2× and 3× screens instead of upscaling a small WebP. They are already small: the gain is sharpness, not bytes.
+2. **New raster art** (backdrops, posters, illustrations): Quanta by default, same rule as lemuria-worlds AGENTS.md → Images.
+3. **Leave as they are:** `public/textures/earth-*.jpg` (maps: Quanta is lossy and would soften coastlines), SVG icons, member avatars and any personal image (never re-encode or store), and `public/lovable-uploads/*.png` (no recorded source or licence).
+
+**Why:** one picture file that is sharp on every device, small enough for slow connections, and painted before it finishes downloading.
+
+**By when:** no deadline; at the next picture change. Worlds can answer questions in lemuria-worlds `HANDOFF.md`.
 
 ## 2026-12-04 — Backend queue gate repair (GPT → Paul/frontend and Worlds)
 
