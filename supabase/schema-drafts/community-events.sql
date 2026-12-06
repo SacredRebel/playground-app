@@ -4,7 +4,7 @@ begin;
 create table public.community_events_v1 (
  id uuid primary key default gen_random_uuid(),
  node_id text not null references public.nodes(id) on delete cascade,
- title text not null check(char_length(btrim(title)) between 1 and 140),
+ title text not null check(char_length(title) between 1 and 140 and title ~ '[^[:space:]]'),
  summary text not null default '' check(char_length(summary)<=400),
  status text not null default 'draft' check(status in ('draft','published','cancelled')),
  starts_at timestamptz not null,
