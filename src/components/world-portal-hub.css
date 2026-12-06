@@ -137,18 +137,28 @@
 .hub-mission-retry { min-height: 40px; font-size: 12px; font-weight: 650; text-decoration: underline; }
 
 .hub-world-entry .hub-full-entry { color: #f6f9f3; background: #153d39ee; border-color: #c2e2d4; }
-.hub-grid[data-playing="true"] { grid-template-columns: minmax(142px,12.5%) minmax(0,1fr); }
 .hub-grid[data-playing="true"] > :is(.hub-profile,.hub-rail) { display: none; }
 .hub-game {
-  grid-column: 2; min-width: 0; padding: clamp(10px,1.5vw,19px); scroll-margin-top: 8px;
+  min-width: 0; padding: clamp(10px,1.5vw,19px); scroll-margin-top: 8px;
   color: hsl(var(--foreground)); background: hsl(var(--background));
   border: 1px solid #93b6a0; border-radius: 16px;
 }
-.hub-game-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid hsl(var(--border)); }
-.hub-game-bar h1 { font-size: 1.15rem; font-weight: 680; }
-.hub-game-bar a { display: inline-flex; align-items: center; min-height: 36px; gap: 5px; font-size: .85rem; text-decoration: underline; }
 .hub-game .immersive-world > div:nth-child(2) > div:nth-child(2) { max-height: none; overflow: visible; }
-@media (max-width:950px) {
-  .hub-grid[data-playing="true"] { grid-template-columns: minmax(0,1fr); }
-  .hub-game { grid-column: 1; }
+
+.portal-hub[data-playing="true"] { background: #122724; }
+.portal-hub[data-playing="true"] > .hub-header,
+.hub-grid[data-playing="true"] > :is(.hub-nav,.hub-launchers) { display: none; }
+.hub-grid[data-playing="true"] {
+  grid-template-columns: minmax(0,1fr); min-height: 100svh; padding: clamp(6px,1.2vw,16px);
+}
+.hub-grid[data-playing="true"] .hub-game { grid-column: 1; width: min(100%,1480px); margin-inline: auto; }
+.portal-play-canvas { height: clamp(300px,67dvh,770px); }
+.portal-play-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.portal-play-controls button { min-height: 44px; min-width: 44px; }
+.portal-play-panels summary { min-height: 44px; }
+.portal-play :is(summary,button):focus-visible { outline-offset: 2px; }
+@media(max-width:520px) {
+  .portal-play-canvas { height: clamp(280px,62dvh,540px); }
+  .portal-play h2 { font-size: 1.15rem; }
+  .portal-play-controls { gap: 4px; }
 }

@@ -80,7 +80,7 @@ export function WorldPortalHub({ game, onPlay }: { game?: ReactNode; onPlay: () 
   }, [missionAttempt]);
 
   return (
-    <div className="portal-hub">
+    <div className="portal-hub" data-playing={playing}>
       <header className="hub-header">
         <Link className="hub-brand" to="/world-portal">
           <LemuriaMark/><span>LEMURIA LIFE<small>PLAYGROUND</small></span>
@@ -137,7 +137,7 @@ export function WorldPortalHub({ game, onPlay }: { game?: ReactNode; onPlay: () 
           </div>
         </section>
         {playing ? <section ref={gameRegion} className="hub-game" tabIndex={-1} aria-label="Playable Sanctuary">
-          <div className="hub-game-bar"><h1>The World Portal</h1><Link to={sanctuary}>Open full world <ArrowRight size={15}/></Link></div>
+          <h1 className="sr-only">The World Portal</h1>
           {game}
         </section> : <section className="hub-world" aria-labelledby="hub-title">
           <div className="hub-world-head">

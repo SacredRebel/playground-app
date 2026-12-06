@@ -26,6 +26,23 @@ try {
     assert.equal(await page.locator('canvas').count(), 1);
     assert.ok(await game.evaluate(e => e.scrollWidth <= e.clientWidth));
 
+    assert.equal(await page.getByRole('navigation', { name: 'Playground', exact: true }).count(), 0);
+    const help = game.getByRole('button', { name: 'How to play', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'How to play' });
+    await help.click();
+    await dialog.getByText(/Hold Shift to run/).waitFor();
+    await page.keyboard.press('w');
+    await page.getByText(/position 0, 0/).waitFor({ state: 'attached' });
+    await page.screenshot({ path: output + '/portal-help-' + name + '.png' });
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.ok(await help.evaluate(element => document.activeElement === element));
+    assert.equal(await game.getByRole('heading', { name: 'Sanctuary campaign', exact: true }).count(), 0);
+    await game.getByText('Campaign, people & XR', { exact: true }).click();
+    await game.getByRole('heading', { name: 'Sanctuary campaign', exact: true }).waitFor();
+    await game.getByText('Campaign, people & XR', { exact: true }).click();
+    await help.focus();
+
     if (mobile) {
       for (let i = 0; i < 5; i++) await game.getByRole('button', { name: 'Move west' }).tap();
       for (let i = 0; i < 3; i++) await game.getByRole('button', { name: 'Move north' }).tap();
