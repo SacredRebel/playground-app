@@ -29,8 +29,8 @@ function checkRows(rows, {now=Date.now(), expectedIds, limit=20, routeApproved=f
     assert.deepEqual(Object.keys(e).sort(), [...fields].sort(), 'allowlisted public fields only; no attendee counts or identity');
     assert.equal(typeof e.id,'string');
     assert.match(e.id,/^[A-Za-z0-9_-]{1,64}$/);
-    assert.ok(typeof e.title==='string' && e.title.trim() && e.title.length<=140);
-    assert.ok(typeof e.summary==='string' && e.summary.length<=400);
+    assert.ok(typeof e.title==='string' && e.title.trim() && Array.from(e.title).length<=140);
+    assert.ok(typeof e.summary==='string' && Array.from(e.summary).length<=400);
     assert.equal(e.status,'published');
     const start=timestamp(e.startsAt),end=timestamp(e.endsAt);
     assert.ok(end>start,'Event duration must be positive');
@@ -92,6 +92,7 @@ if(self) {
   const sample={id:'fixture-a',title:'Test fixture only',summary:'',status:'published',startsAt:'2029-12-31T23:00:00Z',endsAt:'2030-01-01T01:00:00Z',format:'online',locationLabel:'Online',url:null};
   test('valid active/upcoming rows and empty array',()=>{checkRows([sample,{...sample,id:'fixture-b',startsAt:'2030-01-01T00:30:00Z'}],{now});checkRows([],{now});});
   for(const [name,patch] of Object.entries({draft:{status:'draft'},cancelled:{status:'cancelled'},ended:{endsAt:'2030-01-01T00:00:00Z'},extraPrivateField:{attendeeCount:4},invalidFormat:{format:'unknown'},deadRoute:{url:'/events/fixture-a'},badDate:{startsAt:'not-a-date'},oversizeTitle:{title:'x'.repeat(141)}})) test(`reject ${name}`,()=>assert.throws(()=>checkRows([{...sample,...patch}],{now})));
+  test('Unicode code-point limits match PostgreSQL char_length',()=>{checkRows([{...sample,title:'🌱'.repeat(140),summary:'🌍'.repeat(400)}],{now});for(const patch of [{title:'🌱'.repeat(141)},{summary:'🌍'.repeat(401)},{title:'\u00a0\u3000'}])assert.throws(()=>checkRows([{...sample,...patch}],{now}));});
   test('reject duplicate IDs and unstable ordering',()=>{assert.throws(()=>checkRows([sample,sample],{now}));assert.throws(()=>checkRows([{...sample,id:'fixture-z'},sample],{now}));});
   test('reject non-array and >20 rows',()=>{assert.throws(()=>checkRows({events:[]},{now}));assert.throws(()=>checkRows(Array.from({length:21},(_,i)=>({...sample,id:`fixture-${String(i).padStart(2,'0')}`})),{now}));});
   test('loopback-only configuration rejects missing, hosted and credential-bearing URLs',()=>{for(const bad of [undefined,'bad','https://localhost','http://localhost.evil.test','http://user:pass@localhost','http://127.0.0.1/extra']) assert.throws(()=>localBase(bad)); assert.equal(localBase('http://127.0.0.1:54321').port,'54321');});
