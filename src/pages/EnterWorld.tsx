@@ -8,6 +8,7 @@ import {PlaygroundPhone,type PhoneApp} from '../components/phone/PlaygroundPhone
 import {Glyph} from '../components/theme/Glyph';
 import {useIdentity} from '../contexts/IdentityContext';
 import {useHigherSelf} from '../hooks/useHigherSelf';
+import {usePortableCard} from '../hooks/usePortableCard';
 import {backend} from '../lib/playground/client';
 import {FINANCE_PAGES} from '../lib/flags';
 import {worldFor,WORLD_INPUT_PROTOCOL,acceptsWorldInputAck,type WorldInputRequest} from '../lib/playground/worlds';
@@ -22,12 +23,16 @@ export default function EnterWorld(){
 }
 
 function World({id,name,url}:{id:string;name:string;url:string}){
- const {body}=useHumanAvatar();const {value,loading}=useHigherSelf();const navigate=useNavigate();
+ const {body}=useHumanAvatar();const {value,loading,signedIn,accountCharacter}=useHigherSelf();const navigate=useNavigate();
+ // With consent, the world gets the account's own card (server-built, owner-only); otherwise this device's card.
+ const wantsAccountCard=signedIn&&accountCharacter.consent&&accountCharacter.state==='available';
+ const accountCard=usePortableCard(!loading&&wantsAccountCard);
+ const cardReady=!loading&&(!wantsAccountCard||accountCard.done);
  const [phone,setPhone]=useState<PhoneApp|null>(null);
  // Pin the entry card for this visit; account changes remount World via the parent key.
  // Opening a phone or changing account preferences must not reload the running scene.
  const entrySrc=useRef<string|null>(null);
- if(!loading&&!entrySrc.current)entrySrc.current=withCard(url,characterCard({body,look:value}));
+ if(cardReady&&!entrySrc.current)entrySrc.current=withCard(url,accountCard.card??characterCard({body,look:value}));
  const src=entrySrc.current??url;
  const ready=entrySrc.current!==null;
  const frame=useRef<HTMLIFrameElement>(null);
@@ -76,7 +81,7 @@ function World({id,name,url}:{id:string;name:string;url:string}){
    <button type="button" className={item} onClick={()=>navigate('/node/'+id)}>{label('🚪','Leave')}</button>
   </nav>
   {/* Browsers do not tell a page that a frame was refused, so the way out is always on screen. */}
-  <p className="text-center text-xs text-muted-foreground">Character body handoff is a preview; sign-in and full appearance are separate. World not showing? <a className="inline-flex min-h-11 items-center underline" href={src} target="_blank" rel="noreferrer">Open {title} in a new tab</a></p>
+  <p className="text-center text-xs text-muted-foreground">{entrySrc.current&&accountCard.card?'Your account character came with you; your name and account stay in Playground.':'Character body handoff is a preview; sign-in and full appearance are separate.'} World not showing? <a className="inline-flex min-h-11 items-center underline" href={src} target="_blank" rel="noreferrer">Open {title} in a new tab</a></p>
   {!ready?<p role="status" className="grid flex-1 place-items-center">Opening your world…</p>
    :<iframe ref={frame} title={title} src={src} tabIndex={phone===null?0:-1} aria-hidden={phone!==null} className={'min-h-0 w-full flex-1 border-0 '+(phone!==null?'pointer-events-none':'')} referrerPolicy="no-referrer" allow="fullscreen"
      sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"/>}
