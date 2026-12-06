@@ -126,6 +126,20 @@ try{
  const switchedA=await switchAccount(a);await assertPrivate(switchedA,b,contribution.xp);assert.deepEqual(ok(await card(switching)),aCard);
  const switchedB=await switchAccount(b);await assertPrivate(switchedB,a);assert.deepEqual(ok(await card(switching)),bCard);
  assert.deepEqual(ok(await switching.from('evidence_text').select('id').eq('instance_id',contribution.instance)),[]);
+ // Valid mutations against real A records must never pass under B's current session.
+ // This is the same client which previously authenticated as A.
+ const deniedWrites=[
+  ['profiles','id',a.id,{display_name:'Cross-account overwrite'}],
+  ['higher_selves','user_id',a.id,{name:'Cross-account overwrite'}],
+  ['personal_goals','user_id',a.id,{title:'Cross-account overwrite'}],
+  ['personal_practice_checkins','user_id',a.id,{reflection:'Cross-account overwrite'}],
+  ['interface_preferences_v1','user_id',a.id,{active_theme_id:'earth-clay'}],
+  ['world_drafts','id',a.draft,{layout:{...a.saved.layout,name:'Cross-account overwrite'}}]
+ ];
+ for(const [table,key,value,patch] of deniedWrites){
+  assert.deepEqual(ok(await switching.from(table).update(patch).eq(key,value).select(key)),[],table+' switched-account write denial');
+ }
+ await assertPrivate(a,b,contribution.xp);
  assert.ok((await rpc(switching,'append_project_log_v1',{p_project:a.project,p_task:a.task,p_id:crypto.randomUUID(),p_body:'Cross-account write denied'})).error);
  ok(await switching.auth.signOut({scope:'local'}));
  assert.ok((await card(switching)).error);assert.ok((await consent(switching)).error);
