@@ -35,6 +35,7 @@ function assertRows(rows,expected){
  for(const row of rows){
   assert.deepEqual(Object.keys(row).sort(),fields);
   assert.equal(row.status,'published');assert.equal(row.url,null);
+  assert.ok(Array.from(row.title).length<=140&&/\S/u.test(row.title),'projected title is nonblank and bounded');
   assert.ok(Date.parse(row.endsAt)>Date.now());assert.ok(Date.parse(row.endsAt)>Date.parse(row.startsAt));
   assert.ok(['Online','In world','North America'].includes(row.locationLabel));
  }
@@ -46,12 +47,12 @@ try{
  const forbidden=await Promise.all([node({status:'concept',verification_confirmed:false}),
   node({status:'concept',public_opt_in:false,consent_confirmed:false,verification_confirmed:false}),
   node({public_opt_in:false}),node({status:'proposal'}),node({node_type:'project'})]);
- const active=make(publicNode,{starts_at:at(-hour),ends_at:at(hour),format:'in_world'});
+ const active=make(publicNode,{title:'A'.repeat(140),starts_at:at(-hour),ends_at:at(hour),format:'in_world'});
  const ties=Array.from({length:22},()=>make(publicNode));
  await insert(active,...ties,make(publicNode,{status:'draft',public_copy_approved:false}),make(publicNode,{status:'cancelled'}),
   make(publicNode,{starts_at:at(-2*hour),ends_at:at(-hour)}));
  const expected=[active.id,...ids(ties).sort()].slice(0,20);
- for(const c of [guest,a.c,b.c,steward.c,admin.c])assertRows(ok(await rpc(c,publicNode)),expected);
+ for(const c of [guest,a.c,b.c,steward.c,admin.c]){const rows=ok(await rpc(c,publicNode));assertRows(rows,expected);assert.equal(rows[0].title,active.title,'exact maximum title preserved');}
  const members=make(restricted,{audience:'members'}),otherEvent=make(other,{format:'in_person',physical_permission_confirmed:true});
  await insert(members,otherEvent,...forbidden.map(id=>make(id)));
  assertRows(ok(await rpc(guest,other)),[otherEvent.id]);
@@ -95,7 +96,7 @@ try{
   assert.ok((await c.from(events).update({status:'cancelled'}).eq('id',active.id)).error);
   assert.ok((await c.from(events).delete().eq('id',active.id)).error);
  }
- for(const patch of [{title:''},{title:'x'.repeat(141)},{summary:'x'.repeat(401)},{format:'unknown'},
+ for(const patch of [{title:''},{title:' \t\n '},{title:'x'.repeat(141)},{title:' '.repeat(140)+'x'},{title:'x'+' '.repeat(140)},{summary:'x'.repeat(401)},{format:'unknown'},
   {audience:'unknown'},{ends_at:at(hour)},{starts_at:'infinity'},{public_copy_approved:false},
   {format:'in_person',physical_permission_confirmed:false}])
   assert.ok((await service.from(events).insert(make(publicNode,patch))).error,JSON.stringify(patch));
