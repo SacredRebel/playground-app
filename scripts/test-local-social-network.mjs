@@ -20,11 +20,19 @@ try{
  const req=check(await connect(a.c,'request',{code:bDir.code}));const contact=req.contacts[0].id;
  await pause(650);assert.ok((await connect(a.c,'accept',{contact})).error);assert.ok((await connect(a.c,'dm',{contact})).error);assert.ok((await connect(outsider.c,'accept',{contact})).error);
  check(await connect(b.c,'accept',{contact}));const direct=check(await connect(a.c,'dm',{contact})).thread;
- await pause(650);const sent=check(await connect(a.c,'send',{thread:direct,text:'Private mission planning'}));assert.ok(sent.messages.some(m=>m.mine));const bRead=check(await connect(b.c,'list',{thread:direct}));assert.ok(bRead.messages.some(m=>m.text==='Private mission planning'));
+ await pause(650);const payload={thread:direct,text:'Private mission planning',id:crypto.randomUUID()};
+ const sent=check(await connect(a.c,'send',payload));assert.ok(sent.messages.some(m=>m.mine&&m.id===payload.id));
+ const bRead=check(await connect(b.c,'list',{thread:direct}));assert.ok(bRead.messages.some(m=>m.text===payload.text&&m.id===payload.id));
+ await pause(650);check(await connect(a.c,'send',payload));
+ assert.equal(check(await connect(b.c,'list',{thread:direct})).messages.filter(m=>m.id===payload.id).length,1);
+ await pause(650);assert.ok((await connect(a.c,'send',{...payload,text:'changed'})).error);
+ assert.ok((await connect(b.c,'send',payload)).error);
+ for(const bad of [{...payload,id:null},{...payload,id:42},{...payload,id:crypto.randomUUID(),text:{bad:true}}])assert.ok((await connect(a.c,'send',bad)).error);
  assert.equal(check(await connect(outsider.c,'list',{thread:direct})).messages.length,0);assert.ok((await connect(outsider.c,'send',{thread:direct,text:'forged'})).error);
  const message=sent.messages[0].id;assert.ok((await connect(b.c,'delete_message',{thread:direct,message})).error);await pause(650);check(await connect(a.c,'delete_message',{thread:direct,message}));assert.equal(check(await connect(b.c,'list',{thread:direct})).messages.length,0);
+ await pause(650);assert.ok((await connect(a.c,'send',payload)).error,'deleted message must not reappear');assert.ok((await connect(b.c,'send',payload)).error,'other sender cannot reuse deleted ID');assert.equal(check(await connect(b.c,'list',{thread:direct})).messages.length,0);
  await pause(650);const group=check(await connect(a.c,'group',{title:'Garden stewards'})).thread;await pause(650);check(await connect(a.c,'invite',{thread:group,contact}));assert.equal(check(await connect(b.c,'list',{thread:group})).messages.length,0);assert.ok((await connect(b.c,'send',{thread:group,text:'not yet a member'})).error);
- check(await connect(b.c,'join',{thread:group}));await pause(650);check(await connect(a.c,'send',{thread:group,text:'Group mission'}));assert.ok(check(await connect(b.c,'list',{thread:group})).messages.some(m=>m.text==='Group mission'));assert.equal(check(await connect(outsider.c,'list',{thread:group})).messages.length,0);
+ check(await connect(b.c,'join',{thread:group}));await pause(650);const groupPayload={thread:group,text:'Group mission',id:crypto.randomUUID()};const attempts=await Promise.all([connect(a.c,'send',groupPayload),connect(a.c,'send',groupPayload)]);assert.ok(attempts.some(r=>!r.error));await pause(650);check(await connect(a.c,'send',groupPayload));assert.equal(check(await connect(b.c,'list',{thread:group})).messages.filter(m=>m.id===groupPayload.id&&m.text===groupPayload.text).length,1);assert.equal(check(await connect(outsider.c,'list',{thread:group})).messages.length,0);
  await pause(650);check(await connect(b.c,'block',{contact}));assert.equal(check(await connect(b.c,'list',{thread:direct})).messages.length,0);assert.equal(check(await world(b.c,'poll',{x:0,z:0})).peers.length,0);
- check(await world(a.c,'leave'));console.log('PASS authenticated world membership, movement, recipient chat, consented contacts, DM/group access, deletion and cross-service block');
+ check(await world(a.c,'leave'));console.log('PASS authenticated world membership, movement, recipient chat, consented contacts, DM/group access, deletion, replay/tombstone denial, concurrent retry and cross-service block');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}

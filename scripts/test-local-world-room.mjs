@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {createClient} from '@supabase/supabase-js';
 const url=process.env.API_URL;assert.equal(url,'http://127.0.0.1:54321');const opts={auth:{persistSession:false,autoRefreshToken:false}},service=createClient(url,process.env.SERVICE_ROLE_KEY,opts),guest=createClient(url,process.env.ANON_KEY,opts);
 const check=r=>{if(r.error)throw Error(r.error.message);return r.data};const users=[];
-async function account(){const email=crypto.randomUUID()+'@example.com',u=check(await service.auth.admin.createUser({email,email_confirm:true})).user;users.push(u.id);const l=check(await service.auth.admin.generateLink({type:'magiclink',email}));const c=createClient(url,process.env.ANON_KEY,opts);const s=check(await c.auth.verifyOtp({type:'email',token_hash:l.properties.hashed_token})).session;return{id:u.id,c,s}}
-const a=await account(),b=await account(),outsider=await account(),room='lemuria-sanctuary',id=crypto.randomUUID();
+async function account(){const email=crypto.randomUUID()+'@example.com',u=check(await service.auth.admin.createUser({email,email_confirm:true})).user;users.push(u.id);const l=check(await service.auth.admin.generateLink({type:'magiclink',email}));const c=createClient(url,process.env.ANON_KEY,opts);const s=check(await c.auth.verifyOtp({type:'email',token_hash:l.properties.hashed_token})).session;return{id:u.id,c,s,email}}
+const a=await account(),b=await account(),outsider=await account(),revoked=await account(),room='lemuria-sanctuary',id=crypto.randomUUID();
 function sql(query){execFileSync('docker',['exec','supabase_db_playground-app','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-c',query],{stdio:'pipe'})}
 try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into playground_private.world_room_members(room,user_id,alias) values('lemuria-sanctuary','"+a.id+"','Fixture A'),('lemuria-sanctuary','"+b.id+"','Fixture B')");
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
- const call=(c,action,data={})=>c.rpc('playground_world_action',{p_room:room,p_action:action,p_data:data});
+ const call=(c,action,data={},targetRoom=room)=>c.rpc('playground_world_action',{p_room:targetRoom,p_action:action,p_data:data});
  const step=async(c,x,z)=>{await pause(260);return check(await call(c,'poll',{x,z}))};
  const advance=(stage)=>({p_room:room,p_challenge:'food-garden',p_expected:stage});
  assert.ok((await call(guest,'poll',{x:0,z:0})).error);assert.ok((await call(outsider.c,'poll',{x:0,z:0})).error);
@@ -32,8 +32,51 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  assert.ok((await call(a.c,'chat',{...payload,id:crypto.randomUUID()})).error);
  await pause(260);assert.ok((await call(b.c,'chat',{...payload,text:'Spoof'})).error);
  const lines=(await step(b.c,1,0)).lines;assert.equal(lines.filter(l=>l.text===payload.text).length,1);assert.equal(lines.find(l=>l.text===payload.text).name,'Fixture A');assert.ok(!JSON.stringify(lines).includes(a.id));
+ // A fourth authenticated account was genuinely admitted and then revoked.
+ sql("insert into playground_private.world_room_members(room,user_id,alias) values ('lemuria-sanctuary','"+revoked.id+"','Fixture Revoked'),('b11:fixture','"+a.id+"','Fixture A other room')");
+ const admitted=check(await call(revoked.c,'poll',{x:0,z:0}));
+ assert.equal(admitted.alias,'Fixture Revoked');
+ sql("update playground_private.world_room_members set active=false where user_id='"+revoked.id+"'");
+ for(const [action,data] of [['poll',{x:0,z:0}],['chat',{id:crypto.randomUUID(),text:'forged',scope:'room'}],['leave',{}],['block',{target:peer.id}],['report',{target:peer.id,reason:'forged'}]]) {
+   assert.ok((await call(revoked.c,action,data)).error,'revoked '+action);
+   assert.ok((await call(outsider.c,action,data)).error,'outsider '+action);
+ }
+ assert.ok((await outsider.c.rpc('coop_read',{p_room:room})).error);
+ assert.ok((await revoked.c.rpc('coop_read',{p_room:room})).error);
+ assert.ok((await call(a.c,'poll',{x:0,z:0},'b11:fixture')).error,'cannot occupy two rooms');
+ assert.ok((await call(b.c,'poll',{x:0,z:0},'b11:fixture')).error,'second room grant required');
+ const beforeSwitch=await step(a.c,0,-1);
+ assert.ok(!beforeSwitch.peers.some(p=>p.name==='Fixture Revoked'));
+ assert.equal(beforeSwitch.lines.find(l=>l.text===payload.text).messageId,payload.id);
+ await pause(260);
+ for(const bad of [{id:null,text:'bad',scope:'room'},{id:12,text:'bad',scope:'room'},{id:crypto.randomUUID(),text:{bad:1},scope:'room'},{id:crypto.randomUUID(),text:'x'.repeat(281),scope:'room'}]) {
+   assert.ok((await call(a.c,'chat',bad)).error,'malformed payload');
+ }
+ assert.ok((await call(a.c,'voice_invite',{target:peer.id})).error,'online voice must stay unavailable');
+ check(await call(a.c,'leave'));
+ const other=check(await call(a.c,'poll',{x:0,z:0},'b11:fixture'));
+ assert.equal(other.alias,'Fixture A other room');
+ assert.deepEqual(other.peers,[]);assert.deepEqual(other.lines,[]);
+ assert.deepEqual((await step(b.c,1,0)).peers,[]);
+ check(await call(a.c,'leave',{},'b11:fixture'));
+ await step(a.c,0,0);
+ // Deterministically expire the peer heartbeat (no wall-clock sleep or direct client writes).
+ sql("update playground_private.social_room_members set seen=clock_timestamp()-interval '16 seconds' where room='lemuria-sanctuary' and uid='"+b.id+"'");
+ assert.ok(!(await step(a.c,0,0)).peers.some(p=>p.name==='Fixture B'));
+ assert.ok((await call(b.c,'chat',{id:crypto.randomUUID(),text:'expired',scope:'room'})).error);
+ const reconnected=await step(b.c,8,7);
+ assert.ok(Math.hypot(reconnected.position.x,reconnected.position.z)<=1.000001,'expired presence restarts at origin');
+ // Moderation is room-scoped and the authenticated sender never supplies the actor.
+ const bAlias=(await step(a.c,0,0)).peers.find(p=>p.name==='Fixture B').id;
+ await pause(260);
+ assert.ok((await call(a.c,'report',{target:b.id,reason:'invalid raw identity'})).error);
+ check(await call(a.c,'report',{target:bAlias,reason:'Fixture report'}));
+ await pause(260);assert.ok((await call(a.c,'report',{target:bAlias,reason:'repeated'})).error);
+ // Leave the existing logout/revocation/relogin test intact.
  sql("update playground_private.world_room_members set active=false where user_id='"+b.id+"'");
  assert.ok((await call(b.c,'poll',{x:1,z:0})).error);assert.deepEqual((await step(a.c,0,-1)).peers,[]);
- const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.s.access_token}}});check(await a.c.auth.signOut({scope:'global'}));assert.ok((await call(stale,'poll',{x:0,z:0})).error);
- console.log('PASS unified room authorization, movement, chat replay/spoof/rate, cooperative turns, leave and revocation');
+ const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.s.access_token}}});check(await a.c.auth.signOut({scope:'global'}));assert.ok((await call(stale,'poll',{x:0,z:0})).error);assert.ok((await stale.rpc('playground_connect_action',{p_action:'list',p_data:{}})).error);assert.ok((await stale.rpc('playground_shared_world_action',{p_action:'list',p_data:{}})).error);assert.ok((await stale.rpc('coop_advance',advance(0))).error);
+ sql("update playground_private.world_room_members set active=true where user_id='"+b.id+"'");await pause(300);const afterLogout=check(await call(b.c,'poll',{x:0,z:0}));assert.equal(afterLogout.peers.length,0,'revoked session disappears immediately');
+ const login=check(await service.auth.admin.generateLink({type:'magiclink',email:a.email}));check(await a.c.auth.verifyOtp({type:'email',token_hash:login.properties.hashed_token}));const rejoined=await step(a.c,0,0);assert.equal(rejoined.alias,'Fixture A');assert.ok(rejoined.peers.some(p=>p.name==='Fixture B'));assert.ok((await call(stale,'poll',{x:0,z:0})).error);
+ console.log('PASS four independent Auth accounts, bounded movement, ordered message ID, malformed payload denial, cross-room isolation, expired presence, scoped reports, coop, logout and rejoin');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}
