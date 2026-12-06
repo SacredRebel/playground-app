@@ -11,6 +11,18 @@ try{
  assert.ok((await a.c.from('member_contribution_preferences').update({specialties:['admin']}).eq('owner_id',a.id)).error);
  assert.ok((await guest.from('world_drafts').select('id')).error);
  check(await a.c.from('world_drafts').upsert(row).select('id').single());
+ const ownBefore=check(await a.c.from('world_drafts').select('id,owner_id,slot,layout,updated_at').eq('id',id).single());
+ assert.ok((await guest.from('world_drafts').insert(row)).error);
+ assert.ok((await a.c.from('world_drafts').insert({...row,id:crypto.randomUUID(),slot:20})).error,'client cannot choose a quota slot');
+ assert.ok((await a.c.from('world_drafts').update({slot:20}).eq('id',id)).error,'client cannot change quota slot');
+ assert.ok((await b.c.from('world_drafts').upsert({...row,owner_id:b.id})).error,'same ID cannot be seized by another owner');
+ assert.deepEqual(check(await a.c.from('world_drafts').select('id,owner_id,slot,layout,updated_at').eq('id',id).single()),ownBefore);
+ const repeated=await Promise.all([a.c.from('world_drafts').upsert(row),a.c.from('world_drafts').upsert(row)]);
+ assert.ok(repeated.some(x=>!x.error),'at least one identical retry succeeds');
+ const afterRetry=check(await a.c.from('world_drafts').select('id,owner_id,slot,layout').eq('id',id));
+ assert.deepEqual(afterRetry,[{id,owner_id:a.id,slot:ownBefore.slot,layout}],'same ID replay cannot consume another quota slot');
+ check(await a.c.from('world_drafts').update({updated_at:'2000-01-01T00:00:00Z'}).eq('id',id));
+ assert.notEqual(check(await a.c.from('world_drafts').select('updated_at').eq('id',id).single()).updated_at,'2000-01-01T00:00:00+00:00','server owns update time');
  assert.equal(check(await b.c.from('world_drafts').select('id').eq('id',id)).length,0);
  assert.equal(check(await b.c.from('world_drafts').delete().eq('id',id).select('id')).length,0);
  assert.ok((await b.c.from('world_drafts').insert({...row,id:crypto.randomUUID()})).error);
