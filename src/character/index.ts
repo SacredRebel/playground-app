@@ -4,6 +4,7 @@ export {HumanAvatarProvider,useHumanAvatar} from './HumanAvatarContext';
 export {Character,ProceduralCharacter} from './Character';
 export {HumanModel} from './HumanModel';
 export * from './character-store';
+export * from './card';
 export * from './outfits';
 export * from './inventory';
 export * from './walk';

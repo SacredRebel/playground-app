@@ -1,0 +1,93 @@
+// The phone in your pocket: one holographic panel over Home and over community worlds.
+// It only shows what existing hooks already know; where there is nothing, it says so.
+import {useEffect,type ReactNode} from 'react';
+import {Link} from 'react-router-dom';
+import * as Dialog from '@radix-ui/react-dialog';
+import {X} from 'lucide-react';
+import {EmptyState} from '../kit/Page';
+import {Glyph} from '../theme/Glyph';
+import {useActiveMissions} from '../../hooks/useActiveMissions';
+import {useMyCommunities} from '../../hooks/useCommunityParticipation';
+import {useHigherSelf} from '../../hooks/useHigherSelf';
+import {useProjects} from '../../hooks/useProjects';
+import {useVerifiedProgress} from '../../hooks/useVerifiedProgress';
+import {useIdentity} from '../../contexts/IdentityContext';
+import {FINANCE_PAGES} from '../../lib/flags';
+
+export const phoneApps=[
+ {id:'today',label:'Today',emoji:'☀️'},{id:'globe',label:'Globe',emoji:'🌍'},{id:'missions',label:'Missions',emoji:'🌱'},{id:'projects',label:'Projects',emoji:'📋'},
+ {id:'messages',label:'Messages',emoji:'🔗'},{id:'wallet',label:'Wallet',emoji:'👛'},{id:'settings',label:'Settings',emoji:'⚙️'},
+] as const;
+export type PhoneApp=typeof phoneApps[number]['id'];
+
+const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
+const card='rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--pg-text)_5%,transparent)] p-4 space-y-1';
+
+// Over a world, pages open in a new tab so the world keeps running.
+function Go({to,inWorld,children}:{to:string;inWorld:boolean;children:ReactNode}){
+ return <Link to={to} target={inWorld?'_blank':undefined} className={'flex min-h-11 items-center justify-center rounded-full bg-[var(--pg-accent)] px-4 text-sm font-medium text-[var(--pg-on-accent)] '+ring}>{children}{inWorld?' ↗':''}</Link>;
+}
+
+function Today({inWorld}:{inWorld:boolean}){
+ const {value}=useHigherSelf();const {data:progress,signedIn}=useVerifiedProgress();const memberships=useMyCommunities();const {active,unavailable,retry}=useActiveMissions();
+ if(!signedIn)return <><EmptyState emoji="☀️" title="Nothing to show yet">Sign in to see your day: missions, progress and communities.</EmptyState><Go to="/account" inWorld={inWorld}>Sign in</Go></>;
+ return <>
+  <div className={card}><h3 className="font-semibold">{value.name||'Your Higher Self'}</h3><p className="text-sm text-muted-foreground">{progress?`${progress.rank} · ${progress.verifiedXp} XP · streak ${progress.streak} days`:'Progress is not available right now.'}</p></div>
+  <div className={card}><h3 className="font-semibold">🌱 Open missions</h3><p className="text-sm text-muted-foreground">{unavailable?'Mission service unavailable.':active===null?'Loading…':active.length||'None right now.'}</p>{unavailable&&<button type="button" className="min-h-11 underline" onClick={retry}>Retry active missions</button>}</div>
+  <div className={card}><h3 className="font-semibold">🏡 Communities</h3><p className="text-sm text-muted-foreground">{memberships.loading?'Loading…':memberships.data.map(m=>m.name).join(', ')||'None joined yet.'}</p></div>
+  <Go to="/higher-self/practice" inWorld={inWorld}>Today's practice and goals</Go>
+  <Go to="/dashboard" inWorld={inWorld}>Open the dashboard</Go>
+ </>;
+}
+
+function Missions({inWorld}:{inWorld:boolean}){
+ const {active,unavailable,retry}=useActiveMissions();const {session}=useIdentity();
+ return <>
+  {!session?<EmptyState emoji="🌱" title="No missions to show">Sign in to see the missions you accepted.</EmptyState>
+   :unavailable?<div className={card}><p role="status">Your missions are unavailable right now.</p><button type="button" className="min-h-11 underline" onClick={retry}>Retry active missions</button></div>:active===null?<p role="status" className="text-sm">Loading…</p>
+   :!active.length?<EmptyState emoji="🌱" title="No open missions">Choose one when you are ready.</EmptyState>
+   :<ul className="space-y-2">{active.map(i=><li key={i.instanceId} className={card}><Link className={'underline '+ring} target={inWorld?'_blank':undefined} to={'/missions/'+i.mission.id}>{i.mission.id}</Link><p className="text-sm text-muted-foreground">{i.state.replace(/_/g,' ')}</p></li>)}</ul>}
+  <Go to="/missions" inWorld={inWorld}>Find a mission</Go>
+ </>;
+}
+
+function Projects({inWorld}:{inWorld:boolean}){
+ const {projects,loading}=useProjects();
+ return <>
+  {loading?<p role="status" className="text-sm">Loading…</p>:!projects.length?<EmptyState emoji="📋" title="No saved projects to show">Project storage for your account is not connected yet.</EmptyState>
+   :<ul className="space-y-2">{projects.map(p=><li key={p.id} className={card}>{p.name}</li>)}</ul>}
+  <Go to="/projects" inWorld={inWorld}>Open Projects</Go>
+ </>;
+}
+
+function Screen({app,inWorld}:{app:PhoneApp;inWorld:boolean}){
+ if(app==='today')return <Today inWorld={inWorld}/>;
+ if(app==='missions')return <Missions inWorld={inWorld}/>;
+ if(app==='projects')return <Projects inWorld={inWorld}/>;
+ if(app==='globe')return <><div className={card+' text-center'}><p aria-hidden className="text-6xl"><Glyph e="🌍"/></p><p className="text-sm text-muted-foreground">Every community on Earth, and the ones that live online.</p></div><Go to="/" inWorld={inWorld}>Open the globe</Go></>;
+ if(app==='messages')return <><EmptyState emoji="🔗" title="Messages live in Connect">They are not shown on the phone yet.</EmptyState><Go to="/connect" inWorld={inWorld}>Open Connect</Go></>;
+ if(app==='wallet')return FINANCE_PAGES?<><EmptyState emoji="👛" title="Test network only">Nothing here is real money.</EmptyState><Go to="/wallet" inWorld={inWorld}>Open the wallet</Go></>:<EmptyState emoji="👛" title="The wallet is not switched on">No balances or tokens are shown until it is.</EmptyState>;
+ return <><Go to="/settings" inWorld={inWorld}>Settings</Go><Go to="/avatar" inWorld={inWorld}>My character</Go><Go to="/account" inWorld={inWorld}>Profile and account</Go></>;
+}
+
+// `app` is the open screen, or null when the phone is in your pocket. P takes it out and puts it back.
+export function PlaygroundPhone({app,onApp,inWorld=false,worldInputNotice}:{app:PhoneApp|null;onApp:(app:PhoneApp|null)=>void;inWorld?:boolean;worldInputNotice?:string}){
+ useEffect(()=>{
+  const key=(e:KeyboardEvent)=>{
+   if(e.key.toLowerCase()!=='p'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+   e.preventDefault();onApp(app?null:'today');
+  };
+  window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
+ },[app,onApp]);
+ return <Dialog.Root open={app!==null} onOpenChange={open=>{if(!open)onApp(null)}}>
+  <Dialog.Portal>
+   <Dialog.Overlay className="fixed inset-0 z-[115] bg-[color-mix(in_srgb,var(--pg-bg)_35%,transparent)]"/>
+   <Dialog.Content aria-describedby={undefined} className="pg-themed fixed inset-0 z-[120] flex flex-col overflow-hidden border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] bg-[radial-gradient(120%_50%_at_50%_0%,var(--pg-glow),color-mix(in_srgb,var(--pg-card)_97%,transparent)_70%)] backdrop-blur-md text-foreground shadow-[0_0_60px_-10px_color-mix(in_srgb,var(--pg-accent)_55%,transparent)] outline-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-6 sm:inset-auto sm:bottom-4 sm:right-4 sm:top-4 sm:w-[390px] sm:rounded-[2.4rem] sm:border">
+    <div className="flex items-center justify-between px-5 pt-3"><Dialog.Title className="text-lg font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>Playground phone</Dialog.Title><Dialog.Close aria-label="Close the phone" className={'grid h-11 w-11 place-items-center rounded-full '+ring}><X className="h-5 w-5" aria-hidden/></Dialog.Close></div>
+    {inWorld&&worldInputNotice&&<p role="status" className="px-5 pt-2 text-xs text-muted-foreground">{worldInputNotice}</p>}
+    <nav aria-label="Phone apps" className="grid grid-cols-4 gap-2 px-4 py-3">{phoneApps.filter(a=>a.id!=='wallet'||FINANCE_PAGES).map(a=><button type="button" key={a.id} aria-pressed={app===a.id} onClick={()=>onApp(a.id)} className={'flex min-h-16 flex-col items-center justify-center rounded-3xl border text-xs transition '+ring+(app===a.id?' border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_18%,transparent)]':' border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)]')}><span aria-hidden className="text-2xl"><Glyph e={a.emoji}/></span>{a.label}</button>)}</nav>
+    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-6">{app&&<Screen app={app} inWorld={inWorld}/>}</div>
+   </Dialog.Content>
+  </Dialog.Portal>
+ </Dialog.Root>;
+}

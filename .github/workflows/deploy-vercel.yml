@@ -4,6 +4,17 @@ name: Deploy to Vercel
 on:
   push:
     branches: [main]
+    # Only interface changes go to Vercel (free plan: 100 deployments a day, shared with other projects).
+    # Docs, handoff notes, database migrations, tests and tooling never change the live page.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'supabase/**'
+      - 'reference/**'
+      - 'scripts/**'
+      - '**/*.test.ts'
+      - '**/*.test.tsx'
+      - '.github/**'
   workflow_dispatch:
 
 permissions:
