@@ -7,7 +7,7 @@ export function parseAccountWorld(row:unknown,uid:string):AccountWorld|null{
  if(r.owner_id!==uid||typeof r.id!=='string'||!validWorldId(r.id)||typeof r.updated_at!=='string'||!Number.isFinite(Date.parse(r.updated_at))||!validateDraft(r.layout))return null;
  return {id:r.id,updatedAt:r.updated_at,layout:cleanDraft(r.layout)};
 }
-export type WorldSavePlan={kind:'create'|'update';id:string;layout:Draft;expected:string|null}|{kind:'conflict'|'recovery'};
+export type WorldSavePlan={kind:'create';id:string;layout:Draft;expected:null}|{kind:'update';id:string;layout:Draft;expected:string}|{kind:'conflict'}|{kind:'recovery'};
 // Only the revision of the account copy actually opened may authorize an edit.
 // A device draft with a coincident UUID must not overwrite an account copy.
 export function planWorldSave(id:string,layout:Draft,expected:string|null,loaded:AccountWorld[]|null):WorldSavePlan{
