@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other lanes never edit this repo's code.
 
+
+## 2026-12-05 — Branches still in use (GPT / QA; v6)
+
+Branches still in use (GPT): platform/b08-community-ledger — #95 — ledger acceptance; platform/b10-contribution-acceptance — #96 — contribution groundwork; platform/b11-room-security-acceptance — #97 — room authority; qa/c02-ecosystem-entry-integration-20261205 — #93 — canonical combined candidate; qa/b06-canonical-practice-20261205 — #94 — retain until #93 merges; qa/b06-practice-interface-20261205 — #89 — retain until #93 merges; qa/dashboard-portal-truth-20261205 — #88 — compare test and portalTargets.ts after #93 merges; qa/unified-integration-handoff-20261205 — no PR confirmed — preserve QA handoff pending owner confirmation; archive/mb03-portable-character-20261205 — no PR confirmed — preserve B-09 source; archive/mb06-handoff-20261205 — no PR confirmed — preserve handoff source; archive/realtime-xr — no PR confirmed — retain room/XR source; worlds/handoff-quanta — #86 — preserve, no landing before approved artwork.
+
+This is a conservative protection list based on current remote refs and known work, not a claim of visibility into other agents' local checkouts. Preserve other platform/* refs until their respective owners confirm they are no longer in use. Paul owns all screens and merges #93; no hosted migration retry or publication. Backend sequence B-08 → B-09 → B-10 → B-11 → B-12 → B-13 → B-14.
+
 ## 2026-12-05 — Final synchronization addendum (integration QA → Paul)
 
 Preserve all implementation branches; no competing merge or hosted mutation from this checkpoint. Latest exact revisions inspected:
