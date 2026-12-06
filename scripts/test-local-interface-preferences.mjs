@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {createClient} from '@supabase/supabase-js';
+const url=process.env.API_URL;
+assert.equal(url,'http://127.0.0.1:54321','disposable stack only');
+const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
+const anon=process.env.ANON_KEY,service=process.env.SERVICE_ROLE_KEY;
+assert.ok(anon&&service);
+const admin=createClient(url,service,opts),guest=createClient(url,anon,opts);
+const check=r=>{if(r.error)throw new Error(r.error.message);return r.data};
+async function login(email){
+ const client=createClient(url,anon,opts);
+ const link=check(await admin.auth.admin.generateLink({type:'magiclink',email}));
+ const session=check(await client.auth.verifyOtp({type:'email',token_hash:link.properties.hashed_token})).session;
+ assert.ok(session?.access_token);return {client,session};
+}
+const emails=[crypto.randomUUID()+'@example.com',crypto.randomUUID()+'@example.com'];
+for(const email of emails)check(await admin.auth.admin.createUser({email,email_confirm:true}));
+const {client:a,session:sa}=await login(emails[0]),{client:b,session:sb}=await login(emails[1]);
+const aid=sa.user.id,bid=sb.user.id,table='interface_preferences_v1';
+const theme={id:'custom-test',name:'Test',background:'#0a0f1d',glow:'#2a3658',card:'#172038',accent:'#d8b36a',text:'#f7e7c1',radius:'round',cardStyle:'glass',font:'serif',icons:'emoji',motion:'still',globe:'minimal'};
+const row={user_id:aid,active_theme_id:theme.id,custom_themes:[theme],color_mode:'dark',reduced_motion:true,high_contrast:true,globe_rotation_speed:0.5,node_size:7,show_connections:false,auto_rotate:false};
+assert.ok((await guest.from(table).select('*')).error);
+assert.ok((await guest.from(table).insert(row)).error);
+assert.equal(check(await a.from(table).select('*')).length,0,'no implicit cloud preference record');
+check(await a.from(table).insert(row));
+assert.equal(check(await b.from(table).select('*')).length,0);
+assert.ok((await b.from(table).insert(row)).error);
+assert.equal(check(await b.from(table).update({auto_rotate:true}).eq('user_id',aid).select()).length,0);
+assert.equal(check(await b.from(table).delete().eq('user_id',aid).select()).length,0);
+assert.ok((await a.from(table).update({user_id:bid}).eq('user_id',aid)).error);
+for(const patch of [{active_theme_id:'missing'},{custom_themes:null},{custom_themes:[{...theme,secret:'no'}]},{custom_themes:[{...theme,name:' '.repeat(41)}]},{custom_themes:[{...theme,background:'url(x)'}]},{custom_themes:[{...theme,motion:'invalid'}]},{custom_themes:[theme,theme]},{custom_themes:[{...theme,id:'night-gold'}]},{custom_themes:Array.from({length:21},(_,i)=>({...theme,id:'custom-'+i}))},{globe_rotation_speed:4},{node_size:0},{color_mode:'invalid'}]){
+ assert.ok((await a.from(table).update(patch).eq('user_id',aid)).error,JSON.stringify(patch));
+}
+const {client:reload}=await login(emails[0]);
+assert.deepEqual(check(await reload.from(table).select('*').single()),row);
+check(await reload.from(table).update({globe_rotation_speed:2}).eq('user_id',aid));
+assert.equal(check(await a.from(table).select('globe_rotation_speed').single()).globe_rotation_speed,2);
+check(await b.from(table).insert({user_id:bid}));
+const stale=createClient(url,anon,{...opts,global:{headers:{Authorization:'Bearer '+sa.access_token}}});
+check(await a.auth.signOut({scope:'global'}));
+assert.equal(check(await stale.from(table).select('*')).length,0);
+assert.equal(check(await stale.from(table).update({auto_rotate:true}).eq('user_id',aid).select()).length,0);
+assert.equal(check(await stale.from(table).delete().eq('user_id',aid).select()).length,0);
+assert.ok((await stale.from(table).upsert(row)).error);
+const {client:again}=await login(emails[0]);
+check(await again.from(table).delete().eq('user_id',aid));
+assert.equal(check(await again.from(table).select('*')).length,0);
+check(await again.from(table).insert(row));
+check(await again.rpc('delete_my_account'));
+assert.equal(check(await admin.from(table).select('*').eq('user_id',aid)).length,0);
+assert.equal(check(await b.from(table).select('*')).length,1);
+check(await b.rpc('delete_my_account'));
+console.log('PASS B-07 opt-in preferences, validated theme, cross-device read/write, isolation, revocation and deletion');

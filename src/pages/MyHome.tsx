@@ -1,5 +1,5 @@
 // Home: your own small walkable space, with your phone. (The globe stays the "/" page.)
-// Kept light for machines without a graphics card: few low-poly shapes, no shadows, 1x pixels.
+// Kept light for machines without a graphics card: few low-poly shapes, no shadows, a pixel budget.
 import {Suspense,useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {Link} from 'react-router-dom';
@@ -12,11 +12,15 @@ import {PageHeader} from '../components/PageHeader';
 import {PlaygroundPhone,type PhoneApp} from '../components/phone/PlaygroundPhone';
 import {ringTint,sacredRingTexture} from '../components/globe/sacredRing';
 import {useInterfaceTheme} from '../components/theme/InterfaceTheme';
+import {useSettings} from '../contexts/SettingsContext';
 import {useHigherSelf} from '../hooks/useHigherSelf';
 import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import type {Theme} from '../lib/playground/theme/theme';
 
 const walkArea=circleBounds(2.5);
+// Software rendering pays per pixel, so a large screen draws at most this many (phones stay at 1x).
+// shortcut: also softens large screens with a graphics card; make it a setting if that is noticed.
+const PIXELS=800_000;
 const around=(count:number,radius:number)=>Array.from({length:count},(_,i)=>{const a=i/count*Math.PI*2+Math.PI/count;return [Math.cos(a)*radius,Math.sin(a)*radius] as const});
 
 // Everything stands outside the walking circle, so nothing needs collision.
@@ -25,7 +29,7 @@ const mix=(a:string,b:string,t:number)=>'#'+new THREE.Color(a).lerp(new THREE.Co
 // A few fixed motes of light in the evening air.
 const motes=new Float32Array(Array.from({length:40},(_,i)=>[Math.sin(i*12.9)*3.4,.9+Math.abs(Math.sin(i*4.7))*2,-Math.abs(Math.cos(i*7.3))*3.2]).flat());
 
-function Room({theme}:{theme:Theme}){
+function Room({theme,effects}:{theme:Theme;effects:boolean}){
  const tint=ringTint(theme.accent),rug=sacredRingTexture();
  const floor=mix(theme.card,theme.accent,.1),wood=mix(theme.glow,theme.accent,.35),leaf=mix(theme.glow,theme.accent,.55),soft=mix(theme.accent,theme.card,.3);
  const glowing=(size:number,opacity:number)=><mesh scale={size}><planeGeometry/><meshBasicMaterial map={rug} color={tint} transparent opacity={opacity} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false}/></mesh>;
@@ -42,12 +46,12 @@ function Room({theme}:{theme:Theme}){
   <group position={[2.8,0,-.4]}><mesh position={[0,.32,0]}><cylinderGeometry args={[.45,.42,.07,20]}/><meshLambertMaterial color={wood}/></mesh><mesh position={[0,.16,0]}><cylinderGeometry args={[.08,.12,.32,8]}/><meshLambertMaterial color={wood}/></mesh><mesh position={[0,.46,0]}><sphereGeometry args={[.09,10,8]}/><meshBasicMaterial color={theme.text}/></mesh><group position={[0,.5,0]}>{glowing(.7,.5)}</group></group>
   {/* two young trees in pots */}
   {[-2.1,2.1].map(x=><group key={x} position={[x,0,-2.7]}><mesh position={[0,.16,0]}><cylinderGeometry args={[.22,.16,.32,10]}/><meshLambertMaterial color={soft}/></mesh><mesh position={[0,.6,0]}><cylinderGeometry args={[.035,.05,.6,6]}/><meshLambertMaterial color={wood}/></mesh>{([[0,1.12,0,.36],[-.25,.9,.05,.23],[.24,.95,-.04,.25]] as const).map(([lx,y,z,r])=><mesh key={lx} position={[lx,y,z]}><icosahedronGeometry args={[r,1]}/><meshLambertMaterial color={leaf} flatShading/></mesh>)}</group>)}
-  <points><bufferGeometry><bufferAttribute attach="attributes-position" args={[motes,3]}/></bufferGeometry><pointsMaterial color={theme.text} size={.035} transparent opacity={.8}/></points>
+  {effects&&<points><bufferGeometry><bufferAttribute attach="attributes-position" args={[motes,3]}/></bufferGeometry><pointsMaterial color={theme.text} size={.035} transparent opacity={.8}/></points>}
  </group>;
 }
 
 export default function MyHome(){
- const {theme}=useInterfaceTheme();const {model,loading,error,body}=useHumanAvatar();
+ const {theme}=useInterfaceTheme();const {settings}=useSettings();const {model,loading,error,body}=useHumanAvatar();
  const {value}=useHigherSelf();const {data:progress}=useVerifiedProgress();
  const [phone,setPhone]=useState<PhoneApp|null>(null);
  const picking=body===null&&!model;
@@ -59,10 +63,10 @@ export default function MyHome(){
   <PageHeader/>
   <div data-testid="home-room" className="relative h-[100dvh] min-h-[520px] overflow-hidden bg-[radial-gradient(ellipse_90%_60%_at_50%_42%,color-mix(in_srgb,var(--pg-accent)_16%,var(--pg-glow)),var(--pg-card)_55%,var(--pg-bg))]">
    <div className="absolute inset-0" aria-label="Your home in 3D">
-    <Canvas dpr={1} frameloop={covered?'demand':'always'} camera={{position:[0,2.3,5],fov:42}} gl={{antialias:false,alpha:true,powerPreference:'low-power'}}>
+    <Canvas dpr={Math.min(1,Math.sqrt(PIXELS/(window.innerWidth*window.innerHeight)))} frameloop={covered?'demand':'always'} camera={{position:[0,2.3,5],fov:42}} gl={{antialias:false,alpha:true,powerPreference:'low-power'}}>
      <hemisphereLight args={[theme.text,theme.glow,1.5]}/>
      <directionalLight position={[2.5,4.5,3]} intensity={1.8} color={theme.text}/>
-     <Room theme={theme}/>
+     <Room theme={theme} effects={settings.backgroundEffects}/>
      {!picking&&<Suspense fallback={null}><Character appearance={value} position={walk.position} animated evolution={progress?.verifiedXp??0}/></Suspense>}
      <FollowCamera target={walk.position} offset={[0,2.3,4.8]} height={.85}/>
     </Canvas>
@@ -70,7 +74,7 @@ export default function MyHome(){
    <header className="pointer-events-none absolute inset-x-4 top-20 sm:top-24">
     <p className="text-xs uppercase tracking-[.2em] text-primary/80"><span aria-hidden>🏠 </span>Playground · Home</p>
     <h1 className="text-3xl font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>{value.name?value.name+"'s home":'Your home'}</h1>
-    <p className="max-w-xs text-sm text-muted-foreground">Walk around. Your phone is in your pocket.</p>
+    <p className="max-w-xs text-sm text-muted-foreground [text-shadow:0_1px_6px_var(--pg-bg),0_0_14px_var(--pg-bg)]">Walk around. Your phone is in your pocket.</p>
    </header>
    {picking?<div className="absolute inset-x-4 bottom-6 mx-auto max-w-md space-y-3 rounded-[2rem] border bg-card p-4">
      <p className="text-center text-xl" style={{fontFamily:'var(--pg-heading-font)'}}>Who will you be?</p>
