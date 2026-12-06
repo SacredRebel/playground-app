@@ -95,3 +95,7 @@ try{
  await service.from('nodes').delete().in('id',nodes);
  await service.from('missions').delete().eq('id',mid);
 }
+
+// B-09 recovery: run the next candidate only in the existing isolated GitHub CI.
+// Preserve the standalone B-08 ledger acceptance and all preceding assertions.
+if (process.env.GITHUB_ACTIONS === 'true') await import('./test-local-portable-character-gate.mjs');
