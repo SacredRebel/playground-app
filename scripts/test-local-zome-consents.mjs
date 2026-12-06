@@ -13,7 +13,7 @@ async function user(){
  const c=client(),l=ok(await service.auth.admin.generateLink({type:'magiclink',email}));const session=ok(await c.auth.verifyOtp({type:'email',token_hash:l.properties.hashed_token})).session;
  return {c,id:u.id,session};
 }
-const key={p_id:id,p_version:version},digest='a'.repeat(64);
+const key={p_id:id,p_version:version},digest='a'.repeat(64),sharedId=id+'-shared',independentId=id+'-independent';
 const registry='zome_registry_v1',policy='zome_permission_policy_v1',consents='zome_account_consents_v1';
 const read=c=>c.rpc('reviewed_zome_manifest_v1',key);
 const check=(c,p=perms[0])=>c.rpc('check_zome_consent_v1',{...key,p_permission:p});
@@ -52,11 +52,31 @@ try{
   assert.ok((await c.from(consents).update({permissions:perms}).eq('user_id',a.id)).error);
   assert.ok((await c.from(consents).delete().eq('user_id',a.id)).error);
  }
+ // A policy epoch invalidates every registry that includes the permission, but not unrelated modules.
+ for(const [moduleId,permission] of [[sharedId,perms[0]],[independentId,perms[1]]]){
+  ok(await service.from(registry).insert({id:moduleId,version,title:'Independent reviewed fixture',bundle_sha256:digest,permissions:[permission],status:'approved'}));
+  const keyFor={p_id:moduleId,p_version:version};
+  const manifest=ok(await b.c.rpc('reviewed_zome_manifest_v1',keyFor));
+  assert.equal(manifest.revision,1);
+  ok(await b.c.rpc('set_zome_consent_v1',{...keyFor,p_registry_revision:manifest.revision,p_digest:digest,p_selected:[permission],p_expected:-1,p_consent:true}));
+  assert.equal(ok(await b.c.rpc('check_zome_consent_v1',{...keyFor,p_permission:permission})),true);
+ }
+ const checkModule=(moduleId,permission)=>b.c.rpc('check_zome_consent_v1',{p_id:moduleId,p_version:version,p_permission:permission});
+ const readModule=moduleId=>b.c.rpc('reviewed_zome_manifest_v1',{p_id:moduleId,p_version:version});
+ assert.equal((await service.from(registry).update({id:sharedId+'-changed'}).eq('id',sharedId).eq('version',version)).error?.code,'P0001','registry identity must be immutable');
  ok(await service.from(policy).update({enabled:false}).eq('permission',perms[0]));
+ assert.equal(ok(await checkModule(sharedId,perms[0])),false);
+ assert.equal(ok(await readModule(sharedId)),null);
+ assert.equal(ok(await checkModule(independentId,perms[1])),true);
+ assert.equal(ok(await readModule(independentId)).revision,1);
  assert.equal(ok(await check(a.c)),false);assert.equal(ok(await read(a.c)),null);
  assert.ok((await set(a.c,{p_expected:0})).error);
  ok(await service.from(policy).update({enabled:true}).eq('permission',perms[0]));
  assert.equal(ok(await check(a.c)),false,'policy reapproval must not silently reactivate consent');
+ assert.equal(ok(await checkModule(sharedId,perms[0])),false,'shared module needs new explicit consent after policy reapproval');
+ assert.equal(ok(await readModule(sharedId)).revision,3);
+ assert.equal(ok(await checkModule(independentId,perms[1])),true);
+ assert.equal(ok(await readModule(independentId)).revision,1);
  const reapproved=ok(await read(a.c));assert.equal(reapproved.revision,4);
  assert.ok((await set(a.c,{p_expected:0})).error,'old registry epoch rejected');
  ok(await service.from(registry).update({description:'Revised reviewed description'}).eq('id',id).eq('version',version));
@@ -103,10 +123,11 @@ try{
  ok(await a.c.rpc('delete_my_account'));
  assert.deepEqual(ok(await service.from(consents).select('*').eq('user_id',a.id)),[]);
  assert.equal(ok(await check(b.c)),false);
- assert.deepEqual(ok(await b.c.from(consents).select('*').eq('user_id',b.id)),[bGrant],'deleting A must preserve B consent record even when registry is withdrawn');
+ assert.deepEqual(ok(await b.c.from(consents).select('*').eq('user_id',b.id).eq('zome_id',id).eq('version',version)),[bGrant],'deleting A must preserve B consent record even when registry is withdrawn');
+ assert.equal(ok(await checkModule(independentId,perms[1])),true,'deleting A cannot revoke B unrelated grant');
  console.log('PASS B-13 real Auth, explicit consent, digest/revision binding, privilege isolation, policy withdrawal, replay-safe revoke, stale session and deletion');
 }finally{
  for(const uid of users)await service.auth.admin.deleteUser(uid);
- await service.from(registry).delete().eq('id',id);
+ await service.from(registry).delete().in('id',[id,sharedId,independentId]);
  await service.from(policy).delete().in('permission',perms);
 }
