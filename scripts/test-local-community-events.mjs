@@ -53,6 +53,11 @@ try{
   make(publicNode,{starts_at:at(-2*hour),ends_at:at(-hour)}));
  const expected=[active.id,...ids(ties).sort()].slice(0,20);
  for(const c of [guest,a.c,b.c,steward.c,admin.c]){const rows=ok(await rpc(c,publicNode));assertRows(rows,expected);assert.equal(rows[0].title,active.title,'exact maximum title preserved');}
+ const unicodeNode=await node();
+ const unicodeEvent=make(unicodeNode,{title:'🌱'.repeat(140),summary:'🌍'.repeat(400)});
+ await insert(unicodeEvent);
+ for(const c of [guest,a.c]){const rows=ok(await rpc(c,unicodeNode));assertRows(rows,[unicodeEvent.id]);assert.equal(rows[0].title,unicodeEvent.title);assert.equal(rows[0].summary,unicodeEvent.summary);}
+ for(const patch of [{title:'🌱'.repeat(141)},{summary:'🌍'.repeat(401)},{title:'\u00a0\u3000\ufeff'}])assert.ok((await service.from(events).insert(make(unicodeNode,patch))).error,'Unicode bounds/blank denial');
  const members=make(restricted,{audience:'members'}),otherEvent=make(other,{format:'in_person',physical_permission_confirmed:true});
  await insert(members,otherEvent,...forbidden.map(id=>make(id)));
  assertRows(ok(await rpc(guest,other)),[otherEvent.id]);
