@@ -155,5 +155,22 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
    await pause(260);
  }
  console.log('PASS B-11 concurrent cross-room admission and originating-room leave');
+ // Two genuinely separate accounts in different rooms submit the same UUID.
+ check(await call(a.c,'poll',{x:0,z:0},'b11:fixture'));
+ await step(b.c,0,0);
+ await pause(1100);
+ const collisionId=crypto.randomUUID();
+ const collisionPayloads=[{id:collisionId,text:'First room collision fixture',scope:'room'},{id:collisionId,text:'Second room collision fixture',scope:'room'}];
+ const collision=await Promise.all([call(a.c,'chat',collisionPayloads[0],'b11:fixture'),call(b.c,'chat',collisionPayloads[1],room)]);
+ assert.equal(collision.filter(x=>!x.error).length,1,'global retry UUID may be accepted once only');
+ const collisionWinner=collision.findIndex(x=>!x.error),collisionLoser=1-collisionWinner;
+ assert.equal(collision[collisionLoser].error.message,'Message unavailable','collision denial cannot reveal another room or DB constraint');
+ await pause(260);
+ const collisionA=check(await call(a.c,'poll',{x:0,z:0},'b11:fixture')),collisionB=await step(b.c,0,0);
+ const collisionViews=[collisionA,collisionB];
+ assert.equal(collisionViews[collisionWinner].lines.filter(l=>l.messageId===collisionId).length,1);
+ assert.ok(!collisionViews[collisionLoser].lines.some(l=>l.messageId===collisionId),'other room never sees winning payload');
+ check(await call(a.c,'leave',{},'b11:fixture'));
+ console.log('PASS B-11 concurrent cross-account cross-room retry UUID collision');
  console.log('PASS four independent Auth accounts, bounded movement, scoped exact-once message IDs, malformed payload denial, cross-room isolation, expired presence, scoped reports, bilateral block privacy, coop, logout and rejoin');
 }finally{for(const id of users)check(await service.auth.admin.deleteUser(id))}

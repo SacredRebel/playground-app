@@ -107,7 +107,11 @@ begin
   if p_action='chat' then
    body:=btrim(p_data->>'text');scope:=p_data->>'scope';
    if body is null or body !~ '[^[:space:]]' or char_length(body) not between 1 and 280 or scope is null or scope not in ('nearby','room') or (m.last_chat is not null and t-m.last_chat<interval '1 second') then raise exception 'Invalid or rate-limited chat';end if;
-   insert into playground_private.social_room_messages(id,room,sender,body,scope) values(request_id,p_room,u,body,scope) returning id into msg;
+   -- Different room locks do not serialize a global message UUID collision.
+   -- Normalize that conflict to the same opaque denial as a foreign replay.
+   insert into playground_private.social_room_messages(id,room,sender,body,scope) values(request_id,p_room,u,body,scope)
+    on conflict(id) do nothing returning id into msg;
+   if not found then raise exception 'Message unavailable';end if;
    insert into playground_private.social_room_receipts(message,recipient) select msg,r.uid from playground_private.social_room_members r where r.room=p_room and r.enabled and exists(select 1 from playground_private.world_room_members a where a.room=r.room and a.user_id=r.uid and a.active) and r.seen>t-interval '15 seconds' and exists(select 1 from auth.sessions sess where sess.id=r.session_id and sess.user_id=r.uid and (sess.not_after is null or sess.not_after>t)) and not playground_private.social_blocked(u,r.uid) and (scope='room' or (r.x-m.x)^2+(r.z-m.z)^2<=16);
    update playground_private.social_room_members set last_chat=t where room=p_room and uid=u;
   else
