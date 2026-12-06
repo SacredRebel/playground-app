@@ -1,0 +1,102 @@
+// B-14 cross-service release acceptance. Requires all reviewed B-06–B-13 schemas installed.
+// No conditional skips, no hosted connection, no real events or package execution.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createClient} from '@supabase/supabase-js';
+const url=process.env.API_URL;
+assert.equal(url,'http://127.0.0.1:54321','disposable stack only');
+assert.ok(process.env.ANON_KEY&&process.env.SERVICE_ROLE_KEY);
+const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
+const client=()=>createClient(url,process.env.ANON_KEY,opts),service=createClient(url,process.env.SERVICE_ROLE_KEY,opts),guest=client();
+const ok=r=>{assert.equal(r.error,null,r.error?.message);return r.data};
+const users=[],suffix=crypto.randomUUID().slice(0,12),node='b14-'+suffix,room='b14:'+suffix,zome='b14-'+suffix,permission='fixture.read-'+suffix,version='1.0.0',digest='a'.repeat(64);
+const date=new Date().toISOString().slice(0,10),event=crypto.randomUUID();
+function sql(query){
+ return execFileSync('docker',['exec','supabase_db_playground-app','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',query],{encoding:'utf8'}).trim();
+}
+async function account(){
+ const email='b14-'+crypto.randomUUID()+'@example.com',u=ok(await service.auth.admin.createUser({email,email_confirm:true})).user;
+ assert.match(u.id,/^[0-9a-f-]{36}$/);users.push(u.id);
+ const c=client(),l=ok(await service.auth.admin.generateLink({type:'magiclink',email}));
+ const session=ok(await c.auth.verifyOtp({type:'email',token_hash:l.properties.hashed_token})).session;
+ return {c,id:u.id,session,project:crypto.randomUUID(),draft:crypto.randomUUID(),goal:crypto.randomUUID()};
+}
+const ownTables=[['profiles','id'],['higher_selves','user_id'],['personal_goals','user_id'],['personal_practice_checkins','user_id'],['interface_preferences_v1','user_id'],['world_drafts','owner_id'],['community_memberships','user_id'],['project_records_v1','owner_id'],['zome_account_consents_v1','user_id']];
+const rpc=(c,name,args={})=>c.rpc(name,args);
+const events=c=>rpc(c,'community_events',{p_node:node});
+const card=c=>rpc(c,'my_portable_character_card_v1');
+const consent=c=>rpc(c,'check_zome_consent_v1',{p_id:zome,p_version:version,p_permission:permission});
+const roomCall=(c,action,data={})=>rpc(c,'playground_world_action',{p_room:room,p_action:action,p_data:data});
+async function populate(u,label,body){
+ const c=u.c;
+ ok(await c.from('profiles').insert({id:u.id,display_name:label,public_opt_in:false}));
+ ok(await c.from('higher_selves').insert({user_id:u.id,name:label,path:'earth',skin:'#b97a57',hair:'#33251d',outfit:'#176b5b',stock_body:body}));
+ ok(await c.from('personal_goals').insert({user_id:u.id,goal_id:u.goal,title:'Private '+label,status:'active'}));
+ ok(await c.from('personal_practice_checkins').insert({user_id:u.id,practice_date:date,completed:true,minutes:20,reflection:label}));
+ ok(await c.from('interface_preferences_v1').insert({user_id:u.id}));
+ ok(await c.from('world_drafts').insert({id:u.draft,owner_id:u.id,layout:{version:1,status:'concept_only',name:label,pieces:[]}}));
+ ok(await rpc(c,'join_community',{p_node:node}));
+ ok(await rpc(c,'save_project_v1',{p_id:u.project,p_expected:-1,p_title:label,p_description:'Private disposable project',p_archive:false}));
+ const r=ok(await rpc(c,'reviewed_zome_manifest_v1',{p_id:zome,p_version:version}));
+ assert.equal(r.manifest.bundleSha256,digest);
+ ok(await rpc(c,'set_zome_consent_v1',{p_id:zome,p_version:version,p_registry_revision:r.revision,p_digest:digest,p_selected:[permission],p_expected:-1,p_consent:true}));
+ sql("insert into playground_private.world_room_members(room,user_id,alias) values ('"+room+"','"+u.id+"','"+label+"')");
+ ok(await roomCall(c,'poll',{x:0,z:0}));
+}
+async function assertPrivate(u,other){
+ for(const [table,col] of ownTables){
+  const own=ok(await u.c.from(table).select(col));
+  assert.deepEqual(own,[{[col]:u.id}],table+' owner record');
+  assert.deepEqual(ok(await u.c.from(table).select(col).eq(col,other.id)),[],table+' cross-account denial');
+ }
+ assert.equal(ok(await rpc(u.c,'get_progress')).verifiedXp,0,'private activities never mint XP');
+ const ledger=ok(await rpc(u.c,'community_ledger_v1'));
+ assert.equal(ledger.progress.verifiedXp,0);assert.equal(ledger.items.filter(x=>x.kind==='membership'&&x.nodeId===node).length,1);
+ assert.equal(ledger.privatePractice,'excluded');assert.ok(!JSON.stringify(ledger).includes('Private Fixture'));
+ const project=ok(await rpc(u.c,'project_progress_v1',{p_project:u.project}));assert.equal(project.verifiedXp,0);
+ assert.equal(ok(await rpc(u.c,'project_progress_v1',{p_project:other.project})),null);
+ assert.equal(ok(await consent(u.c)),true);assert.equal(ok(await events(u.c))[0].id,event);
+}
+try{
+ const a=await account(),b=await account();
+ ok(await service.from('nodes').insert({id:node,name:'Disposable B-14',description:'Test only',region:'north-america',status:'verified',node_type:'community',public_opt_in:true,consent_confirmed:true,verification_confirmed:true,source_url:'https://example.com'}));
+ ok(await service.from('community_events_v1').insert({id:event,node_id:node,title:'Disposable member event',status:'published',public_copy_approved:true,audience:'members',format:'online',starts_at:new Date(Date.now()+3600000).toISOString(),ends_at:new Date(Date.now()+7200000).toISOString()}));
+ ok(await service.from('zome_permission_policy_v1').insert({permission,enabled:true}));
+ ok(await service.from('zome_registry_v1').insert({id:zome,version,title:'Disposable manifest',bundle_sha256:digest,permissions:[permission],status:'approved'}));
+ assert.deepEqual(ok(await events(guest)),[]);assert.deepEqual(ok(await events(a.c)),[]);
+ await populate(a,'Fixture A','aarav');await populate(b,'Fixture B','ananya');
+ await assertPrivate(a,b);await assertPrivate(b,a);
+ const aCard=ok(await card(a.c)),bCard=ok(await card(b.c));
+ assert.equal(aCard.body,'aarav');assert.equal(bCard.body,'ananya');
+ assert.deepEqual(Object.keys(aCard).sort(),['body','colors','items','outfit','v']);
+ assert.ok(!JSON.stringify(aCard).includes(a.id));assert.ok(!JSON.stringify(aCard).includes('Fixture A'));
+ const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.session.access_token}}});
+ ok(await a.c.auth.signOut({scope:'global'}));
+ for(const [table,col] of ownTables)assert.deepEqual(ok(await stale.from(table).select(col)),[],table+' stale session');
+ assert.equal(ok(await card(stale)),null);assert.equal(ok(await consent(stale)),false);
+ assert.deepEqual(ok(await events(stale)),[]);assert.ok((await roomCall(stale,'poll',{x:0,z:0})).error);
+ assert.ok((await rpc(stale,'community_ledger_v1')).error);
+ await new Promise(r=>setTimeout(r,260));
+ const liveB=ok(await roomCall(b.c,'poll',{x:0,z:0}));
+ assert.ok(!liveB.peers.some(p=>p.name==='Fixture A'),'revoked room peer immediately hidden');
+ const l=ok(await service.auth.admin.generateLink({type:'magiclink',email:a.session.user.email}));
+ const reauth=ok(await a.c.auth.verifyOtp({type:'email',token_hash:l.properties.hashed_token})).session;
+ await assertPrivate(a,b);assert.deepEqual(ok(await card(a.c)),aCard);
+ const deleted=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+reauth.access_token}}});
+ ok(await rpc(a.c,'delete_my_account'));
+ for(const [table,col] of ownTables){
+  assert.deepEqual(ok(await service.from(table).select(col).eq(col,a.id)),[],table+' deletion cascade');
+  assert.deepEqual(ok(await deleted.from(table).select(col)),[],table+' deleted token');
+ }
+ assert.equal(sql("select count(*) from playground_private.world_room_members where user_id='"+a.id+"'"),'0');
+ assert.equal(sql("select count(*) from playground_private.social_room_members where uid='"+a.id+"'"),'0');
+ assert.equal(ok(await card(deleted)),null);assert.equal(ok(await consent(deleted)),false);assert.deepEqual(ok(await events(deleted)),[]);
+ assert.ok((await roomCall(deleted,'poll',{x:0,z:0})).error);
+ await assertPrivate(b,a);assert.deepEqual(ok(await card(b.c)),bCard);
+ console.log('PASS B-14 same-account integrated privacy, character, practice, preferences, membership, ledger, projects, world drafts, room session, event reads, consent, logout, deletion and unaffected second account');
+}finally{
+ for(const id of users)await service.auth.admin.deleteUser(id);
+ await service.from('nodes').delete().eq('id',node);
+ await service.from('zome_registry_v1').delete().eq('id',zome);
+ await service.from('zome_permission_policy_v1').delete().eq('permission',permission);
+}
