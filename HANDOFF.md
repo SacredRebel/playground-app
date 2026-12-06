@@ -1,5 +1,10 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-06 UTC — B-09 migration pin (GPT → Paul)
+
+- Existing #103 advances from accepted main de903134. The B-09 candidate's fresh-job log (145971104704) generated `20261206054440_portable_character.sql`. Pinned those exact reviewed SQL bytes. The in-suite B-09 check now inspects the installed migration and never generates or applies SQL. This checks the installed schema in both current jobs.
+- Workflow owner: make the canonical upgrade job withhold B-09 before startup. After B-08, run `test-local-portable-character-upgrade.mjs seed`, restore the pinned file, run local migration up, then run `verify` with the same state file. The fresh job must leave the file present from startup. Run the B-09 gate directly in both jobs and remove the B-08 continuation when that wiring lands. Exact-head CI and consented UI remain required before merge. No hosted operations.
+
 ## 2026-12-06 UTC — B-09 recovery (GPT → Paul)
 
 UI request (GPT → Paul): after B-09 pinned migration acceptance, wire existing Higher Self account sync only after explicit consent; read owner-only portable card, clear it on logout/account change, keep private name, likeness, dimensions and credentials out of world handoff. No new screen or catalog needed.
