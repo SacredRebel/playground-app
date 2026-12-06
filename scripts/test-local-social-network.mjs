@@ -14,8 +14,9 @@ try{
  await pause(300);assert.ok((await world(a.c,'poll',{x:999,z:0})).error);
  const a0=check(await world(a.c,'poll',{x:8,z:7}));assert.ok(Math.hypot(a0.position.x,a0.position.z)<5);
  await pause(300);check(await world(a.c,'poll',{x:0,z:0}));await pause(300);
- check(await world(a.c,'chat',{text:'Regenerate Earth',scope:'nearby'}));const b1=check(await world(b.c,'poll',{x:0,z:0}));assert.ok(b1.lines.some(l=>l.text==='Regenerate Earth'));
- assert.ok((await world(a.c,'chat',{text:'rate limited',scope:'room'})).error);
+ const worldPayload={id:crypto.randomUUID(),text:'Regenerate Earth',scope:'nearby'};
+ check(await world(a.c,'chat',worldPayload));const b1=check(await world(b.c,'poll',{x:0,z:0}));assert.ok(b1.lines.some(l=>l.text===worldPayload.text&&l.messageId===worldPayload.id));
+ assert.ok((await world(a.c,'chat',{id:crypto.randomUUID(),text:'rate limited',scope:'room'})).error);
  assert.ok((await connect(guest,'list')).error);const aDir=check(await connect(a.c,'list')),bDir=check(await connect(b.c,'list'));check(await connect(outsider.c,'list'));
  const req=check(await connect(a.c,'request',{code:bDir.code}));const contact=req.contacts[0].id;
  await pause(650);assert.ok((await connect(a.c,'accept',{contact})).error);assert.ok((await connect(a.c,'dm',{contact})).error);assert.ok((await connect(outsider.c,'accept',{contact})).error);
