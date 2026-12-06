@@ -14,6 +14,9 @@ function runZomeManifestTests(validate,prepare) {
   check(!prepare(m,m,['draft.read','draft.read'],policy).ok,'duplicate consent');
   check(!prepare(m,m,null,policy).ok,'missing consent');
   check(!prepare(m,null,[],policy).ok,'missing reviewed registry');
+  check(!validate({...m,title:'\ud800'},policy).ok,'reject unpaired title surrogate');
+  check(!validate({...m,description:'\udfff'},policy).ok,'reject unpaired description surrogate');
+  check(validate({...m,title:'🌱',description:'🌍'},policy).ok,'accept well-formed astral text');
   return n;
 }
 console.log(`PASS ${runZomeManifestTests(validateZomeManifest,prepareZomeGrant)} B-13 candidate manifest/grant assertions`);
