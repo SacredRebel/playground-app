@@ -119,6 +119,10 @@ jobs:
           test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -ge 12
           find supabase/migrations -maxdepth 1 -name '*.sql' | sort
           node scripts/test-staged-backend-migration.mjs
+          # Exact B-12 migration accepted in fresh job 146193466799.
+          test -f supabase/migrations/20261206182108_community_events.sql
+          test ! -L supabase/migrations/20261206182108_community_events.sql
+          cmp supabase/migrations/20261206182108_community_events.sql supabase/schema-drafts/community-events.sql
           node scripts/test-local-staged-backend-migration.mjs b12 stage "${{ matrix.practice }}"
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
