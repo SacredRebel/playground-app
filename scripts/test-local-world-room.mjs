@@ -31,6 +31,9 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  await pause(260);
  assert.ok((await call(a.c,'chat',{text:payload.text,scope:payload.scope})).error,'missing stable retry ID denied');
  assert.ok((await call(a.c,'chat',{...payload,id:'not-a-uuid'})).error,'invalid retry ID denied');
+ for(const blank of ['   ','\t\n',' \r\n\t ']){
+   assert.equal((await call(a.c,'chat',{id:crypto.randomUUID(),text:blank,scope:'room'})).error?.message,'Invalid or rate-limited chat');
+ }
  check(await call(a.c,'chat',payload));await pause(260);check(await call(a.c,'chat',payload));
  await pause(260);assert.ok((await call(a.c,'chat',{...payload,text:'Changed retry body'})).error,'same sender cannot reuse ID with changed body');
  assert.ok((await call(a.c,'chat',{...payload,scope:'nearby'})).error,'same sender cannot reuse ID with changed scope');
@@ -100,6 +103,9 @@ try{for(const x of [a,b])assert.match(x.id,/^[0-9a-f-]{36}$/i);sql("insert into 
  const bAlias=(await step(a.c,0,0)).peers.find(p=>p.name==='Fixture B').id;
  await pause(260);
  assert.ok((await call(a.c,'report',{target:b.id,reason:'invalid raw identity'})).error);
+ for(const blank of ['   ','\t\n',' \r\n\t ']){
+   assert.equal((await call(a.c,'report',{target:bAlias,reason:blank})).error?.message,'Invalid or rate-limited report');
+ }
  check(await call(a.c,'report',{target:bAlias,reason:'Fixture report'}));
  await pause(260);assert.ok((await call(a.c,'report',{target:bAlias,reason:'repeated'})).error);
  // Leave the existing logout/revocation/relogin test intact.
