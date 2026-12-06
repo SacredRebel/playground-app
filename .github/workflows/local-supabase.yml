@@ -92,6 +92,15 @@ jobs:
           cp "$B09" /tmp/playground-b09/
           cmp "$B09" "/tmp/playground-b09/$(basename "$B09")"
           if test "${{ matrix.practice }}" = upgrade; then rm "$B09"; fi
+          # B-10: exact reviewed candidate from successful job 146177080805.
+          B10="supabase/migrations/20261206173232_private_projects.sql"
+          test -f "$B10"
+          test "$(find supabase/migrations -name '*_private_projects.sql' | wc -l)" -eq 1
+          cmp "$B10" supabase/schema-drafts/private-projects.sql
+          mkdir -p /tmp/playground-b10
+          cp "$B10" /tmp/playground-b10/
+          cmp "$B10" "/tmp/playground-b10/$(basename "$B10")"
+          if test "${{ matrix.practice }}" = upgrade; then rm "$B10"; fi
           test -f supabase/migrations/20261201233459_community_participation.sql
           test -f supabase/migrations/20261201205906_reward_qa.sql
           test -f supabase/migrations/20261202031741_community_applications.sql
@@ -104,6 +113,9 @@ jobs:
           B09_INSTALLED=$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='20261206054440'")
           if test "${{ matrix.practice }}" = upgrade; then test "$B09_INSTALLED" = 0; else test "$B09_INSTALLED" = 1; fi
           echo "B-09 initial installed count: $B09_INSTALLED"
+          B10_INSTALLED=$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='20261206173232'")
+          if test "${{ matrix.practice }}" = upgrade; then test "$B10_INSTALLED" = 0; else test "$B10_INSTALLED" = 1; fi
+          echo "B-10 initial installed count: $B10_INSTALLED"
           supabase status -o env >/tmp/playground-local.env
           set -a
           source /tmp/playground-local.env
@@ -153,7 +165,16 @@ jobs:
             fi
             test "$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='20261206054440'")" = 1
             node scripts/test-local-portable-character-gate.mjs
+            if test "${{ matrix.practice }}" = upgrade; then
+              B10_STATE=/tmp/playground-b10-legacy.json
+              node scripts/test-local-private-projects-upgrade.mjs seed "$B10_STATE"
+              cp /tmp/playground-b10/20261206173232_private_projects.sql supabase/migrations/
+              cmp supabase/migrations/20261206173232_private_projects.sql supabase/schema-drafts/private-projects.sql
+              supabase migration up --local --include-all
+              node scripts/test-local-private-projects-upgrade.mjs verify "$B10_STATE"
+            fi
             if test -f scripts/test-local-contribution.mjs; then TEST_PROGRESSION=1 node scripts/test-local-contribution.mjs; fi
+            node scripts/test-local-private-projects-gate.mjs
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
             node scripts/test-local-community-participation.mjs
             node scripts/test-local-community-applications.mjs
@@ -196,6 +217,12 @@ jobs:
         with:
           name: portable-character-migration-${{ matrix.practice }}
           path: /tmp/playground-b09/20261206054440_portable_character.sql
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-projects-migration-${{ matrix.practice }}
+          path: /tmp/playground-b10/20261206173232_private_projects.sql
           if-no-files-found: error
       - name: Stop disposable stack
         if: always()

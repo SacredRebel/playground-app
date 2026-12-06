@@ -48,5 +48,3 @@ if(process.env.TEST_PROGRESSION==='1'){
  console.log('PASS authoritative XP reload, no client award, category badge, opt-in privacy, 10-user cohort and suppression, team join/leave, admin campaign and team mapping');
 }
 
-// B-10 candidate: preserve the established contribution assertions; run isolated project acceptance next.
-if(process.env.GITHUB_ACTIONS==='true'&&process.env.TEST_PROGRESSION==='1') await import('./test-local-private-projects-gate.mjs');
