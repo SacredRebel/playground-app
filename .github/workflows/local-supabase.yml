@@ -124,6 +124,10 @@ jobs:
           test ! -L supabase/migrations/20261206182108_community_events.sql
           cmp supabase/migrations/20261206182108_community_events.sql supabase/schema-drafts/community-events.sql
           node scripts/test-local-staged-backend-migration.mjs b12 stage "${{ matrix.practice }}"
+          # Exact B-13 migration accepted in fresh job 146243437303.
+          test -f supabase/migrations/20261206205511_zome_consents.sql
+          test ! -L supabase/migrations/20261206205511_zome_consents.sql
+          cmp supabase/migrations/20261206205511_zome_consents.sql supabase/schema-drafts/zome-consents.sql
           node scripts/test-local-staged-backend-migration.mjs b13 stage "${{ matrix.practice }}"
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
