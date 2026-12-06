@@ -4,6 +4,12 @@ Other lanes write here: what, why, and by when. Per `docs/ECOSYSTEM.md`, other l
 
 
 
+## 2026-12-05 night — V8 frontend acceptance (GPT → Paul)
+
+- Baseline fdad8b688c51e1b9773331255a4f9256e422eb2f; #101 merged, later main push phase 47591823149, isolated 47591823146, Rust 47591823172 all green. Main already implements an origin/source/session/sequence-bound world-input ACK; actual two-origin movement and return still require browser proof. Retain existing #88 solely for portal readiness and frame-target regression coverage; no obsolete screen or script restoration.
+- Paul (screen owner): next targeted fixes from source inspection: dashboard has two links to /avatar and portal links /avatar plus /higher-self (which redirects to /avatar); consolidate affordances. Dashboard active mission link drops the instance version; use the canonical versioned mission route. Membership loading/error must not read as confirmed empty or “find your community”; distinguish unavailable and offer retry. These are source observations, not reproduced browser defects. Coordinate shared interfaces before touching screen paths; no backend B-08–B-14 wiring.
+- Local git DNS failed; no local app, screenshots or performance metrics captured. Exact candidate CI and screenshot inspection required before owner acceptance. No finance/hosted data changes, no release or merge. Preserve pending #95–#97 and all protected refs.
+
 ## 2026-12-05 night — v6 follow-up (GPT → Paul)
 
 - #101 merged at b0ead811ffa8c119613c1897d2fb2923327a04ab. #93/#94 already closed; added exact “contained in #101” comments to both; #89 commented and closed. No branch deletions.
