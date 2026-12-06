@@ -69,6 +69,26 @@ try{
  const link=ok(await service.auth.admin.generateLink({type:'magiclink',email:a.session.user.email}));
  ok(await a.c.auth.verifyOtp({type:'email',token_hash:link.properties.hashed_token}));
  assertRows(ok(await rpc(a.c,restricted)),[members.id]);
+ // Mixed audience in the same verified node: revoked membership must never hide
+ // the public record or reveal the restricted record. Revoke current member access
+ // without relying on logout, and confirm fresh membership restores only allowed data.
+ const mixed=await node();
+ const mixedPublic=make(mixed,{starts_at:at(hour),ends_at:at(2*hour)});
+ const mixedMember=make(mixed,{audience:'members',starts_at:at(2*hour),ends_at:at(3*hour)});
+ await insert(mixedPublic,mixedMember);
+ assertRows(ok(await rpc(guest,mixed)),[mixedPublic.id]);
+ assertRows(ok(await rpc(b.c,mixed)),[mixedPublic.id]);
+ ok(await a.c.rpc('join_community',{p_node:mixed}));
+ assertRows(ok(await rpc(a.c,mixed)),[mixedPublic.id,mixedMember.id]);
+ ok(await a.c.rpc('leave_community',{p_node:mixed}));
+ assertRows(ok(await rpc(a.c,mixed)),[mixedPublic.id]);
+ ok(await a.c.rpc('join_community',{p_node:mixed}));
+ assertRows(ok(await rpc(a.c,mixed)),[mixedPublic.id,mixedMember.id]);
+ // Cancel only the restricted event, then withdraw the node from verified discovery.
+ ok(await service.from(events).update({status:'cancelled'}).eq('id',mixedMember.id));
+ assertRows(ok(await rpc(a.c,mixed)),[mixedPublic.id]);
+ ok(await service.from('nodes').update({status:'concept',verification_confirmed:false}).eq('id',mixed));
+ for(const c of [guest,a.c,b.c,admin.c])assert.deepEqual(ok(await rpc(c,mixed)),[]);
  for(const c of [guest,a.c,b.c,steward.c,admin.c]){
   assert.ok((await c.from(events).select('*')).error);
   assert.ok((await c.from(events).insert(make(publicNode))).error);
