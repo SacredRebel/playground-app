@@ -22,10 +22,10 @@ export function menu(role:string|null,finance:boolean):MenuGroup[]{
  if(role==='steward'||role==='admin')more.push(item('/steward-review','Steward','Review and manage contributions','🛡️'));
  more.push(item('/settings','Settings','Make Playground yours','⚙️'));
  return [
- {label:'HOME',items:[item('/home','Home','Your own space and phone','🏠'),item('/dashboard','Dashboard','Your day and next step','☀️'),item('/avatar','My character','Customize your appearance','👤'),item('/account','My account','Your profile and privacy choices','🔒')]},
- {label:'EXPLORE',items:[item('/explore','Explore','Discover communities and worlds','🌎'),item('/','Globe','Discover communities across Earth','🌍'),item('/connect','Connect','People and contacts','🔗'),item('/land-atlas','Land atlas','Explore places and proposals','🗺️')]},
+ {label:'HOME',items:[item('/home','Home','Your own space and phone','🏠'),item('/dashboard','Dashboard','Your day and next step','☀️'),item('/avatar','Avatar System','Your character and its movements','👤'),item('/account','My account','Your profile and privacy choices','🔒')]},
+ {label:'EXPLORE',items:[item('/explore','Explore','Discover communities and worlds','🌎'),item('/','Globe Home','Discover communities across Earth','🌍'),item('/connect','Connect','People and contacts','🔗'),item('/land-atlas','Land atlas','Explore places and proposals','🗺️')]},
  {label:'CONTRIBUTE',items:[item('/missions','Missions','Contribute to the real world','🌱'),item('/my-missions','My missions','Follow your contributions and reviews','📋'),item('/challenges','Challenges','Explore community campaigns','🏆')]},
- {label:'CREATE',items:[item('/create','Create & Connect','Projects, worlds and tools','🔗'),item('/projects','Projects','Your projects and boards','📋'),item('/world-builder','Create & build','Design worlds and collaborate','🏗️'),item('/create#tools','Tools','Builder tools, inside Create','🛠️'),item('/zomes','App modules','Explore optional tools','🧩')]},
+ {label:'CREATE',items:[item('/create','Create & Connect','Projects, worlds and tools','🔗'),item('/projects','Projects','Your projects and boards','📋'),item('/world-builder','Create & build','Design worlds and collaborate','🏗️'),item('/create#tools','Tools','Builder tools, inside Create','🛠️'),item('/zomes','Zomes','Holochain modules','🧩')]},
  {label:'EVOLVE',items:[item('/progress','Progress','See verified contributions','✨'),item('/higher-self/practice','Goals and practice','Reflect and develop daily','🌅')]},
  {label:'More',items:more}];
 }
