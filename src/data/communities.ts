@@ -6,19 +6,22 @@ import ecovillage from './ecovillage-map.json';
 // Status stays inside the database enum; `stage` is the honest label shown on the card.
 export const LEMURIA_WORLDS_URL = 'https://lemuria-worlds.vercel.app';
 export const LEMURIA_SITE_URL = 'https://lemuria.life';
+// The walkable Black Mountain twin, built from SacredRebel/black-mountain-spatial (real ground, concept buildings).
+export const BLACK_MOUNTAIN_MAP_URL = 'https://black-mountain-spatial.vercel.app/twin/';
 
 export const communityRegistry: Node[] = [
   {
     id: 'lemuria', name: 'Lemuria', lat: 34.42419, lng: -119.212339, status: 'concept', region: 'north-america', node_type: 'network',
     stage: 'First official community · headquarters planned at Black Mountain Ranch',
     description: 'Lemuria is the first official community on Playground: a regenerative village network in the Ojai Valley, California, with its spatial worlds (the Sanctuary, the village and the seven worlds) in Lemuria Worlds.',
-    url: LEMURIA_SITE_URL, officialUrl: LEMURIA_SITE_URL, worldsUrl: LEMURIA_WORLDS_URL,
+    url: LEMURIA_SITE_URL, officialUrl: LEMURIA_SITE_URL, worldsUrl: LEMURIA_WORLDS_URL, mapUrl: BLACK_MOUNTAIN_MAP_URL,
     source_url: 'https://github.com/SacredRebel/EcoVillage-map',
   },
   {
     id: 'black-mountain-ranch', parent: 'lemuria', name: 'Black Mountain Ranch', lat: 34.42419, lng: -119.212339, status: 'proposal', region: 'north-america', node_type: 'property',
     stage: 'Future Lemuria headquarters · proposal (the ranch is on the market, not acquired)',
     description: '63 county parcels (about 3,380 recorded acres) on Ojai Santa Paula Road, Upper Ojai. The planned Lemuria headquarters.',
+    mapUrl: BLACK_MOUNTAIN_MAP_URL,
   },
   {
     id: 'sulphur-mountain', parent: 'lemuria', name: 'Sulphur Mountain Eco-Village', lat: 34.433086, lng: -119.155336, status: 'proposal', region: 'north-america', node_type: 'property',
