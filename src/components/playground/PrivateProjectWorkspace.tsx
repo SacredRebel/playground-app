@@ -2,7 +2,7 @@ import {useCallback,useEffect,useState,useRef,type FormEvent,type ReactNode} fro
 import {Link} from 'react-router-dom';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {usePrivateProjectOperation} from '../../hooks/usePrivateProjectOperation';
-import type {OperationState,Project,Task,Log,Progress} from '../../lib/playground/private-project-service.mjs';
+import type {OperationState,Project,Task,Log,Progress,PrivateProjectService,Result} from '../../lib/playground/private-project-service.mjs';
 
 const control='min-h-11 rounded-lg border px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50';
 function Status<T>({state,empty='Nothing saved yet.'}:{state:OperationState<T>;empty?:string}){
@@ -11,12 +11,14 @@ function Status<T>({state,empty='Nothing saved yet.'}:{state:OperationState<T>;e
  if(state.kind==='empty')return <p role="status">{empty}</p>;
  return <p role="alert">{state.reason}</p>;
 }
-function ReadCollection<T extends {id:string}>({title,projectId,kind,render}:{title:string;projectId:string;kind:'tasks'|'logs';render:(row:T)=>ReactNode}){
- const {state,run}=usePrivateProjectOperation<Task[]|Log[]>();
+const loadTasks=(s:PrivateProjectService,id:string,after?:string)=>s.listTasks(id,after);
+const loadLogs=(s:PrivateProjectService,id:string,after?:string)=>s.listLogs(id,after);
+function ReadCollection<T extends {id:string}>({title,projectId,load,render}:{title:string;projectId:string;load:(service:PrivateProjectService,id:string,after?:string)=>Promise<Result<T[]>>;render:(row:T)=>ReactNode}){
+ const {state,run}=usePrivateProjectOperation<T[]>();
  const [after,setAfter]=useState<string|undefined>();
- const reload=useCallback(()=>void run(async s=>kind==='tasks'?await s.listTasks(projectId,after):await s.listLogs(projectId,after)),[run,kind,projectId,after]);
+ const reload=useCallback(()=>void run(s=>load(s,projectId,after)),[run,load,projectId,after]);
  useEffect(reload,[reload]);
- const rows=state.kind==='success'?state.data as T[]:[];
+ const rows=state.kind==='success'?state.data:[];
  return <section className="space-y-2 rounded-xl border p-4"><h2 className="text-lg font-semibold">{title}</h2>
  <Status state={state}/><button className={control} onClick={reload}>Reload {title.toLowerCase()}</button>
  {rows.length>0&&<ul className="space-y-2">{rows.map(r=><li key={r.id} className="rounded-lg border p-3 break-words">{render(r)}</li>)}</ul>}
@@ -62,8 +64,8 @@ function Detail({id,onBack}:{id:string;onBack:()=>void}){
  {p&&<><div className="rounded-xl border p-4 space-y-2"><h2 className="text-2xl font-semibold break-words">{p.title}</h2><p className="whitespace-pre-wrap break-words">{p.description}</p><p className="text-sm text-muted-foreground">{p.archived_at?'Archived':'Active'} · Revision {p.revision}</p>
  {!p.archived_at&&!editing&&<button className={control} onClick={()=>setEditing(true)}>Edit details</button>}</div>
  {editing&&!p.archived_at&&<ProjectEditor key={p.id+':'+p.revision} project={p} onSaved={()=>{setEditing(false);reload()}}/>}
- <ReadCollection<Task> title="Tasks" kind="tasks" projectId={id} render={t=><><p className="font-medium">{t.title}</p><p className="whitespace-pre-wrap">{t.description}</p>{t.archived_at&&<p>Archived</p>}</>}/>
- <ReadCollection<Log> title="Project journal" kind="logs" projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
+ <ReadCollection<Task> title="Tasks" load={loadTasks} projectId={id} render={t=><><p className="font-medium">{t.title}</p><p className="whitespace-pre-wrap">{t.description}</p>{t.archived_at&&<p>Archived</p>}</>}/>
+ <ReadCollection<Log> title="Project journal" load={loadLogs} projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
  <section className="rounded-xl border p-4"><h2 className="text-lg font-semibold">Verified contribution</h2><Status state={progress.state} empty="No verified progress available."/>
  {progress.state.kind==='success'&&<p>{progress.state.data.verifiedCount} independently verified of {progress.state.data.linkedCount} linked missions · {progress.state.data.verifiedXp} verified XP</p>}
  <p className="text-sm text-muted-foreground">Project details and journal entries are not verified evidence or financial rewards.</p></section></>}
