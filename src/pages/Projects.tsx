@@ -1,3 +1,4 @@
+import { PrivateProjectWorkspace } from '../components/playground/PrivateProjectWorkspace';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { UniversalHeader } from '../components/UniversalHeader';
 import { Button } from '../components/ui/button';
@@ -29,6 +30,23 @@ type DragInfo =
   | null;
 
 export default function Projects() {
+  const [legacy, setLegacy] = useState(false);
+  if (legacy) return <LegacyProjects onPrivate={() => setLegacy(false)} />;
+  return <main className="min-h-screen bg-background"><UniversalHeader />
+    <div className="mx-auto max-w-5xl space-y-5 px-4 pt-24 pb-24">
+      <h1 className="text-3xl font-semibold">Projects</h1>
+      <p className="text-muted-foreground">Create and resume your private work.</p>
+      <PrivateProjectWorkspace />
+      <section className="rounded-xl border p-4 space-y-2">
+        <h2 className="font-semibold">Legacy map canvas</h2>
+        <p className="text-sm text-muted-foreground">This separate GitHub-backed canvas is not your private project workspace. Do not enter confidential information here. Existing maps are not imported automatically.</p>
+        <Button variant="outline" onClick={() => setLegacy(true)}>Open legacy map canvas</Button>
+      </section>
+    </div>
+  </main>;
+}
+
+function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
   const { projects, loading, saving, saveProject, createProject, deleteProject, exportProject } = useProjects();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -390,6 +408,7 @@ export default function Projects() {
   return (
     <main className="min-h-screen bg-background flex flex-col">
       <UniversalHeader />
+      <div className="fixed bottom-3 left-3 z-50"><Button variant="outline" onClick={onPrivate}>Private projects</Button></div>
 
       {/* Top bar, under the Playground bar */}
       <div className="fixed top-[4.5rem] sm:top-[5.25rem] inset-x-0 z-40 px-3">
