@@ -1,0 +1,90 @@
+import {useCallback,useEffect,useState,useRef,type FormEvent,type ReactNode} from 'react';
+import {Link} from 'react-router-dom';
+import {useIdentity} from '../../contexts/IdentityContext';
+import {usePrivateProjectOperation} from '../../hooks/usePrivateProjectOperation';
+import type {OperationState,Project,Task,Log,Progress} from '../../lib/playground/private-project-service.mjs';
+
+const control='min-h-11 rounded-lg border px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50';
+function Status<T>({state,empty='Nothing saved yet.'}:{state:OperationState<T>;empty?:string}){
+ if(state.kind==='success')return null;
+ if(state.kind==='loading')return <p role="status">Loading…</p>;
+ if(state.kind==='empty')return <p role="status">{empty}</p>;
+ return <p role="alert">{state.reason}</p>;
+}
+function ReadCollection<T extends {id:string}>({title,projectId,kind,render}:{title:string;projectId:string;kind:'tasks'|'logs';render:(row:T)=>ReactNode}){
+ const {state,run}=usePrivateProjectOperation<Task[]|Log[]>();
+ const [after,setAfter]=useState<string|undefined>();
+ const reload=useCallback(()=>void run(async s=>kind==='tasks'?await s.listTasks(projectId,after):await s.listLogs(projectId,after)),[run,kind,projectId,after]);
+ useEffect(reload,[reload]);
+ const rows=state.kind==='success'?state.data as T[]:[];
+ return <section className="space-y-2 rounded-xl border p-4"><h2 className="text-lg font-semibold">{title}</h2>
+ <Status state={state}/><button className={control} onClick={reload}>Reload {title.toLowerCase()}</button>
+ {rows.length>0&&<ul className="space-y-2">{rows.map(r=><li key={r.id} className="rounded-lg border p-3 break-words">{render(r)}</li>)}</ul>}
+ <div className="flex flex-wrap gap-2">{after&&<button className={control} onClick={()=>setAfter(undefined)}>First page</button>}
+ {rows.length===50&&<button className={control} onClick={()=>setAfter(rows[49].id)}>Next page</button>}</div>
+ </section>;
+}
+function ProjectEditor({project,onSaved}:{project?:Project;onSaved:(id:string)=>void}){
+ const {state,run}=usePrivateProjectOperation<Project>();
+ const check=usePrivateProjectOperation<Project>();
+ const [title,setTitle]=useState(project?.title??'');
+ const [description,setDescription]=useState(project?.description??'');
+ const [attempt,setAttempt]=useState(false);
+ const [id,setId]=useState<string|null>(project?.id??null);
+ const inFlight=useRef(false);
+ const save=async(e:FormEvent)=>{
+  e.preventDefault(); if(inFlight.current||attempt||!title.trim())return;
+  inFlight.current=true; const stableId=id??crypto.randomUUID();setId(stableId);setAttempt(true);
+  try{await run(s=>s.saveProject({id:stableId,expected:project?.revision??-1,title:title.trim(),description,archive:Boolean(project?.archived_at)}))}finally{inFlight.current=false}
+ };
+ const verify=()=>{if(id)void check.run(s=>s.getProject(id))};
+ const known=state.kind==='success'?state.data:check.state.kind==='success'?check.state.data:null;
+ return <section className="rounded-xl border p-4 space-y-3"><h2 className="text-lg font-semibold">{project?'Edit project details':'Create a private project'}</h2>
+ <form className="space-y-3" onSubmit={save}>
+ <label className="block">Project name<input required maxLength={120} value={title} disabled={attempt} onChange={e=>setTitle(e.target.value)} className={control+' block w-full'}/></label>
+ <label className="block">Description<textarea maxLength={4000} value={description} disabled={attempt} onChange={e=>setDescription(e.target.value)} className={control+' block w-full'}/></label>
+ <button className={control+' bg-primary text-primary-foreground'} disabled={attempt||!title.trim()} type="submit">{project?'Save changes':'Create project'}</button>
+ </form>
+ {attempt&&<><Status state={state}/>{state.kind==='success'?<p role="status">Saved. Open the saved record to continue.</p>:state.kind!=='loading'&&<><p>Do not repeat the write until you check the saved record. An interrupted response may still have saved your changes.</p><button className={control} onClick={verify} disabled={check.state.kind==='loading'}>Check saved record</button><Status state={check.state} empty="No record found in this check. Reload the workspace before any new attempt."/></>}
+ {known&&<button className={control} onClick={()=>onSaved(known.id)}>Open saved project</button>}</>}
+ </section>;
+}
+function Detail({id,onBack}:{id:string;onBack:()=>void}){
+ const {state,run}=usePrivateProjectOperation<Project>();
+ const progress=usePrivateProjectOperation<Progress>();
+ const reload=useCallback(()=>void run(s=>s.getProject(id)),[run,id]);
+ const reloadProgress=useCallback(()=>void progress.run(s=>s.getProgress(id)),[progress.run,id]);
+ const [editing,setEditing]=useState(false);
+ useEffect(reload,[reload]);useEffect(reloadProgress,[reloadProgress]);
+ const p=state.kind==='success'?state.data:null;
+ return <section className="space-y-4"><div className="flex flex-wrap gap-2"><button className={control} onClick={onBack}>All private projects</button><button className={control} onClick={()=>{setEditing(false);reload();reloadProgress()}}>Reload project</button></div>
+ <Status state={state} empty="This project is not available."/>
+ {p&&<><div className="rounded-xl border p-4 space-y-2"><h2 className="text-2xl font-semibold break-words">{p.title}</h2><p className="whitespace-pre-wrap break-words">{p.description}</p><p className="text-sm text-muted-foreground">{p.archived_at?'Archived':'Active'} · Revision {p.revision}</p>
+ {!p.archived_at&&!editing&&<button className={control} onClick={()=>setEditing(true)}>Edit details</button>}</div>
+ {editing&&!p.archived_at&&<ProjectEditor key={p.id+':'+p.revision} project={p} onSaved={()=>{setEditing(false);reload()}}/>}
+ <ReadCollection<Task> title="Tasks" kind="tasks" projectId={id} render={t=><><p className="font-medium">{t.title}</p><p className="whitespace-pre-wrap">{t.description}</p>{t.archived_at&&<p>Archived</p>}</>}/>
+ <ReadCollection<Log> title="Project journal" kind="logs" projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
+ <section className="rounded-xl border p-4"><h2 className="text-lg font-semibold">Verified contribution</h2><Status state={progress.state} empty="No verified progress available."/>
+ {progress.state.kind==='success'&&<p>{progress.state.data.verifiedCount} independently verified of {progress.state.data.linkedCount} linked missions · {progress.state.data.verifiedXp} verified XP</p>}
+ <p className="text-sm text-muted-foreground">Project details and journal entries are not verified evidence or financial rewards.</p></section></>}
+ </section>;
+}
+function Workspace(){
+ const {state,run}=usePrivateProjectOperation<Project[]>();
+ const [offset,setOffset]=useState(0),[selected,setSelected]=useState<string|null>(null),[creating,setCreating]=useState(false);
+ const reload=useCallback(()=>void run(s=>s.listProjects(offset)),[run,offset]);
+ useEffect(reload,[reload]);
+ const rows=state.kind==='success'?state.data:[];
+ if(selected)return <Detail key={selected} id={selected} onBack={()=>{setSelected(null);reload()}}/>;
+ return <section className="space-y-4"><div className="flex flex-wrap gap-2"><button className={control} onClick={()=>setCreating(true)} disabled={creating}>New private project</button><button className={control} onClick={reload}>Reload list</button></div>
+ {creating&&<ProjectEditor onSaved={id=>{setCreating(false);setSelected(id)}}/>}
+ <Status state={state}/>{rows.length>0&&<ul className="space-y-2">{rows.map(p=><li key={p.id}><button className={control+' block w-full break-words'} onClick={()=>setSelected(p.id)}>{p.title}{p.archived_at?' (archived)':''}</button></li>)}</ul>}
+ <div className="flex gap-2">{offset>0&&<button className={control} onClick={()=>setOffset(Math.max(0,offset-50))}>Previous page</button>}{rows.length===50&&<button className={control} onClick={()=>setOffset(offset+50)}>Next page</button>}</div>
+ <p className="text-sm text-muted-foreground">Only your account's project records are shown. Legacy maps are separate.</p></section>;
+}
+export function PrivateProjectWorkspace(){
+ const {session,loading}=useIdentity();
+ if(loading)return <p role="status">Checking your account…</p>;
+ if(!session)return <section className="rounded-xl border p-4 space-y-3"><p>Sign in to create and reopen private projects. No wallet or token purchase is required.</p><Link className={control+' inline-block'} to="/account">Sign in</Link></section>;
+ return <Workspace key={session.user.id+':'+session.access_token}/>;
+}
