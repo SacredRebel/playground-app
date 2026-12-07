@@ -10,6 +10,10 @@ export type Request = {method:'GET'|'POST';path:string;body?:Record<string,unkno
 export type Response = {ok:true;data:unknown}|{ok:false;status:number;code?:string;message?:string};
 export type PrivateProjectService = {
  listProjects(offset?:number):Promise<Result<Project[]>>;
+ getProject(projectId:string):Promise<Result<Project>>;
+ listTasks(projectId:string,after?:string):Promise<Result<Task[]>>;
+ listLogs(projectId:string,after?:string):Promise<Result<Log[]>>;
+ getTaskLink(taskId:string):Promise<Result<Link>>;
  saveProject(input:Save):Promise<Result<Project>>;
  saveTask(input:Save&{projectId:string}):Promise<Result<Task>>;
  linkMission(input:{projectId:string;taskId:string;instanceId:string}):Promise<Result<Link>>;
