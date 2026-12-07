@@ -79,7 +79,8 @@ export default function MyHome(){
    {picking?<div className="absolute inset-x-4 bottom-6 mx-auto max-w-md space-y-3 rounded-[2rem] border bg-card p-4">
      <p className="text-center text-xl" style={{fontFamily:'var(--pg-heading-font)'}}>Who will you be?</p>
      <BodyChoice big/>
-     <p className="text-center text-xs text-muted-foreground">{error||'A realistic human is a 4–5 MB download from a pinned public repository, checked by its hash.'}</p>
+     <p className="text-center text-xs text-muted-foreground">{error?'Your character could not load. You can still explore a world.':'Choose a character now, or explore without setting one up.'}</p>
+     <Link to="/enter/lemuria" className={pill}>Explore a world as a guest</Link>
     </div>
     :<>
      <div className="absolute bottom-5 left-4"><Joystick onStep={walk.step}/></div>
