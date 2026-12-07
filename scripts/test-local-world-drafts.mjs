@@ -23,6 +23,18 @@ try{
  assert.deepEqual(afterRetry,[{id,owner_id:a.id,slot:ownBefore.slot,layout}],'same ID replay cannot consume another quota slot');
  check(await a.c.from('world_drafts').update({updated_at:'2000-01-01T00:00:00Z'}).eq('id',id));
  assert.notEqual(check(await a.c.from('world_drafts').select('updated_at').eq('id',id).single()).updated_at,'2000-01-01T00:00:00+00:00','server owns update time');
+ // Real database compare-and-swap for the V12 account library, preserving full timestamp precision.
+ const version=check(await a.c.from('world_drafts').select('updated_at').eq('id',id).single()).updated_at;
+ const update=name=>a.c.from('world_drafts').update({layout:{...layout,name}}).eq('id',id).eq('owner_id',a.id).eq('updated_at',version).select('id,layout,updated_at');
+ const outcomes=await Promise.all([update('First editor'),update('Second editor')]);
+ const wins=outcomes.flatMap(check);
+ assert.equal(wins.length,1,'exactly one editor may write the opened revision');
+ assert.notEqual(wins[0].updated_at,version);
+ assert.deepEqual(check(await a.c.from('world_drafts').select('id,layout,updated_at').eq('id',id).single()),wins[0]);
+ assert.deepEqual(check(await a.c.from('world_drafts').delete().eq('id',id).eq('owner_id',a.id).eq('updated_at',version).select('id')),[],'stale editor cannot delete the newer draft');
+ assert.deepEqual(check(await b.c.from('world_drafts').update({layout}).eq('id',id).eq('owner_id',a.id).eq('updated_at',wins[0].updated_at).select('id')),[],'revision knowledge is not permission');
+ assert.equal(check(await a.c.from('world_drafts').update({layout}).eq('id',id).eq('owner_id',a.id).eq('updated_at',wins[0].updated_at).select('id')).length,1);
+
  assert.equal(check(await b.c.from('world_drafts').select('id').eq('id',id)).length,0);
  assert.equal(check(await b.c.from('world_drafts').delete().eq('id',id).select('id')).length,0);
  assert.ok((await b.c.from('world_drafts').insert({...row,id:crypto.randomUUID()})).error);
