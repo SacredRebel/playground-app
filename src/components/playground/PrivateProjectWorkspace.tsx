@@ -26,7 +26,7 @@ function ReadCollection<T extends {id:string}>({title,projectId,load,render}:{ti
  {rows.length===50&&<button className={control} onClick={()=>setAfter(rows[49].id)}>Next page</button>}</div>
  </section>;
 }
-function ProjectEditor({project,onSaved}:{project?:Project;onSaved:(id:string)=>void}){
+function ProjectEditor({project,onSaved,onClose}:{project?:Project;onSaved:(id:string)=>void;onClose:()=>void}){
  const {state,run}=usePrivateProjectOperation<Project>();
  const check=usePrivateProjectOperation<Project>();
  const [title,setTitle]=useState(project?.title??'');
@@ -41,14 +41,17 @@ function ProjectEditor({project,onSaved}:{project?:Project;onSaved:(id:string)=>
  };
  const verify=()=>{if(id)void check.run(s=>s.getProject(id))};
  const known=state.kind==='success'?state.data:check.state.kind==='success'?check.state.data:null;
+ const busy=state.kind==='loading'||check.state.kind==='loading';
+ const close=()=>{if(inFlight.current||busy)return;onClose()};
  return <section className="rounded-xl border p-4 space-y-3"><h2 className="text-lg font-semibold">{project?'Edit project details':'Create a private project'}</h2>
  <form className="space-y-3" onSubmit={save}>
  <label className="block">Project name<input required maxLength={120} value={title} disabled={attempt} onChange={e=>setTitle(e.target.value)} className={control+' block w-full'}/></label>
  <label className="block">Description<textarea maxLength={4000} value={description} disabled={attempt} onChange={e=>setDescription(e.target.value)} className={control+' block w-full'}/></label>
- <button className={control+' bg-primary text-primary-foreground'} disabled={attempt||!title.trim()} type="submit">{project?'Save changes':'Create project'}</button>
+ <div className="flex flex-wrap gap-2"><button className={control+' bg-primary text-primary-foreground'} disabled={attempt||!title.trim()} type="submit">{project?'Save changes':'Create project'}</button>
+ <button type="button" className={control} disabled={busy} onClick={close}>{attempt?'Return and reload':'Cancel'}</button></div>
  </form>
  {attempt&&<><Status state={state}/>{state.kind==='success'?<p role="status">Saved. Open the saved record to continue.</p>:state.kind!=='loading'&&<><p>Do not repeat the write until you check the saved record. An interrupted response may still have saved your changes.</p><button className={control} onClick={verify} disabled={check.state.kind==='loading'}>Check saved record</button><Status state={check.state} empty="No record found in this check. Reload the workspace before any new attempt."/></>}
- {known&&<button className={control} onClick={()=>onSaved(known.id)}>Open saved project</button>}</>}
+ {known&&<button className={control} onClick={()=>onSaved(known.id)}>{state.kind==='success'?'Open saved project':'Open current record'}</button>}</>}
  </section>;
 }
 function Detail({id,onBack}:{id:string;onBack:()=>void}){
@@ -63,7 +66,7 @@ function Detail({id,onBack}:{id:string;onBack:()=>void}){
  <Status state={state} empty="This project is not available."/>
  {p&&<><div className="rounded-xl border p-4 space-y-2"><h2 className="text-2xl font-semibold break-words">{p.title}</h2><p className="whitespace-pre-wrap break-words">{p.description}</p><p className="text-sm text-muted-foreground">{p.archived_at?'Archived':'Active'} · Revision {p.revision}</p>
  {!p.archived_at&&!editing&&<button className={control} onClick={()=>setEditing(true)}>Edit details</button>}</div>
- {editing&&!p.archived_at&&<ProjectEditor key={p.id+':'+p.revision} project={p} onSaved={()=>{setEditing(false);reload()}}/>}
+ {editing&&!p.archived_at&&<ProjectEditor key={p.id+':'+p.revision} project={p} onSaved={()=>{setEditing(false);reload()}} onClose={()=>{setEditing(false);reload();reloadProgress()}}/>}
  <ReadCollection<Task> title="Tasks" load={loadTasks} projectId={id} render={t=><><p className="font-medium">{t.title}</p><p className="whitespace-pre-wrap">{t.description}</p>{t.archived_at&&<p>Archived</p>}</>}/>
  <ReadCollection<Log> title="Project journal" load={loadLogs} projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
  <section className="rounded-xl border p-4"><h2 className="text-lg font-semibold">Verified contribution</h2><Status state={progress.state} empty="No verified progress available."/>
@@ -79,8 +82,8 @@ function Workspace(){
  const rows=state.kind==='success'?state.data:[];
  if(selected)return <Detail key={selected} id={selected} onBack={()=>{setSelected(null);reload()}}/>;
  return <section className="space-y-4"><div className="flex flex-wrap gap-2"><button className={control} onClick={()=>setCreating(true)} disabled={creating}>New private project</button><button className={control} onClick={reload}>Reload list</button></div>
- {creating&&<ProjectEditor onSaved={id=>{setCreating(false);setSelected(id)}}/>}
- <Status state={state}/>{rows.length>0&&<ul className="space-y-2">{rows.map(p=><li key={p.id}><button className={control+' block w-full break-words'} onClick={()=>setSelected(p.id)}>{p.title}{p.archived_at?' (archived)':''}</button></li>)}</ul>}
+ {creating&&<ProjectEditor onSaved={id=>{setCreating(false);setSelected(id)}} onClose={()=>{setCreating(false);reload()}}/>}
+ <Status state={state}/>{rows.length>0&&<ul className="space-y-2">{rows.map(p=><li key={p.id}><button className={control+' block w-full break-words'} disabled={creating} onClick={()=>setSelected(p.id)}>{p.title}{p.archived_at?' (archived)':''}</button></li>)}</ul>}
  <div className="flex gap-2">{offset>0&&<button className={control} onClick={()=>setOffset(Math.max(0,offset-50))}>Previous page</button>}{rows.length===50&&<button className={control} onClick={()=>setOffset(offset+50)}>Next page</button>}</div>
  <p className="text-sm text-muted-foreground">Only your account's project records are shown. Legacy maps are separate.</p></section>;
 }
