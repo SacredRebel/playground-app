@@ -61,7 +61,14 @@ function ProgressForAccount(){
   try{
    const before=await backend.auth.getSession();
    if(activeSession.current!==owner||before.error||before.data.session?.access_token!==owner.access_token)return;
-   const result=await backend.from('progression_preferences').upsert({user_id:owner.user.id,leaderboard_opt_in:opt,region},{onConflict:'user_id'}).select('leaderboard_opt_in,region').single();
+   const existing=await backend.from('progression_preferences').select('user_id').eq('user_id',owner.user.id).maybeSingle();
+   if(activeSession.current!==owner)return;
+   if(existing.error)throw Error('Preference not confirmed');
+   const current=await backend.auth.getSession();
+   if(activeSession.current!==owner||current.error||current.data.session?.access_token!==owner.access_token)return;
+   // Existing grants do not allow updating user_id; keep explicit insert/update.
+   const values={leaderboard_opt_in:opt,region};
+   const result=existing.data?await backend.from('progression_preferences').update(values).eq('user_id',owner.user.id).select('leaderboard_opt_in,region').single():await backend.from('progression_preferences').insert({user_id:owner.user.id,...values}).select('leaderboard_opt_in,region').single();
    if(activeSession.current!==owner)return;
    if(result.error||result.data?.leaderboard_opt_in!==opt||result.data?.region!==region)throw Error('Preference not confirmed');
    setReload(n=>n+1);setNotice(opt?'Leaderboard preference saved.':'Leaderboard opt-out saved.');
