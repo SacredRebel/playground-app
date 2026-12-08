@@ -13,13 +13,17 @@ interface MenuDrawerProps {
   onClose: () => void;
 }
 
-const itemClass = 'flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-[var(--pg-text)] outline-none transition-colors hover:bg-white/[.07] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]';
+const itemClass = 'flex min-h-11 w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-[var(--pg-text)] outline-none transition-colors hover:bg-white/[.07] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]';
 const activeClass = ' bg-[color-mix(in_srgb,var(--pg-accent)_10%,transparent)] !text-[var(--pg-accent)] ring-1 ring-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)]';
 
 const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
   const { role } = useIdentity();
   const { still } = useInterfaceTheme();
   const groups = menu(role, FINANCE_PAGES);
+  // One compact entry per intention, with every other destination retained below.
+  const primaryPaths = ['/home', '/explore', '/missions', '/create', '/progress'];
+  const primary = groups.flatMap(g => g.items.filter(item => primaryPaths.includes(item.path)).map(item => ({ item, intention: g.label })));
+  const secondary = groups.map(g => ({ ...g, items: g.items.filter(item => !primaryPaths.includes(item.path)) })).filter(g => g.items.length > 0);
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -52,13 +56,28 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
             <div className="p-5">
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-2xl font-bold tracking-wide text-[var(--pg-accent)]">Playground</h2>
-                <button onClick={onClose} aria-label="Close menu" className="rounded-full p-2 text-[var(--pg-text)] transition-colors hover:bg-white/10">
+                <button onClick={onClose} aria-label="Close menu" className="grid min-h-11 min-w-11 place-items-center rounded-full p-2 text-[var(--pg-text)] transition-colors hover:bg-white/10">
                   <X size={20} />
                 </button>
               </div>
               <div className="space-y-4">
-                {groups.map((g, i) => (
-                  <nav key={i} aria-label={g.label ?? (i ? 'More' : 'Primary destinations')} className={i ? 'pt-2' : ''}>
+                <nav aria-label="Primary destinations">
+                  <ul className="space-y-0.5">
+                    {primary.map(({ item, intention }) => (
+                      <li key={item.path}>
+                        <Link to={item.path} onClick={onClose} aria-current={pathname === item.path ? 'page' : undefined} className={itemClass + (pathname === item.path ? activeClass : '')}>
+                          <span className="text-xl" aria-hidden><Glyph e={item.emoji}/></span>
+                          <span className="min-w-0">
+                            <span className="block font-medium">{intention ?? item.label}</span>
+                            <span className="block text-xs text-[color-mix(in_srgb,var(--pg-text)_60%,transparent)]">{item.detail}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+                {secondary.map((g, i) => (
+                  <nav key={i} aria-label={g.label ? `${g.label} — more tools` : 'More tools'} className={i ? 'pt-2' : ''}>
                     {g.label && <p className="px-4 pb-1 text-sm text-[color-mix(in_srgb,var(--pg-accent)_80%,transparent)]">{g.label}</p>}
                     <ul className="space-y-0.5">
                       {g.items.map(item => (
