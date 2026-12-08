@@ -3,7 +3,7 @@ import {backend} from '../../lib/playground/client';
 import {parseCommunityEvents,type CommunityEvent} from '../../lib/playground/community-events-read';
 import {Button} from '../ui/button';
 
-type ReadState = {kind:'loading'|'unavailable'} | {kind:'ready';events:CommunityEvent[]};
+type ReadState = {kind:'loading'} | {kind:'unavailable'} | {kind:'ready';events:CommunityEvent[]};
 const formatNames = {online:'Online',in_world:'In world',in_person:'In person'} as const;
 const dateFormat = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 
