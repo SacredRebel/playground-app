@@ -43,6 +43,70 @@ try {
       if(label==='assetStudio'){await page.getByRole('heading',{name:'Human & world asset studio'}).waitFor();await page.getByRole('button',{name:/Gathering space · modular colonnade/}).click();assert.match(await page.getByLabel('Asset production prompt').inputValue(),/sandstone colonnade/);await page.getByLabel('Source and license reviewed').check();await page.getByText(/1 \/ 7 self-reviewed/).waitFor();}
       if(label==='dashboard'){await page.getByRole('heading',{name:'Your Playground dashboard'}).waitFor();await page.getByText('Local preview — accounts are not connected').waitFor();await page.getByRole('link',{name:/Connect inbox/}).waitFor();assert.equal(await page.getByRole('heading',{name:'Authorized review tools'}).count(),0);}
       if(label==='worldBuilder'){await page.getByRole('heading',{name:'World Builder'}).waitFor();await page.getByLabel('World name').fill('Browser garden');await page.getByRole('button',{name:'Save on this device'}).click();await page.getByText('Saved on this device.',{exact:true}).waitFor();await page.reload();await page.getByText('Browser garden',{exact:true}).waitFor();await page.getByRole('button',{name:'Enter',exact:true}).first().click();await page.getByRole('heading',{name:'Explore Browser garden'}).waitFor();await page.getByRole('button',{name:'Move East'}).click();await page.getByRole('button',{name:'Return to editor'}).click();const exportButton=page.getByRole('button',{name:'Export concept GLB'});await exportButton.waitFor({state:'visible'});let glb;try{[glb]=await Promise.all([page.waitForEvent('download'),exportButton.click(),page.getByText('Concept GLB exported; not construction geometry.',{exact:true}).waitFor()]);}catch(error){await page.screenshot({path:'artifacts/phase1/'+name+'-world-builder-export-failure.png'});const statuses=await page.getByRole('status').allTextContents();throw new Error('World Builder GLB export did not complete: '+statuses.join(' | '),{cause:error});}const path=await glb.path();const bytes=await readFile(path);assert.equal(bytes.readUInt32LE(0),0x46546c67);assert.equal(bytes.readUInt32LE(4),2);assert.equal(bytes.readUInt32LE(8),bytes.length);await page.getByRole('checkbox',{name:/I have rights to this model/}).check();await page.getByLabel('Import environment GLB').setInputFiles({name:'fixture.glb',mimeType:'model/gltf-binary',buffer:bytes});await page.getByText('Model imported for temple.',{exact:true}).waitFor({timeout:30000});await page.getByRole('button',{name:'Walk through this world'}).click();await page.getByRole('heading',{name:/Explore Example community layout/}).waitFor();await page.getByRole('button',{name:'Return to editor'}).click();await page.getByRole('button',{name:'Remove imported asset'}).click();}
+      if(label==='worldBuilder'){
+        const started=Date.now();
+        page.once('dialog',d=>d.accept());
+        await page.getByRole('button',{name:'Start Personal home',exact:true}).click();
+        const editor=page.locator('#world-editor');
+        await editor.getByText('4 / 40 objects',{exact:true}).waitFor();
+        const selected=editor.getByLabel('Selected asset');
+        await editor.getByRole('button',{name:'Duplicate object'}).click();
+        assert.equal(await selected.locator('option').count(),5);
+        await editor.getByRole('button',{name:'Undo',exact:true}).click();
+        assert.equal(await selected.locator('option').count(),4);
+        await editor.getByRole('button',{name:'Redo',exact:true}).click();
+        assert.equal(await selected.locator('option').count(),5);
+        await editor.getByRole('button',{name:'Remove selected asset'}).click();
+        assert.equal(await selected.locator('option').count(),4);
+        await editor.getByRole('button',{name:'Undo',exact:true}).click();
+        assert.equal(await selected.locator('option').count(),5);
+        await editor.getByLabel('Asset type').selectOption('garden');
+        await editor.getByRole('button',{name:'Add asset',exact:true}).click();
+        assert.equal(await selected.locator('option').count(),6);
+        const move=editor.getByLabel('Left / right',{exact:true});
+        await move.focus();await move.press('ArrowRight');
+        assert.equal(Number(await move.inputValue()),1);
+        await editor.getByLabel('Turn (degrees)',{exact:true}).press('ArrowRight');
+        await editor.getByLabel('Size',{exact:true}).press('ArrowRight');
+        await editor.getByLabel('World name').fill('V17 guided test');
+        await editor.getByRole('button',{name:'Place on ground'}).click();
+        assert.equal(await editor.getByRole('button',{name:'Place on ground'}).getAttribute('aria-pressed'),'true');
+        await editor.getByRole('button',{name:'Cancel placement'}).click();
+        const jsonDownload=page.waitForEvent('download');
+        await editor.getByRole('button',{name:'Export layout JSON'}).click();
+        const savedBytes=await readFile(await (await jsonDownload).path());
+        const layout=JSON.parse(savedBytes.toString('utf8'));
+        assert.equal(layout.status,'concept_only');assert.equal(layout.pieces.length,6);
+        assert.deepEqual(layout.pieces.at(-1),{id:layout.pieces.at(-1).id,kind:'garden',x:1,z:0,rotation:15,scale:1.1});
+        await editor.scrollIntoViewIfNeeded();
+        await page.screenshot({path:'artifacts/phase1/'+name+'-v17-creator-edit.png'});
+        await editor.getByRole('button',{name:'Preview on foot'}).click();
+        const walk=page.getByRole('heading',{name:'Explore V17 guided test',exact:true}).locator('..');
+        await walk.waitFor();
+        const position=walk.getByRole('status');const before=await position.textContent();
+        await walk.getByRole('button',{name:'Move East'}).click();
+        assert.notEqual(await position.textContent(),before);
+        await page.screenshot({path:'artifacts/phase1/'+name+'-v17-creator-walk.png'});
+        await walk.getByRole('button',{name:'Return to editor'}).click();
+        const library=page.locator('#world-library');
+        await library.getByRole('button',{name:'Save on this device'}).click();
+        await library.getByText('Saved on this device.',{exact:true}).waitFor();
+        await page.reload();
+        const row=library.getByText('V17 guided test',{exact:true}).locator('..');
+        await row.getByRole('button',{name:'Edit',exact:true}).click();
+        assert.equal(await editor.getByLabel('World name').inputValue(),'V17 guided test');
+        assert.equal(await editor.getByLabel('Selected asset').locator('option').count(),6);
+        const reexport=page.waitForEvent('download');await editor.getByRole('button',{name:'Export layout JSON'}).click();
+        assert.deepEqual(JSON.parse((await readFile(await (await reexport).path())).toString('utf8')),layout);
+        page.once('dialog',d=>d.accept());
+        await editor.getByLabel('Import layout').setInputFiles({name:'copy.json',mimeType:'application/json',buffer:savedBytes});
+        await editor.getByText('Concept layout imported as a new draft. Existing account copy is unchanged.',{exact:true}).waitFor();
+        await editor.getByLabel('World name').fill('V17 imported copy');
+        await library.getByRole('button',{name:'Save on this device'}).click();
+        await library.getByText('V17 imported copy',{exact:true}).waitFor();
+        await library.getByText('V17 guided test',{exact:true}).waitFor();
+        console.log('V17 synthetic device creation, movement, reload, export and import copy',name,Date.now()-started,'ms; not a human timing');
+      }
       if (label==='settings') { await page.getByRole('tab',{name:'Connections'}).click(); await page.getByRole('button',{name:'Remove legacy browser credentials'}).waitFor(); }
       if (label==='account') { await page.getByRole('heading',{name:'Your Playground identity'}).waitFor(); await page.getByText(/Preview mode — accounts are not connected/).waitFor(); }
       if (label==='privacy') await page.getByRole('heading',{name:'Privacy & terms — draft'}).waitFor();
