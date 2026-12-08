@@ -10,7 +10,7 @@ const record=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&
 export function parseVerifiedProgress(raw:unknown):VerifiedProgress|null{
  if(!record(raw))return null;
  const {verifiedXp,rank,badges,skills,streak,distinctDays,completedCount,activeCount}=raw;
- if(!count(verifiedXp)||!count(streak)||!count(distinctDays)||!count(completedCount)||!count(activeCount)||rank!==rankFor(verifiedXp)||streak>distinctDays||distinctDays>completedCount)return null;
+ if(!count(verifiedXp)||!count(streak)||!count(distinctDays)||!count(completedCount)||!count(activeCount)||typeof rank!=='string'||rank!==rankFor(verifiedXp)||streak>distinctDays||distinctDays>completedCount)return null;
  if(!Array.isArray(badges)||!badges.every((b):b is string=>typeof b==='string'&&b.trim().length>0)||new Set(badges).size!==badges.length||!record(skills))return null;
  const entries=Object.entries(skills);
  if(entries.some(([k,v])=>!/^[a-z][a-z0-9_-]{0,63}$/.test(k)||!count(v)||v>completedCount))return null;
