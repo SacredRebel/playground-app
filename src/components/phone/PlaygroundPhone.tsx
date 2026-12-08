@@ -25,7 +25,7 @@ const card='rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_25%,tr
 
 // Over a world, pages open in a new tab so the world keeps running.
 function Go({to,inWorld,children}:{to:string;inWorld:boolean;children:ReactNode}){
- return <Link to={to} target={inWorld?'_blank':undefined} className={'flex min-h-11 items-center justify-center rounded-full bg-[var(--pg-accent)] px-4 text-sm font-medium text-[var(--pg-on-accent)] '+ring}>{children}{inWorld?' ↗':''}</Link>;
+ return <Link to={to} target={inWorld?'_blank':undefined} rel={inWorld?'noopener noreferrer':undefined} className={'flex min-h-11 items-center justify-center rounded-full bg-[var(--pg-accent)] px-4 text-sm font-medium text-[var(--pg-on-accent)] '+ring}>{children}{inWorld?' ↗':''}</Link>;
 }
 
 function Today({inWorld}:{inWorld:boolean}){
@@ -60,7 +60,7 @@ function Projects({inWorld}:{inWorld:boolean}){
 
 function Evolve({inWorld}:{inWorld:boolean}){
  const {data,signedIn,error}=useVerifiedProgress();
- return <><div className={card}><h3 className="font-semibold">Virtual gameplay</h3><p className="text-sm">Achievements are saved by the world on this device. No verified XP.</p><Go to="/worlds" inWorld={inWorld}>Explore worlds</Go></div><div className={card}><h3 className="font-semibold">Private personal development</h3><p className="text-sm">Your own goals and practice. No XP or public ranking.</p><Go to="/higher-self/practice" inWorld={inWorld}>Goals and practice</Go></div><div className={card}><h3 className="font-semibold">Independently verified contributions</h3><p role="status" className="text-sm">{data?data.verifiedXp.toLocaleString()+' verified XP · '+data.completedCount+' verified missions':error?'Verified progress unavailable.':signedIn?'Loading verified progress…':'Sign in to see verified progress.'}</p><Go to="/progress" inWorld={inWorld}>Explore all six paths</Go></div></>;
+ return <><div className={card}><h3 className="font-semibold">Virtual gameplay</h3><p className="text-sm">Where supported, world achievements are saved on this device. They never award verified XP.</p><Go to="/worlds" inWorld={inWorld}>Explore worlds</Go></div><div className={card}><h3 className="font-semibold">Private personal development</h3><p className="text-sm">Your own goals and practice. No XP or public ranking.</p><Go to="/higher-self/practice" inWorld={inWorld}>Goals and practice</Go></div><div className={card}><h3 className="font-semibold">Independently verified contributions</h3><p role="status" className="text-sm">{data?data.verifiedXp.toLocaleString()+' verified XP · '+data.completedCount+' verified '+(data.completedCount===1?'mission':'missions'):error?'Verified progress unavailable.':signedIn?'Loading verified progress…':'Sign in to see verified progress.'}</p><Go to="/progress" inWorld={inWorld}>Explore all six paths</Go></div></>;
 }
 
 function Screen({app,inWorld}:{app:PhoneApp;inWorld:boolean}){

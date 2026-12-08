@@ -101,8 +101,58 @@ try{
   const instance=check(await service.from('mission_instances').select('id').eq('participant',participant.id).eq('mission_id',missionId).single());
   check(await a.rpc('assign_review',{p_instance:instance.id,p_reviewer:steward.id}));
   await signIn(review,steward);await review.goto(app+'/steward-review');await review.getByRole('button',{name:missionId+' · submitted · revision 1'}).click();await review.getByRole('button',{name:'View private photo, if attached'}).click();await review.getByRole('img',{name:'Private submitted evidence'}).waitFor();await shot(review,'06-steward-evidence');await review.getByLabel('Review reason').fill('Independent synthetic fixture review; criteria satisfied.');await review.getByRole('button',{name:'verified',exact:true}).click();await review.getByText('Saved.',{exact:true}).waitFor();await shot(review,'07-approved');
-  await page.goto(app+'/progress');await page.getByText(/First Step/).waitFor();await page.getByText(new RegExp(' · '+mission.xp+' XP')).first().waitFor();await shot(page,'08-progress');
-  await page.goto(app+'/account');await page.getByText('Local journey fixture '+device,{exact:true}).waitFor();await page.getByText('First Step · '+mission.xp.toLocaleString()+' verified XP',{exact:true}).waitFor();await shot(page,'09-profile');
+  // Verify the actual canonical total on both surfaces, using the new explicit verified-XP label.
+  const verifiedLabel=new RegExp(' · '+mission.xp+' verified XP
+  await openCommunity(page,device);await page.getByText('Your mission status: verified',{exact:true}).waitFor();await shot(page,'10-community-progress');
+  assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);
+  // The same browser must not retain the prior account's XP or private practice after logout.
+  await page.goto(app+'/account');
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await page.getByRole('button',{name:'Send sign-in link'}).waitFor();
+  await page.goto(app+'/progress');
+  await page.getByRole('link',{name:'Sign in',exact:true}).first().waitFor();
+  assert.equal(await page.getByText(verifiedLabel).count(),0);
+  const other=await account();
+  await signIn(page,other);
+  await page.goto(app+'/progress');
+  await page.getByText(/Seed · 0 verified XP$/).waitFor();
+  assert.equal(await page.getByText(verifiedLabel).count(),0);
+  await page.goto(app+'/higher-self/practice');
+  await page.getByRole('region',{name:'Personal goals and daily practice'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Read for ten minutes · active'}).count(),0);
+  await page.goto(app+'/account');
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await page.getByRole('button',{name:'Send sign-in link'}).waitFor();
+  await signIn(page,participant);
+  await page.goto(app+'/progress');await page.getByText(verifiedLabel).first().waitFor();
+  assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);
+  await shot(page,'11-reloaded-own-progress');
+  console.log('PASS V17 same-browser logout, second account zero XP, private practice isolation and original-account recovery',device);
+  assert.equal(errors.length,0,'Unexpected uncaught browser error');await context.close();await staffContext.close();console.log('PASS authenticated participant/steward browser journey',device);
+ }
+}finally{await browser.close();/* Disposable database is discarded by the existing CI cleanup. */}
+);
+  await page.goto(app+'/dashboard');
+  await page.getByRole('link',{name:'Evolve',exact:true}).click();
+  await page.getByText(/First Step/).waitFor();
+  await page.getByText(verifiedLabel).first().waitFor();
+  const paths=page.getByRole('region',{name:'Your evolution paths'});
+  for(const name of ['Learning','Creativity','Regeneration','Community','Personal practice','Exploration'])await paths.getByRole('heading',{name,exact:true}).waitFor();
+  await shot(page,'08-progress');
+  await page.reload();
+  await page.getByText(verifiedLabel).first().waitFor();
+  await page.goto(app+'/account');await page.getByText('Local journey fixture '+device,{exact:true}).waitFor();await page.getByText(verifiedLabel).first().waitFor();await shot(page,'09-profile');
+  // Open the existing holographic phone from the home room; preserve the world and practice split.
+  await page.goto(app+'/home');await page.getByTestId('home-room').waitFor();
+  await page.keyboard.press('p');
+  const phone=page.getByRole('dialog',{name:'Playground phone'});
+  await phone.getByRole('button',{name:'Evolve',exact:true}).click();
+  for(const name of ['Virtual gameplay','Private personal development','Independently verified contributions'])await phone.getByRole('heading',{name,exact:true}).waitFor();
+  await phone.getByText(mission.xp+' verified XP · 1 verified mission',{exact:true}).waitFor();
+  await shot(page,'09-evolve-phone');
+  await phone.getByRole('button',{name:'Close the phone'}).click();
+  await phone.waitFor({state:'hidden'});
+  console.log('PASS V17 six paths, exact reviewed XP after reload and holographic phone',device);
   await openCommunity(page,device);await page.getByText('Your mission status: verified',{exact:true}).waitFor();await shot(page,'10-community-progress');
   assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);
   assert.equal(errors.length,0,'Unexpected uncaught browser error');await context.close();await staffContext.close();console.log('PASS authenticated participant/steward browser journey',device);

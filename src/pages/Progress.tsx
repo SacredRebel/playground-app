@@ -26,7 +26,7 @@ function Ring({xp,rank}:{xp:number;rank:string}){
    <circle cx="64" cy="64" r={r} fill="none" strokeWidth="9" stroke="color-mix(in srgb, var(--pg-text) 12%, transparent)"/>
    <circle cx="64" cy="64" r={r} fill="none" strokeWidth="9" strokeLinecap="round" stroke="var(--pg-accent)" strokeDasharray={round} strokeDashoffset={round*(1-rankFraction(xp))} style={{filter:'drop-shadow(0 0 6px var(--pg-accent))'}}/>
   </svg>
-  <div className="absolute inset-0 flex flex-col items-center justify-center"><span aria-hidden className="text-4xl">{rankEmoji[level]}</span><span className="text-sm font-semibold">{rank} · {xp.toLocaleString()} XP</span></div>
+  <div className="absolute inset-0 flex flex-col items-center justify-center"><span aria-hidden className="text-4xl">{rankEmoji[level]}</span><span className="text-sm font-semibold">{rank} · {xp.toLocaleString()} verified XP</span></div>
  </div>
 }
 
