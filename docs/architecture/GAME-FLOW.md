@@ -87,10 +87,14 @@ The host accepts a request only from the framed window, from its exact origin, f
 
 ### What a surface receives
 
-The URL fragment, which never reaches a server, as the character card does today:
+The URL fragment, which never reaches a server. Readable keys, read with `URLSearchParams`: the format the twin already reads (black-mountain-spatial #10).
 
-- `#character=<base64url card v1>` (exists)
-- `&place=<base64url PlaceRef>` (new, optional): open focused on this place.
+- `#character=<base64url card v1>` (exists). The only encoded value.
+- `&from=<door>` (new): who sent the player, for the surface's Back link: `playground`, `worlds` or `lemuria`.
+- One place key (new, optional), named after the place's kind: `&zone=D`, `&parcel=<APN>`, `&bench=<id>`, `&building=<id>` or `&spot=<id>`. The address already says which community and surface; the key and its value are the rest of the `PlaceRef` (section 6).
+- A surface's own keys pass through untouched, such as the twin's `&quest=water` and `&view=siting`.
+
+Example: `…/twin/#character=<card>&from=playground&zone=D`. Opened from its public link, the same twin reads `#from=playground&zone=D`.
 
 ## 5. Community card v2
 
@@ -121,14 +125,15 @@ type PlaceRef = {
   community: string;                 // 'lemuria'
   surface: 'map' | 'world';
   surfaceId: string;                 // 'black-mountain' or 'sanctuary'
-  kind: 'territory' | 'parcel' | 'bench' | 'building' | 'spot';
+  kind: 'zone' | 'parcel' | 'bench' | 'building' | 'spot';  // zones = the twin's territories A–R
   id: string;                        // 'D', an APN, a bench id, a spot id
 };
 ```
 
-- **Each surface publishes its own places** as one JSON list (`places_url` on the card): id, kind, name, and where the camera goes. The twin already has the ids: territories A–R, the 63 APNs, benches and buildings. Worlds lists its spots.
+- **In a URL a place is its kind and id**, such as `zone=D` (section 4). The structured form travels only in `navigate.v1` and in missions.
+- **Each surface publishes its own places** as one JSON list (`places_url` on the card): id, kind, name, and where the camera goes. The twin already has the ids: zones (territories) A–R, the 63 APNs, benches and buildings. Worlds lists its spots.
 - **Places are virtual.** They point into a surface, never at a real-world position someone should travel to. AGENTS.md rule 7 stands: no mission sends a person onto Black Mountain Ranch or any private land.
-- **Gated places stay gated.** Territory G has no place and no mission.
+- **Gated places stay gated.** Territory G has no place and no mission; `zone=G` opens its gated note and flies nowhere, as the twin does in #10.
 - **Unknown places fail softly.** If a surface does not know a place, it opens at its usual start and says the place is not available.
 
 ## 7. Missions on the land
@@ -179,10 +184,10 @@ Each task is its own PR with exact-head CI, screenshots at 390 px and desktop, a
 1. From the globe: tap Lemuria → Enter → walk to the Black Mountain world → "Walk the real-ground map" opens the twin **in the same frame**, with the Playground bar, in the player's colour.
 2. The phone opens over the twin and pauses it; closing it resumes.
 3. Back returns to the Black Mountain world, then to the globe.
-4. A mission with `place: lemuria/map/black-mountain/territory/D` shows Show me, which opens the twin focused on territory D.
+4. A mission with `place: lemuria/map/black-mountain/zone/D` shows Show me, which opens the twin focused on zone D (`#…&from=playground&zone=D`).
 5. A request for an unknown target or from a wrong origin is refused, and nothing moves.
 6. The twin and Worlds still work on their own public links.
-7. No identity, email or token appears in any URL; the fragment holds only the character card and the place.
+7. No identity, email or token appears in any URL; the fragment holds only the character card, where the player came from and the place.
 8. Screenshots at 390 px and desktop of every step, in the PRs.
 
 ## 12. Open for Paul
