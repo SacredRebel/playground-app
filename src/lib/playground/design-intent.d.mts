@@ -1,0 +1,11 @@
+import type {Draft,Kind} from './world-builder';
+export type DesignProposal={operation:'add';kind:Kind;x:number;z:number}|{operation:'move';x:number;z:number}|{operation:'rotate';rotation:number}|{operation:'scale';scale:number}|{operation:'remove'};
+export type TrustedDesignContext={workspaceId:string;sessionEpoch:string;revision:number;selectedId?:string;newId?:string;now:number;canEdit:boolean;draft:Draft};
+export type DraftCodec={validateDraft:(value:unknown)=>value is Draft;cleanDraft:(draft:Draft)=>Draft};
+export type DesignPreview={readonly operation:DesignProposal['operation'];readonly target:string;readonly summary:string;readonly before:Readonly<Draft>;readonly after:Readonly<Draft>;readonly expectedRevision:number;readonly permission:'edit-current-concept';readonly warning:string};
+type Unavailable={kind:'unavailable'};
+export type ReadyDesignEdit={kind:'ready-local-edit';draft:Draft;audit:Readonly<{operation:DesignProposal['operation'];target:string;workspaceId:string;expectedRevision:number;confirmedAt:number}>};
+export type DesignConfirmation={kind:'awaiting-user';preview:DesignPreview;expiresAt:number;cancel():void;takeAfterUserConfirmation(current:TrustedDesignContext):ReadyDesignEdit|Unavailable};
+export function parseDesignIntent(input:unknown):DesignProposal|null;
+export function parseDesignProposal(json:unknown):Readonly<DesignProposal>|null;
+export function bindDesignPreview(proposalJson:unknown,ctx:TrustedDesignContext,codec:DraftCodec):DesignConfirmation|Unavailable;
