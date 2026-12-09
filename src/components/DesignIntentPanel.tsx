@@ -10,7 +10,7 @@ export function DesignIntentPanel({draft,selected,revision,onApply}:{draft:Draft
  const [input,setInput]=useState(''),[preview,setPreview]=useState<DesignPreview|null>(null),[notice,setNotice]=useState('');
  const target=draft.pieces.find(p=>p.id===selected);
  const prepare=()=>{const result=prepareDesign(draft,selected,input,'asset-'+crypto.randomUUID(),revision);setPreview(result.ok?result.preview:null);setNotice(result.ok?'Review the proposed change before applying.':result.reason)};
- const apply=()=>{if(!preview)return;const result=applyDesign(draft,preview,revision,true);if(!result.ok){setNotice(result.reason);setPreview(null);return}onApply(result.preview);setPreview(null);setNotice('Applied to the current concept only. Use Undo in the layout editor to reverse it, or save explicitly in My worlds.');};
+ const apply=()=>{if(!preview)return;const result=applyDesign(draft,preview,revision,true);if(!result.ok){setNotice(result.reason);setPreview(null);return}onApply(result.preview);setPreview(null);setNotice('Change submitted to the local editor. Check the layout; use Undo to reverse it or save explicitly in My worlds.');};
  const old=preview?.before.pieces.find(p=>p.id===preview.operation.target),next=preview?.after.pieces.find(p=>p.id===preview.operation.target);
  return <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="design-intention-title">
   <h2 id="design-intention-title" className="text-lg font-semibold">Describe a design change</h2>
