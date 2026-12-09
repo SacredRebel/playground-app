@@ -60,6 +60,7 @@ try {
         await request.fill('rotate selected to '+targetTurn+' degrees');
         await assistant.getByRole('button',{name:'Preview request'}).click();
         await assistant.getByText(/Turn .* from .* to/).waitFor();
+        await assistant.getByRole('heading',{name:'Compare before and after'}).waitFor();
         assert.equal(Number(await turn.inputValue()),initialTurn);
         await assistant.scrollIntoViewIfNeeded();
         await page.screenshot({path:'artifacts/phase1/'+name+'-v19-design-preview.png'});
@@ -80,6 +81,9 @@ try {
         await assistant.getByText(/separate reviewed production tool/).waitFor();
         assert.equal(await assistant.getByRole('button',{name:'Apply to draft'}).count(),0);
         await assistant.getByRole('button',{name:'Discard preview'}).click();
+        await assistant.getByRole('button',{name:'Prepare review brief'}).click();
+        await assistant.getByRole('heading',{name:'Concept review brief'}).waitFor();
+        assert.equal(await assistant.getByRole('button',{name:'Apply to draft'}).count(),0);
         assert.equal(await selected.locator('option').count(),4);
         console.log('V19 local design preview, explicit apply, undo, stale context and unsupported operation',name);
 

@@ -58,5 +58,13 @@ export function createDesignIntentEngine(validateDraft,cleanDraft){
   if(!validateDraft(draft)||entry.selected!==selected||entry.revision!==revision||entry.base!==snapshot(draft))return {kind:'conflict',message:'The layout or selection changed. Preview again.'};
   return {kind:'success',draft:cleanDraft(entry.next),message:'Applied to this concept draft. Undo is available. Save separately.'};
  }
- return {preview,apply};
+ function inspect(proposal,draft,selected,revision){
+  const entry=proposal&&issued.get(proposal);
+  if(!entry||!validateDraft(draft)||entry.selected!==selected||entry.revision!==revision||entry.base!==snapshot(draft))return null;
+  const id=proposal.operation.id;
+  const before=draft.pieces.find(p=>p.id===id),after=entry.next.pieces.find(p=>p.id===id);
+  return {before:before?{...before}:null,after:after?{...after}:null,layout:cleanDraft(entry.next)};
+ }
+ function discard(proposal){return !!proposal&&issued.delete(proposal)}
+ return {preview,apply,inspect,discard};
 }
