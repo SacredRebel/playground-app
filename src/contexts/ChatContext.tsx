@@ -1,98 +1,45 @@
-
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-
-interface Message {
-  id: string;
-  text: string;
-  isUser: boolean;
-  timestamp: Date;
-}
+import React, {createContext,useContext,useState,useMemo,useRef,useLayoutEffect,useCallback} from 'react';
+import {useIdentity} from './IdentityContext';
+import {createChatState,visibleChatState,updateChatState,type ChatAction,type ChatMessage} from '../lib/playground/chat-session.mjs';
 
 interface ChatContextType {
-  messages: Message[];
-  isExpanded: boolean;
-  isProcessing: boolean;
-  addMessage: (text: string, isUser: boolean) => void;
-  setIsExpanded: (expanded: boolean) => void;
-  setIsProcessing: (processing: boolean) => void;
-  clearMessages: () => void;
+ messages:ChatMessage[];
+ isExpanded:boolean;
+ isProcessing:boolean;
+ addMessage:(text:string,isUser:boolean)=>void;
+ setIsExpanded:(expanded:boolean)=>void;
+ setIsProcessing:(processing:boolean)=>void;
+ clearMessages:()=>void;
 }
+const ChatContext=createContext<ChatContextType|undefined>(undefined);
 
-const ChatContext = createContext<ChatContextType | undefined>(undefined);
-
-export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-
-  // Load messages from localStorage on mount
-  useEffect(() => {
-    const savedMessages = localStorage.getItem('chat-messages');
-    const savedExpanded = localStorage.getItem('chat-expanded');
-    
-    if (savedMessages) {
-      try {
-        const parsed = JSON.parse(savedMessages) as (Omit<Message, 'timestamp'> & {timestamp: string})[];
-        // Convert timestamp strings back to Date objects
-        const messagesWithDates = parsed.map((msg) => ({
-          ...msg,
-          timestamp: new Date(msg.timestamp)
-        }));
-        setMessages(messagesWithDates);
-      } catch (error) {
-        console.error('Error parsing saved messages:', error);
-      }
-    }
-
-    if (savedExpanded) {
-      setIsExpanded(savedExpanded === 'true');
-    }
-  }, []);
-
-  // Save messages to localStorage whenever they change
-  useEffect(() => {
-    localStorage.setItem('chat-messages', JSON.stringify(messages));
-  }, [messages]);
-
-  // Save expanded state to localStorage
-  useEffect(() => {
-    localStorage.setItem('chat-expanded', isExpanded.toString());
-  }, [isExpanded]);
-
-  const addMessage = (text: string, isUser: boolean) => {
-    const newMessage: Message = {
-      id: Date.now().toString() + Math.random(),
-      text,
-      isUser,
-      timestamp: new Date()
-    };
-    setMessages(prev => [...prev, newMessage]);
-  };
-
-  const clearMessages = () => {
-    setMessages([]);
-    localStorage.removeItem('chat-messages');
-  };
-
-  return (
-    <ChatContext.Provider value={{
-      messages,
-      isExpanded,
-      isProcessing,
-      addMessage,
-      setIsExpanded,
-      setIsProcessing,
-      clearMessages
-    }}>
-      {children}
-    </ChatContext.Provider>
-  );
+export const ChatProvider:React.FC<{children:React.ReactNode}>=({children})=>{
+ const {session,loading}=useIdentity();
+ const userId=session?.user.id??null,token=session?.access_token??null;
+ // New object for every committed identity/session transition, even A -> B -> A.
+ // Do not persist tokens, account IDs or transcripts. Do not import ambiguous legacy chat.
+ const scope=useMemo(()=>({userId,authenticated:Boolean(token),loading}),[userId,token,loading]);
+ const active=useRef(scope);
+ const [state,setState]=useState(()=>createChatState(scope));
+ useLayoutEffect(()=>{
+  active.current=scope;
+  setState(previous=>previous.scope===scope?previous:createChatState(scope));
+ },[scope]);
+ const commit=useCallback((action:ChatAction)=>{
+  if(active.current!==scope||scope.loading)return;
+  setState(previous=>updateChatState(previous,scope,action));
+ },[scope]);
+ const view=visibleChatState(state,scope);
+ const addMessage=(text:string,isUser:boolean)=>commit({type:'message',message:{id:Date.now().toString()+Math.random(),text,isUser,timestamp:new Date()}});
+ return <ChatContext.Provider value={{
+  messages:view.messages,isExpanded:view.isExpanded,isProcessing:view.isProcessing,
+  addMessage,setIsExpanded:value=>commit({type:'expanded',value}),
+  setIsProcessing:value=>commit({type:'processing',value}),clearMessages:()=>commit({type:'clear'})
+ }}>{children}</ChatContext.Provider>;
 };
 
-export const useChat = () => {
-  const context = useContext(ChatContext);
-  if (context === undefined) {
-    throw new Error('useChat must be used within a ChatProvider');
-  }
-  return context;
+export const useChat=()=>{
+ const context=useContext(ChatContext);
+ if(context===undefined)throw new Error('useChat must be used within a ChatProvider');
+ return context;
 };
