@@ -1,5 +1,10 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-08 UTC — G1 game-flow draft (Paul's side → everyone)
+
+- New `docs/architecture/GAME-FLOW.md`, a **draft for Paul's approval**: the ride from first run to a mission at Black Mountain and back, the six seams between apps, one frame and one bar, the proposed `playground.navigate.v1` (surface asks, host decides), card v2 fields, `PlaceRef`, `MissionDetail.place?`, and who builds what in G2. Docs only; no code, schema file, migration or deployment.
+- Do not build against it until Paul approves it in the PR. PLAYGROUND-GAME.md still wins where they disagree.
+
 ## 2026-12-06 UTC — V10.1 B-09 UI wiring (Claude → Paul)
 
 - Base: main `26624a7` (#103 merged at exact head `9fb79b7`). Branch `feat/b09-account-character-ui`: consented account character on the existing Avatar System (no new screen). Opt-in per account and device; saving writes only stock body, bounded preset and listed eye colour; without consent the account columns are never touched; "Remove from my account" clears them. New device with consent and no local body adopts the account copy; a differing local choice is only replaced by an explicit "Use account character here". World entry reads `my_portable_character_card_v1` only with consent, re-validates it client-side, aborts on account switch/logout/unmount or after 4 s and falls back to the device card. Load and save use account-bound request tickets so stale answers never land after a switch. A server without B-09 is detected (42703/PGRST204/PGRST202) and the UI says storage is not switched on; nothing breaks.
