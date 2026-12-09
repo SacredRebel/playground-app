@@ -106,6 +106,34 @@ try {
         await library.getByText('V17 imported copy',{exact:true}).waitFor();
         await library.getByText('V17 guided test',{exact:true}).waitFor();
         console.log('V17 synthetic device creation, movement, reload, export and import copy',name,Date.now()-started,'ms; not a human timing');
+        // V19: the same editor, no model/provider call. A preview must not mutate its draft.
+        const intent=page.getByRole('region',{name:'Describe a design change'});
+        const objects=editor.getByLabel('Selected asset').locator('option');
+        const prior=await objects.count();
+        await intent.getByRole('button',{name:'Add a garden at 3 5',exact:true}).click();
+        await intent.getByRole('button',{name:'Preview change'}).click();
+        await intent.getByRole('heading',{name:'Before and after — concept comparison'}).waitFor();
+        assert.equal(await objects.count(),prior);
+        await intent.scrollIntoViewIfNeeded();
+        await page.screenshot({path:'artifacts/phase1/'+name+'-v19-design-preview.png'});
+        await intent.getByRole('button',{name:'Apply to current concept'}).click();
+        assert.equal(await objects.count(),prior+1);
+        await editor.getByRole('button',{name:'Undo',exact:true}).click();
+        assert.equal(await objects.count(),prior);
+        await editor.getByRole('button',{name:'Redo',exact:true}).click();
+        assert.equal(await objects.count(),prior+1);
+        await intent.getByRole('button',{name:'Add a garden at 3 5',exact:true}).click();
+        await intent.getByRole('button',{name:'Preview change'}).click();
+        await editor.getByLabel('World name').fill('V19 changed revision');
+        await intent.getByRole('button',{name:'Apply to current concept'}).click();
+        await intent.getByRole('status').getByText(/layout changed or confirmation is missing/).waitFor();
+        assert.equal(await objects.count(),prior+1);
+        await intent.getByLabel('What would you like to change?').fill('Run Blender Python and publish');
+        await intent.getByRole('button',{name:'Preview change'}).click();
+        await intent.getByRole('status').getByText(/supports add, move, turn and resize only/).waitFor();
+        assert.equal(await intent.getByRole('button',{name:'Apply to current concept'}).count(),0);
+        console.log('V19 preview, explicit apply, undo/redo, stale revision and unsupported action browser fixture',name);
+
       }
       if (label==='settings') { await page.getByRole('tab',{name:'Connections'}).click(); await page.getByRole('button',{name:'Remove legacy browser credentials'}).waitFor(); }
       if (label==='account') { await page.getByRole('heading',{name:'Your Playground identity'}).waitFor(); await page.getByText(/Preview mode — accounts are not connected/).waitFor(); }
