@@ -11,7 +11,7 @@ export type DesignPreview={intention:string;operation:DesignOperation;permission
 export type PreviewResult={ok:true;preview:DesignPreview}|{ok:false;reason:string};
 const fail=(reason:string):PreviewResult=>({ok:false,reason});
 const numeric='(-?\\d+(?:\\.\\d+)?)';
-const pair=numeric+'\\s*,?\\s+'+numeric;
+const pair=numeric+'(?:\\s*,\\s*|\\s+)'+numeric;
 const addPattern=new RegExp('^add (?:a )?(temple|garden|water|home|learning) at '+pair+'$','i');
 const movePattern=new RegExp('^move (?:the )?selected(?: object)? to '+pair+'$','i');
 const rotatePattern=new RegExp('^(?:turn|rotate) (?:the )?selected(?: object)? to '+numeric+'(?: degrees?)?$','i');
@@ -21,7 +21,7 @@ const identity=(d:Draft)=>JSON.stringify(cleanDraft(d));
 export function prepareDesign(draft:Draft,selected:string,input:string,newId:string,workspaceRevision:number):PreviewResult{
  if(!validateDraft(draft))return fail('Finish or repair the current layout before requesting a change.');
  if(typeof input!=='string'||input.length>160||!Number.isSafeInteger(workspaceRevision)||workspaceRevision<0)return fail('Use one short design request.');
- const text=input.trim();if(!text||/[\r\n]/.test(text))return fail('Use one short design request.');
+ const text=input.trim();if(!text||/[\r\n]/.test(input))return fail('Use one short design request.');
  const before=cleanDraft(draft);let op:DesignOperation;let after:Draft;
  const add=text.match(addPattern),move=text.match(movePattern),rotate=text.match(rotatePattern),scale=text.match(scalePattern);
  if(add){
@@ -45,7 +45,7 @@ export function prepareDesign(draft:Draft,selected:string,input:string,newId:str
 // Recompute from the current validated draft; never trust an externally supplied after snapshot.
 // The caller must pass an explicit local user confirmation. Persistence remains in WorldLibrary.
 export function applyDesign(draft:Draft,preview:DesignPreview,workspaceRevision:number,confirmed:boolean):PreviewResult{
- if(!confirmed||!validateDraft(draft)||preview.workspaceRevision!==workspaceRevision||identity(draft)!==preview.baseRevision)return fail('The layout changed or confirmation is missing. Prepare a fresh preview.');
+ if(!confirmed||!preview||typeof preview!=='object'||!preview.operation||typeof preview.operation.target!=='string'||!validateDraft(draft)||preview.workspaceRevision!==workspaceRevision||identity(draft)!==preview.baseRevision)return fail('The layout changed or confirmation is missing. Prepare a fresh preview.');
  const checked=prepareDesign(draft,preview.operation.target,preview.intention,preview.operation.target,workspaceRevision);
  if(!checked.ok)return checked;
  if(JSON.stringify(checked.preview)!==JSON.stringify(preview))return fail('The preview no longer matches the reviewed change. Prepare it again.');
