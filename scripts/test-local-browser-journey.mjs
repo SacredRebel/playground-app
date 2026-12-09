@@ -121,6 +121,29 @@ try{
   await page.getByRole('button',{name:editedName,exact:true}).waitFor();
   assert.equal(check(await service.from('project_records_v1').select('id').eq('owner_id',participant.id)).length,1);
   console.log('PASS private workspace cancel, create, reload, lost-response recovery and exactly one revision',device);
+  // User-mediated spatial proposal file; no cross-origin access, no new table.
+  const spatial={schema:1,kind:'local-design-proposal',authority:'proposal',property:'black-mountain',source_generated:'2026-12-08',source_sha256:'a'.repeat(64),scenario:'phase-1',object:{id:'estate-1',type:'estate_home',scenario:'phase-1'},object_scope:'snapshot-only; not a permanent registry reference',idea:'Compare courtyard options',created_at:'2026-12-08T21:00:00.000Z',status:'unsubmitted'};
+  const file=page.getByLabel('Local proposal JSON');
+  const upload=record=>file.setInputFiles({name:'proposal.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(record))});
+  await upload({...spatial,authority:'verified'});await page.getByRole('alert').filter({hasText:'Nothing was saved.'}).waitFor();
+  await upload(spatial);await page.getByText(/Source SHA-256 \(file supplied; NOT independently verified\)/).waitFor();
+  assert.equal(check(await service.from('project_records_v1').select('id').eq('owner_id',participant.id)).length,1);
+  await page.getByRole('button',{name:'Use proposal in new private project'}).click();
+  assert.equal(await page.getByLabel('Project name').inputValue(),'Design proposal — black-mountain');
+  assert.match(await page.getByLabel('Description',{exact:true}).inputValue(),/Compare courtyard options/);
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.equal(check(await service.from('project_records_v1').select('id').eq('owner_id',participant.id)).length,1);
+  await upload(spatial);await page.getByRole('button',{name:'Use proposal in new private project'}).click();
+  await page.getByRole('button',{name:'Create project',exact:true}).click();
+  await page.getByRole('button',{name:'Open saved project',exact:true}).click();
+  await page.getByRole('heading',{name:'Design proposal — black-mountain',exact:true}).waitFor();
+  await shot(page,'02-spatial-proposal-saved');
+  await page.reload();await page.getByRole('button',{name:'Design proposal — black-mountain',exact:true}).click();
+  await page.getByRole('heading',{name:'Design proposal — black-mountain',exact:true}).waitFor();
+  await page.getByText(/Compare courtyard options/).waitFor();
+  assert.equal(check(await service.from('project_records_v1').select('id').eq('owner_id',participant.id)).length,2);
+  console.log('PASS local spatial proposal preview, cancel, explicit save and reopen',device);
+
 
   await openCommunity(page,device);
   await page.getByRole('button',{name:'Join community',exact:true}).click();await page.getByText('Joined · private account membership only.').waitFor();await shot(page,'03-community');
@@ -174,6 +197,9 @@ try{
   assert.equal(await page.getByText(verifiedLabel).count(),0);
   const other=await account();
   await signIn(page,other);
+  await page.goto(app+'/projects');
+  await page.getByText('Nothing saved yet.',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Design proposal — black-mountain',exact:true}).count(),0);
   await page.goto(app+'/progress');
   await page.getByText(/Seed · 0 verified XP$/).waitFor();
   assert.equal(await page.getByText(verifiedLabel).count(),0);
