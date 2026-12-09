@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useState,useRef,type FormEvent,type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
+import {prepareSpatialProposal,type SpatialProposalPreview} from '../../lib/playground/spatial-proposal.mjs';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {usePrivateProjectOperation} from '../../hooks/usePrivateProjectOperation';
 import type {OperationState,Project,Task,Log,Progress,PrivateProjectService,Result} from '../../lib/playground/private-project-service.mjs';
@@ -26,11 +27,11 @@ function ReadCollection<T extends {id:string}>({title,projectId,load,render}:{ti
  {rows.length===50&&<button className={control} onClick={()=>setAfter(rows[49].id)}>Next page</button>}</div>
  </section>;
 }
-function ProjectEditor({project,onSaved,onClose}:{project?:Project;onSaved:(id:string)=>void;onClose:()=>void}){
+function ProjectEditor({project,initial,onSaved,onClose}:{project?:Project;initial?:SpatialProposalPreview;onSaved:(id:string)=>void;onClose:()=>void}){
  const {state,run}=usePrivateProjectOperation<Project>();
  const check=usePrivateProjectOperation<Project>();
- const [title,setTitle]=useState(project?.title??'');
- const [description,setDescription]=useState(project?.description??'');
+ const [title,setTitle]=useState(project?.title??initial?.title??'');
+ const [description,setDescription]=useState(project?.description??initial?.description??'');
  const [attempt,setAttempt]=useState(false);
  const [id,setId]=useState<string|null>(project?.id??null);
  const inFlight=useRef(false);
@@ -77,12 +78,28 @@ function Detail({id,onBack}:{id:string;onBack:()=>void}){
 function Workspace(){
  const {state,run}=usePrivateProjectOperation<Project[]>();
  const [offset,setOffset]=useState(0),[selected,setSelected]=useState<string|null>(null),[creating,setCreating]=useState(false);
+ const [proposal,setProposal]=useState<SpatialProposalPreview|undefined>();
+ const [importError,setImportError]=useState('');
+ const importEpoch=useRef(0);
+ useEffect(()=>()=>{importEpoch.current++},[]);
+ async function loadProposal(file:File|undefined){
+  const epoch=++importEpoch.current;setProposal(undefined);setImportError('');
+  if(!file)return;
+  if(file.size>16384){setImportError('Choose a proposal JSON file under 16 KB.');return}
+  try{
+   const result=prepareSpatialProposal(await file.text());
+   if(importEpoch.current!==epoch)return;
+   if(result.kind==='invalid'){setImportError(result.message);return}
+   setProposal(result);
+  }catch{if(importEpoch.current===epoch)setImportError('Unable to read the local proposal. Nothing was saved.')}
+ }
  const reload=useCallback(()=>void run(s=>s.listProjects(offset)),[run,offset]);
  useEffect(reload,[reload]);
  const rows=state.kind==='success'?state.data:[];
  if(selected)return <Detail key={selected} id={selected} onBack={()=>{setSelected(null);reload()}}/>;
- return <section className="space-y-4"><div className="flex flex-wrap gap-2"><button className={control} onClick={()=>setCreating(true)} disabled={creating}>New private project</button><button className={control} onClick={reload}>Reload list</button></div>
- {creating&&<ProjectEditor onSaved={id=>{setCreating(false);setSelected(id)}} onClose={()=>{setCreating(false);reload()}}/>}
+ return <section className="space-y-4"><div className="flex flex-wrap gap-2"><button className={control} onClick={()=>{importEpoch.current++;setProposal(undefined);setImportError('');setCreating(true)}} disabled={creating}>New private project</button><button className={control} onClick={reload}>Reload list</button></div>
+ {!creating&&<section className="rounded-xl border p-4 space-y-2"><h2 className="font-semibold">Bring a local design proposal</h2><p className="text-sm text-muted-foreground">Select the downloaded proposal JSON from a community explorer. File metadata is unverified. No geometry, registry association or permissions are imported. Nothing uploads until you explicitly create your private project.</p><label className="block">Local proposal JSON<input type="file" accept=".json,application/json" className={control+' block w-full'} onChange={e=>{void loadProposal(e.target.files?.[0]);e.target.value=''}}/></label>{importError&&<p role="alert">{importError}</p>}{proposal&&<><p className="whitespace-pre-wrap break-words text-sm">{proposal.description}</p><div className="flex flex-wrap gap-2"><button className={control} onClick={()=>{importEpoch.current++;setCreating(true)}}>Use proposal in new private project</button><button className={control} onClick={()=>{importEpoch.current++;setProposal(undefined)}}>Discard proposal</button></div></>}</section>}
+ {creating&&<ProjectEditor initial={proposal} onSaved={id=>{setCreating(false);setProposal(undefined);setSelected(id)}} onClose={()=>{setCreating(false);setProposal(undefined);reload()}}/>}
  <Status state={state}/>{rows.length>0&&<ul className="space-y-2">{rows.map(p=><li key={p.id}><button className={control+' block w-full break-words'} disabled={creating} onClick={()=>setSelected(p.id)}>{p.title}{p.archived_at?' (archived)':''}</button></li>)}</ul>}
  <div className="flex gap-2">{offset>0&&<button className={control} onClick={()=>setOffset(Math.max(0,offset-50))}>Previous page</button>}{rows.length===50&&<button className={control} onClick={()=>setOffset(offset+50)}>Next page</button>}</div>
  <p className="text-sm text-muted-foreground">Only your account's project records are shown. Legacy maps are separate.</p></section>;
