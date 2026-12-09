@@ -1,0 +1,11 @@
+# V19 local design intentions — review candidate
+Uses existing World Builder Draft v1, validation, history and account save CAS. The local command parser is deterministic, not a connected model. No data leaves the browser. The panel describes the selected local object and prepares a non-persisted project brief; existing design review supplies draft mission links. One issued preview is bound to the current layout snapshot, selection and local edit generation, then consumed on apply. A stale or unissued preview cannot apply. Changes are one undoable layout edit; existing explicit save persists the draft under current ownership/revision rules. No edits to original GLBs or source assets.
+
+| Operation | Required permission | Validated inputs | Confirmation and recovery |
+|---|---|---|---|
+| describe / prepare project plan | current local draft | valid Draft v1; selected object if present | read only; refresh context |
+| add | current local draft edit | supported kind, bounded position, 40 object cap, coarse footprint check | issued preview; explicit apply; undo |
+| move / rotate / resize | current local draft edit | exact selected ID; bounds; coarse footprint check for move/resize | issued preview; explicit apply; undo |
+| save | existing WorldLibrary only | current account/owner and revision as already implemented | separate existing user action; CAS conflict reload |
+
+Proposed future review gates, not approved permissions: separate provider-specific consent and operation authorization using B-13 consent policy, no unrestricted shell/Blender/filesystem/DB. For rooms, furniture, materials, terrain and lighting, use existing production prompts until owner-reviewed asset commands, asset rights and sandboxed Blender execution exist. Cross-origin scene context needs reviewed world-owned public projection with provenance/scenario and origin/session binding; never send private project data across origins. Project task persistence requires #116/#117 owner acceptance and existing typed private operations; no new graph schema. Collaboration ACL and publication remain blocked. Educational content requires reviewed references and canonical published-mission eligibility; no fabricated outcomes, XP or land rights.
