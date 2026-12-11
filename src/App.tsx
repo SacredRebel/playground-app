@@ -2,6 +2,9 @@ import Connect from './pages/Connect';
 import AssetStudio from './pages/AssetStudio';
 import MemberDashboard from './pages/MemberDashboard';
 import WorldBuilder from './pages/WorldBuilder';
+import Guide from './pages/Guide';
+import Pathways from './pages/Pathways';
+import Residences from './pages/Residences';
 
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -105,6 +108,9 @@ function AppRoutes() {
         <Route path="/enter/:communityId" element={<EnterWorld />} />
         <Route path="/avatar" element={<Avatar />} />
         {/* Explore merges Explore Worlds, Communities and the Community portal; the old URLs open it with a preset view. */}
+        <Route path="/explore/black-mountain" element={<Residences />} />
+        <Route path="/pathways" element={<Pathways />} />
+        <Route path="/guide" element={<Guide />} />
         {["/explore", "/worlds", "/communities", "/portal"].map(path => <Route key={path} path={path} element={<Explore />} />)}
         <Route path="/node/:id" element={<NodeCardRoute />} />
         {["/world-portal", "/play", "/activity-studio", "/community-design", "/build-future-earth", "/spatial", "/regenerate", "/worlds/*"].map(path => <Route key={path} path={path} element={<Navigate to="/node/lemuria" replace />} />)}

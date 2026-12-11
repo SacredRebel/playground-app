@@ -13,10 +13,13 @@ import {useVerifiedProgress} from '../../hooks/useVerifiedProgress';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {FINANCE_PAGES} from '../../lib/flags';
 import {chooseNextAction} from '../../lib/playground/next-action';
+import {PersonalGuide} from '../guide/PersonalGuide';
+import {paths as higherSelfPaths} from '../../lib/playground/higher-self';
 
 export const phoneApps=[
- {id:'today',label:'Today',emoji:'☀️'},{id:'globe',label:'Globe',emoji:'🌍'},{id:'missions',label:'Missions',emoji:'🌱'},{id:'projects',label:'Projects',emoji:'📋'},
- {id:'evolve',label:'Evolve',emoji:'✨'},{id:'messages',label:'Messages',emoji:'🔗'},{id:'wallet',label:'Wallet',emoji:'👛'},{id:'settings',label:'Settings',emoji:'⚙️'},
+ {id:'today',label:'Home',emoji:'🏠'},{id:'globe',label:'Globe',emoji:'🌍'},{id:'communities',label:'Communities',emoji:'🏡'},{id:'missions',label:'Missions',emoji:'🌱'},
+ {id:'projects',label:'Projects',emoji:'📋'},{id:'evolve',label:'Higher Self',emoji:'✨'},{id:'guide',label:'Guide',emoji:'🧭'},{id:'character',label:'Character',emoji:'👤'},
+ {id:'messages',label:'Messages',emoji:'🔗'},{id:'wallet',label:'Wallet',emoji:'👛'},{id:'settings',label:'Settings',emoji:'⚙️'},
 ] as const;
 export type PhoneApp=typeof phoneApps[number]['id'];
 
@@ -55,22 +58,49 @@ function Missions({inWorld}:{inWorld:boolean}){
 }
 
 function Projects({inWorld}:{inWorld:boolean}){
- return <><EmptyState emoji="📋" title="Projects">Open the project workspace. Legacy project boards are not shown as private account data here.</EmptyState><Go to="/projects" inWorld={inWorld}>Open Projects</Go><Go to="/create" inWorld={inWorld}>Explore creation tools</Go></>;
+ return <><EmptyState emoji="📋" title="Projects">Open the project workspace. Legacy project boards are not shown as private account data here.</EmptyState><Go to="/projects" inWorld={inWorld}>Open Projects</Go><Go to="/world-builder#world-library" inWorld={inWorld}>Reopen my worlds</Go><Go to="/explore/black-mountain" inWorld={inWorld}>Start from a residence concept</Go></>;
+}
+
+function Communities({inWorld}:{inWorld:boolean}){
+ const memberships=useMyCommunities();const {session}=useIdentity();
+ return <>
+  <div className={card}><h3 className="font-semibold">🏡 Your communities</h3>{!session?<p className="text-sm text-muted-foreground">Sign in to see the communities you joined. You can explore every community as a guest.</p>
+   :memberships.loading?<p role="status" className="text-sm">Loading…</p>:memberships.error?<p role="status" className="text-sm">Membership status unavailable.</p>
+   :memberships.data.length?<ul className="space-y-1">{memberships.data.map(m=><li key={m.id}><Link className={'inline-flex min-h-11 items-center underline '+ring} target={inWorld?'_blank':undefined} rel={inWorld?'noopener noreferrer':undefined} to={'/node/'+m.id}>{m.name}</Link></li>)}</ul>:<p className="text-sm text-muted-foreground">None joined yet.</p>}</div>
+  <div className={card}><h3 className="font-semibold">⛰️ Black Mountain · concept</h3><p className="text-sm text-muted-foreground">Ten conceptual residences for the proposed Lemuria headquarters.</p></div>
+  <Go to="/explore/black-mountain" inWorld={inWorld}>Inspect the residences</Go>
+  <Go to="/explore" inWorld={inWorld}>Explore all communities</Go>
+ </>;
+}
+
+function Character({inWorld}:{inWorld:boolean}){
+ const {value,loading,error,signedIn}=useHigherSelf();
+ const swatch=(c:string,label:string)=><span className="inline-flex items-center gap-1 text-xs"><span aria-hidden className="inline-block h-4 w-4 rounded-full border" style={{background:c}}/>{label}</span>;
+ return <>
+  <div className={card}><h3 className="font-semibold">{loading?'Loading your character…':value.name||'Your character'}</h3>
+   {error?<p role="status" className="text-sm">Your character could not be loaded.</p>:<div className="flex flex-wrap gap-3 pt-1">{swatch(value.skin,'Skin')}{swatch(value.outfit,'Outfit')}{swatch(value.hair,'Hair')}</div>}
+   <p className="text-sm text-muted-foreground">Path: {higherSelfPaths.find(x=>x.id===value.path)?.label??'not chosen'} · {signedIn?'saved with your account where you consented':'saved on this device'}</p></div>
+  <p className="text-xs text-muted-foreground">Worlds receive only your body and colours, never your name or account.</p>
+  <Go to="/avatar" inWorld={inWorld}>Change appearance in the studio</Go>
+ </>;
 }
 
 function Evolve({inWorld}:{inWorld:boolean}){
- const {data,signedIn,error}=useVerifiedProgress();
- return <><div className={card}><h3 className="font-semibold">Virtual gameplay</h3><p className="text-sm">Where supported, world achievements are saved on this device. They never award verified XP.</p><Go to="/worlds" inWorld={inWorld}>Explore worlds</Go></div><div className={card}><h3 className="font-semibold">Private personal development</h3><p className="text-sm">Your own goals and practice. No XP or public ranking.</p><Go to="/higher-self/practice" inWorld={inWorld}>Goals and practice</Go></div><div className={card}><h3 className="font-semibold">Independently verified contributions</h3><p role="status" className="text-sm">{data?data.verifiedXp.toLocaleString()+' verified XP · '+data.completedCount+' verified '+(data.completedCount===1?'mission':'missions'):error?'Verified progress unavailable.':signedIn?'Loading verified progress…':'Sign in to see verified progress.'}</p><Go to="/progress" inWorld={inWorld}>Explore all six paths</Go></div></>;
+ const {data,signedIn,error}=useVerifiedProgress();const {value}=useHigherSelf();
+ return <><div className={card}><h3 className="font-semibold">✨ {value.name||'Your Higher Self'}</h3><p className="text-sm">Who you are becoming: your goals, practice and learning pathways.</p><Go to="/pathways" inWorld={inWorld}>Learning pathways</Go></div><div className={card}><h3 className="font-semibold">Virtual gameplay</h3><p className="text-sm">Where supported, world achievements are saved on this device. They never award verified XP.</p><Go to="/worlds" inWorld={inWorld}>Explore worlds</Go></div><div className={card}><h3 className="font-semibold">Private personal development</h3><p className="text-sm">Your own goals and practice. No XP or public ranking.</p><Go to="/higher-self/practice" inWorld={inWorld}>Goals and practice</Go></div><div className={card}><h3 className="font-semibold">Independently verified contributions</h3><p role="status" className="text-sm">{data?data.verifiedXp.toLocaleString()+' verified XP · '+data.completedCount+' verified '+(data.completedCount===1?'mission':'missions'):error?'Verified progress unavailable.':signedIn?'Loading verified progress…':'Sign in to see verified progress.'}</p><Go to="/progress" inWorld={inWorld}>Explore all six paths</Go></div></>;
 }
 
 function Screen({app,inWorld}:{app:PhoneApp;inWorld:boolean}){
  if(app==='today')return <Today inWorld={inWorld}/>;
+ if(app==='communities')return <Communities inWorld={inWorld}/>;
+ if(app==='character')return <Character inWorld={inWorld}/>;
+ if(app==='guide')return <PersonalGuide compact inWorld={inWorld}/>;
  if(app==='evolve')return <Evolve inWorld={inWorld}/>;
  if(app==='missions')return <Missions inWorld={inWorld}/>;
  if(app==='projects')return <Projects inWorld={inWorld}/>;
  if(app==='globe')return <><div className={card+' text-center'}><p aria-hidden className="text-6xl"><Glyph e="🌍"/></p><p className="text-sm text-muted-foreground">Every community on Earth, and the ones that live online.</p></div><Go to="/explore" inWorld={inWorld}>Explore communities and worlds</Go><Go to="/" inWorld={inWorld}>Open the globe</Go></>;
  if(app==='messages')return <><EmptyState emoji="🔗" title="Messages live in Connect">They are not shown on the phone yet.</EmptyState><Go to="/connect" inWorld={inWorld}>Open Connect</Go></>;
- if(app==='wallet')return FINANCE_PAGES?<><EmptyState emoji="👛" title="Test network only">Nothing here is real money.</EmptyState><Go to="/wallet" inWorld={inWorld}>Open the wallet</Go></>:<EmptyState emoji="👛" title="The wallet is not switched on">No balances or tokens are shown until it is.</EmptyState>;
+ if(app==='wallet')return FINANCE_PAGES?<><EmptyState emoji="👛" title="Wallet preview · test network only">Nothing here is real money. No purchases, swaps or transfers.</EmptyState><Go to="/wallet" inWorld={inWorld}>Open the wallet</Go></>:<EmptyState emoji="👛" title="The wallet is not switched on">No balances or tokens are shown until it is.</EmptyState>;
  return <><Go to="/settings" inWorld={inWorld}>Settings</Go><Go to="/avatar" inWorld={inWorld}>My character</Go><Go to="/account" inWorld={inWorld}>Profile and account</Go></>;
 }
 
