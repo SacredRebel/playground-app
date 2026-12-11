@@ -17,7 +17,7 @@ export class SafetyNet extends Component<{resetKey?: string; fallback: (retry: (
 // Inside the app: the header and menu stay, the page says what happened and offers two ways on.
 export function CrashScreen({onRetry}: {onRetry: () => void}) {
   return (
-    <Page width="md" emoji="🌱" eyebrow="Playground" title="Something went wrong on this page" purpose="The rest of Playground still works. Try the page again, or go back Home.">
+    <Page emoji="🌱" eyebrow="Playground" title="Something went wrong on this page" purpose="The rest of Playground still works. Try the page again, or go back Home.">
       <div className="flex flex-wrap gap-3">
         <Button onClick={onRetry}>Try again</Button>
         <Button asChild variant="outline"><Link to="/">Go Home</Link></Button>

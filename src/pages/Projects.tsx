@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { UniversalHeader } from '../components/UniversalHeader';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
@@ -389,10 +388,8 @@ export default function Projects() {
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
-      <UniversalHeader />
-
       {/* Top bar, under the Playground bar */}
-      <div className="fixed top-[4.5rem] sm:top-[5.25rem] inset-x-0 z-40 px-3">
+      <div className="fixed top-3 inset-x-0 z-40 px-3">
         <div className="max-w-5xl mx-auto flex items-center gap-2 bg-card/90 backdrop-blur border rounded-2xl px-3 py-1.5 shadow-sm">
           <h1 className="shrink-0 text-xs uppercase tracking-[.2em] text-primary">Projects</h1>
           <button className="min-h-11 font-semibold truncate flex-1 text-left" onClick={() => setShowProjects(true)}>
@@ -415,7 +412,6 @@ export default function Projects() {
         {!connected && (
           <div className="max-w-5xl mx-auto mt-2 flex items-center gap-2 bg-primary/10 border border-primary/40 text-foreground rounded-2xl px-3 py-2 text-sm">
             <span className="flex-1">Preview: private project storage is not connected.</span>
-            <Button size="sm" variant="outline" onClick={() => navigate('/settings')}>Settings</Button>
           </div>
         )}
       </div>
@@ -423,7 +419,7 @@ export default function Projects() {
       {/* Canvas */}
       <div
         ref={containerRef}
-        className="fixed inset-0 pt-32 overflow-hidden select-none"
+        className="fixed inset-0 pt-20 overflow-hidden select-none"
         style={{ touchAction: 'none', overscrollBehavior: 'none' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

@@ -7,12 +7,10 @@ import {MakeItYours} from '../components/theme/MakeItYours';
 import {useInterfaceTheme} from '../components/theme/InterfaceTheme';
 import {ConnectionsPanel} from '../components/settings/ConnectionsPanel';
 import {deviceData} from '../components/settings/device-data';
-import {useTheme} from '../contexts/ThemeContext';
 import {useSettings} from '../contexts/SettingsContext';
 import {useAvatar} from '../contexts/AvatarContext';
 import {useIdentity} from '../contexts/IdentityContext';
 import {FINANCE_PAGES} from '../lib/flags';
-import {availableModels} from '../services/openrouterService';
 import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
 import {Label} from '../components/ui/label';
@@ -21,7 +19,7 @@ import {Slider} from '../components/ui/slider';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '../components/ui/tabs';
 
 // Every control here either changes something now or says plainly that it is only saved for later.
-const tabs = [['profile', '👤', 'Profile'], ['look', '🎨', 'Make it yours'], ['globe', '🌍', 'Globe'], ['voice', '🎙️', 'Voice'], ['connections', '🔌', 'Connections'], ['data', '🔐', 'Data and privacy'], ['notifications', '🔔', 'Notifications'], ['zomes', '🧩', 'Zomes']];
+const tabs = [['profile', '👤', 'Profile'], ['look', '🎨', 'Make it yours'], ['globe', '🌍', 'Globe'], ['connections', '🔌', 'Connections'], ['data', '🔐', 'Data and privacy'], ['notifications', '🔔', 'Notifications']];
 const RESET_KEYS = ['app-settings', 'playground-avatars', 'playground-github-token', 'playground-openrouter-key', 'playground-openai-key'];
 const select = 'h-11 w-full rounded-md border bg-background px-3';
 
@@ -56,7 +54,6 @@ export default function Settings() {
   const [params, setParams] = useSearchParams();
   const tab = tabs.some(t => t[0] === params.get('tab')) ? params.get('tab')! : 'profile';
   const {settings, updateSetting} = useSettings();
-  const {dark, toggle} = useTheme();
   const {theme, setActive, reset} = useInterfaceTheme();
   const {currentAvatar} = useAvatar();
   const {session, profile} = useIdentity();
@@ -82,14 +79,14 @@ export default function Settings() {
   const deleteDevice = () => { localStorage.clear(); sessionStorage.clear(); window.location.assign('/'); };
 
   return (
-    <Page width="md" emoji="⚙️" eyebrow="Your settings" title="Settings" purpose="Your profile, how Playground looks, how the globe moves, voice, connections, notifications and your data.">
+    <Page emoji="⚙️" eyebrow="Your settings" title="Settings" purpose="Your profile, how Playground looks, how the globe moves, connections, notifications and your data.">
       <Tabs value={tab} onValueChange={v => setParams({tab: v}, {replace: true})}>
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
           {tabs.map(([v, emoji, label]) => <TabsTrigger key={v} value={v} className="min-h-11 gap-1"><span aria-hidden><Glyph e={emoji}/></span>{label}</TabsTrigger>)}
         </TabsList>
 
         <TabsContent value="profile" className="mt-4 space-y-4">
-          <Section emoji="👤" title="Identity" hint="Name and email here are notes kept on this device. Your account profile is on Profile and ID.">
+          <Section emoji="👤" title="Identity" hint="Name and email here are notes kept on this device. Your account profile is on Profile.">
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-2xl">
                 {currentAvatar ? <img src={currentAvatar.url} alt="Your avatar" className="h-full w-full object-cover"/> : <span aria-hidden>{(settings.username[0] ?? '?').toUpperCase()}</span>}
@@ -98,16 +95,15 @@ export default function Settings() {
             </div>
             <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" value={settings.email} onChange={e => updateSetting('email', e.target.value)}/></div>
             <div className="flex flex-wrap gap-2">
-              <Button asChild variant="outline"><Link to="/avatar">Open Avatar Studio</Link></Button>
-              <Button asChild variant="outline"><Link to="/account">Profile and ID</Link></Button>
-              <Button asChild variant="outline"><Link to="/progress">Your evolution</Link></Button>
+              <Button asChild variant="outline"><Link to="/avatar">Character</Link></Button>
+              <Button asChild variant="outline"><Link to="/account">Profile</Link></Button>
+              <Button asChild variant="outline"><Link to="/progress">Earned</Link></Button>
             </div>
           </Section>
         </TabsContent>
 
         <TabsContent value="look" className="mt-4 space-y-5">
           <Section emoji="🌗" title="Comfort">
-            <Toggle id="dark" label="Dark mode" hint="Affects the few panels that do not follow your theme. Your mood below sets the colours." checked={dark} onChange={toggle}/>
             <Toggle id="reduced-motion" label="Reduce motion" hint="Stills animations and the globe’s turning." checked={settings.reducedMotion} onChange={v => updateSetting('reducedMotion', v)}/>
             <Toggle id="high-contrast" label="High contrast" hint="Wears the High Contrast mood. Off returns to Night Gold." checked={theme.id === 'high-contrast'} onChange={v => v ? setActive('high-contrast') : reset()}/>
           </Section>
@@ -127,31 +123,13 @@ export default function Settings() {
           </Section>
         </TabsContent>
 
-        <TabsContent value="voice" className="mt-4">
-          <Section emoji="🎙️" title="Voice agent" hint="The voice assistant is not switched on in this version. These choices are saved on this device for when it is.">
-            <Toggle id="voice" label="Enable voice agent" checked={settings.voiceEnabled} onChange={v => updateSetting('voiceEnabled', v)}/>
-            <label className="block space-y-2 text-sm font-medium">AI model
-              <select className={select} value={settings.aiModel} onChange={e => updateSetting('aiModel', e.target.value)}>{availableModels.map(m => <option key={m.id} value={m.id}>{m.name} — {m.description}</option>)}</select>
-            </label>
-            <Range id="mic" label="Microphone sensitivity" value={settings.micSensitivity} shown={settings.micSensitivity} min={0} max={10} step={1} onChange={v => updateSetting('micSensitivity', v)}/>
-            <label className="block space-y-2 text-sm font-medium">Voice language
-              <select className={select} value={settings.voiceLanguage} onChange={e => updateSetting('voiceLanguage', e.target.value)}>
-                {[['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['es-ES', 'Spanish'], ['fr-FR', 'French'], ['de-DE', 'German']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </label>
-            <Pick label="Personality" value={settings.aiPersonality} options={['friendly', 'professional', 'creative', 'technical']} onChange={v => updateSetting('aiPersonality', v)}/>
-          </Section>
-        </TabsContent>
-
         <TabsContent value="connections" className="mt-4 space-y-4">
           <ConnectionsPanel/>
-          <Section emoji="🔌" title="Services">
+          {FINANCE_PAGES && <Section emoji="🔌" title="Services">
             <ul className="space-y-2">
-              {FINANCE_PAGES && <Row title="MetaMask and Phantom wallets" detail="Connected from your wallet, test network only." end={<Button asChild size="sm" variant="outline"><Link to="/wallet">Open wallet</Link></Button>}/>}
-              <Row title="TradingView" detail="Market data needs a server integration." end="Not connected"/>
-              <Row title="ElevenLabs" detail="Voice synthesis needs a server integration." end="Not connected"/>
+              <Row title="MetaMask and Phantom wallets" detail="Connected from your wallet, test network only." end={<Button asChild size="sm" variant="outline"><Link to="/wallet">Open wallet</Link></Button>}/>
             </ul>
-          </Section>
+          </Section>}
         </TabsContent>
 
         <TabsContent value="data" className="mt-4 space-y-4">
@@ -165,7 +143,7 @@ export default function Settings() {
               <Input id="delete-device" value={confirm} onChange={e => setConfirm(e.target.value)}/>
               <Button className="min-h-11" variant="destructive" disabled={confirm !== 'DELETE'} onClick={deleteDevice}>Delete everything on this device</Button>
             </div>
-            <p className="text-sm">To delete your account itself, use <Link className="underline" to="/account">Profile and ID</Link>.</p>
+            <p className="text-sm">To delete your account itself, use <Link className="underline" to="/account">Profile</Link>.</p>
           </Section>
           <Section emoji="🌱" title="Off means off" hint="Our design rule: when you say off, your data stays on your device.">
             <p className="text-sm">Signed out, your settings, themes, worlds and character stay in this browser. Signed in, what you save to your account goes to Playground’s database. One switch that keeps everything on your device is not built yet.</p>
@@ -179,17 +157,9 @@ export default function Settings() {
         <TabsContent value="notifications" className="mt-4">
           <Section emoji="🔔" title="Notifications" hint="Playground does not send email or push messages yet.">
             <Toggle id="price-alerts" label="Price alerts" hint="Shows your alerts in the trading simulator." checked={settings.priceAlerts} onChange={v => updateSetting('priceAlerts', v)}/>
-            <Toggle id="portfolio-updates" label="Portfolio updates" hint="Saved for later: nothing sends these yet." checked={settings.portfolioUpdates} onChange={v => updateSetting('portfolioUpdates', v)}/>
-            <Toggle id="new-assets" label="New asset notifications" hint="Saved for later: nothing sends these yet." checked={settings.newAssets} onChange={v => updateSetting('newAssets', v)}/>
           </Section>
         </TabsContent>
 
-        <TabsContent value="zomes" className="mt-4">
-          <EmptyState emoji="🧩" title="No Zomes added">
-            <p>Open-source modules you can plug into Playground. Adding and removing them arrives with the Zomes registry.</p>
-            <Button asChild className="mt-3" variant="outline"><Link to="/zomes">See Zomes</Link></Button>
-          </EmptyState>
-        </TabsContent>
       </Tabs>
       <p role="status" className="text-sm">{note}</p>
     </Page>

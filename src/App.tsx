@@ -1,11 +1,11 @@
 
 import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
-import { PageFooter } from "./components/kit/PageFooter";
+import { AppFrame } from "./components/frame/AppFrame";
+import { StaffOnly } from "./components/frame/StaffOnly";
 import { InterfaceThemeProvider } from "./components/theme/InterfaceTheme";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ModalProvider } from "./contexts/ModalContext";
@@ -19,7 +19,6 @@ import { useModal } from "./contexts/ModalContext";
 import { SafetyNet, CrashScreen } from "./components/kit/SafetyNet";
 import { LoadingCards, SceneLoader } from "./components/kit/Status";
 import { ConfirmProvider } from "./components/kit/Confirm";
-import { PageHeader } from "./components/PageHeader";
 
 // Pages load on demand: the first screen no longer waits for every page of the app.
 const Connect = lazy(() => import('./pages/Connect'));
@@ -74,7 +73,6 @@ const App = () => {
             <ModalProvider>
               <TooltipProvider>
                 <Toaster />
-                <Sonner />
                 <ConfirmProvider>
                   <BrowserRouter>
                     <AppRoutes />
@@ -98,7 +96,7 @@ function NightShell() {
   const { pathname, hash } = useLocation();
   useEffect(() => { document.documentElement.classList.add('night'); }, []);
   // A new page starts at its top; a #section link scrolls to that section.
-  useEffect(() => { const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else window.scrollTo(0, 0); }, [pathname, hash]);
+  useEffect(() => { const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else document.getElementById('pg-scroll')?.scrollTo(0, 0); }, [pathname, hash]);
   return null;
 }
 
@@ -106,9 +104,8 @@ function AppRoutes() {
   const { activeId, close } = useModal();
   const { pathname } = useLocation();
 
-  return (
-    <>
-      <NightShell />
+  // A world opened full screen (Walk mode) keeps its own slim bar; every other page sits in the frame.
+  const content = (
       <SafetyNet resetKey={pathname} fallback={retry => <CrashScreen onRetry={retry} />}>
       <Suspense fallback={<RouteLoading />}>
       <Routes>
@@ -130,16 +127,16 @@ function AppRoutes() {
         <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? { pathname: "/wallet", hash: "#assets" } : "/"} replace />} />
         <Route path="/higher-self" element={<Navigate to="/avatar" replace />} />
         <Route path="/higher-self/practice" element={<Practice />} />
-        <Route path="/mission-editor" element={<MissionEditor />} />
+        <Route path="/mission-editor" element={<StaffOnly><MissionEditor /></StaffOnly>} />
         <Route path="/my-missions" element={<MyMissions />} />
-        <Route path="/steward-review" element={<StewardReview />} />
+        <Route path="/steward-review" element={<StaffOnly><StewardReview /></StaffOnly>} />
         <Route path="/progress" element={<Progress />} />
-        <Route path="/challenge-admin" element={<ChallengeAdmin />} />
+        <Route path="/challenge-admin" element={<StaffOnly><ChallengeAdmin /></StaffOnly>} />
         <Route path="/team/:id" element={<CampaignMissions team />} />
         <Route path="/challenges/:id" element={<CampaignMissions />} />
         <Route path="/challenges" element={<WorldChallenges />} />
         <Route path="/land-atlas" element={<LandAtlas />} />
-        <Route path="/community-admin" element={<CommunityAdmin />} />
+        <Route path="/community-admin" element={<StaffOnly><CommunityAdmin /></StaffOnly>} />
         <Route path="/community-applications" element={<CommunityApplications />} />
         <Route path="/missions" element={<Missions />} />
         <Route path="/missions/:id" element={<Missions />} />
@@ -153,13 +150,12 @@ function AppRoutes() {
         <Route path="/style" element={<Style />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      <PageFooter />
       </Suspense>
       {/* the community card has its own quiet wait, so opening it never covers the globe with the loader */}
       {activeId && <Suspense fallback={null}><NodeDetail id={activeId} onClose={close} /></Suspense>}
       </SafetyNet>
-    </>
   );
+  return <><NightShell />{pathname.startsWith('/enter/') ? content : <AppFrame>{content}</AppFrame>}</>;
 }
 
 // While a page's code arrives: the full-screen scenes get the scene loader, every other page its header and soft placeholder cards.
@@ -170,10 +166,7 @@ function RouteLoading() {
   const scene = SCENES.find(([p]) => pathname.startsWith(p));
   if (scene) return <SceneLoader what={scene[1]} />;
   return (
-    <main className="min-h-screen bg-background">
-      <PageHeader />
-      <div className="mx-auto max-w-6xl space-y-5 px-4 pb-10 pt-24"><LoadingCards /></div>
-    </main>
+    <main className="space-y-5 px-4 py-5 sm:px-6 lg:px-8"><LoadingCards /></main>
   );
 }
 

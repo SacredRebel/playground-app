@@ -38,7 +38,7 @@ export default function Explore() {
   const shown = useMemo(() => nodes.filter(n => isKind(n, kind) && (n.name + ' ' + (n.description ?? '')).toLowerCase().includes(q.trim().toLowerCase())), [nodes, kind, q]);
 
   return (
-    <Page width="full" emoji="🌎" eyebrow="Communities and worlds" title="Explore" purpose="Every community and world in one place: as a list, on a map or on the globe. Each community is a map of its own.">
+    <Page emoji="🌎" eyebrow="Communities and worlds" title="Explore" purpose="Every community and world in one place: as a list, on a map or on the globe. Each community is a map of its own.">
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label="View" className="flex flex-wrap gap-2">
           {VIEWS.map(([v, label, e]) => <button key={v} type="button" role="tab" aria-selected={view === v} aria-controls="explore-view" className={PILL + (view === v ? ON : OFF)} onClick={() => set('view', v)}><span aria-hidden><Glyph e={e}/></span>{label}</button>)}

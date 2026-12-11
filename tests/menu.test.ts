@@ -1,26 +1,47 @@
 import {describe,it,expect} from 'vitest';
-import {menu,places,crumbsFor,nextStepFor,footerLinks,placeKey} from '../src/lib/playground/navigation';
+import {readFileSync} from 'node:fs';
+import {matchPath} from 'react-router-dom';
+import {menu,PLACES,placeOf,placesFor,footerLinks} from '../src/lib/playground/navigation';
 import {memberSections,quickLinks} from '../src/lib/playground/member-dashboard';
-describe('unified menu',()=>{
- it("keeps Paul's eight destinations and the platform list, without duplicates",()=>{
+
+// Every route App.tsx declares, read from its source (the single list, arrays of aliases included).
+const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const routes=[...new Set([...app.matchAll(/path="([^"]+)"/g)].map(m=>m[1]).concat(...[...app.matchAll(/\{\[((?:"[^"]+",?\s*)+)\]\.map\(path/g)].map(m=>[...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]))))].filter(p=>p!=='*');
+// The old addresses that only forward to /node/lemuria (their target is checked as a route of its own).
+const forwards=[...app.matchAll(/\{\[((?:"[^"]+",?\s*)+)\]\.map\(path => <Route key=\{path\} path=\{path\} element=\{<Navigate/g)].flatMap(m=>[...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]));
+const lands=(target:string)=>{const path=target.split(/[?#]/)[0];return routes.some(r=>matchPath({path:r,end:true},path))};
+
+describe('the frame: places, tabs and every address',()=>{
+ it('reads the routes from App.tsx',()=>{expect(routes.length).toBeGreaterThan(40);expect(routes).toContain('/missions/:id');expect(routes).toContain('/regenerate')});
+ it('sends every menu, tab, rail and footer target to a real route',()=>{
+  const targets=[...PLACES.flatMap(p=>[p.to,...p.tabs.map(t=>t.to)]),...footerLinks.map(f=>f.path),...[null,'participant','steward'].flatMap(r=>[false,true].flatMap(f=>menu(r,f).flatMap(g=>g.items.map(i=>i.path))))];
+  for(const t of targets)expect(lands(t),t).toBe(true);
+  for(const f of [false,true])for(const t of [...memberSections.map(s=>s.path),...quickLinks(f).map(q=>q.path)])expect(lands(t),t).toBe(true);
+ });
+ it('gives every route a place or a name, never "Page not found"',()=>{
+  expect(forwards).toContain('/regenerate');expect(lands('/node/lemuria')).toBe(true);
+  for(const r of routes){if(r.startsWith('/enter/')||forwards.includes(r))continue;expect(placeOf(r.replace(/:id|:communityId/,'x').replace('/*','/x')).name,r).not.toBe('Page not found')}
+  expect(placeOf('/no-such-page').name).toBe('Page not found');
+ });
+ it('puts each page under the place the plan says',()=>{
+  const at=(p:string)=>{const o=placeOf(p);return [o.place?.id,o.tab?.label]};
+  expect(at('/dashboard')).toEqual(['me','Today']);expect(at('/higher-self/practice')).toEqual(['me','Today']);
+  expect(at('/avatar')).toEqual(['me','Character']);expect(at('/home')).toEqual(['me','Character']);
+  expect(at('/account')).toEqual(['me','Profile']);expect(at('/progress')).toEqual(['me','Earned']);expect(at('/wallet')).toEqual(['me','Earned']);
+  expect(at('/settings')).toEqual(['me','Settings']);expect(at('/missions/abc')).toEqual(['missions','Library']);
+  expect(at('/my-missions')).toEqual(['missions','Mine']);expect(at('/team/t1')).toEqual(['missions','Teams & seasons']);
+  expect(at('/world-builder')).toEqual(['studio','World']);expect(at('/create')).toEqual(['studio','Tools']);expect(at('/projects')).toEqual(['studio','Projects']);
+  expect(at('/steward-review')).toEqual(['steward','Review']);expect(at('/node/lemuria')).toEqual(['world',undefined]);
+ });
+ it('has one entry per place, one name per page, Steward for staff only, no Zomes in the menu',()=>{
   for(const role of [null,'participant','steward','admin'])for(const finance of [false,true]){
-   const items=menu(role,finance).flatMap(g=>g.items);const labels=items.map(i=>i.label);
-   for(const l of ['Globe Home','Avatar System','Explore','Projects','Create & Connect','Tools','Zomes','Settings','Dashboard','Missions','Create & build'])expect(labels).toContain(l);
+   const items=menu(role,finance).flatMap(g=>g.items);
    expect(new Set(items.map(i=>i.path)).size).toBe(items.length);
-   expect(menu(role,finance)[0].items.length).toBeLessThanOrEqual(8);expect(menu(role,finance)[0].items.some(i=>i.label==='Steward')).toBe(false);
-   expect(labels.includes('Wallet')).toBe(finance);expect(labels.includes('Steward')).toBe(role==='steward'||role==='admin');
-  }
- });
- it('gives every page a breadcrumb from Playground and a next step that exists',()=>{
-  for(const k of Object.keys(places)){const path=k.replace(':id','x');const c=crumbsFor(path);expect(c[0]).toEqual({to:'/',label:'Playground'});expect(c.at(-1)!.label).toBe(places[k].label);
-   const n=nextStepFor(path)!;expect(n.to).not.toBe(path);expect(n.to==='/'||placeKey(n.to)).toBeTruthy()}
-  expect(crumbsFor('/node/lemuria','Lemuria').map(c=>c.label)).toEqual(['Playground','Explore','Communities','Lemuria']);
-  expect(placeKey('/missionsx')).toBeNull();
- });
- it('keeps every page within two taps of the Dashboard',()=>{
-  for(const finance of [false,true]){
-   const oneTap=new Set([...memberSections.map(s=>s.path.split('#')[0]),...quickLinks(finance).map(q=>q.path),...footerLinks.map(f=>f.path),...menu(null,finance).flatMap(g=>g.items).map(i=>i.path.split('#')[0])]);
-   for(const [k,p] of Object.entries(places)){if(p.staff||k.includes(':id')||(p.finance&&!finance))continue;expect(oneTap.has(k)||oneTap.has(p.parent??''),k).toBe(true)}
+   expect(new Set(items.map(i=>i.label+i.detail)).size).toBe(items.length);
+   expect(items.some(i=>i.path==='/zomes'||i.path.includes('#'))).toBe(false);
+   expect(items.some(i=>i.path==='/wallet')).toBe(finance);
+   const staff=role==='steward'||role==='admin';
+   expect(placesFor(role).map(p=>p.label)).toEqual(['World','Missions','Me','Studio',...(staff?['Steward']:[])]);
   }
  });
 });

@@ -21,7 +21,7 @@ export default function Style() {
   const [crash, setCrash] = useState(params.get('crash') === '1');
   if (crash) throw new Error('Style page: crash screen demonstration');
   return (
-    <Page emoji="🎨" eyebrow="Brand kit" title="Playground style" purpose="Every shared piece of the Playground interface in one place. Pages use these; nothing here is invented data.">
+    <Page emoji="🎨" eyebrow="Brand kit" title="Style" purpose="Every shared piece of the Playground interface in one place. Pages use these; nothing here is invented data.">
       <Themes />
       <Type />
       <Cards />

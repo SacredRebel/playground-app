@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Page } from '../components/kit/Page';
 import { Glyph } from '../components/theme/Glyph';
@@ -14,8 +13,10 @@ const makers = [
   { to: '/projects', emoji: '📋', name: 'Projects', desc: 'Your projects and boards' },
   { to: '/zomes', emoji: '🧩', name: 'Zomes', desc: 'Holochain modules' },
 ];
-const socialPlatforms = ['Facebook', 'Instagram', 'Twitter', 'LinkedIn', 'TikTok'];
-const studioTools = [
+// One 'Planned' list instead of nine disabled buttons.
+const planned = [
+  ...['Facebook', 'Instagram', 'Twitter', 'LinkedIn', 'TikTok'].map(name => ({ icon: '🔗', name, desc: 'Social posting' })),
+  { icon: '✳️', name: 'Oomph', desc: 'AI-powered content tools' },
   { icon: '📝', name: 'AI Writing Assistant', desc: 'Generate engaging content with AI' },
   { icon: '🎨', name: 'Design Studio', desc: 'Create visual content and graphics' },
   { icon: '📊', name: 'Analytics Dashboard', desc: 'Track performance across platforms' },
@@ -23,8 +24,8 @@ const studioTools = [
 
 export default function Create() {
   return (
-    <Page emoji="🔗" eyebrow="Make and link" title="Create & Connect" purpose="Build worlds and plans here. Social and content integrations are planned for the v2 backend; nothing here is connected yet.">
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <Page emoji="🛠️" eyebrow="Studio" title="Tools" purpose="What you can make today, and the tools and integrations that are planned. Nothing planned is connected yet.">
+      <ul className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
         {makers.map(m => (
           <li key={m.to}><Link to={m.to} className="flex min-h-11 h-full items-center gap-3 rounded-3xl border bg-card p-4 transition hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
             <span className="text-2xl" aria-hidden><Glyph e={m.emoji}/></span>
@@ -33,36 +34,14 @@ export default function Create() {
         ))}
       </ul>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <section className="space-y-3 rounded-3xl border bg-card p-5">
-          <h2 className="flex items-center gap-2 text-lg font-semibold">Social Media Platforms <Badge variant="secondary">Planned</Badge></h2>
-          <ul className="space-y-2">
-            {socialPlatforms.map(name => (
-              <li key={name} className="flex items-center justify-between gap-3 rounded-2xl border p-3">
-                <span className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary/15 text-sm font-bold text-primary" aria-hidden>{name[0]}</span><span className="font-medium">{name}</span></span>
-                <Button variant="outline" disabled title="Integrations arrive with the v2 backend">Coming Soon</Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="space-y-3 rounded-3xl border bg-card p-5 text-center">
-          <h2 className="text-lg font-semibold">Oomph Integration</h2>
-          <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-foreground" aria-hidden>O</div>
-          <h3 className="text-xl font-semibold">Connect to Oomph</h3>
-          <p className="text-muted-foreground">Enhance your content creation with AI-powered tools</p>
-          <Button size="lg" disabled title="Integrations arrive with the v2 backend">Coming Soon</Button>
-        </section>
-      </div>
-
-      <section className="space-y-3 rounded-3xl border bg-card p-5">
-        <h2 className="text-lg font-semibold">Content Creation Studio</h2>
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {studioTools.map(tool => (
-            <li key={tool.name} className="rounded-2xl border p-5 text-center">
-              <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-primary/15 text-xl" aria-hidden><Glyph e={tool.icon}/></span>
-              <h3 className="font-semibold">{tool.name}</h3>
-              <p className="mb-3 text-sm text-muted-foreground">{tool.desc}</p>
-              <Button variant="outline" disabled title="Arrives with the v2 backend">Coming Soon</Button>
+      <section className="space-y-3 rounded-3xl border bg-card p-5" aria-labelledby="planned-title">
+        <h2 id="planned-title" className="flex items-center gap-2 text-lg font-semibold">Planned integrations <Badge variant="secondary">Planned</Badge></h2>
+        <p className="text-sm text-muted-foreground">These arrive with the v2 backend. Nothing here is connected yet.</p>
+        <ul className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
+          {planned.map(p => (
+            <li key={p.name} className="flex items-center gap-3 rounded-2xl border p-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/15 text-primary" aria-hidden><Glyph e={p.icon}/></span>
+              <span className="min-w-0"><span className="block font-medium">{p.name}</span><span className="block text-xs text-muted-foreground">{p.desc}</span></span>
             </li>
           ))}
         </ul>

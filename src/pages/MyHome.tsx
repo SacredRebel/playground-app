@@ -8,7 +8,6 @@ import {Character,useHumanAvatar} from '../character';
 import {FollowCamera,circleBounds,useWalk} from '../character/walk';
 import {BodyChoice} from '../components/avatar/CharacterStudio';
 import {Joystick} from '../components/home/Joystick';
-import {PageHeader} from '../components/PageHeader';
 import {PlaygroundPhone,type PhoneApp} from '../components/phone/PlaygroundPhone';
 import {ringTint,sacredRingTexture} from '../components/globe/sacredRing';
 import {useInterfaceTheme} from '../components/theme/InterfaceTheme';
@@ -60,7 +59,6 @@ export default function MyHome(){
  const covered=phone!==null&&window.matchMedia('(max-width: 639px)').matches;
  const pill='flex min-h-11 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--pg-card)_85%,transparent)] px-4 text-sm font-medium text-[var(--pg-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
  return <main className="bg-background">
-  <PageHeader/>
   <div data-testid="home-room" className="relative h-[100dvh] min-h-[520px] overflow-hidden bg-[radial-gradient(ellipse_90%_60%_at_50%_42%,color-mix(in_srgb,var(--pg-accent)_16%,var(--pg-glow)),var(--pg-card)_55%,var(--pg-bg))]">
    <div className="absolute inset-0" aria-label="Your home in 3D">
     <Canvas dpr={Math.min(1,Math.sqrt(PIXELS/(window.innerWidth*window.innerHeight)))} frameloop={covered?'demand':'always'} camera={{position:[0,2.3,5],fov:42}} gl={{antialias:false,alpha:true,powerPreference:'low-power'}}>

@@ -87,7 +87,7 @@ export default function Wallet() {
   };
 
   return (
-    <Page width="lg" emoji="👛" eyebrow="Test network only" title="Wallet" purpose="Solana devnet · test assets only. No real money or transactions. No keys or seed phrases requested.">
+    <Page emoji="👛" eyebrow="Test network only" title="Wallet" purpose="Solana devnet · test assets only. No real money or transactions. No keys or seed phrases requested.">
       <nav aria-label="Wallet sections" className="flex flex-wrap gap-2">
         {sections.map(([id, label]) => <Button key={id} asChild variant="outline" className="min-h-11"><a href={'#' + id} onClick={e => { e.preventDefault(); document.getElementById(id)?.scrollIntoView(); }}>{label}</a></Button>)}
       </nav>
@@ -102,10 +102,11 @@ export default function Wallet() {
           <label htmlFor="solana-address" className="text-sm">Public Solana address</label>
           <Input id="solana-address" value={address} onChange={e => { setAddress(e.target.value); setBalance(null); setToken(null); setNote(''); }}/>
           <Button disabled={busy || !isSolanaAddress(address.trim())}>Read devnet balance</Button>
+          {!isSolanaAddress(address.trim()) && <p className="text-xs text-muted-foreground">Paste a public Solana devnet address to read its balance.</p>}
         </form>
         {balance !== null && <div className="break-all rounded-2xl border p-4"><p>{balance} devnet SOL</p><p className="text-xs">{checked}</p>{token !== null && <p>Configured test mint: {token}</p>}<Button size="sm" variant="ghost" onClick={() => copy(checked)}>Copy address to receive</Button></div>}
         <p role="status">{note}</p>
-        <div className="flex flex-wrap gap-2"><Button disabled>Transfer / swap disabled</Button><Button disabled variant="outline">Send</Button><Button disabled variant="outline">Bridge</Button></div>
+        <p className="text-sm text-muted-foreground">Transfers, swaps and bridges are not part of this test wallet.</p>
       </Section>
 
       <Section id="tokens" emoji="🪙" title="Tokens" hint="LEMU is the Lemuria community token. It is a test token on devnet, with no money value.">
@@ -150,10 +151,9 @@ export default function Wallet() {
               {list(items[k])}
             </TabsContent>
           ))}
-          <TabsContent value="create" className="grid gap-2 sm:grid-cols-3">
+          <TabsContent value="create" className="grid gap-2 sm:grid-cols-2">
             <Button asChild variant="outline" className="h-auto min-h-11 py-3"><Link to="/world-builder">Build a world</Link></Button>
             <Button asChild variant="outline" className="h-auto min-h-11 py-3"><Link to="/asset-studio">Plan an AI asset</Link></Button>
-            <Button disabled variant="outline" className="h-auto min-h-11 whitespace-normal py-3">Mint an NFT — not available</Button>
           </TabsContent>
         </Tabs>
       </Section>

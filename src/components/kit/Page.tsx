@@ -1,27 +1,23 @@
 import type {ReactNode} from 'react';
-import {PageHeader} from '../PageHeader';
+import {usePageTitle} from '../frame/AppFrame';
 import {Glyph} from '../theme/Glyph';
 
-// The one Playground page: the night-gold shell (colours from the person's theme), the top bar,
-// one heading pattern (eyebrow, h1, one-line purpose) and the page's own sections below.
-const WIDTH = {md: 'max-w-3xl', lg: 'max-w-5xl', xl: 'max-w-6xl', full: 'max-w-7xl'} as const;
-
-export function PageIntro({eyebrow, title, purpose, emoji, children}: {eyebrow: string; title: ReactNode; purpose: ReactNode; emoji?: string; children?: ReactNode}) {
+// The one Playground page, inside the app frame: the page's name goes up into the title row,
+// the one-line purpose and the page's own actions stay here, then its sections fill the width.
+export function PageIntro({title, purpose, children}: {eyebrow?: string; title: ReactNode; purpose: ReactNode; emoji?: string; children?: ReactNode}) {
+  usePageTitle(title);
   return (
-    <header className="relative overflow-hidden rounded-[2rem] bg-card p-6 sm:p-9">
-      <p className="text-xs uppercase tracking-[.2em] text-primary/80">{emoji && <span aria-hidden className="mr-1.5"><Glyph e={emoji}/></span>}{eyebrow}</p>
-      <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">{title}</h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">{purpose}</p>
-      {children && <div className="mt-4 flex flex-wrap items-center gap-2">{children}</div>}
-    </header>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p className="max-w-3xl text-sm text-muted-foreground">{purpose}</p>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </div>
   );
 }
 
-export function Page({width = 'xl', children, ...intro}: {width?: keyof typeof WIDTH; children: ReactNode} & Parameters<typeof PageIntro>[0]) {
+export function Page({children, ...intro}: {children: ReactNode} & Parameters<typeof PageIntro>[0]) {
   return (
     <main className="min-h-screen bg-background">
-      <PageHeader/>
-      <div className={'mx-auto space-y-5 px-4 pb-10 pt-24 ' + WIDTH[width]}>
+      <div className="space-y-5 px-4 py-5 sm:px-6 lg:px-8">
         <PageIntro {...intro}/>
         {children}
       </div>

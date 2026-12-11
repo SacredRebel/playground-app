@@ -16,7 +16,7 @@ import {worldFor,WORLD_INPUT_PROTOCOL,acceptsWorldInputAck,type WorldInputReques
 export default function EnterWorld(){
  const {communityId=''}=useParams();const {session,loading}=useIdentity();
  const world=worldFor(communityId);
- if(!world)return <Page width="md" eyebrow="Worlds" title="No world to walk into" purpose="This community has not opened a world yet." emoji="🌎"><EmptyState emoji="🌎" title="Nothing to enter here"><Link className="underline" to="/explore">Explore communities</Link></EmptyState></Page>;
+ if(!world)return <Page eyebrow="Worlds" title="No world to walk into" purpose="This community has not opened a world yet." emoji="🌎"><EmptyState emoji="🌎" title="Nothing to enter here"><Link className="underline" to="/explore">Explore communities</Link></EmptyState></Page>;
  // Wait for the account before building the card, so the world loads once, with the right colours.
  if(backend&&loading)return <p role="status" className="grid min-h-[100dvh] place-items-center">Opening your world…</p>;
  return <World key={(session?.user.id??'guest')+world.id} {...world}/>;
@@ -74,7 +74,7 @@ function World({id,name,url}:{id:string;name:string;url:string}){
  return <main className="fixed inset-0 flex flex-col bg-background text-foreground">
   <h1 className="sr-only">{title} inside Playground</h1>
   <nav aria-label="Playground bar" className="grid grid-cols-5 gap-1 border-b border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[radial-gradient(120%_200%_at_50%_0%,var(--pg-glow),var(--pg-card))] p-1 sm:mx-auto sm:mt-2 sm:w-[560px] sm:rounded-3xl sm:border">
-   <Link to="/home" className={item}>{label('🏠','Home')}</Link>
+   <Link to="/home" className={item}>{label('🏠','At home')}</Link>
    <button type="button" className={item} onClick={()=>setPhone('today')}>{label('📱','Phone')}</button>
    {FINANCE_PAGES&&<button type="button" className={item} onClick={()=>setPhone('wallet')}>{label('👛','Wallet')}</button>}
    <button type="button" className={item} onClick={()=>setPhone('missions')}>{label('🌱','Missions')}</button>

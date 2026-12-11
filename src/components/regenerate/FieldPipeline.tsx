@@ -69,6 +69,7 @@ function Preparation({mission}: {mission:NonNullable<ReturnType<typeof catalogMi
         try { download('field-preparation-' + mission.id + '.json', fieldPacket(mission, checks, site)); setNotice('Preparation packet saved to this device. It is not evidence or permission.'); }
         catch (e) { setNotice(e instanceof Error ? e.message : 'Could not prepare packet'); }
       }}>Download preparation packet</Button>}
+      {!instance && siteResult.allowed && !(learned && checks.every(Boolean)) && <p className="w-full text-xs text-muted-foreground">Tick every preparation check above to download the packet.</p>}
       {instance && <Button asChild variant="outline"><Link to="/my-missions">Submit or track evidence</Link></Button>}
     </div>
     {notice && <p role="status" className="text-sm">{notice}</p>}

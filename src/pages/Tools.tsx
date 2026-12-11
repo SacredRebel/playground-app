@@ -105,22 +105,20 @@ const hardwareTools = [
     }
   ];
 
-// Status chips use the theme's own colours, so they read on every mood.
-const chip = (status: string) => status === 'Available' ? 'bg-primary/15 text-primary' : status === 'Beta' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground';
+// Every tool here is planned: none of them launches yet, so each says 'Planned' and has no button.
 
 function Column({ title, emoji, tools }: { title: string; emoji: string; tools: typeof softwareTools }) {
   return (
     <div className="space-y-3">
       <h3 className="flex items-center gap-2 text-lg font-semibold"><span aria-hidden><Glyph e={emoji}/></span>{title}</h3>
-      <ul className="space-y-3">
+      <ul className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]">
         {tools.map(tool => (
           <li key={tool.name} className="rounded-3xl border bg-card p-4">
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-3"><span className="text-2xl" aria-hidden><Glyph e={tool.icon}/></span><span className="font-semibold">{tool.name}</span></span>
-              <span className={'shrink-0 rounded-full px-2.5 py-1 text-xs ' + chip(tool.status)}>{tool.status}</span>
+              <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">Planned</span>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">{tool.description}</p>
-            <Button className="mt-3 w-full" variant="outline" disabled title="Tool launches are wired up in a later pass">Coming Soon</Button>
           </li>
         ))}
       </ul>
@@ -135,7 +133,7 @@ export default function ToolsSection() {
         <h2 id="tools-title" className="text-2xl font-semibold">Creator tools</h2>
         <p className="text-sm text-muted-foreground">Software and hardware for your creative work. None of them launch yet.</p>
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Column title="Software Tools" emoji="💻" tools={softwareTools}/>
         <Column title="Hardware Tools" emoji="🔧" tools={hardwareTools}/>
       </div>

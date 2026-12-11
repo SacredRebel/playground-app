@@ -1,9 +1,9 @@
+import {PageIntro} from '../components/kit/Page';
 import {ContributionPreferences} from '../components/ContributionPreferences';
 import {Link} from 'react-router-dom';
 import type {ReactNode} from 'react';
 import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
-import {PageHeader} from '../components/PageHeader';
 import {Button} from '../components/ui/button';
 import {EvolutionPanel} from '../components/spatial/EvolutionPanel';
 import {MyCommunities} from '../components/community/CommunityParticipation';
@@ -24,8 +24,8 @@ const SOFT='text-sm text-primary';
 
 export default function MemberDashboard(){
  const {session,loading}=useIdentity();const guest=Boolean(backend&&!session);
- return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-6xl space-y-5 px-4 pt-24 pb-24">
-  <header className="relative overflow-hidden rounded-[2rem] bg-card p-7 sm:p-10"><p className={EYEBROW}>Playground · Today</p><h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Your Playground dashboard</h1><p className="mt-2 text-muted-foreground">Your Higher Self, today's practice, your missions and how you are evolving.</p></header>
+ return <main className="min-h-screen bg-background"><div className="px-4 py-5 sm:px-6 lg:px-8 space-y-5">
+  <PageIntro title="Today" purpose="Your Higher Self, today's practice, your missions and how you are evolving."/>
   {backend&&loading?<p role="status">Checking your account…</p>:<>
    {guest&&<section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/50 bg-primary/10 p-4"><p><span className="mr-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary">Demo · sign in to make it yours</span>A preview of your private workspace. Free participation; no wallet or purchase required.</p><div className="flex gap-2"><Button asChild><Link to="/account?next=dashboard">Sign in to Playground</Link></Button><Button asChild variant="outline"><Link to="/communities">Explore communities</Link></Button></div></section>}
    <Workspace key={session?.user.id??'preview'} guest={guest}/></>}
@@ -49,7 +49,7 @@ function Workspace({guest}:{guest:boolean}){
      {value.name&&!loading&&!error&&<p className="text-sm text-muted-foreground">Contribution path: {path?.label}</p>}
     </div></div>
     {session&&<p className="mt-2 text-sm text-muted-foreground">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}
-    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/home"><span aria-hidden><Glyph e="🏠"/></span> Home</Link></Button><Button asChild variant="outline"><Link to="/avatar">Avatar System</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
+    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/home"><span aria-hidden><Glyph e="🏠"/></span> At home</Link></Button><Button asChild variant="outline"><Link to="/avatar">Character</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
    </section>
    <section className="flex flex-col justify-between gap-3 rounded-2xl border border-primary/60 bg-card p-5 shadow-[0_0_40px_-12px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]" aria-labelledby="next-step"><div><p className={SOFT}>☀️ One next step</p><h2 id="next-step" className="mt-2 text-2xl font-semibold">{next.label}</h2></div><Button asChild size="lg"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button></section>
   </div>
