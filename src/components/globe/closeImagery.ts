@@ -10,16 +10,18 @@ export const CLOSE_ALT = 320 / KM; // camera height where the close imagery star
 export const FAR_MIN_ALT = 0.025; // the original closest zoom (53 km), kept when the imagery is off
 
 // Free, no key, commercial use allowed. EOX: only the 2016 mosaic is CC BY (2018+ is non-commercial). USGS: public domain.
-export const SOURCES: Record<ImagerySource, { maxZoom: number; url(z: number, x: number, y: number): string; credit: string }> = {
+export const SOURCES: Record<ImagerySource, { maxZoom: number; url(z: number, x: number, y: number): string; credit: string; short: string }> = {
   'eox-2016': {
     maxZoom: 14,
     url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`,
     credit: 'EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)',
+    short: 'EOX Sentinel-2 2016',
   },
   usgs: {
     maxZoom: 16,
     url: (z, x, y) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`,
     credit: 'USDA, USGS The National Map: Orthoimagery (refreshed June 2024)',
+    short: 'USGS 2024',
   },
 };
 

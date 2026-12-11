@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { EARTH_RADIUS, latLngToVector3 } from './geo';
-import { CLOSE_ALT, CLOSE_IMAGERY, FAR_MIN_ALT, SOURCES, minAltAt, setImageryCredit, tileLat, tileLng, tileX, tileY, usgsHere, zoomFor, type ImagerySource } from './closeImagery';
+import { CLOSE_ALT, CLOSE_IMAGERY, SOURCES, useImageryCredit, minAltAt, setImageryCredit, tileLat, tileLng, tileX, tileY, usgsHere, zoomFor, type ImagerySource } from './closeImagery';
 
 // Sharp satellite / aerial pictures under the camera, only when zoomed close (see closeImagery.ts).
 // Paul's earth picture stays everywhere else; nothing is requested at the far view.
@@ -11,6 +11,7 @@ const N = 4, TILE = 256, KM = 2124;
 const camLocal = new THREE.Vector3();
 
 type Built = { key: string; mesh: THREE.Mesh; sources: ImagerySource[] };
+type Failed = { key: string; at: number; again: boolean };
 
 function loadTile(url: string) {
   return new Promise<HTMLImageElement | null>(resolve => {
@@ -35,27 +36,41 @@ function blank(img: HTMLImageElement) {
   return true;
 }
 
+type Painted = { canvas: HTMLCanvasElement; drew: ImagerySource[] };
+const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
+
 // Paints one block (x0..x0+3, y0..y0+3 at zoom z); a source without that zoom is drawn from its own deepest level, enlarged.
-async function paint(z: number, x0: number, y0: number, sources: ImagerySource[]) {
+// Satellite first, US photos over it, so either one failing leaves the other's picture. US photos only from zoom 14
+// (coarser, their coast edges smear over the sea), unless the satellite picture failed. If the photos are slow,
+// early() shows the satellite picture meanwhile.
+async function paint(z: number, x0: number, y0: number, sources: ImagerySource[], early: (p: Painted) => void): Promise<Painted | null> {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = N * TILE;
   const ctx = canvas.getContext('2d')!;
-  let drawn = 0;
-  for (const name of sources) {
+  const drew: ImagerySource[] = [];
+  const layer = async (name: ImagerySource) => {
     const src = SOURCES[name], zs = Math.min(z, src.maxZoom), s = 2 ** (z - zs), max = 2 ** zs, jobs = [];
+    let n = 0;
     for (let ty = Math.floor(y0 / s); ty <= Math.floor((y0 + N - 1) / s); ty++) {
       if (ty < 0 || ty >= max) continue;
       for (let tx = Math.floor(x0 / s); tx <= Math.floor((x0 + N - 1) / s); tx++) {
         jobs.push(loadTile(src.url(zs, ((tx % max) + max) % max, ty)).then(img => {
           if (!img || (name === 'usgs' && blank(img))) return;
           ctx.drawImage(img, (tx * s - x0) * TILE, (ty * s - y0) * TILE, TILE * s, TILE * s);
-          drawn++;
+          n++;
         }));
       }
     }
-    await Promise.all(jobs); // satellite first, aerial photos painted over it
+    await Promise.all(jobs);
+    if (n) drew.push(name);
+  };
+  if (sources.includes('eox-2016')) await layer('eox-2016');
+  if (sources.includes('usgs') && (z >= 14 || !drew.length)) {
+    const us = layer('usgs');
+    if (drew.length && (await Promise.race([us.then(() => false), wait(1500).then(() => true)]))) early({ canvas, drew: [...drew] });
+    await us;
   }
-  return drawn ? canvas : null;
+  return drew.length ? { canvas, drew } : null;
 }
 
 function patchGeometry(z: number, x0: number, y0: number) {
@@ -78,7 +93,8 @@ export function CloseImagery() {
   const material = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }), []);
   // [0] the coarse patch (drawn first), [1] the sharp one
   const patches = useRef<(Built | null)[]>([null, null]);
-  const pending = useRef<string[]>(['', '']), failed = useRef<string[]>(['', '']), lastBuild = useRef([0, 0]);
+  const pending = useRef<string[]>(['', '']), lastBuild = useRef([0, 0]);
+  const failed = useRef<Failed[]>([{ key: '', at: 0, again: false }, { key: '', at: 0, again: false }]);
   const minDistance = useRef(EARTH_RADIUS + 0.025);
   const alive = useRef(true);
 
@@ -101,8 +117,9 @@ export function CloseImagery() {
 
     // Zoom limit by what is under the camera (eased, so leaving the US lifts the camera gently); near plane follows the height.
     const c = controls as unknown as { minDistance?: number; zoomSpeed?: number } | null;
-    // Until a sharp picture has loaded (or if the services are down) the original 53 km limit stays.
-    const floor = patches.current.some(Boolean) ? minAltAt(lat, lng) : FAR_MIN_ALT;
+    // The limit follows what has actually loaded here: US photos 2 km, satellite only 8 km, nothing (services down) 53 km.
+    const have = CLOSE_IMAGERY.filter(s => patches.current.some(p => p?.sources.includes(s)));
+    const floor = minAltAt(lat, lng, have);
     minDistance.current += (EARTH_RADIUS + floor - minDistance.current) * 0.08;
     if (c) c.minDistance = minDistance.current;
     // The controls zoom by distance from the Earth's centre (0.95^zoomSpeed a wheel notch); close up, make each notch take
@@ -120,41 +137,61 @@ export function CloseImagery() {
     const top = Math.max(...sources.map(s => SOURCES[s].maxZoom));
     const zSharp = zoomFor(lat, alt * KM, size.height, cam.fov, top);
     // Credit only what is on screen: nothing loaded (a service down) means no close-up credit.
-    const used = CLOSE_IMAGERY.filter(s => patches.current.some(p => p?.sources.includes(s)));
-    setImageryCredit(used.length ? used.map(s => SOURCES[s].credit).join(' · ') : null);
+    setImageryCredit(have.length ? have.map(s => SOURCES[s].credit).join(' · ') : null);
 
     const now = performance.now();
     // The coarse patch is one level coarser when a 2048 px block reaches the screen edges, else two.
     const coarse = Math.max(size.width, size.height) <= 1536 ? 1 : 2;
     [zSharp - coarse, zSharp].forEach((z, k) => {
       const x0 = Math.round(tileX(lng, z)) - N / 2, y0 = Math.round(tileY(lat, z)) - N / 2;
-      // US photos only from zoom 14 (about 10 km up): coarser, their coast edges smear over the sea.
-      const use = sources.filter(s => s !== 'usgs' || z >= 14);
-      const key = `${z}/${x0}/${y0}/${use.join('+')}`;
+      const key = `${z}/${x0}/${y0}/${sources.join('+')}`;
       // Repaint only when the middle reaches another tile, at most once a second per patch.
-      // A block that failed (service down) is not asked again until the view moves to another one.
-      if (key === patches.current[k]?.key || key === pending.current[k] || key === failed.current[k] || now - lastBuild.current[k] < 1000) return;
+      // A block where nothing loaded (services down) gets one quiet retry after 20 s, then waits until the view moves on.
+      const f = failed.current[k];
+      if (key === patches.current[k]?.key || key === pending.current[k] || now - lastBuild.current[k] < 1000) return;
+      if (key === f.key && (f.again || now - f.at < 20000)) return;
+      if (key === f.key) f.again = true;
       pending.current[k] = key;
       lastBuild.current[k] = now;
-      paint(z, x0, y0, use).then(canvas => {
+      const show = ({ canvas, drew }: Painted) => {
         if (!alive.current || pending.current[k] !== key) return;
-        pending.current[k] = '';
-        if (!canvas) { failed.current[k] = key; return; }
+        const cur = patches.current[k];
+        if (cur?.key === key) { (cur.mesh.material as THREE.MeshBasicMaterial).map!.needsUpdate = true; cur.sources = drew; return; }
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
+        // No mipmaps: seen from straight above at about one tile pixel per screen pixel they add nothing, and building them stalls a drag.
+        texture.generateMipmaps = false;
+        texture.minFilter = THREE.LinearFilter;
         const mat = material.clone();
         mat.map = texture;
         const mesh = new THREE.Mesh(patchGeometry(z, x0, y0), mat);
         mesh.renderOrder = k - 3;
         mesh.raycast = () => null;
-        const old = patches.current[k];
-        if (old) { g.remove(old.mesh); old.mesh.geometry.dispose(); (old.mesh.material as THREE.MeshBasicMaterial).map?.dispose(); (old.mesh.material as THREE.Material).dispose(); }
+        if (cur) { g.remove(cur.mesh); cur.mesh.geometry.dispose(); (cur.mesh.material as THREE.MeshBasicMaterial).map?.dispose(); (cur.mesh.material as THREE.Material).dispose(); }
         g.add(mesh);
-        patches.current[k] = { key, mesh, sources: use };
+        patches.current[k] = { key, mesh, sources: drew };
+      };
+      paint(z, x0, y0, sources, show).then(done => {
+        if (done) show(done);
+        else if (pending.current[k] === key && key !== f.key) failed.current[k] = { key, at: now, again: false };
+        if (pending.current[k] === key) pending.current[k] = '';
       });
     });
     for (const p of patches.current) if (p) (p.mesh.material as THREE.MeshBasicMaterial).opacity = material.opacity;
   }, -2);
 
   return <group ref={group} />;
+}
+
+// The close-up credit as one short line ("Imagery: EOX 2016 · USGS"); a tap opens the full credit text.
+export function ImageryCreditPill({ className = '' }: { className?: string }) {
+  const credit = useImageryCredit();
+  if (!credit) return null;
+  const short = CLOSE_IMAGERY.filter(s => credit.includes(SOURCES[s].credit)).map(s => SOURCES[s].short).join(' · ');
+  return (
+    <details className={`pointer-events-auto w-fit max-w-full text-[10px] leading-snug text-white/80 ${className}`}>
+      <summary className="w-fit cursor-pointer list-none rounded-full bg-black/45 px-2 py-0.5 [&::-webkit-details-marker]:hidden">Imagery: {short} <span aria-hidden="true">ⓘ</span></summary>
+      <p className="mt-1 rounded-md bg-black/60 px-2 py-1">Close-up imagery: {credit}</p>
+    </details>
+  );
 }

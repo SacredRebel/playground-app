@@ -12,6 +12,7 @@ import type { Cluster } from '../lib/playground/globe/cluster';
 import { EARTH_RADIUS } from './globe/geo';
 import { useSettings } from '../contexts/SettingsContext';
 import { useImageryCredit } from './globe/closeImagery';
+import { ImageryCreditPill } from './globe/CloseImageryLayer';
 
 interface Globe3DProps {
   onSelect: (id: string) => void;
@@ -167,10 +168,10 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
           );
         })}
       </div>
-      {ownCredit && imageryCredit && <p className="pointer-events-none absolute bottom-1 left-2 right-2 z-20 text-[10px] leading-snug text-white/70">Imagery: {imageryCredit}</p>}
+      {ownCredit && <ImageryCreditPill className="absolute bottom-1 left-2 z-20" />}
       {/* Zoomed in near a place: what is here, one tap from its card. */}
       {here && (
-        <div className={`pointer-events-none absolute inset-x-0 ${imageryCredit ? 'bottom-20 sm:bottom-12' : 'bottom-9'} z-20 flex justify-center px-3`}>
+        <div className={`pointer-events-none absolute inset-x-0 ${imageryCredit ? 'bottom-20 sm:bottom-16' : 'bottom-9'} z-20 flex justify-center px-3`}>
           <div className="pg-glass pointer-events-auto flex max-w-full items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5 text-sm shadow-lg">
             <span className="min-w-0 truncate"><span className="text-xs opacity-70">Here: </span><span className="font-semibold">{here.name}</span></span>
             <Chip kind={stageKind(here)} />
