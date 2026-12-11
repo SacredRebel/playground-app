@@ -1,14 +1,10 @@
-import Connect from './pages/Connect';
-import AssetStudio from './pages/AssetStudio';
-import MemberDashboard from './pages/MemberDashboard';
-import WorldBuilder from './pages/WorldBuilder';
 
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { PageFooter } from "./components/kit/PageFooter";
 import { InterfaceThemeProvider } from "./components/theme/InterfaceTheme";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -18,43 +14,54 @@ import { ChatProvider } from "./contexts/ChatContext";
 import { AvatarProvider } from "./contexts/AvatarContext";
 import { IdentityProvider } from "./contexts/IdentityContext";
 import { HumanAvatarProvider } from "./contexts/HumanAvatarContext";
-import MissionEditor from "./pages/MissionEditor";
-import Practice from "./pages/Practice";
-import MyMissions from "./pages/MyMissions";
-import StewardReview from "./pages/StewardReview";
-import Progress from "./pages/Progress";
-import ChallengeAdmin from "./pages/ChallengeAdmin";
-import CampaignMissions from "./pages/CampaignMissions";
-import WorldChallenges from "./pages/WorldChallenges";
-import LandAtlas from "./pages/LandAtlas";
-import Explore from "./pages/Explore";
-import CommunityAdmin from "./pages/CommunityAdmin";
-import CommunityApplications from "./pages/CommunityApplications";
-import PublicEmbed from "./pages/PublicEmbed";
-import Missions from "./pages/Missions";
-import Account from "./pages/Account";
-import Privacy from "./pages/Privacy";
-import Help from "./pages/Help";
-import Home from "./pages/Home";
-import MyHome from "./pages/MyHome";
-import EnterWorld from "./pages/EnterWorld";
-import Settings from "./pages/Settings";
-import Avatar from "./pages/Avatar";
-import Create from "./pages/Create";
-import Invest from "./pages/Invest";
-import Wallet from "./pages/Wallet";
 import { FINANCE_PAGES } from "./lib/flags";
-import Zomes from "./pages/Zomes";
-import Projects from "./pages/Projects";
-import NodeDetail from "./pages/NodeDetail";
-import NotFound from "./pages/NotFound";
 import { useModal } from "./contexts/ModalContext";
+import { SafetyNet, CrashScreen } from "./components/kit/SafetyNet";
+import { LoadingCards, SceneLoader } from "./components/kit/Status";
+import { ConfirmProvider } from "./components/kit/Confirm";
+import { PageHeader } from "./components/PageHeader";
+
+// Pages load on demand: the first screen no longer waits for every page of the app.
+const Connect = lazy(() => import('./pages/Connect'));
+const AssetStudio = lazy(() => import('./pages/AssetStudio'));
+const MemberDashboard = lazy(() => import('./pages/MemberDashboard'));
+const WorldBuilder = lazy(() => import('./pages/WorldBuilder'));
+const MissionEditor = lazy(() => import('./pages/MissionEditor'));
+const Practice = lazy(() => import('./pages/Practice'));
+const MyMissions = lazy(() => import('./pages/MyMissions'));
+const StewardReview = lazy(() => import('./pages/StewardReview'));
+const Progress = lazy(() => import('./pages/Progress'));
+const ChallengeAdmin = lazy(() => import('./pages/ChallengeAdmin'));
+const CampaignMissions = lazy(() => import('./pages/CampaignMissions'));
+const WorldChallenges = lazy(() => import('./pages/WorldChallenges'));
+const LandAtlas = lazy(() => import('./pages/LandAtlas'));
+const Explore = lazy(() => import('./pages/Explore'));
+const CommunityAdmin = lazy(() => import('./pages/CommunityAdmin'));
+const CommunityApplications = lazy(() => import('./pages/CommunityApplications'));
+const PublicEmbed = lazy(() => import('./pages/PublicEmbed'));
+const Missions = lazy(() => import('./pages/Missions'));
+const Account = lazy(() => import('./pages/Account'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Help = lazy(() => import('./pages/Help'));
+const Home = lazy(() => import('./pages/Home'));
+const MyHome = lazy(() => import('./pages/MyHome'));
+const EnterWorld = lazy(() => import('./pages/EnterWorld'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Avatar = lazy(() => import('./pages/Avatar'));
+const Create = lazy(() => import('./pages/Create'));
+const Invest = lazy(() => import('./pages/Invest'));
+const Wallet = lazy(() => import('./pages/Wallet'));
+const Zomes = lazy(() => import('./pages/Zomes'));
+const Projects = lazy(() => import('./pages/Projects'));
+const NodeDetail = lazy(() => import('./pages/NodeDetail'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const Style = lazy(() => import('./pages/Style'));
 
 const queryClient = new QueryClient();
 
 const App = () => {
   const path=window.location.pathname;
-  if(path==='/embed/globe'||path==='/embed/missions')return <ThemeProvider><SettingsProvider><PublicEmbed kind={path==='/embed/globe'?'globe':'missions'}/></SettingsProvider></ThemeProvider>;
+  if(path==='/embed/globe'||path==='/embed/missions')return <ThemeProvider><SettingsProvider><Suspense fallback={null}><PublicEmbed kind={path==='/embed/globe'?'globe':'missions'}/></Suspense></SettingsProvider></ThemeProvider>;
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -68,9 +75,11 @@ const App = () => {
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
-                <BrowserRouter>
-                  <AppRoutes />
-                </BrowserRouter>
+                <ConfirmProvider>
+                  <BrowserRouter>
+                    <AppRoutes />
+                  </BrowserRouter>
+                </ConfirmProvider>
               </TooltipProvider>
             </ModalProvider>
           </ChatProvider>
@@ -95,10 +104,13 @@ function NightShell() {
 
 function AppRoutes() {
   const { activeId, close } = useModal();
-  
+  const { pathname } = useLocation();
+
   return (
     <>
       <NightShell />
+      <SafetyNet resetKey={pathname} fallback={retry => <CrashScreen onRetry={retry} />}>
+      <Suspense fallback={<RouteLoading />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/home" element={<MyHome />} />
@@ -138,17 +150,36 @@ function AppRoutes() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/help" element={<Help />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/style" element={<Style />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <PageFooter />
-      {activeId && <NodeDetail id={activeId} onClose={close} />}
+      </Suspense>
+      {/* the community card has its own quiet wait, so opening it never covers the globe with the loader */}
+      {activeId && <Suspense fallback={null}><NodeDetail id={activeId} onClose={close} /></Suspense>}
+      </SafetyNet>
     </>
+  );
+}
+
+// While a page's code arrives: the full-screen scenes get the scene loader, every other page its header and soft placeholder cards.
+const SCENES: [string, string][] = [['/node/', 'the globe'], ['/home', 'your space'], ['/enter/', 'the world']];
+function RouteLoading() {
+  const { pathname } = useLocation();
+  if (pathname === '/') return <SceneLoader what="the globe" />;
+  const scene = SCENES.find(([p]) => pathname.startsWith(p));
+  if (scene) return <SceneLoader what={scene[1]} />;
+  return (
+    <main className="min-h-screen bg-background">
+      <PageHeader />
+      <div className="mx-auto max-w-6xl space-y-5 px-4 pb-10 pt-24"><LoadingCards /></div>
+    </main>
   );
 }
 
 function NodeCardRoute() {
   const {id}=useParams(); const navigate=useNavigate();
-  return <><Home />{id&&<NodeDetail id={id} onClose={()=>navigate('/',{replace:true})}/>}</>;
+  return <><Home />{id&&<Suspense fallback={null}><NodeDetail id={id} onClose={()=>navigate('/',{replace:true})}/></Suspense>}</>;
 }
 
 export default App;

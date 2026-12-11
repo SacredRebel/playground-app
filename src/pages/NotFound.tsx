@@ -1,27 +1,18 @@
-import { useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import {useEffect} from 'react';
+import {Link, useLocation} from 'react-router-dom';
+import {Page} from '@/components/kit/Page';
+import {Button} from '@/components/ui/button';
 
-const NotFound = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    console.error(
-      "404 Error: User attempted to access non-existent route:",
-      location.pathname
-    );
-  }, [location.pathname]);
-
+// Any address Playground does not know: the house look, the header and menu, and two ways on.
+export default function NotFound() {
+  const {pathname} = useLocation();
+  useEffect(() => { console.warn('Playground: no page at', pathname); }, [pathname]);
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">404</h1>
-        <p className="text-xl text-gray-600 mb-4">Oops! Page not found</p>
-        <a href="/" className="text-blue-500 hover:text-blue-700 underline">
-          Return to Home
-        </a>
+    <Page width="md" emoji="🧭" eyebrow="Playground" title="This page does not exist" purpose="The link may be old or mistyped. Everything else in Playground is still here.">
+      <div className="flex flex-wrap gap-3">
+        <Button asChild><Link to="/">Go Home</Link></Button>
+        <Button asChild variant="outline"><Link to="/explore">Explore</Link></Button>
       </div>
-    </div>
+    </Page>
   );
-};
-
-export default NotFound;
+}

@@ -20,10 +20,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Start-up splash: drawn before any code loads, replaced by the app when it is ready. Night Gold colours. -->
+    <style>
+      html:has(#pg-splash) { background: #0a0f1d; }
+      #pg-splash { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse 120% 900px at 50% -120px, #2a3658 0%, #121a2e 45%, #0a0f1d 100%); color: #d8b36a; font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; }
+      #pg-splash div { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+      #pg-splash svg { width: 84px; height: 84px; animation: pg-breathe 2.4s ease-in-out infinite; }
+      #pg-splash p { margin: 0; color: #f7e7c1; font-size: 22px; font-weight: 600; letter-spacing: .02em; }
+      @keyframes pg-breathe { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1); } }
+      @media (prefers-reduced-motion: reduce) { #pg-splash svg { animation: none; } }
+    </style>
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="pg-splash" role="status" aria-label="Opening Playground"><div><svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="60" cy="60" r="20"/><circle cx="80" cy="60" r="20"/><circle cx="70" cy="77.32" r="20"/><circle cx="50" cy="77.32" r="20"/><circle cx="40" cy="60" r="20"/><circle cx="50" cy="42.68" r="20"/><circle cx="70" cy="42.68" r="20"/><circle cx="60" cy="60" r="40" opacity=".5"/></svg><p>Playground</p></div></div></div>
     <!-- IMPORTANT: DO NOT REMOVE THIS SCRIPT TAG OR THIS VERY COMMENT! -->
     <script src="https://cdn.gpteng.co/gptengineer.js" type="module"></script>
     <script type="module" src="/src/main.tsx"></script>

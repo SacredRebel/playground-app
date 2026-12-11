@@ -172,3 +172,10 @@ html.night a:not([class*="bg-"]) { text-underline-offset: 3px; }
 .pg-me :is(button, select, summary, input:not([type="checkbox"], [type="radio"], [type="range"])) { min-height: 2.75rem; }
 .pg-me button { min-width: 2.75rem; }
 .pg-me :is(a.underline, a.block):not(p a) { display: flex; align-items: center; min-height: 2.75rem; }
+
+/* The house looks, named once (taken from the header, the globe filters and the menu). New code uses these names
+   instead of spelling the colour mixes by hand; older pages move onto them in the page rounds. */
+.pg-glass { background: color-mix(in srgb, var(--pg-bg) 84%, transparent); border: 1px solid color-mix(in srgb, var(--pg-accent) 35%, transparent); color: var(--pg-text); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.pg-hairline { border: 1px solid color-mix(in srgb, var(--pg-accent) 35%, transparent); }
+.pg-glow { box-shadow: 0 0 40px -16px color-mix(in srgb, var(--pg-accent) 50%, transparent); }
+.pg-heading { font-family: var(--pg-heading-font); font-weight: 600; }
