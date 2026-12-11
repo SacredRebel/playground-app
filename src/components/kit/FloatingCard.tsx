@@ -3,7 +3,7 @@ import {useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, typ
 import {X} from 'lucide-react';
 
 // A card that floats above the page (the globe stays alive behind it).
-// Wide screens: in the middle, moved by dragging its grip or header (arrow keys on the grip move it too).
+// Wide screens: in the middle, starting below the globe's search and filters, moved by dragging its grip or header (arrow keys on the grip move it too).
 // Phones: a bottom sheet; drag the grip up to open it full, down to fold it, far down to close it.
 // Anything marked data-drag inside the card also drags it. Esc and the close button close it.
 const SNAP = [46, 88];
@@ -54,7 +54,7 @@ export function FloatingCard({narrow, onClose, className = '', style, children}:
         <Dialog.Content ref={card} onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}
           // The globe behind stays usable: touching it never closes the card.
           onInteractOutside={e => e.preventDefault()}
-          className={'pg-themed fixed z-[110] flex flex-col overflow-hidden p-0 outline-none ' + (narrow ? 'inset-x-0 bottom-0 rounded-t-[2rem] ' : 'left-1/2 top-1/2 max-h-[min(82dvh,760px)] w-[min(94vw,460px)] rounded-[2rem] ') + className}
+          className={'pg-themed fixed z-[110] flex flex-col overflow-hidden p-0 outline-none ' + (narrow ? 'inset-x-0 bottom-0 rounded-t-[2rem] ' : 'left-1/2 top-[calc(50%+5.5rem)] max-h-[min(calc(100dvh-13rem),760px)] w-[min(94vw,460px)] rounded-[2rem] ') + className}
           style={{...style, ...place}}>
           <div data-drag data-grip role="button" tabIndex={0} onKeyDown={keys} aria-label={narrow ? 'Drag to open or fold the card (arrow keys too)' : 'Drag to move the card (arrow keys too)'}
             className={'flex h-8 shrink-0 touch-none items-center justify-center ' + (narrow ? 'cursor-ns-resize' : 'cursor-grab active:cursor-grabbing')}>

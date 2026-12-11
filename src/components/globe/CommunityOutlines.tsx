@@ -10,12 +10,14 @@ import { EARTH_RADIUS, latLngToVector3 } from './geo';
 const LIFT = EARTH_RADIUS * 1.00012; // about 750 m over the ground, so the lines never sink into the sphere
 const SHOW_BELOW = 0.9, FULL_BELOW = 0.25; // camera height (globe units) where the lines fade in, and are fully drawn
 
-export const outlineIds = new Set(outlines.properties.map(p => p.id));
+// To hide one property's lines, add its id to "hide" in community-outlines.json.
+const drawn = outlines.properties.filter(p => !(outlines.hide as string[]).includes(p.id));
+export const outlineIds = new Set(drawn.map(p => p.id));
 
 export function CommunityOutlines({ nodes, accent }: { nodes: Node[]; accent: string }) {
   const geometry = useMemo(() => {
     const shown = new Set(nodes.map(n => n.id)), points: number[] = [];
-    for (const p of outlines.properties) {
+    for (const p of drawn) {
       if (!shown.has(p.id)) continue;
       for (const line of p.lines) for (let i = 1; i < line.length; i++) {
         const a = latLngToVector3(line[i - 1][0], line[i - 1][1], LIFT), b = latLngToVector3(line[i][0], line[i][1], LIFT);

@@ -18,6 +18,7 @@ describe('community outlines',()=>{
   it('records where the lines come from',()=>{
     expect(outlines.source).toContain('SacredRebel/EcoVillage-map');
     expect(outlines.commit).toMatch(/^[0-9a-f]{40}$/);
+    for(const id of outlines.hide as string[])expect(outlines.properties.some(p=>p.id===id),id).toBe(true);
   });
 });
 
