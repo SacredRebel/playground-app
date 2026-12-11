@@ -10,6 +10,8 @@ import { CommunityArcs, type Link } from './CommunityArcs';
 import { NodeMarker } from './NodeMarker';
 import { ClusterLayer, type GlobeApi } from './ClusterLayer';
 import { CommunityOutlines } from './CommunityOutlines';
+import { CloseImagery } from './CloseImageryLayer';
+import { CLOSE_IMAGERY } from './closeImagery';
 
 interface GlobeObjectProps {
   nodes: Node[];
@@ -55,6 +57,7 @@ export function GlobeObject({ nodes, rotationSpeed = 1, nodeSize = 5, showConnec
   return (
     <group ref={groupRef} rotation={[0, START_ROTATION, 0]}>
       <EarthSphere look={look} accent={accent} />
+      {CLOSE_IMAGERY.length > 0 && <CloseImagery />}
       {orbit && <lineLoop geometry={orbit} raycast={() => null}><lineBasicMaterial color={accent} transparent opacity={0.22} depthWrite={false} /></lineLoop>}
       {showConnections && links.length > 0 && <CommunityArcs links={links} still={still} accent={accent} />}
       {hub && <NodeMarker node={hub} size={nodeSize / 5} still={still} accent={accent} />}

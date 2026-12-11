@@ -7,10 +7,12 @@ import { useMyCommunities } from '../hooks/useCommunityParticipation';
 import { GlobeFilters, matchesFilter, type GlobeFilter } from '../components/globe/GlobeFilters';
 import type { GlobeApi } from '../components/globe/ClusterLayer';
 import ecovillage from '../data/ecovillage-map.json';
+import { useImageryCredit } from '../components/globe/closeImagery';
 
 export default function Home() {
   const { open } = useModal();
   const { nodes, status } = useNodeCatalog();
+  const imageryCredit = useImageryCredit();
   const memberships = useMyCommunities();
   const mine = useMemo(() => new Set(memberships.data.map(m => m.id)), [memberships.data]);
   const [filter, setFilter] = useState<GlobeFilter>('all');
@@ -39,19 +41,19 @@ export default function Home() {
       {/* The Earth needs deep space behind it in every theme. */}
       <div className="fixed inset-0 w-full h-full" style={{ background: 'radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--pg-glow) 55%, #050814) 0%, #070a16 55%, #02030a 100%)', zIndex: 0 }} />
       <div className="absolute inset-0 z-10">
-        <Globe3D onSelect={open} nodes={shown} api={api} />
+        <Globe3D onSelect={open} nodes={shown} api={api} ownCredit={false} />
       </div>
       <div className="relative z-20">
         <UniversalHeader showOnHomePage />
       </div>
-      <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-20 px-3">
+      <div data-globe-cover className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-20 px-3">
         <GlobeFilters nodes={nodes} filter={filter} region={region} mine={mine} signedIn={memberships.signedIn} onFilter={setFilter} onRegion={setRegion} onPick={pick} />
         {filter === 'mine' && !memberships.signedIn && <p className="mx-auto mt-2 w-fit pg-glass rounded-full px-3 py-1 text-xs">Sign in to see the communities you have joined.</p>}
         {status === 'unavailable' && <p role="alert" className="pg-glass mx-auto mt-2 w-fit rounded-full px-3 py-1 text-xs" style={{ borderColor: "hsl(var(--destructive) / .6)" }}>Live communities could not load. Showing the built-in list.</p>}
         {shown.length === 0 && (filter !== 'mine' || memberships.signedIn) && <p className="mx-auto mt-2 w-fit pg-glass rounded-full px-3 py-1 text-xs">No communities match yet.</p>}
       </div>
       <p className="fixed bottom-2 left-3 right-3 z-20 text-[10px] leading-snug text-white/55">
-        Earth imagery: NASA Blue Marble &amp; Black Marble · {ecovillage.attribution} · listed places are not verified
+        Earth imagery: NASA Blue Marble &amp; Black Marble{imageryCredit && <> · Close-up imagery: {imageryCredit}</>} · {ecovillage.attribution} · listed places are not verified
       </p>
     </div>
   );

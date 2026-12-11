@@ -3,7 +3,9 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Node } from '../../hooks/useNodes';
 import outlines from '../../data/community-outlines.json';
+import { useRef } from 'react';
 import { EARTH_RADIUS, latLngToVector3 } from './geo';
+import { closeLift } from './closeImagery';
 
 // Recorded property lines (county parcel lines or survey) from the EcoVillage map, for the places on the globe.
 // Only places with real line data get one; nothing is drawn for the rest. One draw call for all of them.
@@ -13,6 +15,8 @@ const SHOW_BELOW = 0.9, FULL_BELOW = 0.25; // camera height (globe units) where 
 // To hide one property's lines, add its id to "hide" in community-outlines.json.
 const drawn = outlines.properties.filter(p => !(outlines.hide as string[]).includes(p.id));
 export const outlineIds = new Set(drawn.map(p => p.id));
+// The northernmost point of each outline: close up, a place's label sits just above its lines instead of on them.
+export const outlineTops = new Map(drawn.map(p => [p.id, p.lines.flat().reduce((a, b) => (b[0] > a[0] ? b : a))] as const));
 
 export function CommunityOutlines({ nodes, accent }: { nodes: Node[]; accent: string }) {
   const geometry = useMemo(() => {
@@ -31,11 +35,14 @@ export function CommunityOutlines({ nodes, accent }: { nodes: Node[]; accent: st
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
 
+  const lines = useRef<THREE.LineSegments>(null);
   useFrame(({ camera }) => {
     const alt = camera.position.length() - EARTH_RADIUS;
+    const lift = closeLift(alt, LIFT - EARTH_RADIUS);
+    lines.current?.scale.setScalar(lift < LIFT - EARTH_RADIUS ? (EARTH_RADIUS + lift) / LIFT : 1);
     material.opacity = 0.95 * THREE.MathUtils.clamp((SHOW_BELOW - alt) / (SHOW_BELOW - FULL_BELOW), 0, 1);
     material.visible = material.opacity > 0.01;
   });
 
-  return <lineSegments geometry={geometry} material={material} raycast={() => null} renderOrder={2} />;
+  return <lineSegments ref={lines} geometry={geometry} material={material} raycast={() => null} renderOrder={2} />;
 }

@@ -11,11 +11,14 @@ import { Chip, stageKind } from './kit/Chip';
 import type { Cluster } from '../lib/playground/globe/cluster';
 import { EARTH_RADIUS } from './globe/geo';
 import { useSettings } from '../contexts/SettingsContext';
+import { useImageryCredit } from './globe/closeImagery';
 
 interface Globe3DProps {
   onSelect: (id: string) => void;
   nodes?: Node[];
   api?: MutableRefObject<GlobeApi | null>;
+  /** Show the close-up imagery credit inside the globe; Home puts it in its own credit line instead. */
+  ownCredit?: boolean;
 }
 
 const STATUS_COLOR = { verified: '#39846b', concept: '#4c7299', proposal: '#a97d3e', demo: '#777777' } as const;
@@ -40,7 +43,9 @@ function ZoomFeel({ turn }: { turn: MutableRefObject<{ rest: number }> }) {
   const { camera, controls } = useThree();
   useFrame(() => {
     const c = controls as unknown as { rotateSpeed?: number } | null, rest = turn.current.rest - EARTH_RADIUS;
-    if (c && rest > 0) c.rotateSpeed = 0.4 * THREE.MathUtils.clamp((camera.position.length() - EARTH_RADIUS) / rest, 0.02, 1);
+    const alt = camera.position.length() - EARTH_RADIUS;
+    // Below the original closest zoom (only reachable with close imagery) a drag keeps moving the land about as far as the hand.
+    if (c && rest > 0) c.rotateSpeed = 0.4 * THREE.MathUtils.clamp(alt / rest, 0.02, 1) * Math.min(1, alt / MIN_ALT);
   });
   return null;
 }
@@ -58,7 +63,8 @@ function Stars() {
   return <points geometry={geometry} raycast={() => null}><pointsMaterial color="#FFF3D6" size={0.12} sizeAttenuation transparent opacity={0.75} depthWrite={false} /></points>;
 }
 
-const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
+const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = true }) => {
+  const imageryCredit = useImageryCredit();
   const fallbackNodes = useNodes(nodes === undefined);
   const list = nodes ?? fallbackNodes;
   const byId = useMemo(() => new Map(list.map(n => [n.id, n])), [list]);
@@ -133,7 +139,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
           // Places at (nearly) the same spot never split by zooming: list them instead.
           const zoomOrList = () => (members.every(m => kmBetween(m, lead) < 1.5) || globeApi.current?.atClosest() ? setExpanded(expanded === c.lead ? null : c.lead) : globeApi.current?.flyTo(c.lead, true));
           return (
-            <div key={c.lead} ref={ref} className="absolute left-0 top-0" style={{ transform: 'translate(-999px,-999px)' }}>
+            <div key={c.lead} ref={ref} className="absolute left-0 top-0 transition-opacity data-[close]:opacity-80 data-[close]:hover:opacity-100" style={{ transform: 'translate(-999px,-999px)' }}>
               {c.ids.length > 1 ? (
                 <button type="button" aria-label={`${c.ids.length} communities around ${lead.name}. Zoom in`} aria-expanded={expanded === c.lead} onClick={zoomOrList}
                   className={PILL + ' pointer-events-auto flex items-center gap-2 py-1 pl-1 pr-3 text-xs font-medium'}>
@@ -161,9 +167,10 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
           );
         })}
       </div>
+      {ownCredit && imageryCredit && <p className="pointer-events-none absolute bottom-1 left-2 right-2 z-20 text-[10px] leading-snug text-white/70">Imagery: {imageryCredit}</p>}
       {/* Zoomed in near a place: what is here, one tap from its card. */}
       {here && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-9 z-20 flex justify-center px-3">
+        <div className={`pointer-events-none absolute inset-x-0 ${imageryCredit ? 'bottom-20 sm:bottom-12' : 'bottom-9'} z-20 flex justify-center px-3`}>
           <div className="pg-glass pointer-events-auto flex max-w-full items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5 text-sm shadow-lg">
             <span className="min-w-0 truncate"><span className="text-xs opacity-70">Here: </span><span className="font-semibold">{here.name}</span></span>
             <Chip kind={stageKind(here)} />
