@@ -21,10 +21,14 @@ interface Props {
   elements: MutableRefObject<Map<string, HTMLElement>>;
   api: MutableRefObject<GlobeApi | null>;
   onFocus(): void;
+  onNear?(id: string | null): void;
 }
 
 // All community lights as one points layer, clustered in screen space; the DOM bubbles follow by direct writes.
-export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, onFocus }: Props) {
+// Below this camera height the place nearest the middle of the view is offered as "here" (see Globe3D).
+export const NEAR_ALT = 0.6;
+
+export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, onFocus, onNear }: Props) {
   const points = useRef<THREE.Points>(null);
   const { camera, size, controls } = useThree();
   const local = useMemo(() => nodes.map(n => nodeVector(n, EARTH_RADIUS * 1.0012)), [nodes]);
@@ -35,7 +39,7 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
   }, [local, nodes]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const tint = useMemo(() => ringTint(accent), [accent]);
-  const signature = useRef(''), clusters = useRef<Cluster[]>([]);
+  const signature = useRef(''), clusters = useRef<Cluster[]>([]), near = useRef<string | null>(null);
   const flight = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t: number } | null>(null);
 
   useEffect(() => {
@@ -78,6 +82,13 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
       (nodes[i].online ? ring : screen).push({ id: nodes[i].id, x: (ndc.x + 1) * 0.5 * size.width, y: (1 - ndc.y) * 0.5 * size.height, rank: nodeRank(nodes[i]) });
     }
     // An online community floats on the ring and never hides a place on the ground (or the other way round).
+    // Zoomed in: the place on the ground nearest the middle of the view, if it is close to the middle.
+    let here: string | null = null;
+    if (onNear && camera.position.length() - EARTH_RADIUS < NEAR_ALT) {
+      let best = (Math.min(size.width, size.height) * 0.22) ** 2;
+      for (const p of screen) { const d = (p.x - size.width / 2) ** 2 + (p.y - size.height / 2) ** 2 - p.rank; if (d < best) { best = d; here = p.id; } }
+    }
+    if (here !== near.current) { near.current = here; onNear?.(here); }
     const cs = [...clusterByScreen(screen, 130, 30), ...clusterByScreen(ring, 130, 30)], sig = clusterSignature(cs);
     clusters.current = cs;
     if (sig !== signature.current) { signature.current = sig; onClusters(cs); }

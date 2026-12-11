@@ -1,11 +1,13 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useInterfaceTheme } from './theme/InterfaceTheme';
 import * as THREE from 'three';
 import useNodes, { type Node } from '../hooks/useNodes';
 import { GlobeObject } from './globe/GlobeObject';
 import { MIN_ALT, type GlobeApi } from './globe/ClusterLayer';
+import { SceneLoader } from './kit/Status';
+import { Chip, stageKind } from './kit/Chip';
 import type { Cluster } from '../lib/playground/globe/cluster';
 import { EARTH_RADIUS } from './globe/geo';
 import { useSettings } from '../contexts/SettingsContext';
@@ -30,6 +32,16 @@ function FitCamera({ turn }: { turn: MutableRefObject<{ rest: number }> }) {
     camera.lookAt(0, 0, 0);
     turn.current.rest = distance;
   }, [camera, size.width, size.height, turn]);
+  return null;
+}
+
+// Turning follows the height: close to the ground a drag moves the land about as far as the hand, like a map.
+function ZoomFeel({ turn }: { turn: MutableRefObject<{ rest: number }> }) {
+  const { camera, controls } = useThree();
+  useFrame(() => {
+    const c = controls as unknown as { rotateSpeed?: number } | null, rest = turn.current.rest - EARTH_RADIUS;
+    if (c && rest > 0) c.rotateSpeed = 0.4 * THREE.MathUtils.clamp((camera.position.length() - EARTH_RADIUS) / rest, 0.02, 1);
+  });
   return null;
 }
 
@@ -59,18 +71,20 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
   const focus = useCallback(() => { turn.current.last = performance.now(); }, []);
   const held = useRef(false);
   const [globeReady, setGlobeReady] = useState(false);
+  const [hereId, setHereId] = useState<string | null>(null);
+  const here = hereId ? byId.get(hereId) : undefined;
+  // A wheel turn over a label (they sit right on the places) still zooms the globe, toward that place.
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const passWheel = (e: React.WheelEvent) => { canvas.current?.dispatchEvent(new WheelEvent('wheel', e.nativeEvent)); };
   const { settings } = useSettings();
   const { theme, still } = useInterfaceTheme();
 
   return (
     <div className="absolute inset-0" style={{ zIndex: 0 }} onPointerDownCapture={focus} onWheelCapture={focus} onTouchStartCapture={focus}>
-      {!globeReady && (
-        <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-          <div className="text-primary text-xl">Loading Globe...</div>
-        </div>
-      )}
-      <Canvas dpr={[1, settings.renderQuality === 'low' ? 1 : settings.renderQuality === 'medium' ? 1.25 : 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.005, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
+      {!globeReady && <div className="pointer-events-none absolute inset-0 z-10"><SceneLoader inline what="the globe" /></div>}
+      <Canvas ref={canvas} dpr={[1, settings.renderQuality === 'low' ? 1 : settings.renderQuality === 'medium' ? 1.25 : 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.005, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
         <FitCamera turn={turn} />
+        <ZoomFeel turn={turn} />
         {settings.backgroundEffects && <Stars />}
         <Suspense fallback={null}>
           <GlobeObject
@@ -79,6 +93,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
             elements={elements}
             api={globeApi}
             onFocus={focus}
+            onNear={setHereId}
             rotationSpeed={settings.globeRotationSpeed}
             nodeSize={settings.nodeSize}
             showConnections={settings.showConnections}
@@ -107,7 +122,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
           dampingFactor={0.05}
         />
       </Canvas>
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ zIndex: 5 }}>
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ zIndex: 5 }} onWheel={passWheel}>
         {clusters.map(c => {
           const lead = byId.get(c.lead);
           if (!lead) return null;
@@ -146,6 +161,16 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api }) => {
           );
         })}
       </div>
+      {/* Zoomed in near a place: what is here, one tap from its card. */}
+      {here && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-9 z-20 flex justify-center px-3">
+          <div className="pg-glass pointer-events-auto flex max-w-full items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5 text-sm shadow-lg">
+            <span className="min-w-0 truncate"><span className="text-xs opacity-70">Here: </span><span className="font-semibold">{here.name}</span></span>
+            <Chip kind={stageKind(here)} />
+            <button type="button" onClick={() => onSelect(here.id)} className="min-h-11 shrink-0 rounded-full bg-[var(--pg-accent)] px-4 text-sm font-medium text-[var(--pg-on-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]">Open card</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -9,6 +9,7 @@ import { EarthSphere } from './EarthSphere';
 import { CommunityArcs, type Link } from './CommunityArcs';
 import { NodeMarker } from './NodeMarker';
 import { ClusterLayer, type GlobeApi } from './ClusterLayer';
+import { CommunityOutlines } from './CommunityOutlines';
 
 interface GlobeObjectProps {
   nodes: Node[];
@@ -23,6 +24,7 @@ interface GlobeObjectProps {
   elements: MutableRefObject<Map<string, HTMLElement>>;
   api: MutableRefObject<GlobeApi | null>;
   onFocus(): void;
+  onNear?(id: string | null): void;
   turn?: MutableRefObject<{ last: number | null; rest: number }>;
 }
 
@@ -35,7 +37,7 @@ export function linksOf(nodes: Node[]): Link[] {
   return nodes.flatMap(n => { const p = n.parent && byId.get(n.parent); return p ? [[p, n] as Link] : []; });
 }
 
-export function GlobeObject({ nodes, rotationSpeed = 1, nodeSize = 5, showConnections = true, autoRotate = true, still = false, look, accent = '#d8b36a', onClusters, elements, api, onFocus, turn }: GlobeObjectProps) {
+export function GlobeObject({ nodes, rotationSpeed = 1, nodeSize = 5, showConnections = true, autoRotate = true, still = false, look, accent = '#d8b36a', onClusters, elements, api, onFocus, onNear, turn }: GlobeObjectProps) {
   const groupRef = useRef<THREE.Group>(null);
   const links = useMemo(() => linksOf(nodes), [nodes]);
   const hub = nodes.find(n => n.id === 'lemuria');
@@ -56,7 +58,8 @@ export function GlobeObject({ nodes, rotationSpeed = 1, nodeSize = 5, showConnec
       {orbit && <lineLoop geometry={orbit} raycast={() => null}><lineBasicMaterial color={accent} transparent opacity={0.22} depthWrite={false} /></lineLoop>}
       {showConnections && links.length > 0 && <CommunityArcs links={links} still={still} accent={accent} />}
       {hub && <NodeMarker node={hub} size={nodeSize / 5} still={still} accent={accent} />}
-      <ClusterLayer nodes={nodes} accent={accent} still={still} onClusters={onClusters} elements={elements} api={api} onFocus={onFocus} />
+      <CommunityOutlines nodes={nodes} accent={accent} />
+      <ClusterLayer nodes={nodes} accent={accent} still={still} onClusters={onClusters} elements={elements} api={api} onFocus={onFocus} onNear={onNear} />
     </group>
   );
 }

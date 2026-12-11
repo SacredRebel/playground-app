@@ -52,10 +52,11 @@ function ThemeCard({theme}: {theme: Theme}) {
     <div style={{...themeVars(theme), background: `radial-gradient(ellipse at 50% 0%, ${theme.glow}, ${theme.background} 70%)`} as CSSProperties}
       className="min-w-0 space-y-3 rounded-3xl p-4 text-[var(--pg-text)] [color-scheme:var(--pg-scheme)]">
       <p className="pg-heading text-lg">{theme.name}</p>
-      <ul className="flex gap-1.5">{swatches.map(([name, hex]) => (
-        <li key={name} className="min-w-0 flex-1 text-center">
-          <span className="block h-8 rounded-full border border-[color-mix(in_srgb,var(--pg-text)_20%,transparent)]" style={{background: hex}} title={`${name} ${hex}`}/>
-          <span className="mt-1 block truncate text-xs opacity-80">{name}</span>
+      <ul className="space-y-1.5">{swatches.map(([name, hex]) => (
+        <li key={name} className="flex items-center gap-2 text-xs">
+          <span className="h-6 w-6 shrink-0 rounded-full border border-[color-mix(in_srgb,var(--pg-text)_20%,transparent)]" style={{background: hex}}/>
+          <span className="min-w-0 flex-1">{name}</span>
+          <span className="font-mono opacity-70">{hex}</span>
         </li>
       ))}</ul>
       <div className="space-y-2 rounded-2xl bg-[var(--pg-card)] p-3">

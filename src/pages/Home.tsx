@@ -10,7 +10,7 @@ import ecovillage from '../data/ecovillage-map.json';
 
 export default function Home() {
   const { open } = useModal();
-  const { nodes } = useNodeCatalog();
+  const { nodes, status } = useNodeCatalog();
   const memberships = useMyCommunities();
   const mine = useMemo(() => new Set(memberships.data.map(m => m.id)), [memberships.data]);
   const [filter, setFilter] = useState<GlobeFilter>('all');
@@ -46,8 +46,9 @@ export default function Home() {
       </div>
       <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-20 px-3">
         <GlobeFilters nodes={nodes} filter={filter} region={region} mine={mine} signedIn={memberships.signedIn} onFilter={setFilter} onRegion={setRegion} onPick={pick} />
-        {filter === 'mine' && !memberships.signedIn && <p className="mx-auto mt-2 w-fit rounded-full bg-[color-mix(in_srgb,var(--pg-bg)_75%,transparent)] px-3 py-1 text-xs text-[var(--pg-text)]">Sign in to see the communities you have joined.</p>}
-        {shown.length === 0 && (filter !== 'mine' || memberships.signedIn) && <p className="mx-auto mt-2 w-fit rounded-full bg-[color-mix(in_srgb,var(--pg-bg)_75%,transparent)] px-3 py-1 text-xs text-[var(--pg-text)]">No communities match yet.</p>}
+        {filter === 'mine' && !memberships.signedIn && <p className="mx-auto mt-2 w-fit pg-glass rounded-full px-3 py-1 text-xs">Sign in to see the communities you have joined.</p>}
+        {status === 'unavailable' && <p role="alert" className="pg-glass mx-auto mt-2 w-fit rounded-full px-3 py-1 text-xs" style={{ borderColor: "hsl(var(--destructive) / .6)" }}>Live communities could not load. Showing the built-in list.</p>}
+        {shown.length === 0 && (filter !== 'mine' || memberships.signedIn) && <p className="mx-auto mt-2 w-fit pg-glass rounded-full px-3 py-1 text-xs">No communities match yet.</p>}
       </div>
       <p className="fixed bottom-2 left-3 right-3 z-20 text-[10px] leading-snug text-white/55">
         Earth imagery: NASA Blue Marble &amp; Black Marble · {ecovillage.attribution} · listed places are not verified
