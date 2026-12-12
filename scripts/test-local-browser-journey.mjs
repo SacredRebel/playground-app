@@ -35,7 +35,7 @@ async function openCommunity(page,device){
  await card.getByRole('button',{name:'Open its card',exact:true}).click({timeout:30000});
  const dialog=page.getByRole('dialog');
  await dialog.getByRole('heading',{name,exact:true}).waitFor();
- await dialog.getByText('verified',{exact:true}).waitFor();
+ await dialog.getByText('Verified',{exact:true}).waitFor();
 }
 const browser=await chromium.launch({executablePath:process.env.PLAYGROUND_CHROMIUM||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 await mkdir('artifacts/journey',{recursive:true});
@@ -174,6 +174,21 @@ try{
   assert.equal(await page.getByText(verifiedLabel).count(),0);
   const other=await account();
   await signIn(page,other);
+  await page.goto(app+'/projects');
+  await page.getByRole('button',{name:'New private project',exact:true}).waitFor();
+  await page.getByText('Nothing saved yet.',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:editedName,exact:true}).count(),0);
+  // The second participant's own authenticated client must also be denied direct access.
+  const otherLink=check(await service.auth.admin.generateLink({type:'magiclink',email:other.email}));
+  const otherClient=createClient(url,process.env.ANON_KEY,options);
+  const otherSession=check(await otherClient.auth.verifyOtp({type:'email',token_hash:otherLink.properties.hashed_token}));
+  assert.equal(otherSession.user.id,other.id);
+  assert.deepEqual(check(await otherClient.from('project_records_v1').select('id').eq('id',beforeProject.id)),[]);
+  const denied=await otherClient.rpc('save_project_v1',{p_id:beforeProject.id,p_expected:afterProject.revision,p_title:'Unauthorized overwrite',p_description:'Synthetic denial test',p_archive:false});
+  assert.ok(denied.error,'Foreign project write must be rejected');
+  const unchanged=check(await service.from('project_records_v1').select('id,revision,title').eq('id',beforeProject.id).single());
+  assert.deepEqual(unchanged,afterProject);
+  await shot(page,'12-project-isolation');
   await page.goto(app+'/progress');
   await page.getByText(/Seed · 0 verified XP$/).waitFor();
   assert.equal(await page.getByText(verifiedLabel).count(),0);
@@ -184,6 +199,11 @@ try{
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await page.getByRole('button',{name:'Send sign-in link'}).waitFor();
   await signIn(page,participant);
+  await page.goto(app+'/projects');
+  await page.getByRole('button',{name:editedName,exact:true}).click();
+  await page.getByRole('heading',{name:editedName,exact:true}).waitFor();
+  await shot(page,'13-project-owner-reopen');
+  console.log('PASS same-browser private project isolation, foreign write rejection and owner recovery',device);
   await page.goto(app+'/progress');await page.getByText(verifiedLabel).first().waitFor();
   assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);
   await shot(page,'11-reloaded-own-progress');

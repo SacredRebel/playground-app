@@ -2,7 +2,7 @@ import {useCallback,useEffect,useState,useRef,type FormEvent,type ReactNode} fro
 import {Link} from 'react-router-dom';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {usePrivateProjectOperation} from '../../hooks/usePrivateProjectOperation';
-import type {OperationState,Project,Task,Log,Progress,PrivateProjectService,Result} from '../../lib/playground/private-project-service.mjs';
+import type {OperationState,Project,Progress,PrivateProjectService,Result} from '../../lib/playground/private-project-service.mjs';
 
 const control='min-h-11 rounded-lg border px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50';
 function Status<T>({state,empty='Nothing saved yet.'}:{state:OperationState<T>;empty?:string}){
@@ -67,8 +67,8 @@ function Detail({id,onBack}:{id:string;onBack:()=>void}){
  {p&&<><div className="rounded-xl border p-4 space-y-2"><h2 className="text-2xl font-semibold break-words">{p.title}</h2><p className="whitespace-pre-wrap break-words">{p.description}</p><p className="text-sm text-muted-foreground">{p.archived_at?'Archived':'Active'} · Revision {p.revision}</p>
  {!p.archived_at&&!editing&&<button className={control} onClick={()=>setEditing(true)}>Edit details</button>}</div>
  {editing&&!p.archived_at&&<ProjectEditor key={p.id+':'+p.revision} project={p} onSaved={()=>{setEditing(false);reload()}} onClose={()=>{setEditing(false);reload();reloadProgress()}}/>}
- <ReadCollection<Task> title="Tasks" load={loadTasks} projectId={id} render={t=><><p className="font-medium">{t.title}</p><p className="whitespace-pre-wrap">{t.description}</p>{t.archived_at&&<p>Archived</p>}</>}/>
- <ReadCollection<Log> title="Project journal" load={loadLogs} projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
+ <ReadCollection title="Tasks" load={loadTasks} projectId={id} render={t=><><p className="font-medium">{t.title}</p><p className="whitespace-pre-wrap">{t.description}</p>{t.archived_at&&<p>Archived</p>}</>}/>
+ <ReadCollection title="Project journal" load={loadLogs} projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
  <section className="rounded-xl border p-4"><h2 className="text-lg font-semibold">Verified contribution</h2><Status state={progress.state} empty="No verified progress available."/>
  {progress.state.kind==='success'&&<p>{progress.state.data.verifiedCount} independently verified of {progress.state.data.linkedCount} linked missions · {progress.state.data.verifiedXp} verified XP</p>}
  <p className="text-sm text-muted-foreground">Project details and journal entries are not verified evidence or financial rewards.</p></section></>}

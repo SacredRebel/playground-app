@@ -1,9 +1,30 @@
 import { chromium } from 'playwright';
 import { mkdir,readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { createServer } from 'vite';
 const browser = await chromium.launch({ executablePath: process.env.PLAYGROUND_CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 await mkdir('artifacts/phase1', { recursive: true });
 try {
+  // Exercise actual Vite development transforms (including lovable-tagger), not a production preview.
+  const dev=await createServer({mode:'development',server:{host:'127.0.0.1',port:4175,strictPort:true,open:false}});
+  try {
+    await dev.listen();
+    for(const [name,viewport] of Object.entries({mobile:{width:390,height:844},desktop:{width:1440,height:900}})){
+      const page=await browser.newPage({viewport});
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      page.on('response',r=>{if(r.url().startsWith('http://127.0.0.1:4175/')&&r.status()>=500)errors.push('Dev response '+r.status()+': '+new URL(r.url()).pathname)});
+      try{
+        await page.goto('http://127.0.0.1:4175/projects',{waitUntil:'domcontentloaded'});
+        await page.getByText('Sign in to create and reopen private projects. No wallet or token purchase is required.',{exact:true}).waitFor({timeout:60000});
+        await page.getByRole('link',{name:'Sign in',exact:true}).filter({hasText:'Sign in'}).first().waitFor();
+        assert.equal(await page.getByRole('button',{name:'New private project',exact:true}).count(),0);
+        assert.equal(errors.length,0,errors.join('; '));
+        await page.screenshot({path:'artifacts/phase1/'+name+'-dev-projects.png'});
+        console.log('PASS actual Vite development /projects guest boundary',name);
+      }finally{await page.close()}
+    }
+  }finally{await dev.close()}
   for (const [name, viewport] of Object.entries({ mobile: { width:390,height:844 }, desktop:{width:1440,height:900} })) {
     const page = await browser.newPage({ viewport });
     const errors = [];
@@ -149,7 +170,7 @@ const phone=viewport.width<640;if(phone)await page.getByRole('button',{name:'Ope
       if (label==='account') { await page.getByText('Your Playground identity').first().waitFor(); await page.getByText(/Preview mode — accounts are not connected/).waitFor(); }
       if (label==='privacy') await page.getByRole('heading',{name:'Privacy & terms — draft'}).first().waitFor();
       if (label==='avatar') await page.getByText('Avatar Creation Studio').first().waitFor();
-      if (label==='higherSelf') { await page.getByRole('heading',{name:'Create your Higher Self'}).first().waitFor(); await page.getByLabel('Character name').fill('Test explorer'); await page.getByLabel('Hair style').selectOption('braids');await page.getByLabel('Ear shape').selectOption('human');await page.getByLabel('Clothing style').selectOption('steward');await page.getByRole('button',{name:'Save Higher Self'}).click(); await page.getByText('Saved on this device.').waitFor();await page.reload();assert.equal(await page.getByLabel('Hair style').inputValue(),'braids');assert.equal(await page.getByLabel('Clothing style').inputValue(),'steward'); if(process.env.TEST_STOCK_AVATARS==='1'){const manifest=JSON.parse(await readFile('src/character/data/stock-human-avatars.v1.json','utf8'));const item=manifest.assets[name==='mobile'?0:1];await page.route(item.url,async route=>{assert.equal(route.request().method(),'GET');assert.equal(route.request().headers().authorization,undefined);await route.fulfill({status:200,contentType:'model/gltf-binary',headers:{'access-control-allow-origin':'http://127.0.0.1:4173'},body:await readFile('artifacts/phase1/stock-models/'+item.name)})});await page.getByRole('button',{name:item.label}).click();await page.getByText('Skinned rig detected',{exact:false}).waitFor({timeout:30000});await page.locator('canvas').first().waitFor();await page.screenshot({path:'artifacts/phase1/'+name+'-human-stock.png'});await page.getByRole('button',{name:'Walk',exact:true}).click();await page.getByRole('button',{name:'side',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Walk',exact:true}).getAttribute('aria-pressed'),'true');const pilotDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Export animated pilot GLB'}).click();const pilotBytes=await readFile(await (await pilotDownload).path());assert.equal(pilotBytes.readUInt32LE(0),0x46546c67);assert.equal(pilotBytes.readUInt32LE(8),pilotBytes.length);await page.getByRole('button',{name:'Remove private model'}).click();} }
+      if (label==='higherSelf') { await page.getByRole('heading',{name:'Create your Higher Self'}).first().waitFor(); await page.getByLabel('Character name').fill('Test explorer'); await page.getByLabel('Hair style').selectOption('braids');await page.getByLabel('Ear shape').selectOption('human');await page.getByLabel('Clothing style').selectOption('steward');await page.getByRole('button',{name:'Save Higher Self'}).click(); await page.getByText('Saved on this device.').waitFor();await page.reload();assert.equal(await page.getByLabel('Hair style').inputValue(),'braids');assert.equal(await page.getByLabel('Clothing style').inputValue(),'steward'); if(process.env.TEST_STOCK_AVATARS==='1'){const manifest=JSON.parse(await readFile('src/character/data/stock-human-avatars.v1.json','utf8'));const item=manifest.assets[name==='mobile'?0:1];await page.route(item.url,async route=>{assert.equal(route.request().method(),'GET');assert.equal(route.request().headers().authorization,undefined);await route.fulfill({status:200,contentType:'model/gltf-binary',headers:{'access-control-allow-origin':'http://127.0.0.1:4173'},body:await readFile('artifacts/phase1/stock-models/'+item.name)})});await page.getByRole('button',{name:item.label}).click();const importFold=page.locator('details').filter({has:page.locator('summary').getByText('Bring your own character',{exact:true})});assert.equal(await importFold.count(),1);assert.equal(await importFold.getAttribute('open'),null);await importFold.locator('summary').click();await importFold.getByText('Skinned rig detected',{exact:false}).waitFor({timeout:30000});await page.getByTestId('avatar-stage').locator('canvas').waitFor();await page.getByTestId('avatar-stage').scrollIntoViewIfNeeded();await page.screenshot({path:'artifacts/phase1/'+name+'-human-stock.png'});await page.getByRole('button',{name:'Walk',exact:true}).click();await page.getByRole('button',{name:'side',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Walk',exact:true}).getAttribute('aria-pressed'),'true');const pilotDownload=page.waitForEvent('download');await importFold.getByRole('button',{name:'Export animated pilot GLB'}).click();const pilotBytes=await readFile(await (await pilotDownload).path());assert.equal(pilotBytes.readUInt32LE(0),0x46546c67);assert.equal(pilotBytes.readUInt32LE(8),pilotBytes.length);await importFold.getByRole('button',{name:'Remove private model'}).click();} }
       if(label==='practice'){
         const practice=page.getByRole('region',{name:'Personal goals and daily practice'});
         await practice.getByLabel('Goal title').fill('Guest practice');
