@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {usePrivateProjectOperation} from '../../hooks/usePrivateProjectOperation';
 import type {Task,Log} from '../../lib/playground/private-project-service.mjs';
+import {draftProjectTasks,type TaskSuggestion} from '../../lib/playground/project-planning';
 
 const control='min-h-11 rounded-lg border px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50';
 type Attempt={id:string;title:string;body:string};
@@ -11,6 +12,8 @@ function Composer({kind,projectId,onSaved}:{kind:'task'|'journal';projectId:stri
  const {state,run}=usePrivateProjectOperation<Task|Log>();
  const [title,setTitle]=useState(''),[body,setBody]=useState(''),[attempt,setAttempt]=useState<Attempt|null>(null);
  const pending=useRef<Attempt|null>(null),inFlight=useRef(false),reported=useRef<string|null>(null);
+ const [goal,setGoal]=useState(''),[suggestions,setSuggestions]=useState<TaskSuggestion[]>([]);
+ const pick=(s:TaskSuggestion)=>{if(!pending.current){setTitle(s.title);setBody(s.description)}};
  const send=async(value:Attempt)=>{
   if(inFlight.current)return;
   inFlight.current=true;
@@ -37,6 +40,13 @@ function Composer({kind,projectId,onSaved}:{kind:'task'|'journal';projectId:stri
  };
  return <section aria-label={task?'Create a private task':'Write a private journal entry'} className="space-y-3 rounded-xl border p-4">
   <h3 className="font-semibold">{task?'Add a task':'Add a journal entry'}</h3>
+  {task&&<div className="space-y-2 rounded-lg border p-3">
+   <h4 className="font-medium">Plan with the built-in guide</h4>
+   <p className="text-xs text-muted-foreground">A local planning template, not a connected AI model. Describe your goal or enter one task per line. Review each suggestion before saving; nothing is sent while drafting.</p>
+   <label className="block">Describe your project goal<textarea maxLength={2000} value={goal} disabled={!!attempt} onChange={e=>{setGoal(e.target.value);setSuggestions([])}} className={control+' block w-full'}/></label>
+   <button type="button" disabled={!!attempt||!goal.trim()} className={control} onClick={()=>setSuggestions(draftProjectTasks(goal))}>Draft task suggestions</button>
+   {suggestions.length>0&&<ul className="space-y-2">{suggestions.map((s,i)=><li key={i} className="space-y-1 rounded border p-2"><p className="font-medium break-words">{s.title}</p><p className="text-xs whitespace-pre-wrap break-words">{s.description}</p><button type="button" disabled={!!attempt} className={control} onClick={()=>pick(s)}>Use suggestion {i+1}</button></li>)}</ul>}
+  </div>}
   <form onSubmit={submit} className="space-y-2">
    {task&&<label className="block">Task title<input required maxLength={160} value={title} onChange={e=>setTitle(e.target.value)} disabled={!!attempt} className={control+' block w-full'}/></label>}
    <label className="block">{task?'Task description':'Journal entry'}<textarea required={!task} maxLength={4000} value={body} onChange={e=>setBody(e.target.value)} disabled={!!attempt} className={control+' block w-full'}/></label>
@@ -50,4 +60,29 @@ function Composer({kind,projectId,onSaved}:{kind:'task'|'journal';projectId:stri
 }
 export function PrivateProjectCreation({projectId,onTasksSaved,onLogsSaved}:{projectId:string;onTasksSaved:()=>void;onLogsSaved:()=>void}){
  return <div className="grid gap-3 md:grid-cols-2"><Composer key={projectId+':task'} kind="task" projectId={projectId} onSaved={onTasksSaved}/><Composer key={projectId+':journal'} kind="journal" projectId={projectId} onSaved={onLogsSaved}/></div>;
+}
+
+export function PrivateTaskRow({task,editable,onSaved}:{task:Task;editable:boolean;onSaved:()=>void}){
+ const [editing,setEditing]=useState(false),[title,setTitle]=useState(task.title),[body,setBody]=useState(task.description),[archive,setArchive]=useState(Boolean(task.archived_at)),[attempt,setAttempt]=useState(false);
+ const lock=useRef(false);
+ const {state,run}=usePrivateProjectOperation<Task>();
+ const save=async(e:FormEvent)=>{
+  e.preventDefault();if(lock.current||attempt||!title.trim()||!editable)return;
+  lock.current=true;setAttempt(true);
+  try{await run(s=>s.saveTask({projectId:task.project_id,id:task.id,expected:task.revision,title:title.trim(),description:body,archive}))}finally{lock.current=false}
+ };
+ useEffect(()=>{if(attempt&&state.kind==='success')onSaved()},[attempt,state.kind,onSaved]);
+ return <div className="space-y-2">
+  <p className="font-medium break-words">{task.title}</p><p className="whitespace-pre-wrap break-words">{task.description}</p><p className="text-xs text-muted-foreground">{task.archived_at?'Archived':'Active'} · Task revision {task.revision}</p>
+  {editable&&!editing&&<button type="button" className={control} onClick={()=>setEditing(true)}>Edit task</button>}
+  {editing&&<form className="space-y-2" onSubmit={save}>
+   <label className="block">Edit task title<input required maxLength={160} value={title} disabled={attempt} onChange={e=>setTitle(e.target.value)} className={control+' block w-full'}/></label>
+   <label className="block">Edit task description<textarea maxLength={4000} value={body} disabled={attempt} onChange={e=>setBody(e.target.value)} className={control+' block w-full'}/></label>
+   <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={archive} disabled={attempt} onChange={e=>setArchive(e.target.checked)}/>Archive task</label>
+   <button type="submit" disabled={attempt||!title.trim()} className={control}>Save task changes</button>
+   {!attempt&&<button type="button" className={control} onClick={()=>{setEditing(false);setTitle(task.title);setBody(task.description);setArchive(Boolean(task.archived_at))}}>Cancel task edit</button>}
+  </form>}
+  {attempt&&state.kind==='loading'&&<p role="status">Saving task changes…</p>}
+  {attempt&&(state.kind==='recovery'||state.kind==='conflict'||state.kind==='permission-denied')&&<><p role="alert">{state.reason}</p><button type="button" className={control} onClick={onSaved}>Reload tasks before retrying</button></>}
+ </div>;
 }

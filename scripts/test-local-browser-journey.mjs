@@ -118,9 +118,13 @@ try{
   assert.equal(afterProject.revision,beforeProject.revision+1);assert.equal(afterProject.title,editedName);
   await shot(page,'02-private-project-recovered');
   // Real B-10 task creation; retry the exact same UUID/payload after a committed lost response.
-  const taskName='Plan the next step '+device;
+  let taskName='Plan the next step '+device;
   const taskComposer=page.getByRole('region',{name:'Create a private task'});
-  await taskComposer.getByLabel('Task title').fill(taskName);
+  await taskComposer.getByLabel('Describe your project goal').fill(taskName+'\nReview the outcome');
+  await taskComposer.getByRole('button',{name:'Draft task suggestions'}).click();
+  await taskComposer.getByRole('button',{name:'Use suggestion 1',exact:true}).click();
+  assert.equal(await taskComposer.getByLabel('Task title').inputValue(),taskName);
+  assert.equal(check(await service.from('project_tasks_v1').select('id').eq('project_id',beforeProject.id)).length,0);
   await taskComposer.getByLabel('Task description').fill('Review the private project plan.');
   const taskRpc='**/rest/v1/rpc/save_project_task_v1';
   await page.route(taskRpc,loseResponse);
@@ -132,6 +136,15 @@ try{
   await taskComposer.getByText('Task saved to your private account.',{exact:true}).waitFor();
   const taskRows=check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id));
   assert.equal(taskRows.length,1);assert.equal(taskRows[0].title,taskName);assert.equal(taskRows[0].revision,0);
+  const taskRow=page.getByRole('listitem').filter({has:page.getByText(taskName,{exact:true})});
+  await taskRow.getByRole('button',{name:'Edit task',exact:true}).click();
+  taskName+=' revised';
+  await taskRow.getByLabel('Edit task title').fill(taskName);
+  await taskRow.getByRole('button',{name:'Save task changes'}).click();
+  const revisedTask=page.getByRole('listitem').filter({has:page.getByText(taskName,{exact:true})});
+  await revisedTask.getByText('Active · Task revision 1',{exact:true}).waitFor();
+  const taskAfter=check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id).single());
+  assert.equal(taskAfter.id,taskRows[0].id);assert.equal(taskAfter.title,taskName);assert.equal(taskAfter.revision,1);
   const journal=page.getByRole('region',{name:'Write a private journal entry'});
   const journalText='Private planning note '+device;
   await journal.getByLabel('Journal entry',{exact:true}).fill(journalText);
