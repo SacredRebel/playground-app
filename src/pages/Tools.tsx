@@ -105,6 +105,8 @@ const hardwareTools = [
     }
   ];
 
+export const toolCount = softwareTools.length + hardwareTools.length;
+
 // Every tool here is planned: none of them launches yet, so each says 'Planned' and has no button.
 
 function Column({ title, emoji, tools }: { title: string; emoji: string; tools: typeof softwareTools }) {

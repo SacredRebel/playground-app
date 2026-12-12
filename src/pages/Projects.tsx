@@ -406,7 +406,7 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
       {/* Top bar, under the Playground bar */}
       <div className="fixed top-3 inset-x-0 z-40 px-3">
         <div className="max-w-5xl mx-auto flex items-center gap-2 bg-card/90 backdrop-blur border rounded-2xl px-3 py-1.5 shadow-sm">
-          <h1 className="shrink-0 text-xs uppercase tracking-[.2em] text-primary">Projects</h1>
+          <h2 className="shrink-0 text-xs uppercase tracking-[.2em] text-primary">Projects</h2>
           <Button size="sm" variant="outline" className="min-h-11 shrink-0" onClick={onPrivate}>Private projects</Button>
           <button className="min-h-11 font-semibold truncate flex-1 text-left" onClick={() => setShowProjects(true)}>
             {current ? current.name : loading ? 'Loading…' : 'No project'}

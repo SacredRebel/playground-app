@@ -101,10 +101,12 @@ export function WorldsDirectory() {
     { id: 104, name: "Coming Soon...", description: "New worlds are being created", image: "🎭" }
   ];
 
-  const filteredWorlds = worlds.filter(world => 
+  // Worlds that open come first; the ones that do not open yet wait with the coming-soon worlds under Load More.
+  const matches = worlds.filter(world => 
     world.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     world.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
+  const ready = matches.filter(w => w.action !== 'disabled'), waiting = matches.filter(w => w.action === 'disabled');
 
   return (
     <section aria-labelledby="worlds-directory" className="space-y-4">
@@ -114,9 +116,9 @@ export function WorldsDirectory() {
         <Input aria-label="Search worlds" placeholder="Search worlds..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-11 pl-10" />
       </div>
 
-      {filteredWorlds.length === 0 ? <EmptyState emoji="🔎" title="No world matches">Try another word, or clear the search.</EmptyState> : (
+      {matches.length === 0 ? <EmptyState emoji="🔎" title="No world matches">Try another word, or clear the search.</EmptyState> : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredWorlds.map(world => (
+          {ready.map(world => (
             <li key={world.id} className="flex flex-col overflow-hidden rounded-3xl border bg-card">
               <div className="relative grid aspect-video place-items-center bg-primary/10 text-6xl" aria-hidden>
                 <Glyph e={world.image}/>
@@ -137,11 +139,21 @@ export function WorldsDirectory() {
       )}
 
       <div className="text-center">
-        <Button onClick={() => setShowMore(!showMore)} variant="outline" size="lg" aria-expanded={showMore}>{showMore ? 'Show Less' : 'Load More'}</Button>
+        <Button onClick={() => setShowMore(!showMore)} variant="outline" size="lg" aria-expanded={showMore}>{showMore ? 'Show Less' : 'Load More'}<span className="ml-1 text-muted-foreground">· {waiting.length + comingSoonWorlds.length} planned</span></Button>
       </div>
 
       {showMore && (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {waiting.map(world => (
+            <li key={world.id} className="overflow-hidden rounded-3xl border border-dashed bg-card/60">
+              <div className="grid aspect-video place-items-center bg-muted text-6xl" aria-hidden><Glyph e={world.image}/></div>
+              <div className="space-y-2 p-4">
+                <h3 className="text-lg font-semibold">{world.name}</h3>
+                <p className="text-sm text-muted-foreground">{world.description}</p>
+                <Planned reason="This world does not open from here yet" className="w-full">{world.ctaText}</Planned>
+              </div>
+            </li>
+          ))}
           {comingSoonWorlds.map(world => (
             <li key={world.id} className="overflow-hidden rounded-3xl border border-dashed bg-card/60 opacity-70">
               <div className="grid aspect-video place-items-center bg-muted text-6xl" aria-hidden><Glyph e={world.image}/></div>

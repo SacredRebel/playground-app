@@ -1,3 +1,4 @@
+import { Fold } from '../components/kit/Section';
 import { Link, useLocation } from 'react-router-dom';
 import { MePage } from '../components/me/MePage';
 import { CharacterStudio } from '../components/avatar/CharacterStudio';
@@ -20,8 +21,10 @@ export default function Avatar() {
 
       <CharacterStudio />
 
-      <section className="space-y-2 rounded-3xl border bg-card p-4">
-        <h2 className="text-xl font-semibold">🎒 Inventory</h2>
+      {/* Empty until the community ledger: folded so the studio stays the one thing on screen. */}
+      <details className="group rounded-3xl border bg-card p-4">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><h2 className="text-xl font-semibold">🎒 Inventory</h2><span className="text-sm text-muted-foreground">{inventorySlots.length} slots · empty for now <span aria-hidden className="inline-block transition-transform group-open:rotate-180">⌄</span></span></summary>
+        <div className="mt-3 space-y-2">
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {inventorySlots.map(s => (
             <li key={s.id} className="flex flex-col items-center gap-1 rounded-2xl border border-dashed p-3 text-center">
@@ -32,10 +35,13 @@ export default function Avatar() {
           ))}
         </ul>
         <p className="text-sm text-muted-foreground">Items are coming with the community ledger.</p>
-      </section>
+        </div>
+      </details>
 
-      <HumanAvatarImport />
-      <PrivateLikenessReference />
+      <Fold emoji="📦" title="Bring your own character" summary="Import a model you made, or keep a private likeness reference on this device.">
+        <HumanAvatarImport />
+        <PrivateLikenessReference />
+      </Fold>
 
       <details id="portrait" open={hash === '#portrait' || undefined} className="rounded-3xl border bg-card p-4">
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold">🖼️ Other ways to make a portrait</summary>
@@ -48,7 +54,9 @@ export default function Avatar() {
         </div>
       </details>
 
-      <EvolutionPanel data={progress} />
+      <Fold emoji="✨" title="How your character evolves" summary="Verified progress from missions; nothing is bought.">
+        <EvolutionPanel data={progress} />
+      </Fold>
       <p className="text-sm">{backend ? 'Your character is private to your account.' : 'Preview: character choices are stored only on this device.'} No personal location or spiritual assessment is collected.</p>
       <p className="text-xs text-muted-foreground">Generic characters, not a likeness of anyone. Body, face and rig: <a className="underline" href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noreferrer">Microsoft Rocketbox (MIT)</a>. Motion is made on this device and not certified for foot contact yet.</p>
       <div className="flex flex-wrap gap-3">

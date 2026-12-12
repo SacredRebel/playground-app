@@ -3,7 +3,7 @@ import {useEffect, useState} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {Grid, List} from 'lucide-react';
 import {Page, EmptyState} from '../components/kit/Page';
-import {Section, Row} from '../components/wallet/Section';
+import {Fold, Section, Row} from '../components/wallet/Section';
 import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '../components/ui/tabs';
@@ -90,10 +90,12 @@ export default function Wallet() {
   return (
     <Page emoji="👛" eyebrow="Test network only" title="Wallet" purpose="Solana devnet · test assets only. No real money or transactions. No keys or seed phrases requested.">
       <nav aria-label="Wallet sections" className="flex flex-wrap gap-2">
-        {sections.map(([id, label]) => <Button key={id} asChild variant="outline" className="min-h-11"><a href={'#' + id} onClick={e => { e.preventDefault(); document.getElementById(id)?.scrollIntoView(); }}>{label}</a></Button>)}
+        {sections.map(([id, label]) => <Button key={id} asChild variant="outline" className="min-h-11"><a href={'#' + id} onClick={e => { e.preventDefault(); const el = document.getElementById(id); if (el instanceof HTMLDetailsElement) el.open = true; el?.scrollIntoView(); }}>{label}</a></Button>)}
       </nav>
 
-      <Section id="wallets" emoji="🔑" title="Your wallets" hint="Connect a wallet you control. Playground only reads public addresses.">
+      {/* The one thing here: connect or read a test wallet. Tokens and rewards sit beside it; everything else is folded. */}
+      <div className="grid gap-5 lg:grid-cols-3 lg:items-start">
+      <div className="lg:col-span-2"><Section id="wallets" emoji="🔑" title="Your wallets" hint="Connect a wallet you control. Playground only reads public addresses.">
         <div className="flex flex-wrap gap-2">
           <Button className="h-auto min-h-11 whitespace-normal" onClick={connect} disabled={busy}>Connect Phantom and sign ownership message</Button>
           <Button className="min-h-11" variant="outline" onClick={connectMetaMask}>Connect MetaMask (address only)</Button>
@@ -109,32 +111,36 @@ export default function Wallet() {
         <p role="status">{note}</p>
         <div className="flex flex-wrap gap-2"><Planned>Transfer / swap disabled</Planned><Planned>Send</Planned><Planned>Bridge</Planned></div>
         <p className="text-sm text-muted-foreground">Transfers, swaps and bridges are disabled: this is a test wallet.</p>
-      </Section>
+      </Section></div>
+      <div className="space-y-5">
 
       <Section id="tokens" emoji="🪙" title="Tokens" hint="LEMU is the Lemuria community token. It is a test token on devnet, with no money value.">
         <ul><Row title="LEMU · community token · test" detail={mint ? 'Devnet test mint configured; not a production token.' : 'LEMU test mint not configured.'} end={token ?? 'No balance read'}/></ul>
       </Section>
 
-      <Section emoji="📊" title="Portfolio at a glance" demo>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[['$93,500', 'Total portfolio'], ['128', 'Total assets'], ['23', 'NFTs owned'], ['12', 'Worlds created']].map(([n, label]) => <div key={label} className="rounded-2xl border p-3"><dd className="text-2xl font-semibold">{n}</dd><dt className="text-xs text-muted-foreground">{label}</dt></div>)}</dl>
-        <ul className="grid gap-2 sm:grid-cols-2">{accounts.map(([name, amount, kind]) => <Row key={name} title={name} detail={kind} end={amount}/>)}</ul>
-        <Money rows={tokens}/>
-      </Section>
-
-      <Section id="holdings" emoji="🏡" title="Community holdings and real-world assets" hint="Real holdings will come from each community’s ledger. Nothing is offered for sale; tokenizing property needs legal review first." demo>
-        <Money rows={holdings}/>
-      </Section>
-
-      <Section id="investments" emoji="📈" title="Investments" demo>
-        <Money rows={investments}/>
-        <Button asChild variant="outline" className="min-h-11"><Link to="/invest">Open the trading simulator</Link></Button>
-      </Section>
-
       <Section id="rewards" emoji="🎁" title="Rewards">
         <EmptyState emoji="🌱" title="No rewards yet"><p>Token rewards are switched off.</p><Link className="mt-1 inline-block underline" to="/progress">See your verified mission XP</Link></EmptyState>
       </Section>
+      </div>
+      </div>
 
-      <Section id="assets" emoji="🎒" title="Items" hint="“My assets” is what you made on this device. The other tabs show demo items.">
+      <Fold emoji="📊" title="Portfolio at a glance" summary="Demo data · not yours.">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[['$93,500', 'Total portfolio'], ['128', 'Total assets'], ['23', 'NFTs owned'], ['12', 'Worlds created']].map(([n, label]) => <div key={label} className="rounded-2xl border p-3"><dd className="text-2xl font-semibold">{n}</dd><dt className="text-xs text-muted-foreground">{label}</dt></div>)}</dl>
+        <ul className="grid gap-2 sm:grid-cols-2">{accounts.map(([name, amount, kind]) => <Row key={name} title={name} detail={kind} end={amount}/>)}</ul>
+        <Money rows={tokens}/>
+      </Fold>
+
+      <Fold id="holdings" emoji="🏡" title="Community holdings and real-world assets" summary="Real holdings will come from each community’s ledger. Nothing is offered for sale; tokenizing property needs legal review first. Demo data · not yours.">
+        <Money rows={holdings}/>
+      </Fold>
+
+      <Fold id="investments" emoji="📈" title="Investments" summary="Demo data · not yours. The trading simulator is here too.">
+        <Money rows={investments}/>
+        <Button asChild variant="outline" className="min-h-11"><Link to="/invest">Open the trading simulator</Link></Button>
+      </Fold>
+
+
+      <Fold id="assets" emoji="🎒" title="Items" count={worlds.length} summary="“My assets” is what you made on this device. The other tabs show demo items.">
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">{itemTabs.map(([v, label]) => <TabsTrigger key={v} value={v} className="min-h-11">{label}</TabsTrigger>)}</TabsList>
           <TabsContent value="mine" className="space-y-3">
@@ -159,11 +165,11 @@ export default function Wallet() {
             <Planned reason="Minting is not available on this test wallet" className="rounded-md">Mint an NFT — not available</Planned>
           </TabsContent>
         </Tabs>
-      </Section>
+      </Fold>
 
-      <Section id="history" emoji="🕰️" title="History" demo>
+      <Fold id="history" emoji="🕰️" title="History" summary="Demo data · not yours.">
         <Money rows={history}/>
-      </Section>
+      </Fold>
     </Page>
   );
 }

@@ -183,3 +183,7 @@ html.night a:not([class*="bg-"]) { text-underline-offset: 3px; }
 /* Inside the app frame the content area is the screen: a page's full-height wrapper fills that area, not the window. */
 #pg-scroll .min-h-screen { min-height: 100%; }
 #pg-scroll .h-screen { height: 100%; }
+/* One page grid (round 4.2 Part B): sentences stop at a readable length however wide the window,
+   cards may still span. Centred text stays centred. */
+#pg-scroll main p, #pg-scroll main li > span { max-width: 75ch; }
+#pg-scroll main .text-center p, #pg-scroll main p.text-center { margin-inline: auto; }

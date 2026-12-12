@@ -1,9 +1,10 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { Fold } from '../components/kit/Section';
 import { Planned } from '../components/kit/Planned';
 import { Badge } from '../components/ui/badge';
 import { Page } from '../components/kit/Page';
 import { Glyph } from '../components/theme/Glyph';
-import ToolsSection from './Tools';
+import ToolsSection, { toolCount } from './Tools';
 
 // v1 honesty pass: nothing on this page had a working handler, and the
 // "connected" states were fake. Everything is now clearly labeled as
@@ -22,17 +23,20 @@ const studioTools = [
 ];
 
 export default function Create() {
+  const {hash} = useLocation();
   return (
     <Page emoji="🛠️" eyebrow="Studio · Create & Connect · Make and link" title="Tools" purpose="Build worlds and plans here. Social and content integrations are planned for the v2 backend; nothing here is connected yet.">
-      <ul className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
+      {/* The one thing here: the four studio tools that work today. Everything still planned is folded below. */}
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {makers.map(m => (
-          <li key={m.to}><Link to={m.to} className="flex min-h-11 h-full items-center gap-3 rounded-3xl border bg-card p-4 transition hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-            <span className="text-2xl" aria-hidden><Glyph e={m.emoji}/></span>
+          <li key={m.to}><Link to={m.to} className="flex min-h-11 h-full flex-col gap-2 rounded-3xl border bg-card p-4 sm:gap-3 sm:p-6 transition hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span className="text-3xl sm:text-4xl" aria-hidden><Glyph e={m.emoji}/></span>
             <span><span className="block font-semibold">{m.name}</span><span className="block text-sm text-muted-foreground">{m.desc}</span></span>
           </Link></li>
         ))}
       </ul>
 
+      <Fold id="planned" emoji="🗓️" title="Planned" summary="Social platforms, Oomph, the content studio and the creator tools. None of them are connected yet." count={socialPlatforms.length + 1 + studioTools.length + toolCount} open={hash === '#tools' || hash === '#planned'}>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className="space-y-3 rounded-3xl border bg-card p-5">
           <h2 className="flex items-center gap-2 text-lg font-semibold">Social Media Platforms <Badge variant="secondary">Planned</Badge></h2>
@@ -72,6 +76,7 @@ export default function Create() {
       </section>
 
       <ToolsSection />
+      </Fold>
     </Page>
   );
 }

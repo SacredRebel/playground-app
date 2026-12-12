@@ -66,7 +66,7 @@ export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps
         </div>
         {/* From a tablet up the frame's rail is the menu, so the menu button and the pill are phone-only. */}
         {crumbs.length === 0 && <Link to="/" aria-label="Playground home" className={GLASS + ' inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold tracking-wide sm:hidden'}>Playground</Link>}
-        <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+        <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:hidden">
           <Link to="/account" aria-label="My account" className="grid h-11 w-11 place-items-center rounded-full border bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]">{profile?.avatar_url ? <img referrerPolicy="no-referrer" src={profile.avatar_url} alt="" className="h-6 w-6 rounded-full" /> : <UserRound className="h-6 w-6" aria-hidden/>}</Link>
           <ThemeToggle />
         </div>

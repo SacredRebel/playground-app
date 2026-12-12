@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {Search} from 'lucide-react';
+import {Fold} from '../components/kit/Section';
 import {Page, EmptyState} from '../components/kit/Page';
 import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
@@ -43,14 +44,15 @@ export default function Explore() {
         <div role="tablist" aria-label="View" className="flex flex-wrap gap-2">
           {VIEWS.map(([v, label, e]) => <button key={v} type="button" role="tab" aria-selected={view === v} aria-controls="explore-view" className={PILL + (view === v ? ON : OFF)} onClick={() => set('view', v)}><span aria-hidden><Glyph e={e}/></span>{label}</button>)}
         </div>
+        {view !== 'portal' && <span aria-hidden className="mx-1 hidden h-7 w-px bg-border sm:block"/>}
         {view !== 'portal' && <div role="radiogroup" aria-label="Kind" className="flex flex-wrap gap-2">
           {KINDS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={kind === k} className={PILL + (kind === k ? ON : OFF)} onClick={() => set('kind', k)}>{label}</button>)}
         </div>}
-      </div>
-      {view !== 'portal' && <div className="relative max-w-md">
+      {view !== 'portal' && <div className="relative w-full max-w-md lg:ml-auto lg:w-80">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} aria-hidden />
         <Input aria-label="Search communities" placeholder="Search communities…" value={q} onChange={e => setQ(e.target.value)} className="h-11 pl-10" />
       </div>}
+      </div>
 
       <div id="explore-view" role="tabpanel" className="space-y-5">
         {view === 'portal' && <PortalJourney />}
@@ -79,19 +81,18 @@ function ListView({nodes, kind, status, open}: {nodes: Node[]; kind: Kind; statu
         <Button asChild variant="outline"><Link to="/land-atlas">Land atlas</Link></Button>
         {role === 'admin' && <Button asChild variant="outline"><Link to="/community-admin">Manage community cards</Link></Button>}
       </div>
-      <div className="space-y-2 rounded-3xl border bg-card p-5 text-sm">
-        <p>{status === 'published' ? 'Published community directory' : status === 'loading' ? 'Loading directory…' : 'Concept and demo preview — not verified operating communities'}</p>
+      <Fold emoji="🏷️" title="What the labels mean" summary={status === 'published' ? 'Published community directory' : status === 'loading' ? 'Loading directory…' : 'Concept and demo preview — not verified operating communities'}>
+      <div className="space-y-2 text-sm">
         <p>Verified = reviewed public provenance and consent. Concept = digital or design idea. Proposal = planned place, not operating. Demo = illustrative. Regional pins never represent a person's location. Online communities have no place: they float above the globe.</p>
-      </div>
+      </div></Fold>
       {nodes.length === 0 ? <EmptyState emoji="🔎" title="No community matches">Try another kind or word.</EmptyState> : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{nodes.map(n => <CommunityCard key={n.id} n={n} open={open} />)}</div>
       )}
     </section>
     {kind === 'worlds' && <WorldsDirectory />}
-    <section className="space-y-2 rounded-3xl border bg-card p-5">
-      <h2 className="font-semibold">Regional verified mission activity</h2>
+    <Fold emoji="📍" title="Regional verified mission activity" summary="Verified contributions by region, once ten people in a region have opted in." count={regions.length}>
       {regions.length ? regions.map(r => <p key={r.region}>{r.region}: {r.verifiedCount} verified contributions</p>) : <p>No reportable regional cohorts. A minimum of ten opted-in contributors is required.</p>}
-    </section>
+    </Fold>
     <Link className="inline-flex min-h-11 items-center underline" to="/">Return to globe</Link>
   </>;
 }

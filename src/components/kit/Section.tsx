@@ -27,3 +27,24 @@ export function Row({title, detail, end}: {title: ReactNode; detail?: ReactNode;
     </li>
   );
 }
+
+// A section that starts closed: its title, one line saying what is inside and how many, then the content.
+// Used so a long page opens on its main thing, never a wall.
+export function Fold({id, emoji, title, summary, count, open, children}: {id?: string; emoji?: string; title: string; summary?: ReactNode; count?: number; open?: boolean; children: ReactNode}) {
+  return (
+    <details id={id} open={open || undefined} className="group min-w-0 scroll-mt-24 rounded-3xl border bg-card">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-3xl px-5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] [&::-webkit-details-marker]:hidden">
+        {emoji && <span aria-hidden className="text-xl"><Glyph e={emoji}/></span>}
+        <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span>{summary && <span className="block text-sm text-muted-foreground">{summary}</span>}</span>
+        {count != null && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium tabular-nums">{count}</span>}
+        <span aria-hidden className="text-lg text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
+      </summary>
+      <div className="min-w-0 space-y-4 px-5 pb-5">{children}</div>
+    </details>
+  );
+}
+
+// Every not-ready item on a page, together in one closed group.
+export function PlannedFold({count, children}: {count?: number; children: ReactNode}) {
+  return <Fold emoji="🗓️" title="Planned" summary="Not working yet. Shown so you can see what is coming." count={count}>{children}</Fold>;
+}

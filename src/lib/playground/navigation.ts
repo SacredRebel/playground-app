@@ -20,8 +20,8 @@ export const PLACES:Place[]=[
   tab('/avatar','Character','🧍','Your character',['/avatar','/home']),
   tab('/higher-self/practice','Higher Self','✨','Your Higher Self, goals and practice',['/higher-self/practice','/higher-self']),
   tab('/guide','Guide','🧭','Ask about Playground and its worlds'),
-  tab('/account','Profile','🪪','Name, picture and sign-in',['/account','/connect']),
   tab('/progress','Earned','✨','XP, skills and badges',['/progress','/wallet','/invest','/my-assets']),
+  tab('/account','Profile','🪪','Name, picture and sign-in',['/account','/connect']),
   tab('/settings','Settings','⚙️','Look, globe and data')]},
  {id:'studio',label:'Studio',emoji:'🏗️',to:'/world-builder',detail:'Make worlds and projects',tabs:[
   tab('/world-builder','World','🏗️','Lay out a world in 3D',['/world-builder','/asset-studio']),
@@ -66,15 +66,27 @@ export const placesFor=(role:string|null)=>PLACES.filter(p=>!p.staff||isStaff(ro
 // Mark's five intentions lead the drawer, one entry each; the places follow with everything else.
 export const drawerIntentions:{path:string;label:string}[]=[{path:'/home',label:'Home'},{path:'/explore',label:'Explore'},{path:'/missions',label:'Contribute'},{path:'/create',label:'Create'},{path:'/progress',label:'Evolve'}];
 export type MenuItem={path:string;label:string;detail:string;emoji:string};
-export type MenuGroup={label:string|null;items:MenuItem[]};
+export type MenuGroup={id:PlaceId;label:string|null;items:MenuItem[]};
+const page=(path:string,label:string,emoji:string,detail:string):MenuItem=>({path,label,detail,emoji});
+// Every page a place holds, by name, in the order people use them. The rail (wide) and the drawer both list these,
+// so every page that had a menu entry before round 4.1, or in Mark's v29 branch, is one click away (WHERE-PAGES-WENT.md).
 export function menu(role:string|null,finance:boolean):MenuGroup[]{
+ const extra:Partial<Record<PlaceId,MenuItem[]>>={
+  world:[page('/','Globe','🌍','The globe of communities'),page('/explore','Explore','🧭','Every community and world as a list'),
+   page('/worlds','Worlds','🪐','Worlds to walk into'),page('/communities','Communities','🏡','Every community card'),
+   page('/explore/black-mountain','Black Mountain residences','⛰️','Inspect conceptual architecture'),page('/land-atlas','Land atlas','🗺️','Explore places and proposals'),
+   page('/community-applications','Propose a community','📝','Put a community on the globe')],
+  studio:[page('/world-builder','World Builder','🏗️','Lay out a world in 3D'),page('/asset-studio','Asset studio','🎨','Briefs for a world\'s assets'),
+   page('/projects','Projects','📋','Your project maps'),page('/create','Tools','🛠️','The planned tools'),page('/zomes','Zomes','🧩','Holochain modules')],
+ };
  return placesFor(role).map(p=>{
-  const items:MenuItem[]=p.tabs.length?p.tabs.map(t=>({path:t.to,label:t.label,detail:t.detail,emoji:t.emoji})):[{path:p.to,label:p.label,detail:p.detail,emoji:p.emoji},{path:'/explore',label:'Explore',detail:'Every community and world as a list',emoji:'🧭'},{path:'/explore/black-mountain',label:'Black Mountain residences',detail:'Inspect conceptual architecture',emoji:'⛰️'},{path:'/land-atlas',label:'Land atlas',detail:'Explore places and proposals',emoji:'🗺️'}];
-  if(p.id==='me')items.splice(1,0,{path:'/home',label:'At home',detail:'Your own space and your phone',emoji:'🏠'});
-  if(p.id==='me')items.push({path:'/connect',label:'Connect',detail:'People and contacts',emoji:'🔗'});
-  if(p.id==='me'&&finance)items.push({path:'/wallet',label:'Wallet',detail:'Test network only',emoji:'👛'});
-  if(p.id==='studio')items.push({path:'/zomes',label:'Zomes',detail:'Holochain modules',emoji:'🧩'});
-  return {label:p.tabs.length?p.label:null,items};
+  const items:MenuItem[]=extra[p.id]??p.tabs.map(t=>({path:t.to,label:t.label,detail:t.detail,emoji:t.emoji}));
+  if(p.id==='me'){
+   items.splice(1,0,page('/home','At home','🏠','Your own space and your phone'));
+   items.splice(items.findIndex(i=>i.path==='/account')+1,0,page('/connect','Connect','🔗','People and contacts'));
+   if(finance)items.push(page('/wallet','Wallet','👛','Test network only'),page('/invest','Practice trading','📈','Trading simulator, practice only'));
+  }
+  return {id:p.id,label:p.label,items};
  });
 }
 export const footerLinks=[{path:'/help',label:'Help and safety'},{path:'/privacy',label:'Privacy'}];

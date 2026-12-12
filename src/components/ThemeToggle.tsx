@@ -10,6 +10,7 @@ export function ThemeToggle() {
     <motion.button
       onClick={toggle}
       aria-label={dark ? "Light look" : "Dark look"}
+      title={dark ? "Light look" : "Dark look"}
       className="p-3 rounded-full bg-primary shadow-md z-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]"
       whileHover={{ scale: 1.1 }}
       whileTap={{ scale: 0.9 }}

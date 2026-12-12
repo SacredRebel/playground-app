@@ -83,12 +83,12 @@ export default function Settings() {
 
   return (
     <Page emoji="⚙️" eyebrow="Your settings" title="Settings" purpose="Your profile, how Playground looks, how the globe moves, voice, connections, notifications and your data.">
-      <Tabs value={tab} onValueChange={v => setParams({tab: v}, {replace: true})}>
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
-          {tabs.map(([v, emoji, label]) => <TabsTrigger key={v} value={v} className="min-h-11 gap-1"><span aria-hidden><Glyph e={emoji}/></span>{label}</TabsTrigger>)}
+      <Tabs value={tab} onValueChange={v => setParams({tab: v}, {replace: true})} orientation="vertical" className="lg:grid lg:grid-cols-[14rem_minmax(0,48rem)] lg:items-start lg:gap-8">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 lg:sticky lg:top-0 lg:flex-col lg:items-stretch lg:rounded-3xl lg:p-2">
+          {tabs.map(([v, emoji, label]) => <TabsTrigger key={v} value={v} className="min-h-11 gap-1 lg:justify-start lg:px-4"><span aria-hidden><Glyph e={emoji}/></span>{label}</TabsTrigger>)}
         </TabsList>
 
-        <TabsContent value="profile" className="mt-4 space-y-4">
+        <TabsContent value="profile" className="mt-4 lg:mt-0 space-y-4">
           <Section emoji="👤" title="Identity" hint="Name and email here are notes kept on this device. Your account profile is on Profile.">
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-2xl">
@@ -105,7 +105,7 @@ export default function Settings() {
           </Section>
         </TabsContent>
 
-        <TabsContent value="look" className="mt-4 space-y-5">
+        <TabsContent value="look" className="mt-4 lg:mt-0 space-y-5">
           <Section emoji="🌗" title="Comfort">
             <Toggle id="dark" label="Dark mode" hint="Affects the few panels that do not follow your theme. Your mood below sets the colours." checked={dark} onChange={toggle}/>
             <Toggle id="reduced-motion" label="Reduce motion" hint="Stills animations and the globe’s turning." checked={settings.reducedMotion} onChange={v => updateSetting('reducedMotion', v)}/>
@@ -114,7 +114,7 @@ export default function Settings() {
           <MakeItYours/>
         </TabsContent>
 
-        <TabsContent value="globe" className="mt-4 space-y-4">
+        <TabsContent value="globe" className="mt-4 lg:mt-0 space-y-4">
           <Section emoji="🌍" title="Globe" hint="Changes apply at once. The globe stops the moment you touch it and turns again after 20 seconds of rest.">
             <Toggle id="globe-turn" label="Turn on its own" checked={settings.autoRotate} onChange={v => updateSetting('autoRotate', v)}/>
             <Range id="globe-speed" label="Rotation speed" value={settings.globeRotationSpeed} shown={`${settings.globeRotationSpeed}x`} min={0.1} max={3} step={0.1} disabled={!settings.autoRotate} onChange={v => updateSetting('globeRotationSpeed', v)}/>
@@ -127,7 +127,7 @@ export default function Settings() {
           </Section>
         </TabsContent>
 
-        <TabsContent value="voice" className="mt-4">
+        <TabsContent value="voice" className="mt-4 lg:mt-0">
           <Section emoji="🎙️" title="Voice agent" hint="The voice assistant is not switched on in this version. These choices are saved on this device for when it is.">
             <Toggle id="voice" label="Enable voice agent" checked={settings.voiceEnabled} onChange={v => updateSetting('voiceEnabled', v)}/>
             <label className="block space-y-2 text-sm font-medium">AI model
@@ -143,7 +143,7 @@ export default function Settings() {
           </Section>
         </TabsContent>
 
-        <TabsContent value="connections" className="mt-4 space-y-4">
+        <TabsContent value="connections" className="mt-4 lg:mt-0 space-y-4">
           <ConnectionsPanel/>
           <Section emoji="🔌" title="Services">
             <ul className="space-y-2">
@@ -154,7 +154,7 @@ export default function Settings() {
           </Section>
         </TabsContent>
 
-        <TabsContent value="data" className="mt-4 space-y-4">
+        <TabsContent value="data" className="mt-4 lg:mt-0 space-y-4">
           <Section emoji="📦" title="Export my data" hint={`${kept} items are kept in this browser.${session ? ' Your account profile is included too; other account records are not in this file yet.' : ''}`}>
             <Button className="min-h-11" variant="outline" onClick={exportData}>Export my data (JSON)</Button>
           </Section>
@@ -176,7 +176,7 @@ export default function Settings() {
           </Section>
         </TabsContent>
 
-        <TabsContent value="notifications" className="mt-4">
+        <TabsContent value="notifications" className="mt-4 lg:mt-0">
           <Section emoji="🔔" title="Notifications" hint="Playground does not send email or push messages yet.">
             <Toggle id="price-alerts" label="Price alerts" hint="Shows your alerts in the trading simulator." checked={settings.priceAlerts} onChange={v => updateSetting('priceAlerts', v)}/>
             <Toggle id="portfolio-updates" label="Portfolio updates" hint="Saved for later: nothing sends these yet." checked={settings.portfolioUpdates} onChange={v => updateSetting('portfolioUpdates', v)}/>
@@ -184,7 +184,7 @@ export default function Settings() {
           </Section>
         </TabsContent>
 
-        <TabsContent value="zomes" className="mt-4">
+        <TabsContent value="zomes" className="mt-4 lg:mt-0">
           <EmptyState emoji="🧩" title="No Zomes added">
             <p>Open-source modules you can plug into Playground. Adding and removing them arrives with the Zomes registry.</p>
             <Button asChild className="mt-3" variant="outline"><Link to="/zomes">See Zomes</Link></Button>

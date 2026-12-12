@@ -27,9 +27,9 @@ function usePublished(p:Pathway):Live{
  return state;
 }
 
-function PathwayCard({p}:{p:Pathway}){
+function PathwayCard({p,hidden}:{p:Pathway;hidden?:boolean}){
  const live=usePublished(p);const previews=learningMissions(p.id,4);const label=contributionLabel({status:'draft'},'catalog-preview');
- return <section id={p.id} aria-labelledby={p.id+'-title'} className="scroll-mt-24 space-y-5 rounded-[2rem] border border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] bg-card p-5 sm:p-7">
+ return <section id={p.id} hidden={hidden} aria-labelledby={p.id+'-title'} className="scroll-mt-24 space-y-5 rounded-[2rem] border border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] bg-card p-5 sm:p-7">
   <header className="space-y-2"><p aria-hidden className="text-3xl"><Glyph e={p.emoji}/></p><h2 id={p.id+'-title'} className="text-2xl font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>{p.label}</h2>
    <div className="flex flex-wrap items-center gap-2"><BasisBadge basis="suggestion"/><span className="text-xs text-muted-foreground">Learning note · {pathwayMissionCount(p.id)} related missions in the library</span></div>
    <p className="leading-relaxed">{p.overview}</p></header>
@@ -49,10 +49,11 @@ function PathwayCard({p}:{p:Pathway}){
 
 export default function Pathways(){
  const {hash}=useLocation();
- useEffect(()=>{if(hash)document.getElementById(hash.slice(1))?.scrollIntoView({block:'start'})},[hash]);
+ const shown=pathways.some(p=>p.id===hash.slice(1))?hash.slice(1):pathways[0].id;
  return <Page eyebrow="Evolve · Learning pathways" emoji="🌿" title="Learn, then regenerate" purpose="Seven pathways from virtual exploration to real, independently reviewed contribution.">
-  <nav aria-label="Pathways" className="flex flex-wrap gap-2">{pathways.map(p=><a key={p.id} href={'#'+p.id} className={chip}><Glyph e={p.emoji}/>&nbsp;{p.label}</a>)}</nav>
+  {/* One pathway at a time: the chips choose it (#id), the other six stay on the page, hidden, one click away. */}
+  <nav aria-label="Pathways" className="flex flex-wrap gap-2">{pathways.map(p=><Link key={p.id} to={{hash:p.id}} replace aria-current={p.id===shown?'page':undefined} className={chip+(p.id===shown?' bg-[color-mix(in_srgb,var(--pg-accent)_18%,transparent)] font-semibold':'')}><Glyph e={p.emoji}/>&nbsp;{p.label}</Link>)}</nav>
   <p role="note" className="rounded-2xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] px-4 py-3 text-sm">Nothing on this page awards XP, issues rewards or records an ecological outcome. Verified progress appears in Evolution only after an independent steward review.</p>
-  {pathways.map(p=><PathwayCard key={p.id} p={p}/>)}
+  {pathways.map(p=><PathwayCard key={p.id} p={p} hidden={p.id!==shown}/>)}
  </Page>;
 }
