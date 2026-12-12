@@ -148,7 +148,23 @@ try{
 
   await openCommunity(page,device);
   await page.getByRole('button',{name:'Join community',exact:true}).click();await page.getByText('Joined · private account membership only.').waitFor();await shot(page,'03-community');
-  await page.getByRole('link',{name:mission.title,exact:false}).click();await page.getByRole('button',{name:'Accept mission'}).click();await page.getByRole('heading',{name:'My missions & contributions'}).waitFor();
+  await page.getByRole('link',{name:mission.title,exact:false}).click();
+  await page.getByRole('button',{name:'Accept mission',exact:true}).click();
+  // The current app frame uses the place title "Missions" and selected tab "Mine".
+  // Check the real destination AND the accepted instance, not a stale page-title string.
+  try{
+    await page.waitForURL(url=>url.origin===app&&url.pathname==='/my-missions');
+    await page.getByRole('heading',{name:'Missions',level:1,exact:true}).waitFor();
+    const mine=page.getByRole('navigation',{name:'Missions tabs'}).getByRole('link',{name:'Mine',exact:true});
+    await mine.waitFor();assert.equal(await mine.getAttribute('aria-current'),'page');
+    const accepted=page.getByRole('article').filter({has:page.getByRole('heading',{name:missionId+' · v1',exact:true})});
+    await accepted.getByText('accepted · revision 0',{exact:true}).waitFor();
+    await accepted.getByRole('button',{name:'Submit private evidence',exact:true}).waitFor();
+    const acceptedRow=check(await service.from('mission_instances').select('id,state,revision').eq('participant',participant.id).eq('mission_id',missionId).eq('version',1).single());
+    assert.equal(acceptedRow.state,'accepted');assert.equal(acceptedRow.revision,0);
+    await shot(page,'03-mission-accepted');
+    console.log('PASS authenticated mission acceptance, canonical instance and Mine tab',device);
+  }catch(error){await shot(page,'mission-acceptance-failed');throw error}
   const missionRpc='**/rest/v1/rpc/my_missions';
   const outage=route=>route.abort('failed');
   await page.route(missionRpc,outage);
