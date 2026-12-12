@@ -206,7 +206,13 @@ try{
   await shot(page,'08-progress');
   await page.reload();
   await page.getByText(verifiedLabel).first().waitFor();
-  await page.goto(app+'/account');await page.getByText('Local journey fixture '+device,{exact:true}).waitFor();await page.getByText(verifiedLabel).first().waitFor();await shot(page,'09-profile');
+  await page.goto(app+'/account');
+  // Scope membership to the profile's actual list, not the duplicated rail tooltip.
+  const memberships=page.getByRole('heading',{name:'My communities',exact:true}).locator('..');
+  const memberRow=memberships.getByText('Local journey fixture '+device,{exact:true}).locator('../..');
+  await memberships.getByText('Local journey fixture '+device,{exact:true}).waitFor();
+  await memberRow.getByRole('button',{name:'Leave',exact:true}).waitFor();
+  await page.getByText(verifiedLabel).first().waitFor();await shot(page,'09-profile');
   // Open the existing holographic phone from the home room.
   await page.goto(app+'/home');await page.getByTestId('home-room').waitFor();
   await page.keyboard.press('p');
