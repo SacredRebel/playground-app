@@ -49,8 +49,9 @@ export function AvatarCreationMethods() {
   return (
     <Card>
       <CardContent className="p-6">
-        <h3 className="text-lg font-semibold mb-4">Choose Creation Method</h3>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <h3 className="text-lg font-semibold">Portrait maker</h3>
+        <p className="mb-4 text-sm text-muted-foreground">Choose Creation Method</p>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
           {creationMethods.map((method) => method.type === 'dicebear' ? (
             <Button
               key={method.type}

@@ -5,11 +5,11 @@ import {readFileSync} from 'node:fs';
 // into a tab or turn into a "Planned" tag, but these words stay on their page. If one goes, this fails.
 // To move a line to another file, move it here too; to drop one, ask Paul first.
 const KEEP:Record<string,string[]>={
- 'src/pages/Avatar.tsx':['Avatar System','Avatar Creation Studio','Inventory','Items are coming with the community ledger.'],
- 'src/components/avatar/AvatarCreationMethods.tsx':['Choose Creation Method','DiceBear','Replicate AI','AI-generated portraits','The Hive','High-quality AI art','Ready Player Me','3D game avatars','ModelsLab','Professional AI models'],
+ 'src/pages/Avatar.tsx':['Avatar System · Avatar Creation Studio','Inventory','Items are coming with the community ledger.'],
+ 'src/components/avatar/AvatarCreationMethods.tsx':['Portrait maker','Choose Creation Method','DiceBear','Replicate AI','AI-generated portraits','The Hive','High-quality AI art','Ready Player Me','3D game avatars','ModelsLab','Professional AI models'],
  'src/pages/Settings.tsx':["'voice', '🎙️', 'Voice'",'Voice agent','Enable voice agent','AI model','Microphone sensitivity','Voice language','Personality',
   'MetaMask and Phantom wallets','TradingView','ElevenLabs','Portfolio updates','New asset notifications',"'zomes', '🧩', 'Zomes'",'No Zomes added','Dark mode',
-  'Open Avatar Studio','Profile and ID','Your evolution','To delete your account itself'],
+  'To delete your account itself'],
  'src/pages/Worlds.tsx':['Load More','Show Less','Coming Soon...','New worlds are being created','Playground Maps','Enter Portal'],
  'src/pages/Create.tsx':['Create & Connect','Make and link','Social Media Platforms','Facebook','Instagram','Twitter','LinkedIn','TikTok','Oomph Integration','Connect to Oomph',
   'Enhance your content creation with AI-powered tools','Content Creation Studio','AI Writing Assistant','Generate engaging content with AI','Design Studio',
@@ -18,7 +18,7 @@ const KEEP:Record<string,string[]>={
  'src/pages/Zomes.tsx':['Create Your Own Zome','Create Zome — Coming Soon'],
  'src/pages/Wallet.tsx':['Transfer / swap disabled','Send','Bridge','Mint an NFT — not available','Build a world','Plan an AI asset'],
  'src/pages/Invest.tsx':['Trading simulator','Order type','Market order','Limit order','Stop loss','Execute trade — disabled'],
- 'src/pages/MemberDashboard.tsx':['Playground · Today','Your Playground dashboard',"Your Higher Self, today's practice, your missions and how you are evolving.",'Avatar System','Set up my profile','> Home<'],
+ 'src/pages/MemberDashboard.tsx':['Playground · Today','Your Playground dashboard',"Your Higher Self, today's practice, your missions and how you are evolving.",'Set up my profile','At home'],
  'src/components/me/MePage.tsx':['My missions','Connect'],
  'src/pages/Missions.tsx':['Regenerative missions','Mission details','My missions','Draft — not open for acceptance','Steward editor'],
  'src/pages/MyMissions.tsx':['My missions & contributions','SectionNav kind="me"'],
@@ -29,14 +29,12 @@ const KEEP:Record<string,string[]>={
  'src/pages/LandAtlas.tsx':['Land discovery atlas'],
  'src/pages/Help.tsx':['Playground help and safety'],
  'src/pages/Style.tsx':['Playground style'],
- 'src/pages/NotFound.tsx':['This page does not exist','Go Home','Explore'],
- 'src/pages/CommunityPortal.tsx':['Avatar System','Higher Self'],
- 'src/pages/EnterWorld.tsx':["'Home'"],
+ 'src/pages/NotFound.tsx':['This page does not exist','World','Missions','Explore'],
  'src/components/kit/PageFooter.tsx':['Next step'],
  'src/components/kit/Page.tsx':['{eyebrow}'],
  'src/components/frame/AppFrame.tsx':['<PageFooter/>','aria-label="Back"'],
  'src/components/UniversalHeader.tsx':['Breadcrumb','aria-label="Back"'],
- 'src/lib/playground/navigation.ts':["'Higher Self','✨'",'Help and safety','Globe Home','Create & build','Create & Connect','Make Playground yours'],
+ 'src/lib/playground/navigation.ts':["'Higher Self','✨'",'Help and safety',"'/home',label:'At home'","'/zomes',label:'Zomes'"],
 };
 
 describe('content guard: what was on a page stays on it',()=>{

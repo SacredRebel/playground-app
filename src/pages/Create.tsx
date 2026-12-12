@@ -23,7 +23,7 @@ const studioTools = [
 
 export default function Create() {
   return (
-    <Page emoji="🔗" eyebrow="Make and link" title="Create & Connect" purpose="Build worlds and plans here. Social and content integrations are planned for the v2 backend; nothing here is connected yet.">
+    <Page emoji="🛠️" eyebrow="Studio · Create & Connect · Make and link" title="Tools" purpose="Build worlds and plans here. Social and content integrations are planned for the v2 backend; nothing here is connected yet.">
       <ul className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
         {makers.map(m => (
           <li key={m.to}><Link to={m.to} className="flex min-h-11 h-full items-center gap-3 rounded-3xl border bg-card p-4 transition hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">

@@ -16,7 +16,7 @@ export default function Avatar() {
   const { data: progress } = useVerifiedProgress();
   const { hash } = useLocation();
   return (
-    <MePage emoji="👤" eyebrow="Avatar System" title="Avatar Creation Studio" purpose="Your human, your colours, your movements. Changes show at once; save to keep your name, colours and path.">
+    <MePage emoji="👤" eyebrow="Avatar System · Avatar Creation Studio" title="Character" purpose="Your human, your colours, your movements. Changes show at once; save to keep your name, colours and path.">
 
       <CharacterStudio />
 

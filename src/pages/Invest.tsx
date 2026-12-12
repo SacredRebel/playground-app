@@ -32,7 +32,7 @@ export default function Invest() {
   const addAlert = () => { const p = Number(target); if (p > 0) { keep([...alerts, {id: crypto.randomUUID(), symbol, direction, price: p}]); setTarget(''); } };
 
   return (
-    <Page emoji="📈" eyebrow="Under your wallet · practice only" title="Trading simulator" purpose="Made-up prices and a made-up portfolio. No market, exchange, orders or real funds.">
+    <Page emoji="📈" eyebrow="Trading simulator · under your wallet · practice only" title="Practice trading" purpose="Made-up prices and a made-up portfolio. No market, exchange, orders or real funds.">
       <p role="note" className="rounded-3xl border border-dashed border-primary/70 p-4">Demo Data · deterministic practice numbers. Nothing here is a real price, holding or trade, and trading stays disabled.</p>
       {hits.length > 0 && <p role="alert" className="rounded-3xl border bg-card p-4">🔔 Simulated alert: {hits.map(a => `${a.symbol} is ${a.direction} ${money(a.price)}`).join(' · ')}</p>}
       <Tabs defaultValue="trading" className="space-y-4">

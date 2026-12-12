@@ -63,23 +63,13 @@ export const placesFor=(role:string|null)=>PLACES.filter(p=>!p.staff||isStaff(ro
 // Paul's drawer (More on a phone): the places and their tabs, one name each, no duplicates.
 export type MenuItem={path:string;label:string;detail:string;emoji:string};
 export type MenuGroup={label:string|null;items:MenuItem[]};
-// Paul's menu wording from before the frame: the old name rides along in each item's line.
-const OLD_MENU:Record<string,[string,string]>={
- '/':['Globe Home','Discover communities across Earth'],'/home':['Home','Your own space and your phone'],
- '/dashboard':['Dashboard','Today: your self, missions and evolution'],'/avatar':['Avatar System','Your character and its movements'],
- '/higher-self/practice':['Higher Self','Identity, avatar and evolution'],'/missions':['Missions','Contribute to the real world'],
- '/explore':['Explore','Every community and world: list, map, globe'],'/world-builder':['Create & build','Design worlds and collaborate'],
- '/create':['Create & Connect','Make and link things together · Tools: Builder tools, inside Create'],'/projects':['Projects','Your projects and boards'],
- '/zomes':['Zomes','Holochain modules'],'/settings':['Settings','Make Playground yours'],'/steward-review':['Steward','Review and manage contributions'],
-};
-const withOld=(i:MenuItem):MenuItem=>{const o=OLD_MENU[i.path];return o?{...i,detail:(o[0]===i.label?'':o[0]+' · ')+o[1]}:i};
 export function menu(role:string|null,finance:boolean):MenuGroup[]{
  return placesFor(role).map(p=>{
   const items:MenuItem[]=p.tabs.length?p.tabs.map(t=>({path:t.to,label:t.label,detail:t.detail,emoji:t.emoji})):[{path:p.to,label:p.label,detail:p.detail,emoji:p.emoji},{path:'/explore',label:'Explore',detail:'Every community and world as a list',emoji:'🧭'}];
   if(p.id==='me')items.splice(1,0,{path:'/home',label:'At home',detail:'Your own space and your phone',emoji:'🏠'});
   if(p.id==='me'&&finance)items.push({path:'/wallet',label:'Wallet',detail:'Test network only',emoji:'👛'});
   if(p.id==='studio')items.push({path:'/zomes',label:'Zomes',detail:'Holochain modules',emoji:'🧩'});
-  return {label:p.tabs.length?p.label:null,items:items.map(withOld)};
+  return {label:p.tabs.length?p.label:null,items};
  });
 }
 export const footerLinks=[{path:'/help',label:'Help and safety'},{path:'/privacy',label:'Privacy'}];

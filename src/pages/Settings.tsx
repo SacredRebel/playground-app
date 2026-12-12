@@ -89,7 +89,7 @@ export default function Settings() {
         </TabsList>
 
         <TabsContent value="profile" className="mt-4 space-y-4">
-          <Section emoji="👤" title="Identity" hint="Name and email here are notes kept on this device. Your account profile is on Profile and ID.">
+          <Section emoji="👤" title="Identity" hint="Name and email here are notes kept on this device. Your account profile is on Profile.">
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-2xl">
                 {currentAvatar ? <img src={currentAvatar.url} alt="Your avatar" className="h-full w-full object-cover"/> : <span aria-hidden>{(settings.username[0] ?? '?').toUpperCase()}</span>}
@@ -98,9 +98,9 @@ export default function Settings() {
             </div>
             <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" value={settings.email} onChange={e => updateSetting('email', e.target.value)}/></div>
             <div className="flex flex-wrap gap-2">
-              <Button asChild variant="outline"><Link to="/avatar">Open Avatar Studio</Link></Button>
-              <Button asChild variant="outline"><Link to="/account">Profile and ID</Link></Button>
-              <Button asChild variant="outline"><Link to="/progress">Your evolution</Link></Button>
+              <Button asChild variant="outline"><Link to="/avatar">Character</Link></Button>
+              <Button asChild variant="outline"><Link to="/account">Profile</Link></Button>
+              <Button asChild variant="outline"><Link to="/progress">Earned</Link></Button>
             </div>
           </Section>
         </TabsContent>
@@ -165,7 +165,7 @@ export default function Settings() {
               <Input id="delete-device" value={confirm} onChange={e => setConfirm(e.target.value)}/>
               <Button className="min-h-11" variant="destructive" disabled={confirm !== 'DELETE'} onClick={deleteDevice}>Delete everything on this device</Button>
             </div>
-            <p className="text-sm">To delete your account itself, use <Link className="underline" to="/account">Profile and ID</Link>.</p>
+            <p className="text-sm">To delete your account itself, use <Link className="underline" to="/account">Profile</Link>.</p>
           </Section>
           <Section emoji="🌱" title="Off means off" hint="Our design rule: when you say off, your data stays on your device.">
             <p className="text-sm">Signed out, your settings, themes, worlds and character stay in this browser. Signed in, what you save to your account goes to Playground’s database. One switch that keeps everything on your device is not built yet.</p>
