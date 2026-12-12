@@ -103,6 +103,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
             api={globeApi}
             onFocus={focus}
             onNear={setHereId}
+            onPlace={id => { if (byId.has(id)) onSelect(id); }}
             rotationSpeed={settings.globeRotationSpeed}
             nodeSize={settings.nodeSize}
             showConnections={settings.showConnections}

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { HANDOFF, KM, extent, flightPlan, frameDist, groundPose, lookFor } from '../src/components/globe/groundView';
 import { EARTH_RADIUS, latLngToVector3 } from '../src/components/globe/geo';
 import { DRONE_TILT, decodeTerrarium, droneNear, heightAt } from '../src/components/globe/terrain';
+import { outlineAt, outlinePoints } from '../src/components/globe/CommunityOutlines';
 
 const BMR = { lat: 34.47, lng: -119.2 };
 
@@ -66,5 +67,14 @@ describe('the drone view (round 5, C)', () => {
     expect(droneNear(34.42, -119.2)?.id).toBeTruthy();
     expect(droneNear(48.85, 2.35)).toBeNull();
     expect(heightAt(34.42, -119.2)).toBe(0); // nothing loaded: flat, no request made by asking
+  });
+});
+
+describe('a click on the land (round 5, D)', () => {
+  it('finds the property whose recorded lines hold the point, and nothing outside them', () => {
+    const pts = outlinePoints.get('black-mountain-ranch')!;
+    const mid = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
+    expect(outlineAt(mid[0], mid[1])).toBe('black-mountain-ranch');
+    expect(outlineAt(48.85, 2.35)).toBeNull();
   });
 });

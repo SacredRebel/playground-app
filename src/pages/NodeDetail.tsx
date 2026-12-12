@@ -31,7 +31,7 @@ export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
  const parent=node?.parent?nodes.find(n=>n.id===node.parent):undefined;
  const places=nodes.filter(n=>n.parent===id&&!n.online);
  const registry=Boolean(node&&(node.parent||places.length||node.worldsUrl));
- const member=useMyCommunities().data.some(m=>m.id===id||m.id===node?.parent);
+ const mine=useMyCommunities().data.find(m=>m.id===id||m.id===node?.parent);const member=Boolean(mine);
  const region=REGIONS.find(([v])=>v===node?.region)?.[1];
  const site=node?.officialUrl??node?.website??(node?.url&&!node.url.startsWith('/')?node.url:undefined);
  // Taking part (worlds, the walkable map, missions) is for members once Rule 2 switches on; the lock is off for now.
@@ -41,6 +41,7 @@ export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
   {!node&&<div className="mt-5">{status==='loading'?<LoadingCards count={2} label="Loading community…"/>:<ErrorNote title="This community could not be found.">The link may be old. The globe and the other communities still work.</ErrorNote>}</div>}
   {node&&<div className="mt-5 space-y-4">
    {node.stage&&<p className="text-sm font-medium">{node.stage}</p>}
+   {mine&&<p data-member className={SOFT+' text-sm font-medium'}>You are a member of {mine.name}.</p>}
    <section className="space-y-1.5"><h3 className="pg-heading text-lg">{node.node_type==='property'?'About the land':'The vision'}</h3>{node.description?<p>{node.description}</p>:<p className="text-sm text-muted-foreground">No vision written here yet.{node.listed?' This place was listed from a public map and has not told its story on Playground.':''}</p>}
    {node.mission&&<p className={SOFT}>{node.mission}</p>}</section>
    <section className="space-y-1.5"><h3 className="pg-heading text-lg">Where it is</h3>

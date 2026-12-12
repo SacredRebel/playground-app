@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { EARTH_RADIUS } from './geo';
 import { closestAt } from './closeImagery';
 import { groundRadius } from './terrain';
+import { outlineAt } from './CommunityOutlines';
 import { HANDOFF, KM, flightPlan, flying, ground, groundPose, setClose, toLatLng, view, type Spot } from './groundView';
 
 // The close-up camera (see groundView.ts). Lives inside the globe's turning group, so a place stays put under it.
@@ -18,7 +19,7 @@ const ray = new THREE.Raycaster(), sphere = new THREE.Sphere(new THREE.Vector3()
 const spot = (): Spot => ({ lat: view.lat, lng: view.lng, dist: view.dist, heading: view.heading, tilt: view.tilt });
 const minDist = () => closestAt(view.lat, view.lng);
 
-export function GroundControls({ turn, still }: { turn?: MutableRefObject<{ rest: number }>; still: boolean }) {
+export function GroundControls({ turn, still, onPlace }: { turn?: MutableRefObject<{ rest: number }>; still: boolean; onPlace?(id: string): void }) {
   const me = useRef<THREE.Group>(null);
   const { camera, gl, controls } = useThree();
   const want = useRef(view.dist), anchor = useRef<THREE.Vector3 | null>(null), vel = useRef({ lat: 0, lng: 0 });
@@ -103,6 +104,7 @@ export function GroundControls({ turn, still }: { turn?: MutableRefObject<{ rest
     const el = gl.domElement;
     const pts = new Map<number, { x: number; y: number }>();
     let button = 0, lastMove = 0;
+    let tap: { x: number; y: number; t: number } | null = null; // a press that has not moved yet: a click on the land
     const turnLean = (dx: number, dy: number) => {
       view.heading -= dx * 0.006;
       view.tilt = THREE.MathUtils.clamp(view.tilt - dy * 0.005, 0, MAX_TILT); // drag up: lean toward the horizon, as in Google Earth
@@ -113,6 +115,7 @@ export function GroundControls({ turn, still }: { turn?: MutableRefObject<{ rest
       el.setPointerCapture?.(e.pointerId);
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       button = e.button === 2 || e.ctrlKey || e.shiftKey ? 2 : 0;
+      tap = pts.size === 1 && button === 0 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
       vel.current = { lat: 0, lng: 0 };
     };
     const move = (e: PointerEvent) => {
@@ -148,10 +151,25 @@ export function GroundControls({ turn, still }: { turn?: MutableRefObject<{ rest
           view.tilt = THREE.MathUtils.clamp(view.tilt - ((e.clientY - prev.y) / 2) * 0.005, 0, MAX_TILT);
         }
       }
+      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) tap = null;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     };
     const up = (e: PointerEvent) => {
       pts.delete(e.pointerId);
+      if (tap && !pts.size && view.mode === 'ground' && performance.now() - tap.t < 600) {
+        // Inside a property's recorded lines: its card. The ray meets the relief, not the bare sphere (one refinement).
+        const at = landAt(e.clientX, e.clientY);
+        if (at) {
+          let ll = toLatLng(at);
+          sphere.radius = groundRadius(ll.lat, ll.lng);
+          const on = landAt(e.clientX, e.clientY);
+          sphere.radius = EARTH_RADIUS;
+          if (on) ll = toLatLng(on);
+          const id = outlineAt(ll.lat, ll.lng);
+          if (id) onPlace?.(id);
+        }
+      }
+      tap = null;
       if (performance.now() - lastMove > 80) vel.current = { lat: 0, lng: 0 }; // held still before letting go: no glide
     };
     const wheel = (e: WheelEvent) => {

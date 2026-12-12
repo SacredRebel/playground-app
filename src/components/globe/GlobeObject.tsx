@@ -28,6 +28,7 @@ interface GlobeObjectProps {
   api: MutableRefObject<GlobeApi | null>;
   onFocus(): void;
   onNear?(id: string | null): void;
+  onPlace?(id: string): void;
   turn?: MutableRefObject<{ last: number | null; rest: number }>;
 }
 
@@ -40,7 +41,7 @@ export function linksOf(nodes: Node[]): Link[] {
   return nodes.flatMap(n => { const p = n.parent && byId.get(n.parent); return p ? [[p, n] as Link] : []; });
 }
 
-export function GlobeObject({ nodes, rotationSpeed = 1, nodeSize = 5, showConnections = true, autoRotate = true, still = false, look, accent = '#d8b36a', onClusters, elements, api, onFocus, onNear, turn }: GlobeObjectProps) {
+export function GlobeObject({ nodes, rotationSpeed = 1, nodeSize = 5, showConnections = true, autoRotate = true, still = false, look, accent = '#d8b36a', onClusters, elements, api, onFocus, onNear, onPlace, turn }: GlobeObjectProps) {
   const groupRef = useRef<THREE.Group>(null);
   const links = useMemo(() => linksOf(nodes), [nodes]);
   const hub = nodes.find(n => n.id === 'lemuria');
@@ -57,7 +58,7 @@ export function GlobeObject({ nodes, rotationSpeed = 1, nodeSize = 5, showConnec
 
   return (
     <group ref={groupRef} rotation={[0, START_ROTATION, 0]}>
-      <GroundControls turn={turn} still={still} />
+      <GroundControls turn={turn} still={still} onPlace={onPlace} />
       <EarthSphere look={look} accent={accent} />
       {CLOSE_IMAGERY.length > 0 && <CloseImagery />}
       {orbit && <lineLoop geometry={orbit} raycast={() => null}><lineBasicMaterial color={accent} transparent opacity={0.22} depthWrite={false} /></lineLoop>}
