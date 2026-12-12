@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState,useRef,type FormEvent,type ReactNode} fro
 import {Link} from 'react-router-dom';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {usePrivateProjectOperation} from '../../hooks/usePrivateProjectOperation';
+import {PrivateProjectCreation} from './PrivateProjectCreation';
 import type {OperationState,Project,Progress,PrivateProjectService,Result} from '../../lib/playground/private-project-service.mjs';
 
 const control='min-h-11 rounded-lg border px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50';
@@ -60,6 +61,9 @@ function Detail({id,onBack}:{id:string;onBack:()=>void}){
  const reload=useCallback(()=>void run(s=>s.getProject(id)),[run,id]);
  const reloadProgress=useCallback(()=>void progress.run(s=>s.getProgress(id)),[progress.run,id]);
  const [editing,setEditing]=useState(false);
+ const [taskRevision,setTaskRevision]=useState(0),[logRevision,setLogRevision]=useState(0);
+ const tasksSaved=useCallback(()=>{setTaskRevision(n=>n+1);reloadProgress()},[reloadProgress]);
+ const logsSaved=useCallback(()=>setLogRevision(n=>n+1),[]);
  useEffect(reload,[reload]);useEffect(reloadProgress,[reloadProgress]);
  const p=state.kind==='success'?state.data:null;
  return <section className="space-y-4"><div className="flex flex-wrap gap-2"><button className={control} onClick={onBack}>All private projects</button><button className={control} onClick={()=>{setEditing(false);reload();reloadProgress()}}>Reload project</button></div>
@@ -67,8 +71,9 @@ function Detail({id,onBack}:{id:string;onBack:()=>void}){
  {p&&<><div className="rounded-xl border p-4 space-y-2"><h2 className="text-2xl font-semibold break-words">{p.title}</h2><p className="whitespace-pre-wrap break-words">{p.description}</p><p className="text-sm text-muted-foreground">{p.archived_at?'Archived':'Active'} · Revision {p.revision}</p>
  {!p.archived_at&&!editing&&<button className={control} onClick={()=>setEditing(true)}>Edit details</button>}</div>
  {editing&&!p.archived_at&&<ProjectEditor key={p.id+':'+p.revision} project={p} onSaved={()=>{setEditing(false);reload()}} onClose={()=>{setEditing(false);reload();reloadProgress()}}/>}
- <ReadCollection title="Tasks" load={loadTasks} projectId={id} render={t=><><p className="font-medium">{t.title}</p><p className="whitespace-pre-wrap">{t.description}</p>{t.archived_at&&<p>Archived</p>}</>}/>
- <ReadCollection title="Project journal" load={loadLogs} projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
+ {!p.archived_at&&<PrivateProjectCreation projectId={id} onTasksSaved={tasksSaved} onLogsSaved={logsSaved}/>}
+ <ReadCollection key={taskRevision} title="Tasks" load={loadTasks} projectId={id} render={t=><><p className="font-medium">{t.title}</p><p className="whitespace-pre-wrap">{t.description}</p>{t.archived_at&&<p>Archived</p>}</>}/>
+ <ReadCollection key={logRevision} title="Project journal" load={loadLogs} projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
  <section className="rounded-xl border p-4"><h2 className="text-lg font-semibold">Verified contribution</h2><Status state={progress.state} empty="No verified progress available."/>
  {progress.state.kind==='success'&&<p>{progress.state.data.verifiedCount} independently verified of {progress.state.data.linkedCount} linked missions · {progress.state.data.verifiedXp} verified XP</p>}
  <p className="text-sm text-muted-foreground">Project details and journal entries are not verified evidence or financial rewards.</p></section></>}

@@ -1,5 +1,6 @@
 import { Planned } from '../components/kit/Planned';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Input } from '../components/ui/input';
 import { Search } from 'lucide-react';
 import { Page, EmptyState } from '../components/kit/Page';
@@ -13,7 +14,6 @@ export default function Zomes() {
       id: 1,
       name: "Innovation Hub",
       description: "A space for breakthrough ideas and collaborative innovation",
-      members: 156,
       type: "Public",
       icon: "💡"
     },
@@ -21,7 +21,6 @@ export default function Zomes() {
       id: 2,
       name: "Creative Commons",
       description: "Where artists and creators come together to share and inspire",
-      members: 289,
       type: "Public",
       icon: "🎨"
     },
@@ -29,7 +28,6 @@ export default function Zomes() {
       id: 3,
       name: "Tech Nexus",
       description: "Advanced technology discussions and development",
-      members: 423,
       type: "Private",
       icon: "⚡"
     },
@@ -37,7 +35,6 @@ export default function Zomes() {
       id: 4,
       name: "Learning Circle",
       description: "Educational resources and skill-sharing community",
-      members: 178,
       type: "Public",
       icon: "📚"
     },
@@ -45,7 +42,6 @@ export default function Zomes() {
       id: 5,
       name: "Render Studio",
       description: "3D rendering and visualization community",
-      members: 234,
       type: "Public",
       icon: "🎬"
     },
@@ -53,7 +49,6 @@ export default function Zomes() {
       id: 6,
       name: "Mindforge Labs",
       description: "AI research and development collaborative space",
-      members: 345,
       type: "Private",
       icon: "🧠"
     },
@@ -61,7 +56,6 @@ export default function Zomes() {
       id: 7,
       name: "Oomph Creative",
       description: "High-energy creative projects and rapid prototyping",
-      members: 189,
       type: "Public",
       icon: "🚀"
     },
@@ -69,7 +63,6 @@ export default function Zomes() {
       id: 8,
       name: "Crypto Collective",
       description: "Blockchain technology and cryptocurrency discussions",
-      members: 567,
       type: "Public",
       icon: "₿"
     },
@@ -77,7 +70,6 @@ export default function Zomes() {
       id: 9,
       name: "Design Systems",
       description: "UI/UX design patterns and system architecture",
-      members: 298,
       type: "Public",
       icon: "🎯"
     },
@@ -85,7 +77,6 @@ export default function Zomes() {
       id: 10,
       name: "Data Science Hub",
       description: "Analytics, machine learning, and data visualization",
-      members: 412,
       type: "Private",
       icon: "📊"
     }
@@ -97,7 +88,13 @@ export default function Zomes() {
   );
 
   return (
-    <Page emoji="🧩" eyebrow="Holochain modules" title="Zomes" purpose="Discover and join specialized communities. They go live with the v2 backend.">
+    <Page emoji="🧩" eyebrow="Holochain modules" title="Zomes" purpose="Use existing creation tools and explore planned Holochain modules. The Holochain zome runtime is not connected.">
+      <section aria-label="Available creation tools" className="grid gap-3 md:grid-cols-2">
+        <article className="space-y-2 rounded-3xl border bg-card p-5"><h2 className="text-lg font-semibold">MindForge · project tools</h2><p className="text-sm text-muted-foreground">Create a private project, add tasks and a journal when signed in. This is the existing account workspace, not an installed Holochain zome or connected AI model.</p><Link className="inline-flex min-h-11 items-center rounded-full border px-4" to="/projects">Open Projects</Link><Link className="ml-2 inline-flex min-h-11 items-center underline" to="/guide">Ask the built-in guide</Link></article>
+        <article className="space-y-2 rounded-3xl border bg-card p-5"><h2 className="text-lg font-semibold">Render · concept world tools</h2><p className="text-sm text-muted-foreground">Build, walk through, edit, save and export a concept world. External generation and publication are not connected.</p><Link className="inline-flex min-h-11 items-center rounded-full border px-4" to="/world-builder">Open World Builder</Link></article>
+      </section>
+      <h2 className="text-lg font-semibold">Planned community modules</h2>
+      <p className="text-sm text-muted-foreground">These are roadmap examples, not live communities or installed apps.</p>
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} aria-hidden />
         <Input aria-label="Search zomes and apps" placeholder="Search zomes and apps..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-11 pl-10" />
@@ -114,7 +111,7 @@ export default function Zomes() {
               <h2 className="text-lg font-semibold">{zome.name}</h2>
               <p className="flex-1 text-muted-foreground">{zome.description}</p>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-muted-foreground">{zome.members} members</span>
+                <span className="text-sm text-muted-foreground">Not connected</span>
                 <Planned reason="Communities go live with the v2 backend">Coming soon</Planned>
               </div>
             </li>

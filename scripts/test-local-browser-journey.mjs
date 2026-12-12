@@ -117,6 +117,30 @@ try{
   const afterProject=check(await service.from('project_records_v1').select('id,revision,title').eq('owner_id',participant.id).eq('id',beforeProject.id).single());
   assert.equal(afterProject.revision,beforeProject.revision+1);assert.equal(afterProject.title,editedName);
   await shot(page,'02-private-project-recovered');
+  // Real B-10 task creation; retry the exact same UUID/payload after a committed lost response.
+  const taskName='Plan the next step '+device;
+  const taskComposer=page.getByRole('region',{name:'Create a private task'});
+  await taskComposer.getByLabel('Task title').fill(taskName);
+  await taskComposer.getByLabel('Task description').fill('Review the private project plan.');
+  const taskRpc='**/rest/v1/rpc/save_project_task_v1';
+  await page.route(taskRpc,loseResponse);
+  await taskComposer.getByRole('button',{name:'Save task',exact:true}).click();
+  await taskComposer.getByText('Service unavailable. Reload before retrying; a write may already have completed.',{exact:true}).waitFor();
+  await page.unroute(taskRpc,loseResponse);
+  assert.ok(await taskComposer.getByRole('button',{name:'Save task',exact:true}).isDisabled());
+  await taskComposer.getByRole('button',{name:'Retry same task request',exact:true}).click();
+  await taskComposer.getByText('Task saved to your private account.',{exact:true}).waitFor();
+  const taskRows=check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id));
+  assert.equal(taskRows.length,1);assert.equal(taskRows[0].title,taskName);assert.equal(taskRows[0].revision,0);
+  const journal=page.getByRole('region',{name:'Write a private journal entry'});
+  const journalText='Private planning note '+device;
+  await journal.getByLabel('Journal entry',{exact:true}).fill(journalText);
+  await journal.getByRole('button',{name:'Save journal entry',exact:true}).click();
+  await journal.getByText('Journal entry saved to your private account.',{exact:true}).waitFor();
+  assert.equal(check(await service.from('project_logs_v1').select('body').eq('project_id',beforeProject.id).single()).body,journalText);
+  await page.getByText(taskName,{exact:true}).waitFor();await page.getByText(journalText,{exact:true}).waitFor();
+  await shot(page,'14-private-task-and-journal');
+  console.log('PASS private task lost-response replay, exact-one task, journal append and visible readback',device);
   await page.getByRole('button',{name:'All private projects',exact:true}).click();
   await page.getByRole('button',{name:editedName,exact:true}).waitFor();
   assert.equal(check(await service.from('project_records_v1').select('id').eq('owner_id',participant.id)).length,1);
@@ -184,6 +208,8 @@ try{
   const otherSession=check(await otherClient.auth.verifyOtp({type:'email',token_hash:otherLink.properties.hashed_token}));
   assert.equal(otherSession.user.id,other.id);
   assert.deepEqual(check(await otherClient.from('project_records_v1').select('id').eq('id',beforeProject.id)),[]);
+  assert.deepEqual(check(await otherClient.from('project_tasks_v1').select('id').eq('project_id',beforeProject.id)),[]);
+  assert.deepEqual(check(await otherClient.from('project_logs_v1').select('id').eq('project_id',beforeProject.id)),[]);
   const denied=await otherClient.rpc('save_project_v1',{p_id:beforeProject.id,p_expected:afterProject.revision,p_title:'Unauthorized overwrite',p_description:'Synthetic denial test',p_archive:false});
   assert.ok(denied.error,'Foreign project write must be rejected');
   const unchanged=check(await service.from('project_records_v1').select('id,revision,title').eq('id',beforeProject.id).single());
@@ -202,6 +228,8 @@ try{
   await page.goto(app+'/projects');
   await page.getByRole('button',{name:editedName,exact:true}).click();
   await page.getByRole('heading',{name:editedName,exact:true}).waitFor();
+  await page.getByText(taskName,{exact:true}).waitFor();
+  await page.getByText(journalText,{exact:true}).waitFor();
   await shot(page,'13-project-owner-reopen');
   console.log('PASS same-browser private project isolation, foreign write rejection and owner recovery',device);
   await page.goto(app+'/progress');await page.getByText(verifiedLabel).first().waitFor();
