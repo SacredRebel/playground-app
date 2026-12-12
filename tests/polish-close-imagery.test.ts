@@ -22,13 +22,13 @@ describe('close-up imagery', () => {
     expect(SOURCES['eox-2016'].credit).toContain('2016');
   });
 
-  it('zooms to 2 km over US aerial photos, 8 km elsewhere, 53 km when switched off', () => {
+  it('zooms to 0.8 km over US aerial photos, 4 km elsewhere, 53 km when switched off', () => {
     expect(inUs(33.0, -117.1)).toBe(true);
     expect(inUs(48.8, 2.3)).toBe(false);
-    expect(minAltAt(33.0, -117.1) * 2124).toBeCloseTo(2);
-    expect(minAltAt(48.8, 2.3) * 2124).toBeCloseTo(8);
+    expect(minAltAt(33.0, -117.1) * 2124).toBeCloseTo(0.8);
+    expect(minAltAt(48.8, 2.3) * 2124).toBeCloseTo(4);
     expect(minAltAt(33.0, -117.1, [])).toBe(FAR_MIN_ALT);
-    expect(minAltAt(33.0, -117.1, ['eox-2016']) * 2124).toBeCloseTo(8);
+    expect(minAltAt(33.0, -117.1, ['eox-2016']) * 2124).toBeCloseTo(4);
   });
 
   it('picks a tile zoom near one tile pixel per screen pixel, capped by the source', () => {

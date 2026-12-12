@@ -32,7 +32,8 @@ export default function Home() {
   const pick = (id: string) => {
     const visible = shown.some(n => n.id === id);
     if (!visible) { setFilter('all'); setRegion('all'); }
-    setTimeout(() => { api.current?.flyTo(id, true); open(id); }, visible ? 0 : 80);
+    // One flight all the way down; the card opens when it lands, so it never hides the trip.
+    setTimeout(() => api.current?.flyTo(id, { then: () => open(id) }), visible ? 0 : 80);
   };
 
   return (

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { EARTH_RADIUS, latLngToVector3 } from './geo';
-import { CLOSE_ALT, CLOSE_IMAGERY, SOURCES, useImageryCredit, minAltAt, setImageryCredit, tileLat, tileLng, tileX, tileY, usgsHere, zoomFor, type ImagerySource } from './closeImagery';
+import { view } from './groundView';
+import { CLOSE_ALT, CLOSE_IMAGERY, SOURCES, useImageryCredit, setImageryCredit, tileLat, tileLng, tileX, tileY, usgsHere, zoomFor, type ImagerySource } from './closeImagery';
 
 // Sharp satellite / aerial pictures under the camera, only when zoomed close (see closeImagery.ts).
 // Paul's earth picture stays everywhere else; nothing is requested at the far view.
@@ -95,7 +96,6 @@ export function CloseImagery() {
   const patches = useRef<(Built | null)[]>([null, null]);
   const pending = useRef<string[]>(['', '']), lastBuild = useRef([0, 0]);
   const failed = useRef<Failed[]>([{ key: '', at: 0, again: false }, { key: '', at: 0, again: false }]);
-  const minDistance = useRef(EARTH_RADIUS + 0.025);
   const alive = useRef(true);
 
   useEffect(() => () => {
@@ -110,22 +110,21 @@ export function CloseImagery() {
     const g = group.current;
     if (!g) return;
     const cam = camera as THREE.PerspectiveCamera;
-    const alt = cam.position.length() - EARTH_RADIUS;
+    // The close-up camera looks at a point on the land (maybe leaning): the pictures follow that point and its distance.
+    const held = view.mode !== 'orbit';
+    const alt = held ? view.dist : cam.position.length() - EARTH_RADIUS;
     g.parent?.worldToLocal(camLocal.copy(cam.position));
-    const lat = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(camLocal.y / camLocal.length(), -1, 1)));
-    const lng = THREE.MathUtils.radToDeg(Math.atan2(-camLocal.z, camLocal.x));
+    const lat = held ? view.lat : THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(camLocal.y / camLocal.length(), -1, 1)));
+    const lng = held ? view.lng : THREE.MathUtils.radToDeg(Math.atan2(-camLocal.z, camLocal.x));
 
-    // Zoom limit by what is under the camera (eased, so leaving the US lifts the camera gently); near plane follows the height.
-    const c = controls as unknown as { minDistance?: number; zoomSpeed?: number } | null;
-    // The limit follows what has actually loaded here: US photos 2 km, satellite only 8 km, nothing (services down) 53 km.
+    // The zoom limit belongs to the close-up camera (GroundControls) now: it no longer waits for pictures to load,
+    // which made the camera stop and jump. The near plane still follows the camera's height above the ground.
+    const c = controls as unknown as { zoomSpeed?: number } | null;
     const have = CLOSE_IMAGERY.filter(s => patches.current.some(p => p?.sources.includes(s)));
-    const floor = minAltAt(lat, lng, have);
-    minDistance.current += (EARTH_RADIUS + floor - minDistance.current) * 0.08;
-    if (c) c.minDistance = minDistance.current;
     // The controls zoom by distance from the Earth's centre (0.95^zoomSpeed a wheel notch); close up, make each notch take
     // about 10% of the height instead, so 53 km, 8 km and 2 km are all reachable. 0.6 is Globe3D's zoomSpeed, kept above the close-up height.
     if (c) c.zoomSpeed = alt < CLOSE_ALT ? (0.6 * Math.log((EARTH_RADIUS + 0.9 * alt) / (EARTH_RADIUS + alt))) / Math.log(0.95 ** 0.6) : 0.6;
-    const near = Math.min(0.005, alt * 0.3);
+    const near = Math.max(1e-6, Math.min(0.005, (cam.position.length() - EARTH_RADIUS) * 0.3));
     if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
 
     material.opacity = THREE.MathUtils.clamp((CLOSE_ALT - alt) / (CLOSE_ALT * 0.3), 0, 1);

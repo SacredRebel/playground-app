@@ -16,6 +16,8 @@ const SHOW_BELOW = 0.9, FULL_BELOW = 0.25; // camera height (globe units) where 
 const drawn = outlines.properties.filter(p => !(outlines.hide as string[]).includes(p.id));
 export const outlineIds = new Set(drawn.map(p => p.id));
 // The northernmost point of each outline: close up, a place's label sits just above its lines instead of on them.
+// Every recorded point of each outline: a click on the place frames these.
+export const outlinePoints = new Map(drawn.map(p => [p.id, p.lines.flat() as [number, number][]] as const));
 export const outlineTops = new Map(drawn.map(p => [p.id, p.lines.flat().reduce((a, b) => (b[0] > a[0] ? b : a))] as const));
 
 export function CommunityOutlines({ nodes, accent }: { nodes: Node[]; accent: string }) {

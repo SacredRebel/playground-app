@@ -6,10 +6,14 @@ import { clusterByScreen, clusterSignature, type Cluster } from '../../lib/playg
 import { EARTH_RADIUS, hiddenByEarth, nodeVector } from './geo';
 import { ringTint, sacredRingTexture } from './sacredRing';
 import { CLOSE_ALT, closeLift } from './closeImagery';
-import { outlineTops } from './CommunityOutlines';
+import { outlinePoints, outlineTops } from './CommunityOutlines';
+import { extent, frameDist, ground, view } from './groundView';
+import { minAltAt } from './closeImagery';
 import { latLngToVector3 } from './geo';
 
-export type GlobeApi = { flyTo(id: string, closer?: boolean): void; atClosest(): boolean };
+// flyTo: one flight all the way down to the place, framed on its land (fit: frame these places instead, to split a
+// cluster). then: runs when it lands. back: fly out to the whole globe again.
+export type GlobeApi = { flyTo(id: string, opts?: { fit?: string[]; then?: () => void }): void; atClosest(): boolean; back(): void };
 export const nodeRank = (n: Node) => (n.id === 'lemuria' ? 100 : 0) + ({ verified: 40, concept: 20, proposal: 15, demo: 0 }[n.status] ?? 0) - (n.listed ? 5 : 0) - (n.parent ? 3 : 0);
 
 export const MIN_ALT = 0.025; // camera height above the ground (globe units) at the closest zoom
@@ -50,21 +54,31 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
 
   useEffect(() => {
     api.current = {
-      flyTo(id, closer = false) {
+      flyTo(id, { fit, then } = {}) {
         const i = nodes.findIndex(n => n.id === id);
         if (i < 0 || !points.current) return;
         onFocus();
-        const dir = local[i].clone().applyMatrix4(points.current.matrixWorld).normalize();
-        const alt = camera.position.length() - EARTH_RADIUS;
-        const target = closer ? Math.max(MIN_ALT, alt * 0.22) : Math.min(alt, EARTH_RADIUS * 0.9);
-        const to = dir.multiplyScalar(EARTH_RADIUS + target);
-        if (still) { camera.position.copy(to); camera.lookAt(0, 0, 0); return; }
-        flight.current = { from: camera.position.clone(), to, t: 0 };
+        if (nodes[i].online) {
+          // A place on the satellite ring has no land: turn it to the front, as before.
+          const dir = local[i].clone().applyMatrix4(points.current.matrixWorld).normalize();
+          const alt = camera.position.length() - EARTH_RADIUS, to = dir.multiplyScalar(EARTH_RADIUS + Math.min(alt, EARTH_RADIUS * 0.9));
+          if (still) { camera.position.copy(to); camera.lookAt(0, 0, 0); } else flight.current = { from: camera.position.clone(), to, t: 0 };
+          then?.();
+          return;
+        }
+        const many = (fit ?? []).map(f => nodes.find(n => n.id === f && !n.online)).filter(Boolean) as Node[];
+        const lines = outlinePoints.get(id);
+        // A place without recorded lines is framed about 8 km across.
+        const e = many.length > 1 ? extent(many.map(n => [n.lat, n.lng])) : lines ? extent(lines) : { lat: nodes[i].lat, lng: nodes[i].lng, radiusKm: 4 };
+        const cam = camera as THREE.PerspectiveCamera;
+        const dist = Math.max(minAltAt(e.lat, e.lng), frameDist(Math.max(e.radiusKm, 0.05) * (many.length > 1 ? 1.4 : 1), cam.fov, size.width / size.height));
+        ground.fly({ lat: e.lat, lng: e.lng, dist, heading: 0, tilt: 0 }, then);
       },
-      atClosest: () => camera.position.length() - EARTH_RADIUS <= MIN_ALT * 1.15,
+      back: () => ground.back(),
+      atClosest: () => view.mode === 'ground' && view.dist <= minAltAt(view.lat, view.lng) * 1.15,
     };
     return () => { api.current = null; };
-  }, [api, nodes, local, camera, still, onFocus]);
+  }, [api, nodes, local, camera, still, onFocus, size]);
 
   useFrame((_, delta) => {
     const f = flight.current;

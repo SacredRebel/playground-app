@@ -13,6 +13,7 @@ import { EARTH_RADIUS } from './globe/geo';
 import { useSettings } from '../contexts/SettingsContext';
 import { useImageryCredit } from './globe/closeImagery';
 import { ImageryCreditPill } from './globe/CloseImageryLayer';
+import { ground, useGroundClose } from './globe/groundView';
 
 interface Globe3DProps {
   onSelect: (id: string) => void;
@@ -66,6 +67,7 @@ function Stars() {
 
 const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = true }) => {
   const imageryCredit = useImageryCredit();
+  const close = useGroundClose();
   const fallbackNodes = useNodes(nodes === undefined);
   const list = nodes ?? fallbackNodes;
   const byId = useMemo(() => new Map(list.map(n => [n.id, n])), [list]);
@@ -138,7 +140,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
           const hub = lead.id === 'lemuria';
           const label = (n: Node) => `${n.name}, ${n.listed ? 'listed, not verified' : n.online ? 'online community' : n.stage ?? n.status}. Open community card`;
           // Places at (nearly) the same spot never split by zooming: list them instead.
-          const zoomOrList = () => (members.every(m => kmBetween(m, lead) < 1.5) || globeApi.current?.atClosest() ? setExpanded(expanded === c.lead ? null : c.lead) : globeApi.current?.flyTo(c.lead, true));
+          const zoomOrList = () => (members.every(m => kmBetween(m, lead) < 1.5) || globeApi.current?.atClosest() ? setExpanded(expanded === c.lead ? null : c.lead) : globeApi.current?.flyTo(c.lead, { fit: c.ids }));
           return (
             <div key={c.lead} ref={ref} className="absolute left-0 top-0 transition-opacity data-[close]:opacity-80 data-[close]:hover:opacity-100" style={{ transform: 'translate(-999px,-999px)' }}>
               {c.ids.length > 1 ? (
@@ -148,7 +150,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
                   <span className={hub ? 'text-sm font-semibold' : ''}>{lead.name}</span>
                 </button>
               ) : (
-                <button type="button" aria-label={label(lead)} onClick={() => { globeApi.current?.flyTo(lead.id); onSelect(lead.id); }}
+                <button type="button" aria-label={label(lead)} onClick={() => globeApi.current?.flyTo(lead.id, { then: () => onSelect(lead.id) })}
                   className={PILL + ' pointer-events-auto px-3 py-1 text-xs font-medium'}>
                   <span className={hub ? 'text-sm font-semibold tracking-wide' : ''}>{lead.name}</span>
                   <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: lead.listed ? 'var(--pg-text)' : STATUS_COLOR[lead.status] }} aria-hidden />
@@ -169,14 +171,15 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
         })}
       </div>
       {ownCredit && <ImageryCreditPill className="absolute bottom-1 left-2 z-20" />}
-      {/* Zoomed in near a place: what is here, one tap from its card. */}
-      {here && (
-        <div className={`pointer-events-none absolute inset-x-0 ${imageryCredit ? 'bottom-20 sm:bottom-16' : 'bottom-9'} z-20 flex justify-center px-3`}>
-          <div className="pg-glass pointer-events-auto flex max-w-full items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5 text-sm shadow-lg">
+      {/* Zoomed in near a place: what is here, one tap from its card; and the way back out. */}
+      {(here || close) && (
+        <div className={`pointer-events-none absolute inset-x-0 ${imageryCredit ? 'bottom-20 sm:bottom-16' : 'bottom-9'} z-20 flex flex-wrap items-center justify-center gap-2 px-3`}>
+          {close && <button type="button" onClick={() => ground.back()} className="pg-glass pointer-events-auto flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]"><span aria-hidden>←</span>Back to the globe</button>}
+          {here && <div className="pg-glass pointer-events-auto flex max-w-full items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5 text-sm shadow-lg">
             <span className="min-w-0 truncate"><span className="text-xs opacity-70">Here: </span><span className="font-semibold">{here.name}</span></span>
             <Chip kind={stageKind(here)} />
             <button type="button" onClick={() => onSelect(here.id)} className="min-h-11 shrink-0 rounded-full bg-[var(--pg-accent)] px-4 text-sm font-medium text-[var(--pg-on-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]">Open card</button>
-          </div>
+          </div>}
         </div>
       )}
     </div>

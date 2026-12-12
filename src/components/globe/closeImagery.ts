@@ -31,10 +31,11 @@ const US = [[24.4, 49.4, -124.9, -66.8], [51, 71.5, -170, -129.9], [18.8, 22.4, 
 export const inUs = (lat: number, lng: number) => US.some(([s, n, w, e]) => lat >= s && lat <= n && lng >= w && lng <= e);
 export const usgsHere = (lat: number, lng: number, on = CLOSE_IMAGERY) => on.includes('usgs') && inUs(lat, lng);
 
-// Closest camera height (globe units): 2 km over US aerial photos, 8 km where only the 10 m satellite mosaic exists.
+// Closest camera distance (globe units): 0.8 km over US aerial photos (a 300 m property then fills half the view;
+// the 2 m photos are enlarged about 2x there), 4 km where only the 10 m satellite mosaic exists.
 export function minAltAt(lat: number, lng: number, on = CLOSE_IMAGERY) {
   if (!on.length) return FAR_MIN_ALT;
-  return (usgsHere(lat, lng, on) ? 2 : on.includes('eox-2016') ? 8 : 53) / KM;
+  return (usgsHere(lat, lng, on) ? 0.8 : on.includes('eox-2016') ? 4 : 53) / KM;
 }
 
 // Web Mercator tiles (x east, y south), as both services serve them.
