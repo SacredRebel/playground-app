@@ -83,6 +83,45 @@ try{
   await practice.getByRole('button',{name:'Read for ten minutes · active'}).waitFor();
   assert.equal(await practice.getByLabel('Practice minutes').inputValue(),'10');
   await shot(page,'02-personal-practice');
+  // Private project workspace, actual disposable Auth and B-10 service, no external requests.
+  const projectName='Local private project '+device, editedName=projectName+' revised', cancelledName='Cancelled project '+device;
+  await page.goto(app+'/projects');
+  await page.getByRole('button',{name:'New private project',exact:true}).click();
+  await page.getByLabel('Project name').fill(cancelledName);
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('button',{name:'New private project',exact:true}).click();
+  await page.getByLabel('Project name').fill(projectName);
+  await page.getByLabel('Description',{exact:true}).fill('Synthetic private workspace test.');
+  await page.getByRole('button',{name:'Create project',exact:true}).click();
+  await page.getByRole('button',{name:'Open saved project',exact:true}).click();
+  await page.getByRole('heading',{name:projectName,exact:true}).waitFor();
+  const beforeProject=check(await service.from('project_records_v1').select('id,revision').eq('owner_id',participant.id).eq('title',projectName).single());
+  assert.equal(check(await service.from('project_records_v1').select('id').eq('owner_id',participant.id).eq('title',cancelledName)).length,0);
+  await page.reload();
+  await page.getByRole('button',{name:projectName,exact:true}).click();
+  await page.getByRole('heading',{name:projectName,exact:true}).waitFor();
+  await page.getByRole('button',{name:'Edit details',exact:true}).click();
+  await page.getByLabel('Project name').fill(editedName);
+  // Let the real authorized request commit, but simulate losing its response.
+  const saveRpc='**/rest/v1/rpc/save_project_v1';
+  const loseResponse=async route=>{const response=await route.fetch();assert.ok(response.ok(),'Fixture write must commit before losing response');await route.abort('failed')};
+  await page.route(saveRpc,loseResponse);
+  await page.getByRole('button',{name:'Save changes',exact:true}).click();
+  await page.getByText('Service unavailable. Reload before retrying; a write may already have completed.',{exact:true}).waitFor();
+  await page.unroute(saveRpc,loseResponse);
+  assert.ok(await page.getByRole('button',{name:'Save changes',exact:true}).isDisabled());
+  await page.getByRole('button',{name:'Check saved record',exact:true}).click();
+  await page.getByRole('button',{name:'Open current record',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Return and reload',exact:true}).click();
+  await page.getByRole('heading',{name:editedName,exact:true}).waitFor();
+  const afterProject=check(await service.from('project_records_v1').select('id,revision,title').eq('owner_id',participant.id).eq('id',beforeProject.id).single());
+  assert.equal(afterProject.revision,beforeProject.revision+1);assert.equal(afterProject.title,editedName);
+  await shot(page,'02-private-project-recovered');
+  await page.getByRole('button',{name:'All private projects',exact:true}).click();
+  await page.getByRole('button',{name:editedName,exact:true}).waitFor();
+  assert.equal(check(await service.from('project_records_v1').select('id').eq('owner_id',participant.id)).length,1);
+  console.log('PASS private workspace cancel, create, reload, lost-response recovery and exactly one revision',device);
+
   await openCommunity(page,device);
   await page.getByRole('button',{name:'Join community',exact:true}).click();await page.getByText('Joined · private account membership only.').waitFor();await shot(page,'03-community');
   await page.getByRole('link',{name:mission.title,exact:false}).click();await page.getByRole('button',{name:'Accept mission'}).click();await page.getByRole('heading',{name:'My missions & contributions'}).waitFor();
@@ -101,10 +140,54 @@ try{
   const instance=check(await service.from('mission_instances').select('id').eq('participant',participant.id).eq('mission_id',missionId).single());
   check(await a.rpc('assign_review',{p_instance:instance.id,p_reviewer:steward.id}));
   await signIn(review,steward);await review.goto(app+'/steward-review');await review.getByRole('button',{name:missionId+' · submitted · revision 1'}).click();await review.getByRole('button',{name:'View private photo, if attached'}).click();await review.getByRole('img',{name:'Private submitted evidence'}).waitFor();await shot(review,'06-steward-evidence');await review.getByLabel('Review reason').fill('Independent synthetic fixture review; criteria satisfied.');await review.getByRole('button',{name:'verified',exact:true}).click();await review.getByText('Saved.',{exact:true}).waitFor();await shot(review,'07-approved');
-  await page.goto(app+'/progress');await page.getByText(/First Step/).waitFor();await page.getByText(new RegExp(' · '+mission.xp+' XP')).first().waitFor();await shot(page,'08-progress');
-  await page.goto(app+'/account');await page.getByText('Local journey fixture '+device,{exact:true}).waitFor();await page.getByText(new RegExp(' · '+mission.xp+' XP')).first().waitFor();await shot(page,'09-profile');
+  // Verify canonical total on both surfaces, with the explicit verified-XP label.
+  const verifiedLabel=new RegExp(' · '+mission.xp+' verified XP$');
+  await page.goto(app+'/dashboard');
+  await page.getByRole('link',{name:'Evolve',exact:true}).click();
+  await page.getByText(/First Step/).waitFor();
+  await page.getByText(verifiedLabel).first().waitFor();
+  const paths=page.getByRole('region',{name:'Your evolution paths'});
+  for(const name of ['Learning','Creativity','Regeneration','Community','Personal practice','Exploration'])await paths.getByRole('heading',{name,exact:true}).waitFor();
+  await shot(page,'08-progress');
+  await page.reload();
+  await page.getByText(verifiedLabel).first().waitFor();
+  await page.goto(app+'/account');await page.getByText('Local journey fixture '+device,{exact:true}).waitFor();await page.getByText(verifiedLabel).first().waitFor();await shot(page,'09-profile');
+  // Open the existing holographic phone from the home room.
+  await page.goto(app+'/home');await page.getByTestId('home-room').waitFor();
+  await page.keyboard.press('p');
+  const phone=page.getByRole('dialog',{name:'Playground phone'});
+  await phone.getByRole('button',{name:'Evolve',exact:true}).click();
+  for(const name of ['Virtual gameplay','Private personal development','Independently verified contributions'])await phone.getByRole('heading',{name,exact:true}).waitFor();
+  await phone.getByText(mission.xp+' verified XP · 1 verified mission',{exact:true}).waitFor();
+  await shot(page,'09-evolve-phone');
+  await phone.getByRole('button',{name:'Close the phone'}).click();
+  await phone.waitFor({state:'hidden'});
+  console.log('PASS V17 six paths, exact reviewed XP after reload and holographic phone',device);
   await openCommunity(page,device);await page.getByText('Your mission status: verified',{exact:true}).waitFor();await shot(page,'10-community-progress');
   assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);
+  // The same browser must not retain the prior account's XP or private practice after logout.
+  await page.goto(app+'/account');
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await page.getByRole('button',{name:'Send sign-in link'}).waitFor();
+  await page.goto(app+'/progress');
+  await page.getByRole('link',{name:'Sign in',exact:true}).first().waitFor();
+  assert.equal(await page.getByText(verifiedLabel).count(),0);
+  const other=await account();
+  await signIn(page,other);
+  await page.goto(app+'/progress');
+  await page.getByText(/Seed · 0 verified XP$/).waitFor();
+  assert.equal(await page.getByText(verifiedLabel).count(),0);
+  await page.goto(app+'/higher-self/practice');
+  await page.getByRole('region',{name:'Personal goals and daily practice'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Read for ten minutes · active'}).count(),0);
+  await page.goto(app+'/account');
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await page.getByRole('button',{name:'Send sign-in link'}).waitFor();
+  await signIn(page,participant);
+  await page.goto(app+'/progress');await page.getByText(verifiedLabel).first().waitFor();
+  assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);
+  await shot(page,'11-reloaded-own-progress');
+  console.log('PASS V17 same-browser logout, second account zero XP, private practice isolation and original-account recovery',device);
   assert.equal(errors.length,0,'Unexpected uncaught browser error');await context.close();await staffContext.close();console.log('PASS authenticated participant/steward browser journey',device);
  }
 }finally{await browser.close();/* Disposable database is discarded by the existing CI cleanup. */}

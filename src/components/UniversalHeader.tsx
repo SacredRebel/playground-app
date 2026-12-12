@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ThemeToggle } from './ThemeToggle';
-import { ArrowLeft, Menu, UserRound } from 'lucide-react';
+import { ArrowLeft, Home, Menu, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { communityName } from '../data/communities';
 import { useIdentity } from '../contexts/IdentityContext';
@@ -48,6 +48,7 @@ export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps
           >
             <Menu className="h-5 w-5" aria-hidden/>
           </motion.button>
+          <Link to="/home" aria-label="Return to my home" className={GLASS + ' grid h-11 w-11 shrink-0 place-items-center rounded-full'}><Home className="h-5 w-5" aria-hidden/></Link>
           {crumbs.length > 0 && <button type="button" onClick={back} aria-label="Back" className={GLASS + ' grid h-11 w-11 shrink-0 place-items-center rounded-full'}><ArrowLeft className="h-5 w-5" aria-hidden/></button>}
           {crumbs.length > 0 && <nav aria-label="Breadcrumb" className={GLASS + ' min-w-0 rounded-full px-2'}>
             <ol className="flex min-h-11 items-center text-sm">

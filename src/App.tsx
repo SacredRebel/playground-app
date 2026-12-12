@@ -27,6 +27,9 @@ const MemberDashboard = lazy(() => import('./pages/MemberDashboard'));
 const WorldBuilder = lazy(() => import('./pages/WorldBuilder'));
 const MissionEditor = lazy(() => import('./pages/MissionEditor'));
 const Practice = lazy(() => import('./pages/Practice'));
+const Guide = lazy(() => import('./pages/Guide'));
+const Pathways = lazy(() => import('./pages/Pathways'));
+const Residences = lazy(() => import('./pages/Residences'));
 const MyMissions = lazy(() => import('./pages/MyMissions'));
 const StewardReview = lazy(() => import('./pages/StewardReview'));
 const Progress = lazy(() => import('./pages/Progress'));
@@ -114,6 +117,9 @@ function AppRoutes() {
         <Route path="/enter/:communityId" element={<EnterWorld />} />
         <Route path="/avatar" element={<Avatar />} />
         {/* Explore merges Explore Worlds, Communities and the Community portal; the old URLs open it with a preset view. */}
+        <Route path="/explore/black-mountain" element={<Residences />} />
+        <Route path="/pathways" element={<Pathways />} />
+        <Route path="/guide" element={<Guide />} />
         {["/explore", "/worlds", "/communities", "/portal"].map(path => <Route key={path} path={path} element={<Explore />} />)}
         <Route path="/node/:id" element={<NodeCardRoute />} />
         {["/world-portal", "/play", "/activity-studio", "/community-design", "/build-future-earth", "/spatial", "/regenerate", "/worlds/*"].map(path => <Route key={path} path={path} element={<Navigate to="/node/lemuria" replace />} />)}

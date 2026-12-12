@@ -74,7 +74,7 @@ function World({id,name,url}:{id:string;name:string;url:string}){
  return <main className="fixed inset-0 flex flex-col bg-background text-foreground">
   <h1 className="sr-only">{title} inside Playground</h1>
   <nav aria-label="Playground bar" className="grid grid-cols-5 gap-1 border-b border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[radial-gradient(120%_200%_at_50%_0%,var(--pg-glow),var(--pg-card))] p-1 sm:mx-auto sm:mt-2 sm:w-[560px] sm:rounded-3xl sm:border">
-   <Link to="/home" className={item}>{label('🏠','At home')}</Link>
+   <Link to="/home" className={item}>{label('🏠','Home')}</Link>
    <button type="button" className={item} onClick={()=>setPhone('today')}>{label('📱','Phone')}</button>
    {FINANCE_PAGES&&<button type="button" className={item} onClick={()=>setPhone('wallet')}>{label('👛','Wallet')}</button>}
    <button type="button" className={item} onClick={()=>setPhone('missions')}>{label('🌱','Missions')}</button>

@@ -1,3 +1,4 @@
+import { PrivateProjectWorkspace } from '../components/playground/PrivateProjectWorkspace';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -11,6 +12,7 @@ import { useProjects, Project, ProjectNode, ProjectConnection } from '../hooks/u
 import { githubStorage } from '../services/githubStorage';
 import { useToast } from '../hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { Page } from '../components/kit/Page';
 
 // v1.1 Projects: mobile-first mind-map canvas.
 // Unified Pointer Events (works for mouse, touch, pen), one-finger drag,
@@ -28,6 +30,19 @@ type DragInfo =
   | null;
 
 export default function Projects() {
+  const [legacy, setLegacy] = useState(false);
+  if (legacy) return <LegacyProjects onPrivate={() => setLegacy(false)} />;
+  return <Page emoji="📋" eyebrow="Studio · Your projects" title="Projects" purpose="Create and resume your private work.">
+      <PrivateProjectWorkspace />
+      <section className="rounded-xl border p-4 space-y-2">
+        <h2 className="font-semibold">Legacy map canvas</h2>
+        <p className="text-sm text-muted-foreground">This separate GitHub-backed canvas is not your private project workspace. Do not enter confidential information here. Existing maps are not imported automatically.</p>
+        <Button variant="outline" onClick={() => setLegacy(true)}>Open legacy map canvas</Button>
+      </section>
+  </Page>;
+}
+
+function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
   const { projects, loading, saving, saveProject, createProject, deleteProject, exportProject } = useProjects();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -392,6 +407,7 @@ export default function Projects() {
       <div className="fixed top-3 inset-x-0 z-40 px-3">
         <div className="max-w-5xl mx-auto flex items-center gap-2 bg-card/90 backdrop-blur border rounded-2xl px-3 py-1.5 shadow-sm">
           <h1 className="shrink-0 text-xs uppercase tracking-[.2em] text-primary">Projects</h1>
+          <Button size="sm" variant="outline" className="min-h-11 shrink-0" onClick={onPrivate}>Private projects</Button>
           <button className="min-h-11 font-semibold truncate flex-1 text-left" onClick={() => setShowProjects(true)}>
             {current ? current.name : loading ? 'Loading…' : 'No project'}
             {dirty && <span className="text-primary ml-1">•</span>}

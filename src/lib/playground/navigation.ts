@@ -9,15 +9,17 @@ export type Place={id:PlaceId;label:string;emoji:string;to:string;detail:string;
 const tab=(to:string,label:string,emoji:string,detail:string,match?:string[]):Tab=>({to,label,emoji,detail,match});
 export const PLACES:Place[]=[
  {id:'world',label:'World',emoji:'🌍',to:'/',detail:'The globe of communities',tabs:[],
-  match:['/','/node/:id','/explore','/worlds','/communities','/portal','/land-atlas','/community-applications']},
+  match:['/','/node/:id','/explore','/explore/black-mountain','/worlds','/communities','/portal','/land-atlas','/community-applications']},
  {id:'missions',label:'Missions',emoji:'🌱',to:'/missions',detail:'Real-world tasks',tabs:[
   tab('/missions','Library','🌱','Every mission you can take',['/missions','/missions/:id']),
   tab('/my-missions','Mine','📋','What you accepted and sent'),
-  tab('/challenges','Teams & seasons','🏆','Teams and seasons',['/challenges','/challenges/:id','/team/:id'])]},
+  tab('/challenges','Teams & seasons','🏆','Teams and seasons',['/challenges','/challenges/:id','/team/:id']),
+  tab('/pathways','Pathways','🌿','From learning to real regeneration')]},
  {id:'me',label:'Me',emoji:'👤',to:'/dashboard',detail:'You, in one place',tabs:[
   tab('/dashboard','Today','☀️','Your next step and your missions'),
   tab('/avatar','Character','🧍','Your character',['/avatar','/home']),
   tab('/higher-self/practice','Higher Self','✨','Your Higher Self, goals and practice',['/higher-self/practice','/higher-self']),
+  tab('/guide','Guide','🧭','Ask about Playground and its worlds'),
   tab('/account','Profile','🪪','Name, picture and sign-in',['/account','/connect']),
   tab('/progress','Earned','✨','XP, skills and badges',['/progress','/wallet','/invest','/my-assets']),
   tab('/settings','Settings','⚙️','Look, globe and data')]},
@@ -37,7 +39,7 @@ export const PAGE_NAMES:Record<string,string>={
  '/explore':'Explore','/worlds':'Worlds','/communities':'Communities','/portal':'Join a community','/land-atlas':'Land atlas',
  '/community-applications':'Propose a community','/missions/:id':'Mission','/challenges/:id':'Season','/team/:id':'Team',
  '/higher-self/practice':'Goals and practice','/home':'At home','/connect':'Messages','/wallet':'Wallet','/invest':'Practice trading',
- '/asset-studio':'Asset briefs','/zomes':'Zomes','/help':'Help','/privacy':'Privacy','/style':'Style',
+ '/asset-studio':'Asset briefs','/guide':'Personal guide','/pathways':'Learning pathways','/explore/black-mountain':'Black Mountain residences','/zomes':'Zomes','/help':'Help','/privacy':'Privacy','/style':'Style',
 };
 export const isStaff=(role:string|null)=>role==='steward'||role==='admin';
 const hit=(pattern:string,pathname:string)=>Boolean(matchPath({path:pattern,end:true},pathname));
@@ -61,12 +63,15 @@ export function placeOf(pathname:string){
 export const placesFor=(role:string|null)=>PLACES.filter(p=>!p.staff||isStaff(role));
 
 // Paul's drawer (More on a phone): the places and their tabs, one name each, no duplicates.
+// Mark's five intentions lead the drawer, one entry each; the places follow with everything else.
+export const drawerIntentions:{path:string;label:string}[]=[{path:'/home',label:'Home'},{path:'/explore',label:'Explore'},{path:'/missions',label:'Contribute'},{path:'/create',label:'Create'},{path:'/progress',label:'Evolve'}];
 export type MenuItem={path:string;label:string;detail:string;emoji:string};
 export type MenuGroup={label:string|null;items:MenuItem[]};
 export function menu(role:string|null,finance:boolean):MenuGroup[]{
  return placesFor(role).map(p=>{
-  const items:MenuItem[]=p.tabs.length?p.tabs.map(t=>({path:t.to,label:t.label,detail:t.detail,emoji:t.emoji})):[{path:p.to,label:p.label,detail:p.detail,emoji:p.emoji},{path:'/explore',label:'Explore',detail:'Every community and world as a list',emoji:'🧭'}];
+  const items:MenuItem[]=p.tabs.length?p.tabs.map(t=>({path:t.to,label:t.label,detail:t.detail,emoji:t.emoji})):[{path:p.to,label:p.label,detail:p.detail,emoji:p.emoji},{path:'/explore',label:'Explore',detail:'Every community and world as a list',emoji:'🧭'},{path:'/explore/black-mountain',label:'Black Mountain residences',detail:'Inspect conceptual architecture',emoji:'⛰️'},{path:'/land-atlas',label:'Land atlas',detail:'Explore places and proposals',emoji:'🗺️'}];
   if(p.id==='me')items.splice(1,0,{path:'/home',label:'At home',detail:'Your own space and your phone',emoji:'🏠'});
+  if(p.id==='me')items.push({path:'/connect',label:'Connect',detail:'People and contacts',emoji:'🔗'});
   if(p.id==='me'&&finance)items.push({path:'/wallet',label:'Wallet',detail:'Test network only',emoji:'👛'});
   if(p.id==='studio')items.push({path:'/zomes',label:'Zomes',detail:'Holochain modules',emoji:'🧩'});
   return {label:p.tabs.length?p.label:null,items};
@@ -77,6 +82,9 @@ export const footerLinks=[{path:'/help',label:'Help and safety'},{path:'/privacy
 export type Step={to:string;label:string;emoji:string};
 const NEXT:Record<string,Step>={
  '/home':{to:'/missions',label:'Take a mission',emoji:'🌱'},
+ '/guide':{to:'/explore/black-mountain',label:'Explore the Black Mountain residences',emoji:'⛰️'},
+ '/pathways':{to:'/missions',label:'Browse missions',emoji:'🌱'},
+ '/explore/black-mountain':{to:'/world-builder',label:'Shape a residence in World Builder',emoji:'🏗️'},
  '/dashboard':{to:'/missions',label:'Choose a mission',emoji:'🌱'},
  '/avatar':{to:'/explore',label:'Walk into a community',emoji:'🏡'},
  '/higher-self':{to:'/avatar',label:'Try your character',emoji:'👤'},
@@ -112,6 +120,12 @@ const NEXT:Record<string,Step>={
  '/help':{to:'/dashboard',label:'Back to your dashboard',emoji:'☀️'},
  '/privacy':{to:'/help',label:'Help and safety',emoji:'💛'},
 };
+// The route pattern a path belongs to (null for an unknown page).
+export function placeKey(pathname:string){
+ const path=pathname.replace(/\/+$/,'')||'/';
+ const known=[...Object.keys(NEXT),...Object.keys(PAGE_NAMES),...PLACES.flatMap(p=>[p.to,...(p.match??[]),...p.tabs.flatMap(t=>[t.to,...(t.match??[])])])];
+ return known.find(k=>hit(k,path))??null;
+}
 export const nextStepFor=(pathname:string)=>{const path=pathname.replace(/\/+$/,'')||'/';const k=Object.keys(NEXT).find(p=>hit(p,path));return k?NEXT[k]:null};
 // The Me and World link rows (My missions shows the Me row).
 export const personalLinks=[{path:'/account',label:'Profile'},{path:'/higher-self',label:'Higher Self'},{path:'/connect',label:'Connect'},{path:'/avatar',label:'Avatar System'},{path:'/my-missions',label:'My missions'},{path:'/progress',label:'Evolution'}];
