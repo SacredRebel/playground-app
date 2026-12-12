@@ -64,7 +64,9 @@ export function flightPlan(a: Spot, b: Spot) {
   const at = (t: number): Spot => {
     const s = smooth(Math.min(1, t / 0.75)), k = smooth(t);
     const p = toLatLng(va.clone().lerp(vb, s).normalize());
-    return { ...p, dist: Math.exp(la + (lb - la) * k + bump * Math.sin(Math.PI * t)), heading: a.heading + dh * k, tilt: a.tilt + (b.tilt - a.tilt) * k };
+    // Leaning over (the drone view) happens in the last part of the flight; straightening up, in the first part.
+    const kt = b.tilt > a.tilt ? smooth(Math.max(0, (t - 0.55) / 0.45)) : smooth(Math.min(1, t / 0.45));
+    return { ...p, dist: Math.exp(la + (lb - la) * k + bump * Math.sin(Math.PI * t)), heading: a.heading + dh * k, tilt: a.tilt + (b.tilt - a.tilt) * kt };
   };
   return { seconds, at };
 }

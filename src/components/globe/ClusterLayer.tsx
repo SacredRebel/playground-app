@@ -11,6 +11,7 @@ import { KM, extent, frameDist, ground, lookFor, view } from './groundView';
 import { DOCK, dockWidth } from '../kit/dock';
 import { closestAt, prefetchFirstLook } from './closeImagery';
 import { latLngToVector3 } from './geo';
+import { DRONE_TILT, depthPull, groundRadius, terrainVersion } from './terrain';
 
 // flyTo: one flight all the way down to the place, framed on its land (fit: frame these places instead, to split a
 // cluster). then: runs when it lands. back: fly out to the whole globe again.
@@ -61,7 +62,12 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
   }, [local, nodes]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const tint = useMemo(() => ringTint(accent), [accent]);
+  const material = useRef<THREE.PointsMaterial>(null);
+  useEffect(() => { if (material.current) depthPull(material.current, 0.02); }, []);
+  // The relief arrived: lights and labels move up onto the ground (the hills would hide them otherwise).
+  const raised = useRef(0);
   const signature = useRef(''), clusters = useRef<Cluster[]>([]), near = useRef<string | null>(null);
+  const hereTick = useRef(0), mid = useRef<[number, number] | null>(null);
   const flight = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t: number } | null>(null);
 
   // Where a flight to this place lands: its lines (or these places, to split a cluster) framed in the free space.
@@ -72,7 +78,10 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
     const e = many.length > 1 ? extent(many.map(n => [n.lat, n.lng])) : lines ? extent(lines) : { lat: node.lat, lng: node.lng, radiusKm: 4 };
     const cam = camera as THREE.PerspectiveCamera, f = freeSpace(gl.domElement, card);
     const dist = Math.max(closestAt(e.lat, e.lng), frameDist(Math.max(e.radiusKm, 0.05) * (many.length > 1 ? 1.4 : 1), cam.fov, size.height, Math.min(f.right - f.left, f.bottom - f.top)));
-    return { ...lookFor(e, (f.left + f.right) / 2 - size.width / 2, (f.top + f.bottom) / 2 - size.height / 2, dist, cam.fov, size.height), dist, heading: 0, tilt: 0 };
+    // A place with lines is landed on leaning over it (the drone view): the free space's middle lies further away on the ground.
+    // Leaned over only where the land is wide enough to read from the side; a few acres are framed nearly from above.
+    const tilt = lines && many.length < 2 ? DRONE_TILT * Math.min(1, (dist * KM) / 3) : 0;
+    return { ...lookFor(e, (f.left + f.right) / 2 - size.width / 2, ((f.top + f.bottom) / 2 - size.height / 2) / Math.cos(tilt), dist, cam.fov, size.height), dist, heading: 0, tilt };
   };
 
   // A second after the globe appears, fetch the first-look picture of every place with property lines, so a flight lands on
@@ -121,7 +130,20 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
       if (f.t >= 1) flight.current = null;
     }
     if (!points.current) return;
-    const alt = camera.position.length() - EARTH_RADIUS, close = alt < CLOSE_ALT, lift = closeLift(alt, EARTH_RADIUS * 0.0012);
+    if (raised.current !== terrainVersion()) {
+      raised.current = terrainVersion();
+      const pos = geometry.getAttribute('position') as THREE.BufferAttribute;
+      nodes.forEach((n, i) => {
+        if (n.online) return;
+        const up = groundRadius(n.lat, n.lng) - EARTH_RADIUS + EARTH_RADIUS * 1.0012;
+        local[i].setLength(up);
+        pos.setXYZ(i, local[i].x, local[i].y, local[i].z);
+        const t = tops[i];
+        if (t) { const ll = outlineTops.get(n.id)!; t.setLength(groundRadius(ll[0], ll[1]) - EARTH_RADIUS + EARTH_RADIUS * 1.0012); }
+      });
+      pos.needsUpdate = true;
+    }
+    const alt = camera.position.length() - EARTH_RADIUS, close = alt < CLOSE_ALT, lift = closeLift(alt, EARTH_RADIUS * 0.0012) * THREE.MathUtils.clamp((alt - CLOSE_ALT * 0.7) / (CLOSE_ALT * 0.3), 0, 1);
     points.current.scale.setScalar(lift < EARTH_RADIUS * 0.0012 ? (EARTH_RADIUS + lift) / (EARTH_RADIUS * 1.0012) : 1);
     points.current.updateWorldMatrix(true, false);
     const m = points.current.matrixWorld;
@@ -140,8 +162,11 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
     // Zoomed in: the place on the ground nearest the middle of the view, if it is close to the middle.
     let here: string | null = null;
     if (onNear && camera.position.length() - EARTH_RADIUS < NEAR_ALT) {
+      // Measured from the middle of the free space, so with a card docked "here" is the place framed beside it.
+      if (!(hereTick.current++ % 20)) { const f = freeSpace(gl.domElement, Boolean(document.querySelector('[data-grip]'))); mid.current = [(f.left + f.right) / 2, (f.top + f.bottom) / 2]; }
+      const [mx, my] = mid.current ?? [size.width / 2, size.height / 2];
       let best = (Math.min(size.width, size.height) * 0.22) ** 2;
-      for (const p of screen) { const d = (p.x - size.width / 2) ** 2 + (p.y - size.height / 2) ** 2 - p.rank; if (d < best) { best = d; here = p.id; } }
+      for (const p of screen) { const d = (p.x - mx) ** 2 + (p.y - my) ** 2 - p.rank; if (d < best) { best = d; here = p.id; } }
     }
     if (here !== near.current) { near.current = here; onNear?.(here); }
     const cs = [...clusterByScreen(screen, 130, 30), ...clusterByScreen(ring, 130, 30)], sig = clusterSignature(cs);
@@ -166,7 +191,7 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
 
   return (
     <points ref={points} geometry={geometry} raycast={() => null}>
-      <pointsMaterial map={sacredRingTexture()} color={tint} vertexColors size={22} sizeAttenuation={false} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+      <pointsMaterial ref={material} map={sacredRingTexture()} color={tint} vertexColors size={22} sizeAttenuation={false} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
     </points>
   );
 }

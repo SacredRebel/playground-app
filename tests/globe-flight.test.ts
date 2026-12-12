@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { HANDOFF, KM, extent, flightPlan, frameDist, groundPose, lookFor } from '../src/components/globe/groundView';
 import { EARTH_RADIUS, latLngToVector3 } from '../src/components/globe/geo';
+import { DRONE_TILT, decodeTerrarium, droneNear, heightAt } from '../src/components/globe/terrain';
 
 const BMR = { lat: 34.47, lng: -119.2 };
 
@@ -45,5 +46,25 @@ describe('one-click flight to a place', () => {
     expect(pose.up.dot(north)).toBeGreaterThan(0.999);
     const leaning = groundPose({ ...BMR, dist: 1 / KM, heading: 0, tilt: Math.PI / 3 }, { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3() });
     expect((leaning.pos.length() - EARTH_RADIUS) * KM).toBeCloseTo(0.5, 2); // leaning 60°: half the distance up
+  });
+});
+
+describe('the drone view (round 5, C)', () => {
+  it('leans over only in the last part of the flight, and straightens up first on the way back', () => {
+    const top = { ...BMR, dist: 400 / KM, heading: 0, tilt: 0 }, leaned = { ...BMR, dist: 19 / KM, heading: 0, tilt: DRONE_TILT };
+    const down = flightPlan(top, leaned);
+    expect(down.at(0.5).tilt).toBe(0);
+    expect(down.at(1).tilt).toBeCloseTo(DRONE_TILT, 6);
+    const up = flightPlan(leaned, top);
+    expect(up.at(0.45).tilt).toBeCloseTo(0, 6);
+  });
+  it('reads Terrarium heights (R*256 + G + B/256 - 32768 m)', () => {
+    expect(decodeTerrarium(128, 0, 0)).toBe(0);
+    expect(decodeTerrarium(130, 112, 128)).toBeCloseTo(624.5, 6);
+  });
+  it('offers the drone view near a community with lines only, and never asks for the visitor\'s place', () => {
+    expect(droneNear(34.42, -119.2)?.id).toBeTruthy();
+    expect(droneNear(48.85, 2.35)).toBeNull();
+    expect(heightAt(34.42, -119.2)).toBe(0); // nothing loaded: flat, no request made by asking
   });
 });

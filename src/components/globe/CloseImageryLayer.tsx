@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { EARTH_RADIUS, latLngToVector3 } from './geo';
-import { flying, view } from './groundView';
+import { flying, toLatLng, view } from './groundView';
+import { TERRAIN_CREDIT, depthPull, droneNear, groundRadius, loadTerrain, terrainReady, terrainVersion } from './terrain';
 import { CLOSE_ALT, CLOSE_IMAGERY, SOURCES, blocksFor, imageryDown, loadTile, tilesOf, useImageryCredit, setImageryCredit, tileLat, tileLng, type ImagerySource } from './closeImagery';
 
 // Sharp satellite / aerial pictures under the camera, only when zoomed close (see closeImagery.ts).
@@ -12,7 +13,7 @@ import { CLOSE_ALT, CLOSE_IMAGERY, SOURCES, blocksFor, imageryDown, loadTile, ti
 const TILE = 256, KM = 2124;
 const camLocal = new THREE.Vector3();
 
-type Built = { key: string; mesh: THREE.Mesh; sources: ImagerySource[]; born: number; canvas: HTMLCanvasElement; partial: boolean };
+type Built = { key: string; mesh: THREE.Mesh; sources: ImagerySource[]; born: number; canvas: HTMLCanvasElement; partial: boolean; terrain: number; block: [number, number, number, number] };
 const FADE_MS = 350; // a new picture fades in over the old one, which goes when it is covered (no pop between levels)
 type Failed = { key: string; at: number; again: boolean };
 
@@ -63,10 +64,22 @@ async function paint(z: number, x0: number, y0: number, n: number, sources: Imag
   return drew.length ? { canvas, drew, partial: missing > 0 } : null;
 }
 
-function patchGeometry(z: number, x0: number, y0: number, n: number) {
-  const seg = 16, pos: number[] = [], uv: number[] = [], index: number[] = [];
+// A patch lies on the ground's real height (terrain.ts; flat where none is loaded). Sharper patches get more segments.
+// The first look (level 0) slopes down to sea level at its rim, so where the pictures end there is no cliff.
+// Built round its own middle (mesh.position), so it does not shimmer close up.
+const SEGMENTS = [16, 32, 64];
+function patchGeometry(z: number, x0: number, y0: number, n: number, level: number) {
+  const seg = SEGMENTS[level], pos: number[] = [], uv: number[] = [], index: number[] = [];
+  const mid = latLngToVector3(tileLat(y0 + n / 2, z), tileLng(x0 + n / 2, z), EARTH_RADIUS);
   for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
-    const v = latLngToVector3(tileLat(y0 + (n * j) / seg, z), tileLng(x0 + (n * i) / seg, z), EARTH_RADIUS);
+    const lat = tileLat(y0 + (n * j) / seg, z), lng = tileLng(x0 + (n * i) / seg, z);
+    const rim = level === 0 ? Math.min(1, Math.min(i, j, seg - i, seg - j) / 2) : 1;
+    // A coarse level's long triangles would ride over valleys and hide the sharp level near the ground (the depth nudge
+    // is only a few metres up close): its corners take the lowest ground within one cell, so it stays under the real land.
+    let r = groundRadius(lat, lng);
+    if (level < 2) for (let dj = -1; dj <= 1; dj += 0.5) for (let di = -1; di <= 1; di += 0.5)
+      r = Math.min(r, groundRadius(tileLat(y0 + (n * (j + dj)) / seg, z), tileLng(x0 + (n * (i + di)) / seg, z)));
+    const v = latLngToVector3(lat, lng, EARTH_RADIUS + (r - EARTH_RADIUS) * rim).sub(mid);
     pos.push(v.x, v.y, v.z);
     uv.push(i / seg, 1 - j / seg);
   }
@@ -74,13 +87,16 @@ function patchGeometry(z: number, x0: number, y0: number, n: number) {
     const a = j * (seg + 1) + i, b = a + 1, c = a + seg + 1, d = c + 1;
     index.push(a, c, b, b, c, d);
   }
-  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)).setIndex(index);
+  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)).setIndex(index);
+  return { geometry, mid };
 }
+// Depth only: a sharper level wins over the coarser ones under it, and every level over the plain globe (see depthPull).
+const PULL = [0.002, 0.006, 0.012];
 
 export function CloseImagery() {
   const group = useRef<THREE.Group>(null);
   const { camera, controls, size, gl } = useThree();
-  const material = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }), []);
+  const material = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false }), []);
   // [0] the first look, [1] the coarse patch, [2] the sharp one (drawn in that order)
   const patches = useRef<(Built | null)[]>([null, null, null]);
   const pending = useRef<string[]>(['', '', '']), lastBuild = useRef([0, 0, 0]);
@@ -117,7 +133,8 @@ export function CloseImagery() {
     // The controls zoom by distance from the Earth's centre (0.95^zoomSpeed a wheel notch); close up, make each notch take
     // about 10% of the height instead, so 53 km, 8 km and 2 km are all reachable. 0.6 is Globe3D's zoomSpeed, kept above the close-up height.
     if (c) c.zoomSpeed = alt < CLOSE_ALT ? (0.6 * Math.log((EARTH_RADIUS + 0.9 * alt) / (EARTH_RADIUS + alt))) / Math.log(0.95 ** 0.6) : 0.6;
-    const near = Math.max(1e-6, Math.min(0.005, (cam.position.length() - EARTH_RADIUS) * 0.3));
+    const camLL = toLatLng(camLocal);
+    const near = Math.max(1e-6, Math.min(0.005, (cam.position.length() - groundRadius(camLL.lat, camLL.lng)) * 0.3));
     if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
 
     material.opacity = THREE.MathUtils.clamp((CLOSE_ALT - here) / (CLOSE_ALT * 0.3), 0, 1);
@@ -126,8 +143,11 @@ export function CloseImagery() {
     if (!g.visible && !to) { gl.domElement.dataset.imagery = 'off'; return; }
 
     const { sources, blocks } = blocksFor(lat, lng, alt * KM, size.width, size.height, cam.fov);
+    // Near a community's lines: its relief (only that community's tiles are asked for).
+    const drone = alt < CLOSE_ALT ? droneNear(lat, lng) : null;
+    if (drone) loadTerrain(drone.id, drone.lat, drone.lng);
     // Credit only what is on screen: nothing loaded (a service down) means no close-up credit.
-    if (g.visible) setImageryCredit(have.length ? have.map(s => SOURCES[s].credit).join(' · ') : null);
+    if (g.visible) setImageryCredit(have.length ? [...have.map(s => SOURCES[s].credit), ...(terrainReady() ? [TERRAIN_CREDIT.credit] : [])].join(' · ') : null);
 
     const now = performance.now();
     const keys: string[] = [];
@@ -156,14 +176,16 @@ export function CloseImagery() {
         // No mipmaps: seen from straight above at about one tile pixel per screen pixel they add nothing, and building them stalls a drag.
         texture.generateMipmaps = false;
         texture.minFilter = THREE.LinearFilter;
-        const mat = material.clone();
+        const mat = depthPull(material.clone(), PULL[k]);
         mat.map = texture;
-        const mesh = new THREE.Mesh(patchGeometry(z, x0, y0, n), mat);
+        const { geometry, mid } = patchGeometry(z, x0, y0, n, k);
+        const mesh = new THREE.Mesh(geometry, mat);
+        mesh.position.copy(mid);
         mesh.renderOrder = k - 4;
         mesh.raycast = () => null;
         if (cur) { cur.mesh.renderOrder = k - 4.5; leaving.current.push({ mesh: cur.mesh, until: performance.now() + FADE_MS }); }
         g.add(mesh);
-        patches.current[k] = { key, mesh, sources: drew, born: performance.now(), canvas, partial };
+        patches.current[k] = { key, mesh, sources: drew, born: performance.now(), canvas, partial, terrain: terrainVersion(), block: [z, x0, y0, n] };
       };
       paint(z, x0, y0, n, sources, show).then(done => {
         if (done) show(done);
@@ -171,8 +193,16 @@ export function CloseImagery() {
         if (pending.current[k] === key) pending.current[k] = '';
       });
     });
+    // The relief arrived (or changed): the patches on screen take it, pictures unchanged.
+    patches.current.forEach((p, k) => {
+      if (!p || p.terrain === terrainVersion()) return;
+      p.mesh.geometry.dispose();
+      p.mesh.geometry = patchGeometry(...p.block, k).geometry;
+      p.terrain = terrainVersion();
+    });
     for (const p of patches.current) if (p) (p.mesh.material as THREE.MeshBasicMaterial).opacity = material.opacity * Math.min(1, (now - p.born) / FADE_MS);
     // For tests and captures: has the sharp picture for this view arrived? (sharp · coarse · loading)
+    gl.domElement.dataset.terrain = drone && terrainReady() ? 'on' : 'off';
     gl.domElement.dataset.imagery = patches.current[2]?.key === keys[2] && !patches.current[2].partial ? 'sharp' : patches.current[0] || patches.current[1] ? 'coarse' : 'loading';
     leaving.current = leaving.current.filter(({ mesh, until }) => {
       if (now < until) { (mesh.material as THREE.MeshBasicMaterial).opacity = material.opacity; return true; }
@@ -188,7 +218,7 @@ export function CloseImagery() {
 export function ImageryCreditPill({ className = '' }: { className?: string }) {
   const credit = useImageryCredit();
   if (!credit) return null;
-  const short = CLOSE_IMAGERY.filter(s => credit.includes(SOURCES[s].credit)).map(s => SOURCES[s].short).join(' · ');
+  const short = [...CLOSE_IMAGERY.filter(s => credit.includes(SOURCES[s].credit)).map(s => SOURCES[s].short), ...(credit.includes(TERRAIN_CREDIT.credit) ? [TERRAIN_CREDIT.short] : [])].join(' · ');
   return (
     <details className={`pointer-events-auto w-fit max-w-full text-[10px] leading-snug text-white/80 ${className}`}>
       <summary className="w-fit cursor-pointer list-none rounded-full bg-black/45 px-2 py-0.5 [&::-webkit-details-marker]:hidden">Imagery: {short} <span aria-hidden="true">ⓘ</span></summary>

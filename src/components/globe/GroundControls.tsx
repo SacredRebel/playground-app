@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { EARTH_RADIUS } from './geo';
 import { closestAt } from './closeImagery';
+import { groundRadius } from './terrain';
 import { HANDOFF, KM, flightPlan, flying, ground, groundPose, setClose, toLatLng, view, type Spot } from './groundView';
 
 // The close-up camera (see groundView.ts). Lives inside the globe's turning group, so a place stays put under it.
@@ -11,6 +12,7 @@ import { HANDOFF, KM, flightPlan, flying, ground, groundPose, setClose, toLatLng
 // fingers) turns and leans the view. A flight (one click on a place) runs here at any height.
 type Orbit = { enabled: boolean; minDistance: number; update(): void };
 const MAX_TILT = THREE.MathUtils.degToRad(70);
+const CLEAR = 0.15 / KM; // the camera stays at least 150 m over the ground
 const pose = { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3() };
 const ray = new THREE.Raycaster(), sphere = new THREE.Sphere(new THREE.Vector3(), EARTH_RADIUS), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
 const spot = (): Spot => ({ lat: view.lat, lng: view.lng, dist: view.dist, heading: view.heading, tilt: view.tilt });
@@ -31,7 +33,10 @@ export function GroundControls({ turn, still }: { turn?: MutableRefObject<{ rest
     const g = group();
     if (!g) return;
     g.updateWorldMatrix(true, false);
-    groundPose(view, pose);
+    // Aimed at the ground's real height, and never inside a hill (a lean low over steep land).
+    groundPose(view, pose, groundRadius(view.lat, view.lng));
+    const at = toLatLng(pose.pos), floor = groundRadius(at.lat, at.lng) + CLEAR;
+    if (pose.pos.length() < floor) pose.pos.setLength(floor);
     camera.position.copy(pose.pos).applyMatrix4(g.matrixWorld);
     camera.up.copy(pose.up).transformDirection(g.matrixWorld);
     camera.lookAt(pose.target.applyMatrix4(g.matrixWorld));
