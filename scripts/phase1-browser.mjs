@@ -29,7 +29,7 @@ try {
     const page = await browser.newPage({ viewport });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    for (const [label,route] of Object.entries({home:'/',dashboard:'/dashboard',connect:'/connect',assetStudio:'/asset-studio',worldBuilder:'/world-builder',settings:'/settings',wallet:'/wallet',trading:'/invest',projects:'/projects',account:'/account',privacy:'/privacy',avatar:'/avatar',higherSelf:'/higher-self',worldFrame:'/enter/lemuria',practice:'/higher-self/practice',missions:'/missions',pilot:'/missions/water-01',myMissions:'/my-missions',review:'/steward-review',progress:'/progress',challenges:'/challenges',challengeAdmin:'/challenge-admin',landAtlas:'/land-atlas',communities:'/communities',communityAdmin:'/community-admin',communityApplications:'/community-applications',help:'/help',worlds:'/worlds',legacyPortal:'/world-portal',legacySanctuary:'/worlds/lemurian-sanctuary',legacyGallery:'/worlds/gallery',legacyBmr:'/worlds/black-mountain',legacyFuture:'/worlds/future-earth',legacyBuilder:'/build-future-earth',legacySpatial:'/spatial',legacyDesign:'/community-design',legacyActivity:'/activity-studio',legacyPlay:'/play',legacyRegenerate:'/regenerate',embedGlobe:'/embed/globe',embedMissions:'/embed/missions'})) {
+    for (const [label,route] of Object.entries({home:'/',dashboard:'/dashboard',connect:'/connect',assetStudio:'/asset-studio',worldBuilder:'/world-builder',settings:'/settings',wallet:'/wallet',trading:'/invest',projects:'/projects',zomes:'/zomes',account:'/account',privacy:'/privacy',avatar:'/avatar',higherSelf:'/higher-self',worldFrame:'/enter/lemuria',practice:'/higher-self/practice',missions:'/missions',pilot:'/missions/water-01',myMissions:'/my-missions',review:'/steward-review',progress:'/progress',challenges:'/challenges',challengeAdmin:'/challenge-admin',landAtlas:'/land-atlas',communities:'/communities',communityAdmin:'/community-admin',communityApplications:'/community-applications',help:'/help',worlds:'/worlds',legacyPortal:'/world-portal',legacySanctuary:'/worlds/lemurian-sanctuary',legacyGallery:'/worlds/gallery',legacyBmr:'/worlds/black-mountain',legacyFuture:'/worlds/future-earth',legacyBuilder:'/build-future-earth',legacySpatial:'/spatial',legacyDesign:'/community-design',legacyActivity:'/activity-studio',legacyPlay:'/play',legacyRegenerate:'/regenerate',embedGlobe:'/embed/globe',embedMissions:'/embed/missions'})) {
       // Host-shell test only; Worlds has its own real gameplay acceptance, not this fixture.
       if(label==='worldFrame')await page.route('https://lemuria-worlds.vercel.app/**',r=>r.fulfill({contentType:'text/html',body:"<title>World frame fixture</title><p id=\"input-state\" data-input-state=\"initial\">Frame shell test only</p><script>window.addEventListener('message',e=>{if(window.__ignoreWorldInput||e.origin!=='http://127.0.0.1:4173'||e.source!==parent||e.data?.protocol!=='playground.world-input.v1'||e.data?.kind!=='set')return;document.getElementById('input-state').dataset.inputState=e.data.paused?'paused':'resumed';parent.postMessage({...e.data,kind:'ack'},e.origin)});</script>"}));
       await page.goto('http://127.0.0.1:4173'+route, { waitUntil:'domcontentloaded' });
@@ -165,6 +165,15 @@ const phone=viewport.width<640;if(phone)await page.getByRole('button',{name:'Ope
         await library.getByText('V17 imported copy',{exact:true}).waitFor();
         await library.getByText('V17 guided test',{exact:true}).waitFor();
         console.log('V17 synthetic device creation, movement, reload, export and import copy',name,Date.now()-started,'ms; not a human timing');
+      }
+      if (label==='zomes') {
+        const tools=page.getByRole('region',{name:'Available creation tools'});
+        await tools.getByRole('heading',{name:'MindForge · project tools',exact:true}).waitFor();
+        await tools.getByRole('heading',{name:'Render · concept world tools',exact:true}).waitFor();
+        assert.equal(await tools.getByRole('link',{name:'Open Projects',exact:true}).getAttribute('href'),'/projects');
+        assert.equal(await tools.getByRole('link',{name:'Open World Builder',exact:true}).getAttribute('href'),'/world-builder');
+        await page.getByText('These are roadmap examples, not live communities or installed apps.',{exact:true}).waitFor();
+        assert.equal(await page.getByText(/^\d+ members$/).count(),0);
       }
       if (label==='settings') { await page.getByRole('tab',{name:'Connections'}).click(); await page.getByRole('button',{name:'Remove legacy browser credentials'}).waitFor(); }
       if (label==='account') { await page.getByText('Your Playground identity').first().waitFor(); await page.getByText(/Preview mode — accounts are not connected/).waitFor(); }

@@ -85,7 +85,9 @@ try{
   await shot(page,'02-personal-practice');
   // Private project workspace, actual disposable Auth and B-10 service, no external requests.
   const projectName='Local private project '+device, editedName=projectName+' revised', cancelledName='Cancelled project '+device;
-  await page.goto(app+'/projects');
+  await page.goto(app+'/guide');
+  await page.getByRole('link',{name:'Plan a private project',exact:true}).click();
+  await page.waitForURL(u=>u.origin===app&&u.pathname==='/projects');
   await page.getByRole('button',{name:'New private project',exact:true}).click();
   await page.getByLabel('Project name').fill(cancelledName);
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -136,7 +138,7 @@ try{
   await taskComposer.getByText('Task saved to your private account.',{exact:true}).waitFor();
   const taskRows=check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id));
   assert.equal(taskRows.length,1);assert.equal(taskRows[0].title,taskName);assert.equal(taskRows[0].revision,0);
-  const taskRow=page.getByRole('listitem').filter({has:page.getByText(taskName,{exact:true})});
+  const taskRow=page.getByRole('listitem').filter({has:page.getByRole('button',{name:'Edit task',exact:true})}).filter({hasText:taskName});
   await taskRow.getByRole('button',{name:'Edit task',exact:true}).click();
   taskName+=' revised';
   await taskRow.getByLabel('Edit task title').fill(taskName);
@@ -260,6 +262,22 @@ try{
   await page.getByText(taskName,{exact:true}).waitFor();
   await page.getByText(journalText,{exact:true}).waitFor();
   await shot(page,'13-project-owner-reopen');
+  // Archive and restore through the same owner RPC; archived records remain readable.
+  await page.getByRole('button',{name:'Edit details',exact:true}).click();
+  await page.getByRole('checkbox',{name:'Archive project',exact:true}).check();
+  await page.getByRole('button',{name:'Save changes',exact:true}).click();
+  await page.getByRole('button',{name:'Open saved project',exact:true}).click();
+  await page.getByText('Archived · Revision '+(afterProject.revision+1),{exact:true}).waitFor();
+  assert.equal(await page.getByRole('region',{name:'Create a private task'}).count(),0);
+  await page.getByRole('button',{name:'Edit details',exact:true}).click();
+  await page.getByRole('checkbox',{name:'Archive project',exact:true}).uncheck();
+  await page.getByRole('button',{name:'Save changes',exact:true}).click();
+  await page.getByRole('button',{name:'Open saved project',exact:true}).click();
+  await page.getByText('Active · Revision '+(afterProject.revision+2),{exact:true}).waitFor();
+  await page.getByRole('region',{name:'Create a private task'}).waitFor();
+  const restored=check(await service.from('project_records_v1').select('revision,archived_at').eq('id',beforeProject.id).single());
+  assert.equal(restored.archived_at,null);assert.equal(restored.revision,afterProject.revision+2);
+  await shot(page,'15-restored-private-project');
   console.log('PASS same-browser private project isolation, foreign write rejection and owner recovery',device);
   await page.goto(app+'/progress');await page.getByText(verifiedLabel).first().waitFor();
   assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);
