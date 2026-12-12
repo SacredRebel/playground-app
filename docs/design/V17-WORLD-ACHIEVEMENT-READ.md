@@ -1,0 +1,15 @@
+# V17 world achievement read contract — PROPOSED, not activated
+Owner approval: Playground + Lemuria Worlds owners required. No new cross-origin message handler, network call, storage, XP or release flag is introduced here.
+
+## Authority and scope
+Lemuria Worlds owns existing scoped browser gameplay state (Sanctuary campaign, seven chapter JourneyPanel and orchard stewardship). It already labels these simulated, device-only achievements with no verified XP. Playground owns the verified contribution ledger and private personal practice. Never read another origin's storage, infer completion from navigation, or join gameplay with the verified ledger.
+
+## Proposed read-only interface
+An explicit user action in an already allowed world frame requests a bounded summary for the current world session. Only after both sides prove the same authenticated account through the existing reviewed identity contract, or an explicitly distinct guest session, and the user opts in to showing device-local progress in Playground. A character card or frame origin alone is not identity proof. If independent account binding cannot be established, stay unavailable and link directly to the world. Never transfer credentials in postMessage, URL, or logs.
+
+Request: protocol playground.world-achievement-read.v1, kind read, opaque random visit nonce, sequence number, world id and short expiry. Response: same protocol/nonce/sequence/world id, kind summary, status available/unavailable, and only for available: source browser-local, content version, bounded allowlisted achievement IDs actually derived by the world from its existing validated scoped state. Never include user id, evidence, location, reflection, XP, rank, token, impact or presence. Guest data never merges into an account. Unknown IDs/version, extra fields, duplicate IDs, stale or mismatched responses reject the whole payload. Counts derive from the unique ID list, not client assertions about impact. This is a non-authoritative UI read, not proof of contribution.
+
+Check exact allowlisted origins AND WindowProxy, expected active visit, sequence, expiry, identity epoch and consent before sending/accepting. Revoke on navigation, logout, account switch, withdrawal or frame replacement; clear on failure or timeout. Do not persist the summary in Playground, publish it, add it to a leaderboard, or use it for permissions. A fresh read is required on a new session. Existing world local records remain under that world's controls. No writes or reward methods.
+
+## Acceptance before implementation/release
+Owners must agree on exact current Worlds source ref, content-version allowlist, existing identity session proof and guest scope, consent, transport and expiry. Two real test accounts on disposable environments: isolated world state; guest vs account; switching and re-login; stale, replayed, duplicate, forged and wrong-origin/frame responses; expiry, withdrawal, disconnected world, reload. Confirm ledger XP unchanged after all gameplay actions. Capture 390px and desktop journeys, exact refs, and successful gates. Until then link to world, explicitly no cross-world counts.

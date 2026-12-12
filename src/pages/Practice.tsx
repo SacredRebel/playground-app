@@ -22,7 +22,7 @@ export default function Practice(){
   <section className={card}>
    <h2 className="text-xl font-semibold">{value.name||'Your Higher Self'}</h2>
    {path&&<p>{path.label} — <span className="text-muted-foreground">{path.description}</span></p>}
-   <Link className="inline-flex min-h-11 items-center underline" to="/avatar">Change your name, look or path</Link>
+   <div className="flex flex-wrap gap-x-4"><Link className="inline-flex min-h-11 items-center underline" to="/avatar">Change your name, look or path</Link><Link className="inline-flex min-h-11 items-center underline" to="/progress">Evolve — explore all six paths</Link></div>
   </section>
   {loading?<p role="status" className={card}>Loading your account…</p>:<Journal key={uid??'guest'} uid={uid}/>}
  </MePage>

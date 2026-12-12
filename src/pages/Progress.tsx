@@ -1,8 +1,9 @@
-import {useState,useEffect} from 'react';
+import {useState,useEffect,useRef} from 'react';
 import {Link} from 'react-router-dom';
 import {MePage} from '../components/me/MePage';
 import {Button} from '../components/ui/button';
-import {useVerifiedProgress,type VerifiedProgress} from '../hooks/useVerifiedProgress';
+import {EvolutionPaths} from '../components/spatial/EvolutionPanel';
+import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import {thresholds,cosmetics,nextRank,rankFor,rankFraction} from '../lib/playground/ranks';
 import {backend} from '../lib/playground/client';
 import {useIdentity} from '../contexts/IdentityContext';
@@ -14,8 +15,6 @@ const kinds=[
  {id:'media',emoji:'🎬',colour:'#e88fd0'},{id:'technology',emoji:'🛠️',colour:'#7aa2ff'},{id:'land',emoji:'🌳',colour:'#9dbb55'},{id:'network',emoji:'🕸️',colour:'#4fd1b5'},
 ];
 const rankEmoji=['🌰','🌱','🌿','🏗️','🛡️','👑'];
-// Shown to signed-out visitors only, always under a "Demo" label.
-const demo={rank:'Sprout',verifiedXp:240,completedCount:4,badges:['First Step','Water Friend'],skills:{water:2,soil:1,community:1},streak:3,distinctDays:4} as unknown as VerifiedProgress;
 const card='space-y-3 rounded-3xl border bg-card p-4';
 const select='mt-1 block min-h-11 rounded-2xl border bg-background px-3 text-sm';
 type Board={entries:{alias:string;xp:number}[];suppressed:boolean};
@@ -27,30 +26,64 @@ function Ring({xp,rank}:{xp:number;rank:string}){
    <circle cx="64" cy="64" r={r} fill="none" strokeWidth="9" stroke="color-mix(in srgb, var(--pg-text) 12%, transparent)"/>
    <circle cx="64" cy="64" r={r} fill="none" strokeWidth="9" strokeLinecap="round" stroke="var(--pg-accent)" strokeDasharray={round} strokeDashoffset={round*(1-rankFraction(xp))} style={{filter:'drop-shadow(0 0 6px var(--pg-accent))'}}/>
   </svg>
-  <div className="absolute inset-0 flex flex-col items-center justify-center"><span aria-hidden className="text-4xl">{rankEmoji[level]}</span><span className="text-sm font-semibold">{rank} · {xp.toLocaleString()} XP</span></div>
+  <div className="absolute inset-0 flex flex-col items-center justify-center"><span aria-hidden className="text-4xl">{rankEmoji[level]}</span><span className="text-sm font-semibold">{rank} · {xp.toLocaleString()} verified XP</span></div>
  </div>
 }
 
 export default function Progress(){
+ const {session}=useIdentity();
+ return <ProgressForAccount key={session?.user.id??'guest'}/>;
+}
+
+function ProgressForAccount(){
  const {data,error,connected,signedIn}=useVerifiedProgress();const {session,loading}=useIdentity();
  const [opt,setOpt]=useState(false),[region,setRegion]=useState('global'),[filter,setFilter]=useState('global'),[category,setCategory]=useState('all'),[board,setBoard]=useState<Board|null>(null),[notice,setNotice]=useState('');
- useEffect(()=>{let active=true;setOpt(false);setRegion('global');if(backend&&session)backend.from('progression_preferences').select('leaderboard_opt_in,region').eq('user_id',session.user.id).maybeSingle().then(({data})=>{if(active&&data){setOpt(data.leaderboard_opt_in);setRegion(data.region)}});return()=>{active=false}},[session?.user.id]);
- useEffect(()=>{let active=true;setBoard(null);if(backend)backend.rpc('leaderboard',{p_region:filter,p_category:category}).then(({data,error})=>{if(active){if(error)setNotice(error.message);else setBoard(data as Board)}});return()=>{active=false}},[filter,category,opt]);
+ const [prefState,setPrefState]=useState<'loading'|'ready'|'error'>('loading'),[saving,setSaving]=useState(false),[reload,setReload]=useState(0);
+ const activeSession=useRef(session);activeSession.current=session;
+ const saveLock=useRef(false);
+ useEffect(()=>{
+  let active=true;setPrefState('loading');
+  if(backend&&session)void backend.from('progression_preferences').select('leaderboard_opt_in,region').eq('user_id',session.user.id).maybeSingle().then(({data,error})=>{
+   if(!active||activeSession.current!==session)return;
+   if(error){setPrefState('error');return}
+   setOpt(data?.leaderboard_opt_in??false);setRegion(data?.region??'global');setPrefState('ready');
+  },()=>{if(active&&activeSession.current===session)setPrefState('error')});
+  return()=>{active=false};
+ },[session,reload]);
+ useEffect(()=>{
+  let active=true;setBoard(null);
+  if(backend)void backend.rpc('leaderboard',{p_region:filter,p_category:category}).then(({data,error})=>{if(active&&!error)setBoard(data as Board)},()=>{});
+  return()=>{active=false};
+ },[filter,category,reload]);
  async function save(){
-  if(!backend||!session)return;
-  const existing=await backend.from('progression_preferences').select('user_id').eq('user_id',session.user.id).maybeSingle();
-  if(existing.error){setNotice(existing.error.message);return}
-  const {error}=existing.data?await backend.from('progression_preferences').update({leaderboard_opt_in:opt,region}).eq('user_id',session.user.id):await backend.from('progression_preferences').insert({user_id:session.user.id,leaderboard_opt_in:opt,region});
-  setNotice(error?error.message:'Preference saved. Refresh the board to see changes.');
-  if(!error){const r=await backend.rpc('leaderboard',{p_region:filter,p_category:category});if(!r.error)setBoard(r.data as Board)}
+  if(!backend||!session||prefState!=='ready'||saveLock.current)return;
+  const owner=session;saveLock.current=true;setSaving(true);setNotice('');
+  try{
+   const before=await backend.auth.getSession();
+   if(activeSession.current!==owner||before.error||before.data.session?.access_token!==owner.access_token)return;
+   const existing=await backend.from('progression_preferences').select('user_id').eq('user_id',owner.user.id).maybeSingle();
+   if(activeSession.current!==owner)return;
+   if(existing.error)throw Error('Preference not confirmed');
+   const current=await backend.auth.getSession();
+   if(activeSession.current!==owner||current.error||current.data.session?.access_token!==owner.access_token)return;
+   // Existing grants do not allow updating user_id; keep explicit insert/update.
+   const values={leaderboard_opt_in:opt,region};
+   const result=existing.data?await backend.from('progression_preferences').update(values).eq('user_id',owner.user.id).select('leaderboard_opt_in,region').single():await backend.from('progression_preferences').insert({user_id:owner.user.id,...values}).select('leaderboard_opt_in,region').single();
+   if(activeSession.current!==owner)return;
+   if(result.error||result.data?.leaderboard_opt_in!==opt||result.data?.region!==region)throw Error('Preference not confirmed');
+   setReload(n=>n+1);setNotice(opt?'Leaderboard preference saved.':'Leaderboard opt-out saved.');
+  }catch{if(activeSession.current===owner)setNotice('Preference could not be confirmed. Please retry.')}
+  finally{saveLock.current=false;setSaving(false)}
  }
- const shown=data??(signedIn||loading?null:demo),next=shown?nextRank(shown.verifiedXp):null;
+ const shown=data,next=shown?nextRank(shown.verifiedXp):null;
  const most=Math.max(1,...Object.values(shown?.skills??{}));
- return <MePage emoji="🌱" eyebrow="Evolution" title="Your Higher Self evolution" purpose="Grow through verified contribution. XP is nontransferable, has no cash value and is not a measure of spiritual worth.">
+ return <MePage emoji="🌱" eyebrow="Evolution" title="Your Higher Self evolution" purpose="Choose your path through play, private practice and independently verified contribution. No purchase required.">
+  <EvolutionPaths data={data}/>
+  <h2 className="text-xl font-semibold">Independently verified contributions</h2>
+  <p className="text-sm text-muted-foreground">XP is nontransferable, has no cash value and is not a measure of spiritual worth. Virtual activities and private practice do not count here.</p>
   {error&&<p role="alert">{error}</p>}
-  {!shown&&<p role="status" className={card}>{error?'Your progress could not be loaded.':'Loading your verified progress…'}</p>}
+  {!shown&&<p role="status" className={card}>{!connected?'Verified progress is unavailable in this preview.':loading?'Checking your account…':!signedIn?<><Link className="inline-flex min-h-11 items-center underline" to="/account">Sign in</Link> to see your own verified progress. You can still explore without an account.</>:error?'Your progress could not be loaded.':'Loading your verified progress…'}</p>}
   {shown&&<>
-   {!data&&<p role="note" className="rounded-2xl border border-dashed border-[var(--pg-accent)] p-3 text-sm">✨ <strong>Demo — example only.</strong> These are not your numbers. {connected?<><Link className="underline" to="/account">Sign in</Link> to see your own verified progress.</>:'Accounts are not connected in this preview.'}</p>}
    <section className={card+' text-center'}>
     <Ring xp={shown.verifiedXp} rank={shown.rank}/>
     <p className="text-sm">{next?`${(next.xp-shown.verifiedXp).toLocaleString()} XP until ${next.rank}`:'All rank milestones reached.'}</p>
@@ -69,7 +102,9 @@ export default function Progress(){
   </>}
   <section className={card}><h2 className="text-xl font-semibold">Optional contribution leaderboard</h2>
    <p className="text-sm">Only opted-in contributors, random public aliases, broad regions, and cohorts of at least 10. No private profile names, wallet balances or evidence.</p>
-   {signedIn&&<div className="space-y-2"><label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={opt} onChange={e=>setOpt(e.target.checked)}/>Include my verified XP under a random alias</label><label className="block text-sm">Broad region<select className={select} value={region} onChange={e=>setRegion(e.target.value)}>{regions.map(r=><option key={r}>{r}</option>)}</select></label><Button className="min-h-11" onClick={save}>Save leaderboard preference</Button></div>}
+   {signedIn&&prefState==='loading'&&<p role="status">Loading your private leaderboard preference…</p>}
+   {signedIn&&prefState==='error'&&<Button type="button" variant="outline" onClick={()=>setReload(n=>n+1)}>Retry loading preference</Button>}
+   {signedIn&&prefState==='ready'&&<fieldset disabled={saving} className="space-y-2 min-w-0"><label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={opt} onChange={e=>setOpt(e.target.checked)}/>Include my verified XP under a random alias</label><label className="block text-sm">Broad region<select className={select} value={region} onChange={e=>setRegion(e.target.value)}>{regions.map(r=><option key={r}>{r}</option>)}</select></label><Button type="button" className="min-h-11" onClick={save}>{saving?'Saving…':'Save leaderboard preference'}</Button></fieldset>}
    <div className="flex flex-wrap gap-3"><label className="text-sm">Region<select className={select} value={filter} onChange={e=>setFilter(e.target.value)}>{regions.map(r=><option key={r}>{r}</option>)}</select></label><label className="text-sm">Category<select className={select} value={category} onChange={e=>setCategory(e.target.value)}>{['all',...kinds.map(k=>k.id)].map(c=><option key={c}>{c}</option>)}</select></label></div>
    {!connected?<p>Preview — no verified leaderboard data.</p>:!board?<p>Leaderboard unavailable or loading.</p>:board.suppressed?<p>Not enough opted-in contributors to display this cohort.</p>:board.entries.map((v,i)=><p key={v.alias}>{i+1}. {v.alias} · {v.xp} XP</p>)}
    <p role="status">{notice}</p>

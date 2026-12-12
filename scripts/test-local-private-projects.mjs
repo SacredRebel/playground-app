@@ -1,6 +1,7 @@
 // B-10 real disposable Auth and canonical contribution acceptance. No hosted access.
 import assert from 'node:assert/strict';
 import {createClient} from '@supabase/supabase-js';
+import {createPrivateProjectService} from '../src/lib/playground/private-project-service.mjs';
 const url=process.env.API_URL;
 assert.equal(url,'http://127.0.0.1:54321','disposable only');
 assert.ok(process.env.ANON_KEY&&process.env.SERVICE_ROLE_KEY);
@@ -117,10 +118,41 @@ try{
  assert.ok((await addLog(a.c,{...log,p_id:crypto.randomUUID()})).error);
  assert.deepEqual(ok(await addLog(a.c)),logged);
  assert.equal(ok(await progress(a.c)).verifiedCount,1);
+ // V13: exercise the exact typed read transport against real disposable Auth/RLS,
+ // including archived records, exclusive cursor and indistinguishable foreign/missing reads.
+ const readApi=u=>createPrivateProjectService({
+  expectedSession:{userId:u.id,token:u.session.access_token},
+  session:async()=>{const s=ok(await u.c.auth.getSession()).session;return s?{userId:s.user.id,token:s.access_token}:null},
+  request:async req=>{
+   assert.equal(req.method,'GET','V13 recovery checks must not write');
+   const response=await fetch(url+'/rest/v1/'+req.path,{method:req.method,headers:{apikey:process.env.ANON_KEY,Authorization:'Bearer '+req.token,Accept:'application/json'},redirect:'error'});
+   const data=await response.json();
+   return response.ok?{ok:true,data}:{ok:false,status:response.status,code:data.code,message:data.message};
+  }
+ });
+ const api=readApi(a);
+ assert.deepEqual(await api.getProject(pid),{kind:'success',data:archived});
+ const taskPage=await api.listTasks(pid);assert.equal(taskPage.kind,'success');
+ const sorted=[tid,tid2].sort();assert.deepEqual(taskPage.data.map(x=>x.id),sorted);
+ const nextPage=await api.listTasks(pid,sorted[0]);assert.equal(nextPage.kind,'success');assert.deepEqual(nextPage.data.map(x=>x.id),[sorted[1]]);
+ assert.deepEqual(await api.listTasks(pid,sorted[1]),{kind:'empty'});
+ const logs=await api.listLogs(pid);assert.equal(logs.kind,'success');assert.equal(logs.data.find(x=>x.id===lid).body,log.p_body);
+ assert.equal(logs.data.length,3);
+ const ownLink=await api.getTaskLink(tid);assert.equal(ownLink.kind,'success');assert.equal(ownLink.data.instance_id,i);
+ assert.deepEqual(await api.getTaskLink(tid2),{kind:'empty'});
+ for(const u of [b,steward,admin]){
+  const foreign=readApi(u);
+  assert.deepEqual(await foreign.getProject(pid),{kind:'empty'});
+  assert.deepEqual(await foreign.listTasks(pid),{kind:'empty'});
+  assert.deepEqual(await foreign.listLogs(pid),{kind:'empty'});
+  assert.deepEqual(await foreign.getTaskLink(tid),{kind:'empty'});
+ }
+ console.log('PASS V13 typed read transport: archived recovery, cursor, private log, immutable link, foreign RLS');
  const reload=client();ok(await reload.auth.setSession({access_token:a.session.access_token,refresh_token:a.session.refresh_token}));
  assert.equal(ok(await reload.from('project_records_v1').select('id').single()).id,pid);
  const stale=createClient(url,process.env.ANON_KEY,{...opts,global:{headers:{Authorization:'Bearer '+a.session.access_token}}});
  ok(await a.c.auth.signOut({scope:'global'}));
+ assert.equal((await api.getProject(pid)).kind,'permission-denied','stale typed service denied after logout');
  assert.deepEqual(ok(await stale.from('project_records_v1').select('*')),[]);assert.equal(ok(await progress(stale)),null);
  assert.ok((await save(stale,{...project,p_expected:2})).error);
  const l=ok(await service.auth.admin.generateLink({type:'magiclink',email:a.session.user.email}));

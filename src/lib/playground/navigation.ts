@@ -16,12 +16,18 @@ export const worldLinks=[{path:'/explore',label:'Explore'},{path:'/land-atlas',l
 export type MenuItem={path:string;label:string;detail:string;emoji:string};
 export type MenuGroup={label:string|null;items:MenuItem[]};
 export function menu(role:string|null,finance:boolean):MenuGroup[]{
- const create:MenuItem[]=[{path:'/projects',label:'Projects',detail:'Your projects and boards',emoji:'📋'},{path:'/create',label:'Create & Connect',detail:'Make and link things together',emoji:'🔗'},{path:'/world-builder',label:'Create & build',detail:'Design worlds and collaborate',emoji:'🏗️'},{path:'/create#tools',label:'Tools',detail:'Builder tools, inside Create',emoji:'🛠️'},{path:'/zomes',label:'Zomes',detail:'Holochain modules',emoji:'🧩'}];
- const end:MenuItem[]=[];
- if(finance)end.push({path:'/wallet',label:'Wallet',detail:'Test network only',emoji:'👛'});
- if(role==='steward'||role==='admin')end.push({path:'/steward-review',label:'Steward',detail:'Review and manage contributions',emoji:'🛡️'});
- end.push({path:'/settings',label:'Settings',detail:'Make Playground yours',emoji:'⚙️'});
- return [{label:null,items:[{path:'/',label:'Globe Home',detail:'Discover communities across Earth',emoji:'🌍'},{path:'/home',label:'Home',detail:'Your own space and your phone',emoji:'🏠'},{path:'/dashboard',label:'Dashboard',detail:'Today: your self, missions and evolution',emoji:'☀️'},{path:'/missions',label:'Missions',detail:'Contribute to the real world',emoji:'🌱'},{path:'/avatar',label:'Avatar System',detail:'Your character and its movements',emoji:'👤'},{path:'/explore',label:'Explore',detail:'Every community and world: list, map, globe',emoji:'🌎'}]},{label:'Create',items:create},{label:null,items:end}];
+ const item=(path:string,label:string,detail:string,emoji:string):MenuItem=>({path,label,detail,emoji});
+ const more:MenuItem[]=[];
+ if(finance)more.push(item('/wallet','Wallet','Test network only','👛'));
+ if(role==='steward'||role==='admin')more.push(item('/steward-review','Steward','Review and manage contributions','🛡️'));
+ more.push(item('/settings','Settings','Make Playground yours','⚙️'));
+ return [
+ {label:'HOME',items:[item('/home','Home','Your own space and phone','🏠'),item('/guide','Personal guide','Ask about Playground and its worlds','🧭'),item('/dashboard','Dashboard','Your day and next step','☀️'),item('/avatar','Avatar System','Your character and its movements','👤'),item('/account','My account','Your profile and privacy choices','🔒')]},
+ {label:'EXPLORE',items:[item('/explore','Explore','Discover communities and worlds','🌎'),item('/','Globe Home','Discover communities across Earth','🌍'),item('/explore/black-mountain','Black Mountain residences','Inspect conceptual architecture','⛰️'),item('/connect','Connect','People and contacts','🔗'),item('/land-atlas','Land atlas','Explore places and proposals','🗺️')]},
+ {label:'CONTRIBUTE',items:[item('/missions','Missions','Contribute to the real world','🌱'),item('/pathways','Learning pathways','From learning to real regeneration','🌿'),item('/my-missions','My missions','Follow your contributions and reviews','📋'),item('/challenges','Challenges','Explore community campaigns','🏆')]},
+ {label:'CREATE',items:[item('/create','Create & Connect','Projects, worlds and tools','🔗'),item('/projects','Projects','Your projects and boards','📋'),item('/world-builder','Create & build','Design worlds and collaborate','🏗️'),item('/create#tools','Tools','Builder tools, inside Create','🛠️'),item('/zomes','Zomes','Holochain modules','🧩')]},
+ {label:'EVOLVE',items:[item('/progress','Evolution','Play, practice and verified contributions','✨'),item('/higher-self/practice','Goals and practice','Reflect and develop daily','🌅')]},
+ {label:'More',items:more}];
 }
 // Every page's place in Playground: its label, the page above it, and one next step.
 // Paths with ":id" match one dynamic segment. Root of every breadcrumb is Playground (the globe home).
@@ -30,6 +36,7 @@ export type Place={label:string;parent?:string;next:Step;staff?:boolean;finance?
 export const ROOT={to:'/',label:'Playground'};
 export const places:Record<string,Place>={
  '/home':{label:'Home',next:{to:'/missions',label:'Take a mission',emoji:'🌱'}},
+ '/guide':{label:'Personal guide',parent:'/home',next:{to:'/explore/black-mountain',label:'Explore the Black Mountain residences',emoji:'⛰️'}},
  '/dashboard':{label:'Dashboard',next:{to:'/missions',label:'Choose a mission',emoji:'🌱'}},
  '/avatar':{label:'Avatar System',parent:'/dashboard',next:{to:'/explore',label:'Walk into a community',emoji:'🏡'}},
  '/higher-self':{label:'Higher Self',parent:'/dashboard',next:{to:'/avatar',label:'Try your character',emoji:'👤'}},
@@ -42,6 +49,7 @@ export const places:Record<string,Place>={
  '/invest':{label:'Trading simulator',parent:'/wallet',finance:true,next:{to:'/wallet',label:'Back to your wallet',emoji:'👛'}},
  '/steward-review':{label:'Steward review',parent:'/dashboard',staff:true,next:{to:'/mission-editor',label:'Edit missions',emoji:'📋'}},
  '/missions':{label:'Missions',next:{to:'/my-missions',label:'See your missions',emoji:'📋'}},
+ '/pathways':{label:'Learning pathways',parent:'/missions',next:{to:'/missions',label:'Browse missions',emoji:'🌱'}},
  '/missions/:id':{label:'Mission',parent:'/missions',next:{to:'/my-missions',label:'See your missions',emoji:'📋'}},
  '/my-missions':{label:'My missions',parent:'/missions',next:{to:'/progress',label:'See how you are evolving',emoji:'✨'}},
  '/mission-editor':{label:'Mission editor',parent:'/missions',staff:true,next:{to:'/steward-review',label:'Review contributions',emoji:'🛡️'}},
@@ -50,6 +58,7 @@ export const places:Record<string,Place>={
  '/team/:id':{label:'Team',parent:'/challenges',next:{to:'/my-missions',label:'See your missions',emoji:'📋'}},
  '/challenge-admin':{label:'Challenge administration',parent:'/challenges',staff:true,next:{to:'/challenges',label:'See the challenges',emoji:'🏆'}},
  '/explore':{label:'Explore',next:{to:'/missions',label:'Choose a mission',emoji:'🌱'}},
+ '/explore/black-mountain':{label:'Black Mountain residences',parent:'/explore',next:{to:'/world-builder',label:'Shape a residence in World Builder',emoji:'🏗️'}},
  '/communities':{label:'Communities',parent:'/explore',next:{to:'/missions',label:'Choose a mission',emoji:'🌱'}},
  '/portal':{label:'Community portal',parent:'/explore',next:{to:'/missions',label:'Choose a mission',emoji:'🌱'}},
  '/node/:id':{label:'Community',parent:'/communities',next:{to:'/portal',label:'Enter through the community portal',emoji:'🏡'}},
