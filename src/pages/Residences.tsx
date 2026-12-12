@@ -25,15 +25,27 @@ const failure:Record<string,string>={
 };
 
 function IdeaForm({residence,session}:{residence:Residence;session:{userId:string;token:string}}){
- // One stable id per idea, so a retry after a lost response cannot create a second project.
- const id=useRef(crypto.randomUUID()),busy=useRef(false);
+ // Only an opaque pending ID is kept in this tab, scoped to account and residence.
+ // No note, title or access token is stored. Reloads can recover the same write.
+ const pendingKey='pg-residence-pending-v1:'+session.userId+':'+residence.id;
+ const busy=useRef(false);
  const [note,setNote]=useState(''),[state,setState]=useState<SaveState>({kind:'idle'});
  async function save(){
   if(busy.current||state.kind==='saved')return;busy.current=true;setState({kind:'saving'});
   try{
+   const service=privateProjectsForSession(session);
+   let id=sessionStorage.getItem(pendingKey);
+   if(id){
+    const existing=await service.getProject(id);
+    if(existing.kind==='success'){sessionStorage.removeItem(pendingKey);setState({kind:'saved',title:existing.data.title});return;}
+    if(existing.kind!=='empty'){setState({kind:'error',message:failure[existing.kind]??failure.recovery});return;}
+   }else{
+    id=crypto.randomUUID();sessionStorage.setItem(pendingKey,id);
+   }
    const {title,description}=designIdeaProject(residence,note);
-   const result=await privateProjectsForSession(session).saveProject({id:id.current,expected:-1,title,description});
-   setState(result.kind==='success'?{kind:'saved',title:result.data.title}:{kind:'error',message:failure[result.kind]??'The idea could not be saved.'});
+   const result=await service.saveProject({id,expected:-1,title,description});
+   if(result.kind==='success'){sessionStorage.removeItem(pendingKey);setState({kind:'saved',title:result.data.title});}
+   else setState({kind:'error',message:failure[result.kind]??'The idea could not be saved.'});
   }catch{setState({kind:'error',message:failure.recovery})}finally{busy.current=false}
  }
  if(state.kind==='saved')return <div role="status" className="space-y-3 rounded-3xl bg-[color-mix(in_srgb,var(--pg-accent)_12%,transparent)] p-4">
