@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { EARTH_RADIUS } from './geo';
 import { closestAt } from './closeImagery';
-import { HANDOFF, KM, flightPlan, ground, groundPose, setClose, toLatLng, view, type Spot } from './groundView';
+import { HANDOFF, KM, flightPlan, flying, ground, groundPose, setClose, toLatLng, view, type Spot } from './groundView';
 
 // The close-up camera (see groundView.ts). Lives inside the globe's turning group, so a place stays put under it.
 // Above HANDOFF Paul's OrbitControls drive the globe exactly as before; below it this takes over:
@@ -77,6 +77,7 @@ export function GroundControls({ turn, still }: { turn?: MutableRefObject<{ rest
       if (still) { Object.assign(view, to); if (to.dist <= HANDOFF * 1.001) { toGround(to); apply(); } else toOrbit(); then?.(); return; }
       Object.assign(view, from, { mode: 'flight' as const });
       flight.current = { plan: flightPlan(from, to), t: 0, to, then };
+      flying.to = to;
     };
     ground.back = () => {
       const rest = Math.max(HANDOFF * 2, (turn?.current.rest ?? EARTH_RADIUS * 3.5) - EARTH_RADIUS);
@@ -85,6 +86,7 @@ export function GroundControls({ turn, still }: { turn?: MutableRefObject<{ rest
     ground.cancel = () => {
       if (view.mode !== 'flight') return;
       flight.current = null;
+      flying.to = null;
       if (view.dist <= HANDOFF) toGround(spot()); else toOrbit();
     };
     return () => { ground.fly = () => {}; ground.back = () => {}; ground.cancel = () => {}; };
@@ -188,6 +190,7 @@ export function GroundControls({ turn, still }: { turn?: MutableRefObject<{ rest
       apply();
       if (f.t >= 1) {
         flight.current = null;
+        flying.to = null;
         Object.assign(view, f.to);
         if (f.to.dist <= HANDOFF * 1.001) { toGround(f.to); apply(); } else toOrbit();
         f.then?.();

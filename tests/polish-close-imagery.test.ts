@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLOSE_ALT, FAR_MIN_ALT, SOURCES, imageryDown, imageryUp, closestAt, closeFade, closeLift, inUs, minAltAt, tileLat, tileLng, tileX, tileY, zoomFor } from '../src/components/globe/closeImagery';
+import { CLOSE_ALT, FAR_MIN_ALT, SOURCES, blocksFor, imageryDown, imageryUp, tilesOf, closestAt, closeFade, closeLift, inUs, minAltAt, tileLat, tileLng, tileX, tileY, zoomFor } from '../src/components/globe/closeImagery';
 
 describe('close-up imagery', () => {
   it('turns a place into its tile and back', () => {
@@ -48,5 +48,18 @@ describe('close-up imagery', () => {
     expect(closeFade(5)).toBe(1);
     expect(closeFade(0.001)).toBeCloseTo(0.3);
     expect(closeLift(1, 0.0036)).toBe(0.0036);
+  });
+  it('plans the three blocks and their tiles the way the prefetch and the layer both read them', () => {
+    const { sources, blocks } = blocksFor(33.0, -117.1, 1, 1440, 900, 50);
+    expect(sources).toEqual(['eox-2016', 'usgs']);
+    expect(blocks.map(b => b.n)).toEqual([2, 4, 4]);
+    expect(blocks[2].z - blocks[1].z).toBe(1); // a 1440 px view: the coarse patch one level coarser
+    expect(blocks[0].z).toBe(10); // close up the first look stays at zoom 10, shared with the neighbours
+    expect(blocksFor(33.0, -117.1, 300, 1440, 900, 50).blocks[0].z).toBeLessThan(10); // higher up it follows the view
+    // Past the satellite's deepest zoom (14) a 2x2 block at 16 is one enlarged tile, not four.
+    const t = tilesOf('eox-2016', 16, 4 * 2862, 4 * 6400, 2);
+    expect(t).toHaveLength(1);
+    expect(t[0].s).toBe(4);
+    expect(tilesOf('usgs', 16, 4 * 2862, 4 * 6400, 2)).toHaveLength(4);
   });
 });

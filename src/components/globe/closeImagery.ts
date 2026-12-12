@@ -58,6 +58,60 @@ export function zoomFor(lat: number, altKm: number, viewHeightPx: number, fovDeg
   return Math.max(2, Math.min(maxZoom, z));
 }
 
+// The three blocks the close-up layer paints for a view: [0] a quick first look (2x2), [1] a coarse 4x4 that reaches the
+// screen edges, [2] the sharp 4x4 in the middle. Shared with the prefetch, so a warmed tile is the very one asked for.
+export function blocksFor(lat: number, lng: number, altKm: number, viewW: number, viewH: number, fovDeg: number) {
+  const sources = CLOSE_IMAGERY.filter(s => s !== 'usgs' || usgsHere(lat, lng));
+  const zSharp = zoomFor(lat, altKm, viewH, fovDeg, Math.max(...sources.map(s => SOURCES[s].maxZoom)));
+  // The coarse patch is one level coarser when a 2048 px block reaches the screen edges, else two.
+  const coarse = Math.max(viewW, viewH) <= 1536 ? 1 : 2;
+  // The first look is never finer than zoom 10 (2x2 tiles ~60 km across): neighbouring places share it, so the few tiles
+  // fetched ahead cover them all and a landing shows a (soft) picture at once, then sharpens in place.
+  const blocks = [[Math.max(1, Math.min(10, zSharp - coarse - 2)), 2], [zSharp - coarse, 4], [zSharp, 4]].map(([z, n]) => ({ z, n, x0: Math.round(tileX(lng, z)) - n / 2, y0: Math.round(tileY(lat, z)) - n / 2 }));
+  return { sources, blocks };
+}
+
+// The tiles of one source covering a block; a source without that zoom gives its deepest level, enlarged s times.
+export function tilesOf(name: ImagerySource, z: number, x0: number, y0: number, n: number) {
+  const src = SOURCES[name], zs = Math.min(z, src.maxZoom), s = 2 ** (z - zs), max = 2 ** zs, out: { url: string; tx: number; ty: number; s: number }[] = [];
+  for (let ty = Math.floor(y0 / s); ty <= Math.floor((y0 + n - 1) / s); ty++) {
+    if (ty < 0 || ty >= max) continue;
+    for (let tx = Math.floor(x0 / s); tx <= Math.floor((x0 + n - 1) / s); tx++) out.push({ url: src.url(zs, ((tx % max) + max) % max, ty), tx, ty, s });
+  }
+  // Middle first: a slow service (the US photos come about one a second) fills the view's centre before its edges.
+  const mid = (v: number, o: number) => (v + 0.5) * s - (o + n / 2);
+  return out.sort((a, b) => mid(a.tx, x0) ** 2 + mid(a.ty, y0) ** 2 - (mid(b.tx, x0) ** 2 + mid(b.ty, y0) ** 2));
+}
+
+// One tile picture; a first look fetched ahead (prefetchFirstLook) is handed over from memory, not fetched again
+// (the browser's cache did not always give it back).
+const warm = new Map<string, Promise<HTMLImageElement | null>>();
+export function loadTile(url: string) {
+  return warm.get(url) ?? fetchTile(url);
+}
+function fetchTile(url: string) {
+  return new Promise<HTMLImageElement | null>(resolve => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.referrerPolicy = 'no-referrer';
+    const timer = setTimeout(() => resolve(null), 20000); // the timer runs while the tile waits in the browser's queue: slow links need it
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.src = url;
+  });
+}
+
+// Fetches the satellite first look for a landing ahead of time, so the land shows a picture the moment a flight lands
+// instead of the plain globe (one satellite tile takes seconds on a slow link). A failed one is asked again later.
+export function prefetchFirstLook(lat: number, lng: number, altKm: number, viewW: number, viewH: number, fovDeg: number) {
+  if (typeof Image === 'undefined') return [];
+  const b = blocksFor(lat, lng, altKm, viewW, viewH, fovDeg).blocks[0];
+  return tilesOf('eox-2016', b.z, b.x0, b.y0, b.n).map(({ url }) => {
+    if (!warm.has(url)) warm.set(url, fetchTile(url).then(img => (img || warm.delete(url), img)));
+    return url;
+  });
+}
+
 // Which credits are on screen right now; the page's credit line reads it.
 let credit: string | null = null;
 const listeners = new Set<() => void>();

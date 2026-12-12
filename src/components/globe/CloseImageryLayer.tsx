@@ -2,30 +2,20 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { EARTH_RADIUS, latLngToVector3 } from './geo';
-import { view } from './groundView';
-import { CLOSE_ALT, CLOSE_IMAGERY, SOURCES, imageryDown, useImageryCredit, setImageryCredit, tileLat, tileLng, tileX, tileY, usgsHere, zoomFor, type ImagerySource } from './closeImagery';
+import { flying, view } from './groundView';
+import { CLOSE_ALT, CLOSE_IMAGERY, SOURCES, blocksFor, imageryDown, loadTile, tilesOf, useImageryCredit, setImageryCredit, tileLat, tileLng, type ImagerySource } from './closeImagery';
 
 // Sharp satellite / aerial pictures under the camera, only when zoomed close (see closeImagery.ts).
 // Paul's earth picture stays everywhere else; nothing is requested at the far view.
-// Two 4x4 patches of 256 px tiles: a sharp one in the middle, and a coarser one that reaches the screen edges.
-const N = 4, TILE = 256, KM = 2124;
+// Three patches of 256 px tiles, each fetched after the one before it so they never fight for the connection:
+// a quick first look (2x2 coarse tiles, one round of requests), a 4x4 block that reaches the screen edges, a sharp 4x4 one in the middle.
+const TILE = 256, KM = 2124;
 const camLocal = new THREE.Vector3();
 
-type Built = { key: string; mesh: THREE.Mesh; sources: ImagerySource[]; born: number };
+type Built = { key: string; mesh: THREE.Mesh; sources: ImagerySource[]; born: number; canvas: HTMLCanvasElement; partial: boolean };
 const FADE_MS = 350; // a new picture fades in over the old one, which goes when it is covered (no pop between levels)
 type Failed = { key: string; at: number; again: boolean };
 
-function loadTile(url: string) {
-  return new Promise<HTMLImageElement | null>(resolve => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.referrerPolicy = 'no-referrer';
-    const timer = setTimeout(() => resolve(null), 8000);
-    img.onload = () => { clearTimeout(timer); resolve(img); };
-    img.onerror = () => { clearTimeout(timer); resolve(null); };
-    img.src = url;
-  });
-}
 
 // Outside its coverage USGS answers with a one-colour tile; never paint that over the satellite picture.
 const probe = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -38,47 +28,45 @@ function blank(img: HTMLImageElement) {
   return true;
 }
 
-type Painted = { canvas: HTMLCanvasElement; drew: ImagerySource[] };
+type Painted = { canvas: HTMLCanvasElement; drew: ImagerySource[]; partial?: boolean };
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-// Paints one block (x0..x0+3, y0..y0+3 at zoom z); a source without that zoom is drawn from its own deepest level, enlarged.
+// Paints one block (n x n tiles from x0, y0 at zoom z); a source without that zoom is drawn from its own deepest level, enlarged.
 // Satellite first, US photos over it, so either one failing leaves the other's picture. US photos only from zoom 14
 // (coarser, their coast edges smear over the sea), unless the satellite picture failed. If the photos are slow,
 // early() shows the satellite picture meanwhile.
-async function paint(z: number, x0: number, y0: number, sources: ImagerySource[], early: (p: Painted) => void): Promise<Painted | null> {
+async function paint(z: number, x0: number, y0: number, n: number, sources: ImagerySource[], early: (p: Painted) => void): Promise<Painted | null> {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = N * TILE;
+  canvas.width = canvas.height = n * TILE;
   const ctx = canvas.getContext('2d')!;
   const drew: ImagerySource[] = [];
+  // Once the satellite picture is on screen, each US photo that arrives is shown at once (at most twice a second).
+  let onScreen = false, lastShow = 0;
+  let missing = 0;
   const layer = async (name: ImagerySource) => {
-    const src = SOURCES[name], zs = Math.min(z, src.maxZoom), s = 2 ** (z - zs), max = 2 ** zs, jobs = [];
-    let n = 0;
-    for (let ty = Math.floor(y0 / s); ty <= Math.floor((y0 + N - 1) / s); ty++) {
-      if (ty < 0 || ty >= max) continue;
-      for (let tx = Math.floor(x0 / s); tx <= Math.floor((x0 + N - 1) / s); tx++) {
-        jobs.push(loadTile(src.url(zs, ((tx % max) + max) % max, ty)).then(img => {
-          if (!img || (name === 'usgs' && blank(img))) return;
-          ctx.drawImage(img, (tx * s - x0) * TILE, (ty * s - y0) * TILE, TILE * s, TILE * s);
-          n++;
-        }));
-      }
-    }
+    let got = 0;
+    const jobs = tilesOf(name, z, x0, y0, n).map(({ url, tx, ty, s }) => loadTile(url).then(img => {
+      if (!img || (name === 'usgs' && blank(img))) return;
+      ctx.drawImage(img, (tx * s - x0) * TILE, (ty * s - y0) * TILE, TILE * s, TILE * s);
+      got++;
+      if (onScreen && name === 'usgs' && performance.now() - lastShow > 500) { lastShow = performance.now(); early({ canvas, drew: [...drew, name], partial: true }); }
+    }));
     await Promise.all(jobs);
-    if (n) { drew.push(name); imageryDown.delete(name); } else if (jobs.length) imageryDown.add(name);
+    if (got) { drew.push(name); imageryDown.delete(name); missing += jobs.length - got; } else if (jobs.length) imageryDown.add(name);
   };
   if (sources.includes('eox-2016')) await layer('eox-2016');
   if (sources.includes('usgs') && (z >= 14 || !drew.length)) {
     const us = layer('usgs');
-    if (drew.length && (await Promise.race([us.then(() => false), wait(1500).then(() => true)]))) early({ canvas, drew: [...drew] });
+    if (drew.length && (await Promise.race([us.then(() => false), wait(1500).then(() => true)]))) { onScreen = true; lastShow = performance.now(); early({ canvas, drew: [...drew], partial: true }); }
     await us;
   }
-  return drew.length ? { canvas, drew } : null;
+  return drew.length ? { canvas, drew, partial: missing > 0 } : null;
 }
 
-function patchGeometry(z: number, x0: number, y0: number) {
+function patchGeometry(z: number, x0: number, y0: number, n: number) {
   const seg = 16, pos: number[] = [], uv: number[] = [], index: number[] = [];
   for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
-    const v = latLngToVector3(tileLat(y0 + (N * j) / seg, z), tileLng(x0 + (N * i) / seg, z), EARTH_RADIUS);
+    const v = latLngToVector3(tileLat(y0 + (n * j) / seg, z), tileLng(x0 + (n * i) / seg, z), EARTH_RADIUS);
     pos.push(v.x, v.y, v.z);
     uv.push(i / seg, 1 - j / seg);
   }
@@ -91,12 +79,12 @@ function patchGeometry(z: number, x0: number, y0: number) {
 
 export function CloseImagery() {
   const group = useRef<THREE.Group>(null);
-  const { camera, controls, size } = useThree();
+  const { camera, controls, size, gl } = useThree();
   const material = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }), []);
-  // [0] the coarse patch (drawn first), [1] the sharp one
-  const patches = useRef<(Built | null)[]>([null, null]);
-  const pending = useRef<string[]>(['', '']), lastBuild = useRef([0, 0]);
-  const failed = useRef<Failed[]>([{ key: '', at: 0, again: false }, { key: '', at: 0, again: false }]);
+  // [0] the first look, [1] the coarse patch, [2] the sharp one (drawn in that order)
+  const patches = useRef<(Built | null)[]>([null, null, null]);
+  const pending = useRef<string[]>(['', '', '']), lastBuild = useRef([0, 0, 0]);
+  const failed = useRef<Failed[]>([0, 1, 2].map(() => ({ key: '', at: 0, again: false })));
   const alive = useRef(true);
   const leaving = useRef<{ mesh: THREE.Mesh; until: number }[]>([]);
 
@@ -113,11 +101,14 @@ export function CloseImagery() {
     if (!g) return;
     const cam = camera as THREE.PerspectiveCamera;
     // The close-up camera looks at a point on the land (maybe leaning): the pictures follow that point and its distance.
-    const held = view.mode !== 'orbit';
-    const alt = held ? view.dist : cam.position.length() - EARTH_RADIUS;
+    // In a flight down to a place, the pictures are fetched for where it lands from the first frame (fetching for every
+    // place passed on the way queued the landing's tiles behind dozens of stale ones: the land stayed blue).
+    const held = view.mode !== 'orbit', to = view.mode === 'flight' && flying.to && flying.to.dist < CLOSE_ALT ? flying.to : null;
+    const here = held ? view.dist : cam.position.length() - EARTH_RADIUS;
     g.parent?.worldToLocal(camLocal.copy(cam.position));
-    const lat = held ? view.lat : THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(camLocal.y / camLocal.length(), -1, 1)));
-    const lng = held ? view.lng : THREE.MathUtils.radToDeg(Math.atan2(-camLocal.z, camLocal.x));
+    const alt = to ? to.dist : here;
+    const lat = to ? to.lat : held ? view.lat : THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(camLocal.y / camLocal.length(), -1, 1)));
+    const lng = to ? to.lng : held ? view.lng : THREE.MathUtils.radToDeg(Math.atan2(-camLocal.z, camLocal.x));
 
     // The zoom limit belongs to the close-up camera (GroundControls) now: it no longer waits for pictures to load,
     // which made the camera stop and jump. The near plane still follows the camera's height above the ground.
@@ -129,35 +120,37 @@ export function CloseImagery() {
     const near = Math.max(1e-6, Math.min(0.005, (cam.position.length() - EARTH_RADIUS) * 0.3));
     if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
 
-    material.opacity = THREE.MathUtils.clamp((CLOSE_ALT - alt) / (CLOSE_ALT * 0.3), 0, 1);
+    material.opacity = THREE.MathUtils.clamp((CLOSE_ALT - here) / (CLOSE_ALT * 0.3), 0, 1);
     g.visible = material.opacity > 0.01;
-    if (!g.visible) { setImageryCredit(null); return; }
+    if (!g.visible) setImageryCredit(null);
+    if (!g.visible && !to) { gl.domElement.dataset.imagery = 'off'; return; }
 
-    const usgs = usgsHere(lat, lng);
-    const sources = CLOSE_IMAGERY.filter(s => s !== 'usgs' || usgs);
-    const top = Math.max(...sources.map(s => SOURCES[s].maxZoom));
-    const zSharp = zoomFor(lat, alt * KM, size.height, cam.fov, top);
+    const { sources, blocks } = blocksFor(lat, lng, alt * KM, size.width, size.height, cam.fov);
     // Credit only what is on screen: nothing loaded (a service down) means no close-up credit.
-    setImageryCredit(have.length ? have.map(s => SOURCES[s].credit).join(' · ') : null);
+    if (g.visible) setImageryCredit(have.length ? have.map(s => SOURCES[s].credit).join(' · ') : null);
 
     const now = performance.now();
-    // The coarse patch is one level coarser when a 2048 px block reaches the screen edges, else two.
-    const coarse = Math.max(size.width, size.height) <= 1536 ? 1 : 2;
-    [zSharp - coarse, zSharp].forEach((z, k) => {
-      const x0 = Math.round(tileX(lng, z)) - N / 2, y0 = Math.round(tileY(lat, z)) - N / 2;
-      const key = `${z}/${x0}/${y0}/${sources.join('+')}`;
+    const keys: string[] = [];
+    blocks.forEach(({ z, n, x0, y0 }, k) => {
+      const key = `${z}/${x0}/${y0}/${n}/${sources.join('+')}`;
+      keys[k] = key;
+      // Wait for the level before (shown, failed, or 2.5 s), so the quick first look gets the connection to itself.
+      // A level before that has not even started counts as waiting (before, it let the sharp block start first and take the connection).
+      if (k > 0 && patches.current[k - 1]?.key !== keys[k - 1] && failed.current[k - 1].key !== keys[k - 1] && (pending.current[k - 1] !== keys[k - 1] || now - lastBuild.current[k - 1] < 2500)) return;
       // Repaint only when the middle reaches another tile, at most once a second per patch.
       // A block where nothing loaded (services down) gets one quiet retry after 20 s, then waits until the view moves on.
       const f = failed.current[k];
-      if (key === patches.current[k]?.key || key === pending.current[k] || now - lastBuild.current[k] < 1000) return;
+      // A patch with holes (tiles that timed out) is painted again after 4 s: what arrived comes from the cache, the rest is asked again.
+      const cur0 = patches.current[k], holes = cur0?.key === key && cur0.partial && now - cur0.born > 4000;
+      if ((key === cur0?.key && !holes) || key === pending.current[k] || now - lastBuild.current[k] < 1000) return;
       if (key === f.key && (f.again || now - f.at < 20000)) return;
       if (key === f.key) f.again = true;
       pending.current[k] = key;
       lastBuild.current[k] = now;
-      const show = ({ canvas, drew }: Painted) => {
+      const show = ({ canvas, drew, partial = false }: Painted) => {
         if (!alive.current || pending.current[k] !== key) return;
         const cur = patches.current[k];
-        if (cur?.key === key) { (cur.mesh.material as THREE.MeshBasicMaterial).map!.needsUpdate = true; cur.sources = drew; return; }
+        if (cur?.key === key && cur.canvas === canvas) { (cur.mesh.material as THREE.MeshBasicMaterial).map!.needsUpdate = true; cur.sources = drew; cur.partial = partial; return; }
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
         // No mipmaps: seen from straight above at about one tile pixel per screen pixel they add nothing, and building them stalls a drag.
@@ -165,20 +158,22 @@ export function CloseImagery() {
         texture.minFilter = THREE.LinearFilter;
         const mat = material.clone();
         mat.map = texture;
-        const mesh = new THREE.Mesh(patchGeometry(z, x0, y0), mat);
-        mesh.renderOrder = k - 3;
+        const mesh = new THREE.Mesh(patchGeometry(z, x0, y0, n), mat);
+        mesh.renderOrder = k - 4;
         mesh.raycast = () => null;
-        if (cur) { cur.mesh.renderOrder = k - 3.5; leaving.current.push({ mesh: cur.mesh, until: performance.now() + FADE_MS }); }
+        if (cur) { cur.mesh.renderOrder = k - 4.5; leaving.current.push({ mesh: cur.mesh, until: performance.now() + FADE_MS }); }
         g.add(mesh);
-        patches.current[k] = { key, mesh, sources: drew, born: performance.now() };
+        patches.current[k] = { key, mesh, sources: drew, born: performance.now(), canvas, partial };
       };
-      paint(z, x0, y0, sources, show).then(done => {
+      paint(z, x0, y0, n, sources, show).then(done => {
         if (done) show(done);
         else if (pending.current[k] === key && key !== f.key) failed.current[k] = { key, at: now, again: false };
         if (pending.current[k] === key) pending.current[k] = '';
       });
     });
     for (const p of patches.current) if (p) (p.mesh.material as THREE.MeshBasicMaterial).opacity = material.opacity * Math.min(1, (now - p.born) / FADE_MS);
+    // For tests and captures: has the sharp picture for this view arrived? (sharp · coarse · loading)
+    gl.domElement.dataset.imagery = patches.current[2]?.key === keys[2] && !patches.current[2].partial ? 'sharp' : patches.current[0] || patches.current[1] ? 'coarse' : 'loading';
     leaving.current = leaving.current.filter(({ mesh, until }) => {
       if (now < until) { (mesh.material as THREE.MeshBasicMaterial).opacity = material.opacity; return true; }
       g.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.MeshBasicMaterial).map?.dispose(); (mesh.material as THREE.Material).dispose();

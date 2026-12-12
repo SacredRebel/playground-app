@@ -11,6 +11,8 @@ export type Mode = 'orbit' | 'ground' | 'flight';
 export type Spot = { lat: number; lng: number; dist: number; heading: number; tilt: number };
 
 export const view = { mode: 'orbit' as Mode, lat: 0, lng: 0, dist: 1, heading: 0, tilt: 0 };
+// Where a flight is going: the close-up pictures load for there from the start, not for every place passed on the way.
+export const flying: { to: Spot | null } = { to: null };
 
 // Start a flight from anywhere: ClusterLayer and the Back button call these; GroundControls fills them in.
 // `then` runs when the flight lands (not when someone interrupts it).
@@ -67,10 +69,20 @@ export function flightPlan(a: Spot, b: Spot) {
   return { seconds, at };
 }
 
-// How far to stand off so a place `radiusKm` across (from its middle) fills most of the narrower side of the view.
-export function frameDist(radiusKm: number, vfovDeg: number, aspect: number, fill = 0.8) {
-  const v = THREE.MathUtils.degToRad(vfovDeg), hf = 2 * Math.atan(Math.tan(v / 2) * aspect);
-  return radiusKm / KM / (fill * Math.tan(Math.min(v, hf) / 2));
+// How far to stand off (looking straight down) so a place `radiusKm` from its middle fills `fill` of a free space
+// `spanPx` across, on a view `viewHPx` high.
+export function frameDist(radiusKm: number, vfovDeg: number, viewHPx: number, spanPx: number, fill = 0.8) {
+  return (radiusKm / KM) * viewHPx / (fill * spanPx * Math.tan(THREE.MathUtils.degToRad(vfovDeg) / 2));
+}
+
+// Where to look (straight down, north up) so `place` shows `dx`, `dy` px right of / below the middle of the view:
+// the middle of the space a docked card leaves free.
+export function lookFor(place: { lat: number; lng: number }, dx: number, dy: number, dist: number, vfovDeg: number, viewHPx: number) {
+  const perPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(vfovDeg) / 2)) / viewHPx / EARTH_RADIUS; // radians of ground per px
+  return {
+    lat: THREE.MathUtils.clamp(place.lat + THREE.MathUtils.radToDeg(dy * perPx), -85, 85),
+    lng: place.lng - THREE.MathUtils.radToDeg((dx * perPx) / Math.cos(THREE.MathUtils.degToRad(place.lat))),
+  };
 }
 
 // Middle and size of a set of points (lat, lng): a property's lines or a cluster's places.

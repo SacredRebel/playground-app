@@ -7,13 +7,15 @@ import { EARTH_RADIUS, hiddenByEarth, nodeVector } from './geo';
 import { ringTint, sacredRingTexture } from './sacredRing';
 import { CLOSE_ALT, closeLift } from './closeImagery';
 import { outlinePoints, outlineTops } from './CommunityOutlines';
-import { extent, frameDist, ground, view } from './groundView';
-import { closestAt } from './closeImagery';
+import { KM, extent, frameDist, ground, lookFor, view } from './groundView';
+import { DOCK, dockWidth } from '../kit/dock';
+import { closestAt, prefetchFirstLook } from './closeImagery';
 import { latLngToVector3 } from './geo';
 
 // flyTo: one flight all the way down to the place, framed on its land (fit: frame these places instead, to split a
 // cluster). then: runs when it lands. back: fly out to the whole globe again.
-export type GlobeApi = { flyTo(id: string, opts?: { fit?: string[]; then?: () => void }): void; atClosest(): boolean; back(): void };
+// card: the place's card opens on landing, so frame the place in the space the card leaves free.
+export type GlobeApi = { flyTo(id: string, opts?: { fit?: string[]; then?: () => void; card?: boolean }): void; atClosest(): boolean; back(): void };
 export const nodeRank = (n: Node) => (n.id === 'lemuria' ? 100 : 0) + ({ verified: 40, concept: 20, proposal: 15, demo: 0 }[n.status] ?? 0) - (n.listed ? 5 : 0) - (n.parent ? 3 : 0);
 
 export const MIN_ALT = 0.025; // camera height above the ground (globe units) at the closest zoom
@@ -35,6 +37,16 @@ interface Props {
 // Below this camera height the place nearest the middle of the view is offered as "here" (see Globe3D).
 export const NEAR_ALT = 0.6;
 
+// The part of the globe's view (canvas px) not under the search and filters, the buttons at the bottom, or a docked card.
+function freeSpace(canvas: HTMLElement, card: boolean) {
+  const r = canvas.getBoundingClientRect(), cover = document.querySelector('[data-globe-cover]')?.getBoundingClientRect();
+  const f = { left: 8, right: r.width - 8, top: Math.max(8, (cover?.bottom ?? r.top) - r.top + 8), bottom: r.height - 96 };
+  if (card && innerWidth < DOCK.narrowBelow) f.bottom = Math.min(f.bottom, innerHeight * (1 - DOCK.peek / 100) - r.top - 8);
+  else if (card) f.right = Math.min(f.right, innerWidth - DOCK.edge - dockWidth(innerWidth) - 16 - r.left);
+  // A tiny window (or a card covering almost all of it): fall back to the whole view rather than nothing.
+  return f.right - f.left < 120 || f.bottom - f.top < 120 ? { left: 0, right: r.width, top: 0, bottom: r.height } : f;
+}
+
 export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, onFocus, onNear }: Props) {
   const points = useRef<THREE.Points>(null);
   const { camera, size, controls, gl } = useThree();
@@ -52,9 +64,33 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
   const signature = useRef(''), clusters = useRef<Cluster[]>([]), near = useRef<string | null>(null);
   const flight = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t: number } | null>(null);
 
+  // Where a flight to this place lands: its lines (or these places, to split a cluster) framed in the free space.
+  const landing = (node: Node, fit: string[] | undefined, card: boolean) => {
+    const many = (fit ?? []).map(f => nodes.find(n => n.id === f && !n.online)).filter(Boolean) as Node[];
+    const lines = outlinePoints.get(node.id);
+    // A place without recorded lines is framed about 8 km across.
+    const e = many.length > 1 ? extent(many.map(n => [n.lat, n.lng])) : lines ? extent(lines) : { lat: node.lat, lng: node.lng, radiusKm: 4 };
+    const cam = camera as THREE.PerspectiveCamera, f = freeSpace(gl.domElement, card);
+    const dist = Math.max(closestAt(e.lat, e.lng), frameDist(Math.max(e.radiusKm, 0.05) * (many.length > 1 ? 1.4 : 1), cam.fov, size.height, Math.min(f.right - f.left, f.bottom - f.top)));
+    return { ...lookFor(e, (f.left + f.right) / 2 - size.width / 2, (f.top + f.bottom) / 2 - size.height / 2, dist, cam.fov, size.height), dist, heading: 0, tilt: 0 };
+  };
+
+  // A second after the globe appears, fetch the first-look picture of every place with property lines, so a flight lands on
+  // a picture at once (on a slow link the satellite tiles take seconds; the plain globe showed meanwhile).
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      for (const n of nodes) if (!n.online && outlinePoints.has(n.id)) {
+        const s = landing(n, undefined, true);
+        prefetchFirstLook(s.lat, s.lng, s.dist * KM, size.width, size.height, (camera as THREE.PerspectiveCamera).fov);
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- landing reads the same inputs
+  }, [nodes, size, camera]);
+
   useEffect(() => {
     api.current = {
-      flyTo(id, { fit, then } = {}) {
+      flyTo(id, { fit, then, card } = {}) {
         const i = nodes.findIndex(n => n.id === id);
         if (i < 0 || !points.current) return;
         onFocus();
@@ -66,18 +102,13 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
           then?.();
           return;
         }
-        const many = (fit ?? []).map(f => nodes.find(n => n.id === f && !n.online)).filter(Boolean) as Node[];
-        const lines = outlinePoints.get(id);
-        // A place without recorded lines is framed about 8 km across.
-        const e = many.length > 1 ? extent(many.map(n => [n.lat, n.lng])) : lines ? extent(lines) : { lat: nodes[i].lat, lng: nodes[i].lng, radiusKm: 4 };
-        const cam = camera as THREE.PerspectiveCamera;
-        const dist = Math.max(closestAt(e.lat, e.lng), frameDist(Math.max(e.radiusKm, 0.05) * (many.length > 1 ? 1.4 : 1), cam.fov, size.width / size.height));
-        ground.fly({ lat: e.lat, lng: e.lng, dist, heading: 0, tilt: 0 }, then);
+        ground.fly(landing(nodes[i], fit, !!card), then);
       },
       back: () => ground.back(),
       atClosest: () => view.mode === 'ground' && view.dist <= closestAt(view.lat, view.lng) * 1.15,
     };
     return () => { api.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- landing reads the same inputs
   }, [api, nodes, local, camera, still, onFocus, size]);
 
   useFrame((_, delta) => {

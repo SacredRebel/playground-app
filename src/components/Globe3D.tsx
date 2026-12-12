@@ -150,7 +150,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
                   <span className={hub ? 'text-sm font-semibold' : ''}>{lead.name}</span>
                 </button>
               ) : (
-                <button type="button" aria-label={label(lead)} onClick={() => globeApi.current?.flyTo(lead.id, { then: () => onSelect(lead.id) })}
+                <button type="button" aria-label={label(lead)} onClick={() => globeApi.current?.flyTo(lead.id, { card: true, then: () => onSelect(lead.id) })}
                   className={PILL + ' pointer-events-auto px-3 py-1 text-xs font-medium'}>
                   <span className={hub ? 'text-sm font-semibold tracking-wide' : ''}>{lead.name}</span>
                   <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: lead.listed ? 'var(--pg-text)' : STATUS_COLOR[lead.status] }} aria-hidden />

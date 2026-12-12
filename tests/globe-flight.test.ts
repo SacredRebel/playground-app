@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { HANDOFF, KM, extent, flightPlan, frameDist, groundPose } from '../src/components/globe/groundView';
+import { HANDOFF, KM, extent, flightPlan, frameDist, groundPose, lookFor } from '../src/components/globe/groundView';
 import { EARTH_RADIUS, latLngToVector3 } from '../src/components/globe/geo';
 
 const BMR = { lat: 34.47, lng: -119.2 };
@@ -21,10 +21,18 @@ describe('one-click flight to a place', () => {
     expect(flightPlan(a, b).at(0.5).dist * KM).toBeGreaterThan(3000);
   });
 
-  it('frames a property so it fills most of the narrower side', () => {
-    const d = frameDist(2.8, 45, 1440 / 900);
-    expect(d * KM).toBeGreaterThan(7); expect(d * KM).toBeLessThan(10);
-    expect(frameDist(2.8, 45, 390 / 844)).toBeGreaterThan(d); // a phone stands farther off
+  it('frames a property so it fills most of the free space', () => {
+    const d = frameDist(2.8, 45, 900, 600); // 600 px free beside a docked card
+    expect(d * KM).toBeGreaterThan(12); expect(d * KM).toBeLessThan(13);
+    expect(frameDist(2.8, 45, 900, 300)).toBeCloseTo(2 * d, 9); // half the room: twice as far
+  });
+
+  it('looks beside the place so it sits in the middle of the free space', () => {
+    const d = 12 / KM, at = lookFor(BMR, -230, 40, d, 45, 900); // free space's middle 230 px left, 40 px down
+    expect(at.lng).toBeGreaterThan(BMR.lng); // looking east of it puts it left of the middle
+    expect(at.lat).toBeGreaterThan(BMR.lat); // looking north of it puts it below
+    const perPx = (2 * 12 * Math.tan(Math.PI / 8)) / 900; // km per px
+    expect((at.lat - BMR.lat) * 111.19).toBeCloseTo(40 * perPx, 2);
     const e = extent([[34.4, -119.2], [34.5, -119.2]]);
     expect(e.lat).toBeCloseTo(34.45, 2); expect(e.radiusKm).toBeCloseTo(5.56, 1);
   });
