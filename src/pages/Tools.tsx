@@ -119,6 +119,7 @@ function Column({ title, emoji, tools }: { title: string; emoji: string; tools: 
               <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">Planned</span>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">{tool.description}</p>
+            <p className="mt-2 text-xs text-muted-foreground">Coming soon. Tool launches are wired up in a later pass.</p>
           </li>
         ))}
       </ul>

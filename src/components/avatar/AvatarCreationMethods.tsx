@@ -5,7 +5,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useAvatar } from '@/contexts/AvatarContext';
 import type { AvatarType } from '@/contexts/AvatarContext';
 
-// Only DiceBear makes a portrait today; the other four makers always failed, so they are hidden until they work.
 const creationMethods = [
   {
     type: 'dicebear' as AvatarType,
@@ -13,6 +12,34 @@ const creationMethods = [
     description: 'Simple SVG avatars',
     icon: '🎨',
     color: 'bg-blue-500'
+  },
+  {
+    type: 'replicate' as AvatarType,
+    name: 'Replicate AI',
+    description: 'AI-generated portraits',
+    icon: '🤖',
+    color: 'bg-purple-500'
+  },
+  {
+    type: 'hive' as AvatarType,
+    name: 'The Hive',
+    description: 'High-quality AI art',
+    icon: '🐝',
+    color: 'bg-yellow-500'
+  },
+  {
+    type: 'readyplayerme' as AvatarType,
+    name: 'Ready Player Me',
+    description: '3D game avatars',
+    icon: '🎮',
+    color: 'bg-green-500'
+  },
+  {
+    type: 'modelslab' as AvatarType,
+    name: 'ModelsLab',
+    description: 'Professional AI models',
+    icon: '🎭',
+    color: 'bg-red-500'
   }
 ];
 
@@ -22,9 +49,9 @@ export function AvatarCreationMethods() {
   return (
     <Card>
       <CardContent className="p-6">
-        <h3 className="text-lg font-semibold mb-4">Portrait maker</h3>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
-          {creationMethods.map((method) => (
+        <h3 className="text-lg font-semibold mb-4">Choose Creation Method</h3>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          {creationMethods.map((method) => method.type === 'dicebear' ? (
             <Button
               key={method.type}
               variant={selectedType === method.type ? "default" : "outline"}
@@ -39,8 +66,17 @@ export function AvatarCreationMethods() {
                 <div className="text-xs opacity-70">{method.description}</div>
               </div>
             </Button>
+          ) : (
+            // Not a button: this maker needs the v2 backend, so choosing it could only fail.
+            <div key={method.type} className="flex flex-col items-center gap-2 rounded-md border border-dashed p-4 text-center text-muted-foreground" title="Needs the v2 backend">
+              <span className="text-2xl opacity-70" aria-hidden>{method.icon}</span>
+              <div className="font-medium text-xs text-foreground">{method.name}</div>
+              <div className="text-xs">{method.description}</div>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide">Planned</span>
+            </div>
           ))}
         </div>
+        <p className="mt-3 text-xs text-muted-foreground">DiceBear works today. The other four makers need the v2 backend and are planned.</p>
       </CardContent>
     </Card>
   );

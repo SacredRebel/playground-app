@@ -46,7 +46,7 @@ export default function Progress(){
  }
  const shown=data??(signedIn||loading?null:demo),next=shown?nextRank(shown.verifiedXp):null;
  const most=Math.max(1,...Object.values(shown?.skills??{}));
- return <MePage emoji="🌱" eyebrow="Evolution" title="Earned" purpose="Grow through verified contribution. XP is nontransferable, has no cash value and is not a measure of spiritual worth.">
+ return <MePage emoji="🌱" eyebrow="Evolution" title="Your Higher Self evolution" purpose="Grow through verified contribution. XP is nontransferable, has no cash value and is not a measure of spiritual worth.">
   {error&&<p role="alert">{error}</p>}
   {!shown&&<p role="status" className={card}>{error?'Your progress could not be loaded.':'Loading your verified progress…'}</p>}
   {shown&&<>

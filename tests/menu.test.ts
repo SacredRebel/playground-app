@@ -25,7 +25,7 @@ describe('the frame: places, tabs and every address',()=>{
  });
  it('puts each page under the place the plan says',()=>{
   const at=(p:string)=>{const o=placeOf(p);return [o.place?.id,o.tab?.label]};
-  expect(at('/dashboard')).toEqual(['me','Today']);expect(at('/higher-self/practice')).toEqual(['me','Today']);
+  expect(at('/dashboard')).toEqual(['me','Today']);expect(at('/higher-self/practice')).toEqual(['me','Higher Self']);expect(at('/higher-self')).toEqual(['me','Higher Self']);
   expect(at('/avatar')).toEqual(['me','Character']);expect(at('/home')).toEqual(['me','Character']);
   expect(at('/account')).toEqual(['me','Profile']);expect(at('/progress')).toEqual(['me','Earned']);expect(at('/wallet')).toEqual(['me','Earned']);
   expect(at('/settings')).toEqual(['me','Settings']);expect(at('/missions/abc')).toEqual(['missions','Library']);
@@ -33,12 +33,14 @@ describe('the frame: places, tabs and every address',()=>{
   expect(at('/world-builder')).toEqual(['studio','World']);expect(at('/create')).toEqual(['studio','Tools']);expect(at('/projects')).toEqual(['studio','Projects']);
   expect(at('/steward-review')).toEqual(['steward','Review']);expect(at('/node/lemuria')).toEqual(['world',undefined]);
  });
- it('has one entry per place, one name per page, Steward for staff only, no Zomes in the menu',()=>{
+ it('has one entry per place, one name per page, Steward for staff only, every destination of Paul\'s old menu',()=>{
   for(const role of [null,'participant','steward','admin'])for(const finance of [false,true]){
    const items=menu(role,finance).flatMap(g=>g.items);
    expect(new Set(items.map(i=>i.path)).size).toBe(items.length);
    expect(new Set(items.map(i=>i.label+i.detail)).size).toBe(items.length);
-   expect(items.some(i=>i.path==='/zomes'||i.path.includes('#'))).toBe(false);
+   expect(items.some(i=>i.path.includes('#'))).toBe(false);
+   // Paul's old menu, every destination still there (round 4.2: nothing is removed).
+   for(const p of ['/','/home','/dashboard','/avatar','/missions','/explore','/world-builder','/create','/projects','/zomes','/settings'])expect(items.some(i=>i.path===p),p).toBe(true);
    expect(items.some(i=>i.path==='/wallet')).toBe(finance);
    const staff=role==='steward'||role==='admin';
    expect(placesFor(role).map(p=>p.label)).toEqual(['World','Missions','Me','Studio',...(staff?['Steward']:[])]);

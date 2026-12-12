@@ -1,3 +1,4 @@
+import { Planned } from '../components/kit/Planned';
 import { useState } from 'react';
 import { Input } from '../components/ui/input';
 import { Search } from 'lucide-react';
@@ -114,6 +115,7 @@ export default function Zomes() {
               <p className="flex-1 text-muted-foreground">{zome.description}</p>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-muted-foreground">{zome.members} members</span>
+                <Planned reason="Communities go live with the v2 backend">Coming soon</Planned>
               </div>
             </li>
           ))}
@@ -123,7 +125,8 @@ export default function Zomes() {
       <section className="space-y-3 rounded-3xl border bg-card p-5">
         <h2 className="text-lg font-semibold">Create Your Own Zome</h2>
         <p className="text-muted-foreground">Start your own community space and bring together like-minded individuals.</p>
-        <p className="text-sm text-muted-foreground">Creating a zome opens with the v2 backend.</p>
+        <Planned reason="Communities go live with the v2 backend">Create Zome — Coming Soon</Planned>
+        <p className="text-sm text-muted-foreground">Communities go live with the v2 backend.</p>
       </section>
     </Page>
   );

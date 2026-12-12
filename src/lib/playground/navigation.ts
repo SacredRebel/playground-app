@@ -15,8 +15,9 @@ export const PLACES:Place[]=[
   tab('/my-missions','Mine','📋','What you accepted and sent'),
   tab('/challenges','Teams & seasons','🏆','Teams and seasons',['/challenges','/challenges/:id','/team/:id'])]},
  {id:'me',label:'Me',emoji:'👤',to:'/dashboard',detail:'You, in one place',tabs:[
-  tab('/dashboard','Today','☀️','Your next step and your missions',['/dashboard','/higher-self/practice']),
-  tab('/avatar','Character','🧍','Your character',['/avatar','/home','/higher-self']),
+  tab('/dashboard','Today','☀️','Your next step and your missions'),
+  tab('/avatar','Character','🧍','Your character',['/avatar','/home']),
+  tab('/higher-self/practice','Higher Self','✨','Your Higher Self, goals and practice',['/higher-self/practice','/higher-self']),
   tab('/account','Profile','🪪','Name, picture and sign-in',['/account','/connect']),
   tab('/progress','Earned','✨','XP, skills and badges',['/progress','/wallet','/invest','/my-assets']),
   tab('/settings','Settings','⚙️','Look, globe and data')]},
@@ -62,11 +63,66 @@ export const placesFor=(role:string|null)=>PLACES.filter(p=>!p.staff||isStaff(ro
 // Paul's drawer (More on a phone): the places and their tabs, one name each, no duplicates.
 export type MenuItem={path:string;label:string;detail:string;emoji:string};
 export type MenuGroup={label:string|null;items:MenuItem[]};
+// Paul's menu wording from before the frame: the old name rides along in each item's line.
+const OLD_MENU:Record<string,[string,string]>={
+ '/':['Globe Home','Discover communities across Earth'],'/home':['Home','Your own space and your phone'],
+ '/dashboard':['Dashboard','Today: your self, missions and evolution'],'/avatar':['Avatar System','Your character and its movements'],
+ '/higher-self/practice':['Higher Self','Identity, avatar and evolution'],'/missions':['Missions','Contribute to the real world'],
+ '/explore':['Explore','Every community and world: list, map, globe'],'/world-builder':['Create & build','Design worlds and collaborate'],
+ '/create':['Create & Connect','Make and link things together · Tools: Builder tools, inside Create'],'/projects':['Projects','Your projects and boards'],
+ '/zomes':['Zomes','Holochain modules'],'/settings':['Settings','Make Playground yours'],'/steward-review':['Steward','Review and manage contributions'],
+};
+const withOld=(i:MenuItem):MenuItem=>{const o=OLD_MENU[i.path];return o?{...i,detail:(o[0]===i.label?'':o[0]+' · ')+o[1]}:i};
 export function menu(role:string|null,finance:boolean):MenuGroup[]{
  return placesFor(role).map(p=>{
   const items:MenuItem[]=p.tabs.length?p.tabs.map(t=>({path:t.to,label:t.label,detail:t.detail,emoji:t.emoji})):[{path:p.to,label:p.label,detail:p.detail,emoji:p.emoji},{path:'/explore',label:'Explore',detail:'Every community and world as a list',emoji:'🧭'}];
+  if(p.id==='me')items.splice(1,0,{path:'/home',label:'At home',detail:'Your own space and your phone',emoji:'🏠'});
   if(p.id==='me'&&finance)items.push({path:'/wallet',label:'Wallet',detail:'Test network only',emoji:'👛'});
-  return {label:p.tabs.length?p.label:null,items};
+  if(p.id==='studio')items.push({path:'/zomes',label:'Zomes',detail:'Holochain modules',emoji:'🧩'});
+  return {label:p.tabs.length?p.label:null,items:items.map(withOld)};
  });
 }
-export const footerLinks=[{path:'/help',label:'Help'},{path:'/privacy',label:'Privacy'}];
+export const footerLinks=[{path:'/help',label:'Help and safety'},{path:'/privacy',label:'Privacy'}];
+// Every page's one next step, shown at the foot of the page (kept word for word from before the frame).
+export type Step={to:string;label:string;emoji:string};
+const NEXT:Record<string,Step>={
+ '/home':{to:'/missions',label:'Take a mission',emoji:'🌱'},
+ '/dashboard':{to:'/missions',label:'Choose a mission',emoji:'🌱'},
+ '/avatar':{to:'/explore',label:'Walk into a community',emoji:'🏡'},
+ '/higher-self':{to:'/avatar',label:'Try your character',emoji:'👤'},
+ '/higher-self/practice':{to:'/missions',label:'Practise with a mission',emoji:'🌱'},
+ '/account':{to:'/higher-self',label:'Shape your Higher Self',emoji:'✨'},
+ '/connect':{to:'/explore',label:'Meet a community',emoji:'🏡'},
+ '/progress':{to:'/missions',label:'Take the next mission',emoji:'🌱'},
+ '/settings':{to:'/avatar',label:'Dress your avatar',emoji:'👤'},
+ '/wallet':{to:'/missions',label:'Earn through missions',emoji:'🌱'},
+ '/invest':{to:'/wallet',label:'Back to your wallet',emoji:'👛'},
+ '/steward-review':{to:'/mission-editor',label:'Edit missions',emoji:'📋'},
+ '/missions':{to:'/my-missions',label:'See your missions',emoji:'📋'},
+ '/missions/:id':{to:'/my-missions',label:'See your missions',emoji:'📋'},
+ '/my-missions':{to:'/progress',label:'See how you are evolving',emoji:'✨'},
+ '/mission-editor':{to:'/steward-review',label:'Review contributions',emoji:'🛡️'},
+ '/challenges':{to:'/missions',label:'Choose a mission',emoji:'🌱'},
+ '/challenges/:id':{to:'/my-missions',label:'See your missions',emoji:'📋'},
+ '/team/:id':{to:'/my-missions',label:'See your missions',emoji:'📋'},
+ '/challenge-admin':{to:'/challenges',label:'See the challenges',emoji:'🏆'},
+ '/explore':{to:'/missions',label:'Choose a mission',emoji:'🌱'},
+ '/communities':{to:'/missions',label:'Choose a mission',emoji:'🌱'},
+ '/portal':{to:'/missions',label:'Choose a mission',emoji:'🌱'},
+ '/node/:id':{to:'/portal',label:'Enter through the community portal',emoji:'🏡'},
+ '/community-applications':{to:'/explore',label:'See the communities',emoji:'🏡'},
+ '/community-admin':{to:'/explore',label:'See the communities',emoji:'🏡'},
+ '/land-atlas':{to:'/explore',label:'See the communities',emoji:'🏡'},
+ '/worlds':{to:'/explore',label:'Find your community',emoji:'🏡'},
+ '/create':{to:'/world-builder',label:'Build a world',emoji:'🏗️'},
+ '/world-builder':{to:'/asset-studio',label:'Plan its assets',emoji:'🎨'},
+ '/asset-studio':{to:'/world-builder',label:'Back to your world',emoji:'🏗️'},
+ '/projects':{to:'/world-builder',label:'Build a world',emoji:'🏗️'},
+ '/zomes':{to:'/projects',label:'Open your projects',emoji:'📋'},
+ '/help':{to:'/dashboard',label:'Back to your dashboard',emoji:'☀️'},
+ '/privacy':{to:'/help',label:'Help and safety',emoji:'💛'},
+};
+export const nextStepFor=(pathname:string)=>{const path=pathname.replace(/\/+$/,'')||'/';const k=Object.keys(NEXT).find(p=>hit(p,path));return k?NEXT[k]:null};
+// The Me and World link rows (My missions shows the Me row).
+export const personalLinks=[{path:'/account',label:'Profile'},{path:'/higher-self',label:'Higher Self'},{path:'/connect',label:'Connect'},{path:'/avatar',label:'Avatar System'},{path:'/my-missions',label:'My missions'},{path:'/progress',label:'Evolution'}];
+export const worldLinks=[{path:'/explore',label:'Explore'},{path:'/land-atlas',label:'Land atlas'},{path:'/challenges',label:'Challenges'}];

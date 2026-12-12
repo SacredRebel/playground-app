@@ -10,8 +10,8 @@ export default function NotFound() {
   return (
     <Page emoji="🧭" eyebrow="Playground" title="This page does not exist" purpose="The link may be old or mistyped. Everything else in Playground is still here.">
       <div className="flex flex-wrap gap-3">
-        <Button asChild><Link to="/">World</Link></Button>
-        <Button asChild variant="outline"><Link to="/missions">Missions</Link></Button>
+        <Button asChild><Link to="/">Go Home</Link></Button>
+        <Button asChild variant="outline"><Link to="/explore">Explore</Link></Button>
       </div>
     </Page>
   );

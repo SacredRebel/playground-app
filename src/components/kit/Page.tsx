@@ -4,11 +4,14 @@ import {Glyph} from '../theme/Glyph';
 
 // The one Playground page, inside the app frame: the page's name goes up into the title row,
 // the one-line purpose and the page's own actions stay here, then its sections fill the width.
-export function PageIntro({title, purpose, children}: {eyebrow?: string; title: ReactNode; purpose: ReactNode; emoji?: string; children?: ReactNode}) {
+export function PageIntro({eyebrow, title, purpose, emoji, children}: {eyebrow?: string; title: ReactNode; purpose: ReactNode; emoji?: string; children?: ReactNode}) {
   usePageTitle(title);
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p className="max-w-3xl text-sm text-muted-foreground">{purpose}</p>
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0 max-w-3xl space-y-1">
+        {eyebrow && <p className="text-xs uppercase tracking-[.2em] text-[color-mix(in_srgb,var(--pg-accent)_85%,transparent)]">{emoji && <span aria-hidden className="mr-1.5"><Glyph e={emoji}/></span>}{eyebrow}</p>}
+        <p className="text-sm text-muted-foreground">{purpose}</p>
+      </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   );

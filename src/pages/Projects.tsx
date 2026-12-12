@@ -412,6 +412,7 @@ export default function Projects() {
         {!connected && (
           <div className="max-w-5xl mx-auto mt-2 flex items-center gap-2 bg-primary/10 border border-primary/40 text-foreground rounded-2xl px-3 py-2 text-sm">
             <span className="flex-1">Preview: private project storage is not connected.</span>
+            <Button size="sm" variant="outline" onClick={() => navigate('/settings')}>Settings</Button>
           </div>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { Planned } from '../components/kit/Planned';
 import {useEffect, useState} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {Grid, List} from 'lucide-react';
@@ -106,7 +107,8 @@ export default function Wallet() {
         </form>
         {balance !== null && <div className="break-all rounded-2xl border p-4"><p>{balance} devnet SOL</p><p className="text-xs">{checked}</p>{token !== null && <p>Configured test mint: {token}</p>}<Button size="sm" variant="ghost" onClick={() => copy(checked)}>Copy address to receive</Button></div>}
         <p role="status">{note}</p>
-        <p className="text-sm text-muted-foreground">Transfers, swaps and bridges are not part of this test wallet.</p>
+        <div className="flex flex-wrap gap-2"><Planned>Transfer / swap disabled</Planned><Planned>Send</Planned><Planned>Bridge</Planned></div>
+        <p className="text-sm text-muted-foreground">Transfers, swaps and bridges are disabled: this is a test wallet.</p>
       </Section>
 
       <Section id="tokens" emoji="🪙" title="Tokens" hint="LEMU is the Lemuria community token. It is a test token on devnet, with no money value.">
@@ -151,9 +153,10 @@ export default function Wallet() {
               {list(items[k])}
             </TabsContent>
           ))}
-          <TabsContent value="create" className="grid gap-2 sm:grid-cols-2">
+          <TabsContent value="create" className="grid gap-2 sm:grid-cols-3">
             <Button asChild variant="outline" className="h-auto min-h-11 py-3"><Link to="/world-builder">Build a world</Link></Button>
             <Button asChild variant="outline" className="h-auto min-h-11 py-3"><Link to="/asset-studio">Plan an AI asset</Link></Button>
+            <Planned reason="Minting is not available on this test wallet" className="rounded-md">Mint an NFT — not available</Planned>
           </TabsContent>
         </Tabs>
       </Section>

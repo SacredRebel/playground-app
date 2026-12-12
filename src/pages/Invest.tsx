@@ -1,3 +1,4 @@
+import { Planned } from '../components/kit/Planned';
 import {useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts';
@@ -31,7 +32,7 @@ export default function Invest() {
   const addAlert = () => { const p = Number(target); if (p > 0) { keep([...alerts, {id: crypto.randomUUID(), symbol, direction, price: p}]); setTarget(''); } };
 
   return (
-    <Page emoji="📈" eyebrow="Under your wallet · practice only" title="Practice trading" purpose="Made-up prices and a made-up portfolio. No market, exchange, orders or real funds.">
+    <Page emoji="📈" eyebrow="Under your wallet · practice only" title="Trading simulator" purpose="Made-up prices and a made-up portfolio. No market, exchange, orders or real funds.">
       <p role="note" className="rounded-3xl border border-dashed border-primary/70 p-4">Demo Data · deterministic practice numbers. Nothing here is a real price, holding or trade, and trading stays disabled.</p>
       {hits.length > 0 && <p role="alert" className="rounded-3xl border bg-card p-4">🔔 Simulated alert: {hits.map(a => `${a.symbol} is ${a.direction} ${money(a.price)}`).join(' · ')}</p>}
       <Tabs defaultValue="trading" className="space-y-4">
@@ -56,7 +57,9 @@ export default function Invest() {
           <Section emoji="⚖️" title="Quick trade" hint="See what an order would look like. It cannot be sent.">
             <div className="flex gap-2">{(['buy', 'sell'] as const).map(s => <Button key={s} aria-pressed={side === s} variant={side === s ? 'default' : 'outline'} className="min-h-11 flex-1 capitalize" onClick={() => setSide(s)}>{s}</Button>)}</div>
             <label className="block text-sm">Amount (USD)<Input type="number" min="0" placeholder="0.00" value={order} onChange={e => setOrder(e.target.value)}/></label>
+            <p className="text-sm">Order type: Market order · Limit order · Stop loss <span className="text-muted-foreground">(planned; practice orders are market only)</span></p>
             <p className="text-sm">{side === 'buy' ? 'Buy' : 'Sell'} {symbol} at simulated {money(price)} · simulated fee $2.50 · total {money((Number(order) || 0) + 2.5)}</p>
+            <Planned reason="Trading stays disabled: practice only">Execute trade — disabled</Planned>
           </Section>
           <Section emoji="🧮" title="Test budget check" hint="Simulated funded budget: 1,000 base units · reserved: 200 · settled: 300">
             <label className="block text-sm">Requested base units<Input value={amount} onChange={e => setAmount(e.target.value)}/></label>

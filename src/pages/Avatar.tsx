@@ -8,6 +8,7 @@ import { AvatarCreationMethods } from '../components/avatar/AvatarCreationMethod
 import { AvatarCustomization } from '../components/avatar/AvatarCustomization';
 import { EvolutionPanel } from '../components/spatial/EvolutionPanel';
 import { useVerifiedProgress } from '../hooks/useVerifiedProgress';
+import { inventorySlots } from '../character/inventory';
 import { backend } from '../lib/playground/client';
 
 // Me · Character. /higher-self lands here too: one studio, not two.
@@ -15,9 +16,23 @@ export default function Avatar() {
   const { data: progress } = useVerifiedProgress();
   const { hash } = useLocation();
   return (
-    <MePage emoji="👤" eyebrow="Me" title="Character" purpose="Your human, your colours, your movements. Changes show at once; save to keep your name, colours and path.">
+    <MePage emoji="👤" eyebrow="Avatar System" title="Avatar Creation Studio" purpose="Your human, your colours, your movements. Changes show at once; save to keep your name, colours and path.">
 
       <CharacterStudio />
+
+      <section className="space-y-2 rounded-3xl border bg-card p-4">
+        <h2 className="text-xl font-semibold">🎒 Inventory</h2>
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {inventorySlots.map(s => (
+            <li key={s.id} className="flex flex-col items-center gap-1 rounded-2xl border border-dashed p-3 text-center">
+              <span aria-hidden className="text-2xl opacity-60">{s.emoji}</span>
+              <span className="text-xs font-medium">{s.label}</span>
+              <span className="text-xs text-muted-foreground">Empty</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-muted-foreground">Items are coming with the community ledger.</p>
+      </section>
 
       <HumanAvatarImport />
       <PrivateLikenessReference />

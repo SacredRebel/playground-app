@@ -1,3 +1,4 @@
+import { Planned } from '../components/kit/Planned';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/ui/button';
@@ -9,6 +10,7 @@ import { Glyph } from '../components/theme/Glyph';
 // The worlds directory (Explore Worlds' cards), shown in Explore's Worlds kind.
 export function WorldsDirectory() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [showMore, setShowMore] = useState(false);
 
   const worlds = [
     {
@@ -92,6 +94,13 @@ export function WorldsDirectory() {
     }
   ];
 
+  const comingSoonWorlds = [
+    { id: 101, name: "Coming Soon...", description: "New worlds are being created", image: "🚀" },
+    { id: 102, name: "Coming Soon...", description: "New worlds are being created", image: "🛸" },
+    { id: 103, name: "Coming Soon...", description: "New worlds are being created", image: "🌌" },
+    { id: 104, name: "Coming Soon...", description: "New worlds are being created", image: "🎭" }
+  ];
+
   const filteredWorlds = worlds.filter(world => 
     world.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     world.description.toLowerCase().includes(searchQuery.toLowerCase())
@@ -120,13 +129,31 @@ export function WorldsDirectory() {
                   ? <Button asChild className="w-full"><a href={world.url} target="_blank" rel="noreferrer">{world.ctaText}</a></Button>
                   : world.action === "enter"
                     ? <Button asChild className="w-full"><Link to="/world-builder">{world.ctaText}</Link></Button>
-                    : null}
+                    : <Planned reason="This world does not open from here yet" className="w-full">{world.ctaText}</Planned>}
               </div>
             </li>
           ))}
         </ul>
       )}
 
+      <div className="text-center">
+        <Button onClick={() => setShowMore(!showMore)} variant="outline" size="lg" aria-expanded={showMore}>{showMore ? 'Show Less' : 'Load More'}</Button>
+      </div>
+
+      {showMore && (
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {comingSoonWorlds.map(world => (
+            <li key={world.id} className="overflow-hidden rounded-3xl border border-dashed bg-card/60 opacity-70">
+              <div className="grid aspect-video place-items-center bg-muted text-6xl" aria-hidden><Glyph e={world.image}/></div>
+              <div className="space-y-2 p-4">
+                <h3 className="text-lg font-semibold">{world.name}</h3>
+                <p className="text-sm text-muted-foreground">{world.description}</p>
+                <Planned reason="New worlds are being created" className="w-full">Coming soon</Planned>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

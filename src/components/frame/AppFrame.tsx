@@ -1,6 +1,7 @@
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
-import {Link,useLocation} from 'react-router-dom';
-import {ChevronsLeft,ChevronsRight,MoreHorizontal,UserRound} from 'lucide-react';
+import {Link,useLocation,useNavigate} from 'react-router-dom';
+import {ArrowLeft,ChevronsLeft,ChevronsRight,MoreHorizontal,UserRound} from 'lucide-react';
+import {PageFooter} from '../kit/PageFooter';
 import {Glyph} from '../theme/Glyph';
 import {ThemeToggle} from '../ThemeToggle';
 import MenuDrawer from '../MenuDrawer';
@@ -28,6 +29,7 @@ const heading={fontFamily:'var(--pg-heading-font)'};
 
 export function AppFrame({children}:{children:ReactNode}){
  const {pathname}=useLocation();
+ const navigate=useNavigate();
  const {role,profile}=useIdentity();
  const {data:mine}=useMyCommunities();
  const [title,setTitle]=useState<ReactNode>(null);
@@ -41,6 +43,8 @@ export function AppFrame({children}:{children:ReactNode}){
  useEffect(()=>setMore(false),[pathname]);
 
  const {place,tab,name}=placeOf(pathname);
+ // Back returns to where you came from; opened directly, it goes to the place's first page (or the globe).
+ const back=()=>((window.history.state?.idx??0)>0?navigate(-1):navigate(place&&place.to!==pathname?place.to:'/'));
  const community=mine[0];
  const communityPath=community?'/node/'+encodeURIComponent(community.id):null;
  const onCommunity=communityPath===pathname;
@@ -82,6 +86,7 @@ export function AppFrame({children}:{children:ReactNode}){
 
     <div className="flex min-w-0 flex-1 flex-col">
      {!globe&&<header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-4 sm:h-14 sm:px-6 lg:px-8">
+      <button type="button" onClick={back} aria-label="Back" title="Back" className={'-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/[.07] '+ring}><ArrowLeft className="h-5 w-5" aria-hidden/></button>
       <h1 className="min-w-0 max-w-[45%] shrink-0 truncate text-lg font-semibold sm:text-xl" style={heading}>{tab&&(title??name)===tab.label?place.label:title??name}</h1>
       {place&&place.tabs.length>0&&<nav aria-label={place.label+' tabs'} className="-my-1 flex min-w-0 flex-1 gap-1 overflow-x-auto py-1">
        {place.tabs.map(t=>{const on=t===tab;return <Link key={t.to} to={t.to} aria-current={on?'page':undefined}
@@ -92,7 +97,7 @@ export function AppFrame({children}:{children:ReactNode}){
        {profile?.avatar_url?<img referrerPolicy="no-referrer" src={profile.avatar_url} alt="" className="h-6 w-6 rounded-full"/>:<UserRound className="h-5 w-5" aria-hidden/>}
       </Link>
      </header>}
-     <div id="pg-scroll" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{contain:'layout'}}>{children}</div>
+     <div id="pg-scroll" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{contain:'layout'}}>{children}<PageFooter/></div>
      <nav aria-label="Places" className={'grid shrink-0 grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] sm:hidden '+glass}>
       {PLACES.filter(p=>p.id!=='steward').map(p=>{const on=active(p);return(
        <Link key={p.id} to={p.to} aria-current={on?'page':undefined} className={'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs '+ring+(on?' text-[var(--pg-accent)]':' text-[var(--pg-text)]')}>
