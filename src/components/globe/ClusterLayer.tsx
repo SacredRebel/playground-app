@@ -8,7 +8,7 @@ import { ringTint, sacredRingTexture } from './sacredRing';
 import { CLOSE_ALT, closeLift } from './closeImagery';
 import { outlinePoints, outlineTops } from './CommunityOutlines';
 import { extent, frameDist, ground, view } from './groundView';
-import { minAltAt } from './closeImagery';
+import { closestAt } from './closeImagery';
 import { latLngToVector3 } from './geo';
 
 // flyTo: one flight all the way down to the place, framed on its land (fit: frame these places instead, to split a
@@ -71,11 +71,11 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
         // A place without recorded lines is framed about 8 km across.
         const e = many.length > 1 ? extent(many.map(n => [n.lat, n.lng])) : lines ? extent(lines) : { lat: nodes[i].lat, lng: nodes[i].lng, radiusKm: 4 };
         const cam = camera as THREE.PerspectiveCamera;
-        const dist = Math.max(minAltAt(e.lat, e.lng), frameDist(Math.max(e.radiusKm, 0.05) * (many.length > 1 ? 1.4 : 1), cam.fov, size.width / size.height));
+        const dist = Math.max(closestAt(e.lat, e.lng), frameDist(Math.max(e.radiusKm, 0.05) * (many.length > 1 ? 1.4 : 1), cam.fov, size.width / size.height));
         ground.fly({ lat: e.lat, lng: e.lng, dist, heading: 0, tilt: 0 }, then);
       },
       back: () => ground.back(),
-      atClosest: () => view.mode === 'ground' && view.dist <= minAltAt(view.lat, view.lng) * 1.15,
+      atClosest: () => view.mode === 'ground' && view.dist <= closestAt(view.lat, view.lng) * 1.15,
     };
     return () => { api.current = null; };
   }, [api, nodes, local, camera, still, onFocus, size]);

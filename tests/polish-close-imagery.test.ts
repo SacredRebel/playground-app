@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLOSE_ALT, FAR_MIN_ALT, SOURCES, closeFade, closeLift, inUs, minAltAt, tileLat, tileLng, tileX, tileY, zoomFor } from '../src/components/globe/closeImagery';
+import { CLOSE_ALT, FAR_MIN_ALT, SOURCES, imageryDown, imageryUp, closestAt, closeFade, closeLift, inUs, minAltAt, tileLat, tileLng, tileX, tileY, zoomFor } from '../src/components/globe/closeImagery';
 
 describe('close-up imagery', () => {
   it('turns a place into its tile and back', () => {
@@ -29,6 +29,12 @@ describe('close-up imagery', () => {
     expect(minAltAt(48.8, 2.3) * 2124).toBeCloseTo(4);
     expect(minAltAt(33.0, -117.1, [])).toBe(FAR_MIN_ALT);
     expect(minAltAt(33.0, -117.1, ['eox-2016']) * 2124).toBeCloseTo(4);
+    imageryDown.add('usgs'); // the photo service answered nothing: back off to the satellite's closest
+    expect(minAltAt(33.0, -117.1, imageryUp()) * 2124).toBeCloseTo(4);
+    imageryDown.add('eox-2016'); // nothing loads at all: still close enough to see the property lines
+    expect(closestAt(33.0, -117.1) * 2124).toBeCloseTo(4);
+    imageryDown.clear();
+    expect(closestAt(33.0, -117.1) * 2124).toBeCloseTo(0.8);
   });
 
   it('picks a tile zoom near one tile pixel per screen pixel, capped by the source', () => {

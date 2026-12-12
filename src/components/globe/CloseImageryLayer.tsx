@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { EARTH_RADIUS, latLngToVector3 } from './geo';
 import { view } from './groundView';
-import { CLOSE_ALT, CLOSE_IMAGERY, SOURCES, useImageryCredit, setImageryCredit, tileLat, tileLng, tileX, tileY, usgsHere, zoomFor, type ImagerySource } from './closeImagery';
+import { CLOSE_ALT, CLOSE_IMAGERY, SOURCES, imageryDown, useImageryCredit, setImageryCredit, tileLat, tileLng, tileX, tileY, usgsHere, zoomFor, type ImagerySource } from './closeImagery';
 
 // Sharp satellite / aerial pictures under the camera, only when zoomed close (see closeImagery.ts).
 // Paul's earth picture stays everywhere else; nothing is requested at the far view.
@@ -11,7 +11,8 @@ import { CLOSE_ALT, CLOSE_IMAGERY, SOURCES, useImageryCredit, setImageryCredit, 
 const N = 4, TILE = 256, KM = 2124;
 const camLocal = new THREE.Vector3();
 
-type Built = { key: string; mesh: THREE.Mesh; sources: ImagerySource[] };
+type Built = { key: string; mesh: THREE.Mesh; sources: ImagerySource[]; born: number };
+const FADE_MS = 350; // a new picture fades in over the old one, which goes when it is covered (no pop between levels)
 type Failed = { key: string; at: number; again: boolean };
 
 function loadTile(url: string) {
@@ -63,7 +64,7 @@ async function paint(z: number, x0: number, y0: number, sources: ImagerySource[]
       }
     }
     await Promise.all(jobs);
-    if (n) drew.push(name);
+    if (n) { drew.push(name); imageryDown.delete(name); } else if (jobs.length) imageryDown.add(name);
   };
   if (sources.includes('eox-2016')) await layer('eox-2016');
   if (sources.includes('usgs') && (z >= 14 || !drew.length)) {
@@ -97,10 +98,11 @@ export function CloseImagery() {
   const pending = useRef<string[]>(['', '']), lastBuild = useRef([0, 0]);
   const failed = useRef<Failed[]>([{ key: '', at: 0, again: false }, { key: '', at: 0, again: false }]);
   const alive = useRef(true);
+  const leaving = useRef<{ mesh: THREE.Mesh; until: number }[]>([]);
 
   useEffect(() => () => {
     alive.current = false;
-    for (const p of patches.current) if (p) { p.mesh.geometry.dispose(); (p.mesh.material as THREE.Material).dispose(); }
+    for (const m of [...patches.current.map(p => p?.mesh), ...leaving.current.map(l => l.mesh)]) if (m) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
     material.dispose();
     setImageryCredit(null);
   }, [material]);
@@ -166,9 +168,9 @@ export function CloseImagery() {
         const mesh = new THREE.Mesh(patchGeometry(z, x0, y0), mat);
         mesh.renderOrder = k - 3;
         mesh.raycast = () => null;
-        if (cur) { g.remove(cur.mesh); cur.mesh.geometry.dispose(); (cur.mesh.material as THREE.MeshBasicMaterial).map?.dispose(); (cur.mesh.material as THREE.Material).dispose(); }
+        if (cur) { cur.mesh.renderOrder = k - 3.5; leaving.current.push({ mesh: cur.mesh, until: performance.now() + FADE_MS }); }
         g.add(mesh);
-        patches.current[k] = { key, mesh, sources: drew };
+        patches.current[k] = { key, mesh, sources: drew, born: performance.now() };
       };
       paint(z, x0, y0, sources, show).then(done => {
         if (done) show(done);
@@ -176,7 +178,12 @@ export function CloseImagery() {
         if (pending.current[k] === key) pending.current[k] = '';
       });
     });
-    for (const p of patches.current) if (p) (p.mesh.material as THREE.MeshBasicMaterial).opacity = material.opacity;
+    for (const p of patches.current) if (p) (p.mesh.material as THREE.MeshBasicMaterial).opacity = material.opacity * Math.min(1, (now - p.born) / FADE_MS);
+    leaving.current = leaving.current.filter(({ mesh, until }) => {
+      if (now < until) { (mesh.material as THREE.MeshBasicMaterial).opacity = material.opacity; return true; }
+      g.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.MeshBasicMaterial).map?.dispose(); (mesh.material as THREE.Material).dispose();
+      return false;
+    });
   }, -2);
 
   return <group ref={group} />;

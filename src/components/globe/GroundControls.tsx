@@ -2,7 +2,7 @@ import { useEffect, useRef, type MutableRefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { EARTH_RADIUS } from './geo';
-import { minAltAt } from './closeImagery';
+import { closestAt } from './closeImagery';
 import { HANDOFF, KM, flightPlan, ground, groundPose, setClose, toLatLng, view, type Spot } from './groundView';
 
 // The close-up camera (see groundView.ts). Lives inside the globe's turning group, so a place stays put under it.
@@ -14,7 +14,7 @@ const MAX_TILT = THREE.MathUtils.degToRad(70);
 const pose = { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3() };
 const ray = new THREE.Raycaster(), sphere = new THREE.Sphere(new THREE.Vector3(), EARTH_RADIUS), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
 const spot = (): Spot => ({ lat: view.lat, lng: view.lng, dist: view.dist, heading: view.heading, tilt: view.tilt });
-const minDist = () => minAltAt(view.lat, view.lng);
+const minDist = () => closestAt(view.lat, view.lng);
 
 export function GroundControls({ turn, still }: { turn?: MutableRefObject<{ rest: number }>; still: boolean }) {
   const me = useRef<THREE.Group>(null);
@@ -194,6 +194,7 @@ export function GroundControls({ turn, still }: { turn?: MutableRefObject<{ rest
       }
     } else if (view.mode === 'ground') {
       // Zoom eases toward the wanted height; the point under the pointer stays under it.
+      want.current = Math.max(want.current, minDist()); // a picture service went down: rise gently to what still loads
       const d0 = view.dist, d1 = d0 + (want.current - d0) * (1 - Math.exp(-dt * 12));
       if (anchor.current && Math.abs(d1 - d0) > 1e-9) {
         const f = toLatLng(spotVector().lerp(anchor.current, 1 - d1 / d0).normalize());

@@ -33,6 +33,13 @@ export const usgsHere = (lat: number, lng: number, on = CLOSE_IMAGERY) => on.inc
 
 // Closest camera distance (globe units): 0.8 km over US aerial photos (a 300 m property then fills half the view;
 // the 2 m photos are enlarged about 2x there), 4 km where only the 10 m satellite mosaic exists.
+// Sources that answered nothing for the last block asked (a service down): the closest zoom then backs off to what
+// still loads, instead of enlarging a coarser picture into mush. Slow is not down: only a finished, empty answer counts.
+export const imageryDown = new Set<ImagerySource>();
+export const imageryUp = () => CLOSE_IMAGERY.filter(s => !imageryDown.has(s));
+// The close-up camera's closest distance. With no pictures at all the property lines are still worth seeing, so never above 4 km.
+export const closestAt = (lat: number, lng: number) => Math.min(minAltAt(lat, lng, imageryUp()), 4 / KM);
+
 export function minAltAt(lat: number, lng: number, on = CLOSE_IMAGERY) {
   if (!on.length) return FAR_MIN_ALT;
   return (usgsHere(lat, lng, on) ? 0.8 : on.includes('eox-2016') ? 4 : 53) / KM;
