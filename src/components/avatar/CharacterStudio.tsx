@@ -70,10 +70,10 @@ function ViewCamera({view,revision}:{view:View;revision:number}){
 // The block figure is not a choice any more; it only stands in when a human cannot load.
 export function BodyChoice({big}:{big?:boolean}){
  const {model,loading,importStock}=useKit();
- const card=big?'flex min-h-28 flex-col items-center justify-center gap-1 !rounded-3xl ':'';
+ const card=big?'flex min-h-20 flex-col items-center justify-center gap-1 !rounded-3xl ':'';
  return <div className="grid grid-cols-2 gap-2">
-  {stockAvatars.map((a,i)=><button type="button" key={a.id} className={pill+card+(model?.stockId===a.id?on:off)} aria-pressed={model?.stockId===a.id} disabled={loading} onClick={()=>void importStock(a.id)}>{big&&<span aria-hidden className="text-4xl">{i?'👩':'🧔'}</span>}<span>{a.label}</span></button>)}
-  {comingHumans.map(h=><button type="button" key={h.id} className={pill+card+off+' border-dashed'} disabled aria-describedby="linen-coming">{big&&<span aria-hidden className="text-4xl opacity-60">🌿</span>}<span>{h.label}</span><span className="block text-xs text-muted-foreground">Coming</span></button>)}
+  {stockAvatars.map((a,i)=><button type="button" key={a.id} className={pill+card+(model?.stockId===a.id?on:off)} aria-pressed={model?.stockId===a.id} disabled={loading} onClick={()=>void importStock(a.id)}>{big&&<span aria-hidden className="text-3xl sm:text-4xl">{i?'👩':'🧔'}</span>}<span>{a.label}</span></button>)}
+  {comingHumans.map(h=><button type="button" key={h.id} className={pill+card+off+' border-dashed'} disabled aria-describedby="linen-coming">{big&&<span aria-hidden className="text-3xl opacity-60 sm:text-4xl">🌿</span>}<span>{h.label}</span><span className="block text-xs text-muted-foreground">Coming</span></button>)}
   <p id="linen-coming" className={note+' col-span-2'}>The two linen humans come from Lemuria. Their model files are not published yet.</p>
  </div>
 }
@@ -172,7 +172,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
      {pathLabel&&<span className="text-muted-foreground">· {pathLabel}</span>}
      <span className="ml-auto text-[var(--pg-accent)]">{rank} · {xp} XP</span>
     </div>
-    {picking&&<div className="absolute inset-x-0 bottom-0 top-14 flex flex-col justify-center gap-3 overflow-y-auto p-4">
+    {picking&&<div className="absolute inset-x-0 bottom-0 top-14 flex flex-col gap-3 overflow-y-auto p-4 sm:justify-center">
      <p className="text-center font-[family-name:var(--pg-heading-font)] text-xl">Who will you be?</p>
      <BodyChoice big/>
      <div className="rounded-2xl bg-[color-mix(in_srgb,var(--pg-card)_88%,transparent)] px-3 py-1 text-center">{download}</div>
