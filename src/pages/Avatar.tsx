@@ -12,51 +12,60 @@ import { useVerifiedProgress } from '../hooks/useVerifiedProgress';
 import { inventorySlots } from '../character/inventory';
 import { backend } from '../lib/playground/client';
 
-// Me · Character. /higher-self lands here too: one studio, not two.
+// Me · Character: one game-style creator. /higher-self lands here too: one studio, not two.
+// Everything that was stacked on this page now lives in a tab of the creator (nothing removed).
 export default function Avatar() {
   const { data: progress } = useVerifiedProgress();
   const { hash } = useLocation();
   return (
     <MePage emoji="👤" eyebrow="Avatar System · Avatar Creation Studio" title="Character" purpose="Your human, your colours, your movements. Changes show at once; save to keep your name, colours and path.">
 
-      <CharacterStudio />
+      <CharacterStudio
+        initialTab={hash === '#portrait' ? 'portrait' : 'body'}
+        extra={{
+          body: (
+            <Fold emoji="📦" title="Bring your own character" summary="Import a model you made. It stays in this tab only.">
+              <HumanAvatarImport />
+            </Fold>
+          ),
+          face: (
+            <Fold emoji="🪞" title="Compare with photos" summary="Keep a private likeness reference on this device.">
+              <PrivateLikenessReference />
+            </Fold>
+          ),
+          outfit: (
+            <details className="group rounded-3xl border p-4">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><h2 className="text-xl font-semibold">🎒 Inventory</h2><span className="text-sm text-muted-foreground">{inventorySlots.length} slots · empty for now <span aria-hidden className="inline-block transition-transform group-open:rotate-180">⌄</span></span></summary>
+              <div className="mt-3 space-y-2">
+              <ul className="grid grid-cols-3 gap-2">
+                {inventorySlots.map(s => (
+                  <li key={s.id} className="flex flex-col items-center gap-1 rounded-2xl border border-dashed p-3 text-center">
+                    <span aria-hidden className="text-2xl opacity-60">{s.emoji}</span>
+                    <span className="text-xs font-medium">{s.label}</span>
+                    <span className="text-xs text-muted-foreground">Empty</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm text-muted-foreground">Items are coming with the community ledger.</p>
+              </div>
+            </details>
+          ),
+          higherSelf: (
+            <Fold emoji="✨" title="How your character evolves" summary="Verified progress from missions; nothing is bought.">
+              <EvolutionPanel data={progress} />
+            </Fold>
+          ),
+          portrait: (
+            <div id="portrait" className="space-y-5">
+              <p className="font-semibold">Other ways to make a portrait</p>
+              <AvatarCreationMethods />
+              <AvatarPreview />
+              <AvatarCustomization />
+            </div>
+          ),
+        }}
+      />
 
-      {/* Empty until the community ledger: folded so the studio stays the one thing on screen. */}
-      <details className="group rounded-3xl border bg-card p-4">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><h2 className="text-xl font-semibold">🎒 Inventory</h2><span className="text-sm text-muted-foreground">{inventorySlots.length} slots · empty for now <span aria-hidden className="inline-block transition-transform group-open:rotate-180">⌄</span></span></summary>
-        <div className="mt-3 space-y-2">
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {inventorySlots.map(s => (
-            <li key={s.id} className="flex flex-col items-center gap-1 rounded-2xl border border-dashed p-3 text-center">
-              <span aria-hidden className="text-2xl opacity-60">{s.emoji}</span>
-              <span className="text-xs font-medium">{s.label}</span>
-              <span className="text-xs text-muted-foreground">Empty</span>
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-muted-foreground">Items are coming with the community ledger.</p>
-        </div>
-      </details>
-
-      <Fold emoji="📦" title="Bring your own character" summary="Import a model you made, or keep a private likeness reference on this device.">
-        <HumanAvatarImport />
-        <PrivateLikenessReference />
-      </Fold>
-
-      <details id="portrait" open={hash === '#portrait' || undefined} className="rounded-3xl border bg-card p-4">
-        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">🖼️ Other ways to make a portrait</summary>
-        <div className="mt-3 space-y-5">
-          <AvatarCreationMethods />
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            <div className="lg:col-span-1"><AvatarPreview /></div>
-            <div className="lg:col-span-2"><AvatarCustomization /></div>
-          </div>
-        </div>
-      </details>
-
-      <Fold emoji="✨" title="How your character evolves" summary="Verified progress from missions; nothing is bought.">
-        <EvolutionPanel data={progress} />
-      </Fold>
       <p className="text-sm">{backend ? 'Your character is private to your account.' : 'Preview: character choices are stored only on this device.'} No personal location or spiritual assessment is collected.</p>
       <p className="text-xs text-muted-foreground">Generic characters, not a likeness of anyone. Body, face and rig: <a className="underline" href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noreferrer">Microsoft Rocketbox (MIT)</a>. Motion is made on this device and not certified for foot contact yet.</p>
       <div className="flex flex-wrap gap-3">
