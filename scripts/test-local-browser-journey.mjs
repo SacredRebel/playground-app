@@ -178,7 +178,9 @@ try{
   await page.goto(app+'/home');await page.getByTestId('home-room').waitFor();
   await page.keyboard.press('p');
   const phone=page.getByRole('dialog',{name:'Playground phone'});
-  await phone.getByRole('button',{name:'Evolve',exact:true}).click();
+  // V29-D (6300337) labels the phone's evolve app "Higher Self"; the screen and its assertions are unchanged.
+  await phone.getByRole('button',{name:'Higher Self',exact:true}).click();
+  assert.equal(await phone.getByRole('button',{name:'Higher Self',exact:true}).getAttribute('aria-pressed'),'true');
   for(const name of ['Virtual gameplay','Private personal development','Independently verified contributions'])await phone.getByRole('heading',{name,exact:true}).waitFor();
   await phone.getByText(mission.xp+' verified XP · 1 verified mission',{exact:true}).waitFor();
   await shot(page,'09-evolve-phone');
