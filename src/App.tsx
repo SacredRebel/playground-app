@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
 import { AppFrame } from "./components/frame/AppFrame";
+import { PanelFrame } from "./components/frame/PanelFrame";
+import { isPanel } from "./lib/playground/panel";
 import { StaffOnly } from "./components/frame/StaffOnly";
 import { InterfaceThemeProvider } from "./components/theme/InterfaceTheme";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -105,7 +107,7 @@ function NightShell() {
 
 function AppRoutes() {
   const { activeId, close } = useModal();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   // A world opened full screen (Walk mode) keeps its own slim bar; every other page sits in the frame.
   const content = (
@@ -161,7 +163,8 @@ function AppRoutes() {
       {activeId && <Suspense fallback={null}><NodeDetail id={activeId} onClose={close} /></Suspense>}
       </SafetyNet>
   );
-  return <><NightShell />{pathname.startsWith('/enter/') ? content : <AppFrame>{content}</AppFrame>}</>;
+  // ?panel=1 on /avatar or /wallet: the bare page, for a community world's in-game panel.
+  return <><NightShell />{pathname.startsWith('/enter/') ? content : isPanel(pathname, search) ? <PanelFrame>{content}</PanelFrame> : <AppFrame>{content}</AppFrame>}</>;
 }
 
 // While a page's code arrives: the full-screen scenes get the scene loader, every other page its header and soft placeholder cards.

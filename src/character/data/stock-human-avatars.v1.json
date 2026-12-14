@@ -5,7 +5,7 @@
   "assets": [
     {
       "id": "aarav",
-      "label": "Human character A",
+      "label": "Aarav",
       "name": "aarav.glb",
       "sourceModel": "Male_Adult_04",
       "size": 4673948,
@@ -15,7 +15,7 @@
     },
     {
       "id": "ananya",
-      "label": "Human character B",
+      "label": "Ananya",
       "name": "ananya.glb",
       "sourceModel": "Female_Adult_07",
       "size": 4480100,

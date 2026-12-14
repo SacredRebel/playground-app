@@ -68,7 +68,7 @@ export default function Avatar() {
 
       <p className="text-sm">{backend ? 'Your character is private to your account.' : 'Preview: character choices are stored only on this device.'} No personal location or spiritual assessment is collected.</p>
       <p className="text-xs text-muted-foreground">Generic characters, not a likeness of anyone. Body, face and rig: <a className="underline" href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noreferrer">Microsoft Rocketbox (MIT)</a>. Motion is made on this device and not certified for foot contact yet.</p>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 [.pg-panel_&]:hidden">
         <Link className="inline-flex min-h-11 items-center rounded-full border px-4" to="/missions">Discover missions</Link>
         <Link className="inline-flex min-h-11 items-center underline" to="/portal">Next: enter a community</Link>
       </div>

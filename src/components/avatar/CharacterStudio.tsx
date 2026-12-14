@@ -5,6 +5,7 @@ import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {Link} from 'react-router-dom';
 import * as THREE from 'three';
+import {Footprints,IdCard,Image,Palette,PersonStanding,Scissors,Shirt,Smile,Sparkles} from 'lucide-react';
 import {Character,useHumanAvatar as useKit} from '../../character';
 import {FollowCamera,circleBounds,useWalk} from '../../character/walk';
 import {higherSelfClipNames} from '../../character/avatar-pilot.mjs';
@@ -16,6 +17,7 @@ import {useHigherSelf} from '../../hooks/useHigherSelf';
 import {useVerifiedProgress} from '../../hooks/useVerifiedProgress';
 import {paths} from '../../lib/playground/higher-self';
 import {rankFor} from '../../lib/playground/ranks';
+import {isPanel,notifyCharacterSaved} from '../../lib/playground/panel';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {AvatarStyleControls} from './AvatarStyleControls';
@@ -37,15 +39,15 @@ const swatches={
 const colourLabel={skin:{label:'Skin',emoji:'🖐️'},hair:{label:'Hair',emoji:'💇'},outfit:{label:'Top',emoji:'🧥'}} as const;
 
 const creatorTabs=[
- {id:'body',label:'Body',emoji:'🧍'},
- {id:'face',label:'Face',emoji:'🙂'},
- {id:'hair',label:'Hair',emoji:'💇'},
- {id:'outfit',label:'Outfit',emoji:'👘'},
- {id:'colours',label:'Colours',emoji:'🎨'},
- {id:'higherSelf',label:'Higher Self',emoji:'✨'},
- {id:'move',label:'Move and view',emoji:'🚶'},
- {id:'name',label:'Name and card',emoji:'🪪'},
- {id:'portrait',label:'Portrait',emoji:'🖼️'},
+ {id:'body',label:'Body',Icon:PersonStanding},
+ {id:'face',label:'Face',Icon:Smile},
+ {id:'hair',label:'Hair',Icon:Scissors},
+ {id:'outfit',label:'Outfit',Icon:Shirt},
+ {id:'colours',label:'Colours',Icon:Palette},
+ {id:'higherSelf',label:'Higher Self',Icon:Sparkles},
+ {id:'move',label:'Move and view',Icon:Footprints},
+ {id:'name',label:'Name and card',Icon:IdCard},
+ {id:'portrait',label:'Portrait',Icon:Image},
 ] as const;
 export type CreatorTab=typeof creatorTabs[number]['id'];
 
@@ -104,7 +106,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
  async function submit(){
   // The name box may sit in a hidden tab, where the browser cannot point at it: say so and open it.
   if(!value.name.trim()){setTab('name');setNotice('Give your character a name first.');return}
-  setBusy(true);setNotice('');try{await save(value);setNotice(!connected?'Saved on this device.':sync.consent&&sync.state==='available'?'Higher Self and character saved to your account.':'Higher Self saved to your account. Your body choice stays on this device.')}catch(err){setNotice(err instanceof Error?err.message:'Save failed')}finally{setBusy(false)}
+  setBusy(true);setNotice('');try{await save(value);if(isPanel(location.pathname,location.search))notifyCharacterSaved();setNotice(!connected?'Saved on this device.':sync.consent&&sync.state==='available'?'Higher Self and character saved to your account.':'Higher Self saved to your account. Your body choice stays on this device.')}catch(err){setNotice(err instanceof Error?err.message:'Save failed')}finally{setBusy(false)}
  }
  function tabKeys(e:KeyboardEvent<HTMLDivElement>){
   const step={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key as 'ArrowDown'];if(!step&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();
@@ -134,7 +136,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
    <ColourRow k="outfit" value={value.outfit} onPick={pick('outfit')}/>
    <p className={note}>{model&&!model.stockId?'Colours dye the stock humans and the stand-in figure. Your imported model keeps its own.':'Colours dye your human at once. Hair colour is in the Hair tab.'}</p>
   </>,
-  higherSelf:<fieldset className="space-y-2"><legend className="mb-2 font-semibold">Choose your starting path</legend>{paths.map(p=><label key={p.id} className="flex min-h-11 items-center gap-3 rounded-2xl border p-3"><input type="radio" name="path" checked={value.path===p.id} onChange={()=>setValue({...value,path:p.id})}/><span>{p.label}<small className="block text-muted-foreground">{p.description}</small></span></label>)}</fieldset>,
+  higherSelf:<><h4 className="text-xl font-semibold">Create your Higher Self</h4><fieldset className="space-y-2"><legend className="mb-2 font-semibold">Choose your starting path</legend>{paths.map(p=><label key={p.id} className="flex min-h-11 items-center gap-3 rounded-2xl border p-3"><input type="radio" name="path" checked={value.path===p.id} onChange={()=>setValue({...value,path:p.id})}/><span>{p.label}<small className="block text-muted-foreground">{p.description}</small></span></label>)}</fieldset></>,
   move:<div className="space-y-2 text-sm">
    <p>The views and movements sit under the preview, so they stay in sight while you change things.</p>
    <ul className="list-disc space-y-1 pl-5 text-muted-foreground"><li>Drag the preview to turn, scroll or pinch to zoom.</li><li>Front, Side, Back and Perspective jump to a set view.</li><li>Walk around: arrow keys, WASD or the on-screen pad.</li><li>Each movement button plays one of your human's {higherSelfClipNames.length} movements. The stand-in figure only walks.</li></ul>
@@ -151,7 +153,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
 
  return <div aria-label="Avatar System" className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[11rem_minmax(0,1fr)_minmax(19rem,24rem)] lg:items-start">
   <div role="tablist" aria-label="Character creator" aria-orientation="vertical" onKeyDown={tabKeys} className="order-2 -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 lg:sticky lg:top-6 lg:order-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
-   {creatorTabs.map(t=><button type="button" role="tab" key={t.id} id={'tab-'+t.id} aria-controls={'panel-'+t.id} aria-selected={tab===t.id} tabIndex={tab===t.id?0:-1} onClick={()=>setTab(t.id)} className={pill+'flex shrink-0 snap-start items-center gap-2 whitespace-nowrap lg:w-full lg:justify-start lg:rounded-2xl '+(tab===t.id?on:off)}><span aria-hidden>{t.emoji}</span>{t.label}</button>)}
+   {creatorTabs.map(t=><button type="button" role="tab" key={t.id} id={'tab-'+t.id} aria-controls={'panel-'+t.id} aria-selected={tab===t.id} tabIndex={tab===t.id?0:-1} onClick={()=>setTab(t.id)} className={pill+'flex shrink-0 snap-start items-center gap-2 whitespace-nowrap lg:w-full lg:justify-start lg:rounded-2xl '+(tab===t.id?on:off)}><t.Icon aria-hidden className="h-4 w-4 shrink-0"/>{t.label}</button>)}
   </div>
 
   <div className="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
@@ -194,9 +196,9 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
   </div>
 
   <div className="order-3 flex flex-col gap-4 rounded-3xl border bg-card p-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)]">
-   <h2 className="text-2xl font-semibold">Create your Higher Self</h2>
+   <h2 className="text-2xl font-semibold">Character creator</h2>
    {creatorTabs.map(t=><div key={t.id} role="tabpanel" id={'panel-'+t.id} aria-labelledby={'tab-'+t.id} hidden={tab!==t.id} className="min-h-0 space-y-4 lg:overflow-y-auto lg:pr-1">
-    <h3 className="text-lg font-semibold"><span aria-hidden>{t.emoji} </span>{t.label}</h3>
+    <h3 className="flex items-center gap-2 text-lg font-semibold"><t.Icon aria-hidden className="h-5 w-5"/>{t.label}</h3>
     {panels[t.id]}
     {extra[t.id]}
    </div>)}
