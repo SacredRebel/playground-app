@@ -60,6 +60,7 @@ Publishing it as a real package (`@sacredrebel/character`) can come once a third
 
 ## Licences
 
-- Stock humans: Microsoft Rocketbox, MIT (`public/assets/rocketbox-license.txt`). The GLBs are fetched
-  from the pinned upstream URL, not committed. `masks/` are derived from their textures (same licence).
+- Stock humans: Microsoft Rocketbox, MIT (`public/assets/rocketbox-license.txt`). The two GLBs are
+  committed in `public/assets/stock-humans/` (see its `SOURCE.md`) and served from our own site first;
+  the pinned upstream URL is the fallback. Both copies must pass the same size, git blob and SHA-256 checks. `masks/` are derived from their textures (same licence).
 - `three`, `@react-three/fiber`, `react`: MIT.

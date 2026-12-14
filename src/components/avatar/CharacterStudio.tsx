@@ -75,8 +75,8 @@ export function BodyChoice({big}:{big?:boolean}){
  const card=big?'flex min-h-20 flex-col items-center justify-center gap-1 !rounded-3xl ':'';
  return <div className="grid grid-cols-2 gap-2">
   {stockAvatars.map((a,i)=><button type="button" key={a.id} className={pill+card+(model?.stockId===a.id?on:off)} aria-pressed={model?.stockId===a.id} disabled={loading} onClick={()=>void importStock(a.id)}>{big&&<span aria-hidden className="text-3xl sm:text-4xl">{i?'👩':'🧔'}</span>}<span>{a.label}</span></button>)}
-  {comingHumans.map(h=><button type="button" key={h.id} className={pill+card+off+' border-dashed'} disabled aria-describedby="linen-coming">{big&&<span aria-hidden className="text-3xl opacity-60 sm:text-4xl">🌿</span>}<span>{h.label}</span><span className="block text-xs text-muted-foreground">Coming</span></button>)}
-  <p id="linen-coming" className={note+' col-span-2'}>The two linen humans come from Lemuria. Their model files are not published yet.</p>
+  {comingHumans.map(h=><button type="button" key={h.id} className={pill+card+off+' border-dashed'+(big?' disabled:!opacity-100 !bg-[var(--pg-card)] !text-muted-foreground':'')} disabled aria-describedby="linen-coming">{big&&<span aria-hidden className="text-3xl opacity-60 sm:text-4xl">🌿</span>}<span>{h.label}</span><span className="block text-xs text-muted-foreground">Coming</span></button>)}
+  <p id="linen-coming" className={note+' col-span-2'+(big?' rounded-2xl bg-[color-mix(in_srgb,var(--pg-card)_88%,transparent)] px-3 py-1 text-center':'')}>The two linen humans come from Lemuria. Their model files are not published yet.</p>
  </div>
 }
 
