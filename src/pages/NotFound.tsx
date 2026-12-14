@@ -4,7 +4,7 @@ import {Page} from '@/components/kit/Page';
 import {Button} from '@/components/ui/button';
 
 // Any address Playground does not know: the house look, the frame, and two ways on.
-// Compass art from Mark's visual-recovery branch (2026-12-05); its /help link is left out because there is no /help page.
+// Compass art and the help link from Mark's visual-recovery branch (2026-12-05).
 export default function NotFound() {
   const {pathname} = useLocation();
   useEffect(() => { console.warn('Playground: no page at', pathname); }, [pathname]);
@@ -22,6 +22,7 @@ export default function NotFound() {
         <Button asChild><Link to="/">World</Link></Button>
         <Button asChild variant="outline"><Link to="/missions">Missions</Link></Button>
         <Button asChild variant="outline"><Link to="/explore">Explore</Link></Button>
+        <Button asChild variant="outline"><Link to="/help">Get help</Link></Button>
       </nav>
     </Page>
   );
