@@ -159,12 +159,40 @@ try{
   assert.equal(taskAfter.id,taskRows[0].id);assert.equal(taskAfter.title,taskName);assert.equal(taskAfter.revision,1);
   const journal=page.getByRole('region',{name:'Write a private journal entry'});
   const journalText='Private planning note '+device;
+  // Journal rows are append-only (no revision column). Capture the actual submitted UUID,
+  // assert one immutable row and unchanged parent revision, and distinguish composer from readback.
+  const readJournal=async()=>check(await service.from('project_logs_v1').select('id,project_id,task_id,body,created_at').eq('project_id',beforeProject.id));
+  assert.deepEqual(await readJournal(),[]);
   await journal.getByLabel('Journal entry',{exact:true}).fill(journalText);
-  await journal.getByRole('button',{name:'Save journal entry',exact:true}).click();
+  const [journalRequest]=await Promise.all([
+    page.waitForRequest(req=>req.method()==='POST'&&new URL(req.url()).pathname==='/rest/v1/rpc/append_project_log_v1'),
+    journal.getByRole('button',{name:'Save journal entry',exact:true}).click()
+  ]);
+  const journalPayload=journalRequest.postDataJSON();
+  assert.match(journalPayload.p_id,/^[0-9a-f-]{36}$/i);
+  assert.equal(journalPayload.p_project,beforeProject.id);assert.equal(journalPayload.p_task,null);assert.equal(journalPayload.p_body,journalText);
   await journal.getByText('Journal entry saved to your private account.',{exact:true}).waitFor();
-  assert.equal(check(await service.from('project_logs_v1').select('body').eq('project_id',beforeProject.id).single()).body,journalText);
-  await page.getByText(taskName,{exact:true}).waitFor();await page.getByText(journalText,{exact:true}).waitFor();
-  await shot(page,'14-private-task-and-journal');
+  const journalRows=await readJournal();assert.equal(journalRows.length,1);
+  const journalSaved=journalRows[0];
+  assert.equal(journalSaved.id,journalPayload.p_id);assert.equal(journalSaved.project_id,beforeProject.id);
+  assert.equal(journalSaved.task_id,null);assert.equal(journalSaved.body,journalText);assert.ok(journalSaved.created_at);
+  assert.deepEqual(check(await service.from('project_records_v1').select('id,revision,title').eq('id',beforeProject.id).single()),afterProject);
+  const savedJournal=page.getByRole('heading',{name:'Project journal',exact:true}).locator('..');
+  const journalReadback=savedJournal.getByRole('listitem').getByText(journalText,{exact:true});
+  try{
+    await page.getByText(taskName,{exact:true}).waitFor();
+    await journalReadback.waitFor();
+    assert.equal(await savedJournal.getByRole('listitem').count(),1);
+    assert.equal(await journalReadback.count(),1);
+    assert.equal(await journal.getByLabel('Journal entry',{exact:true}).inputValue(),journalText);
+    assert.ok(await journal.getByLabel('Journal entry',{exact:true}).isDisabled());
+    await shot(page,'14-private-task-and-journal');
+    await journal.getByRole('button',{name:'Add another journal entry',exact:true}).click();
+    assert.equal(await journal.getByLabel('Journal entry',{exact:true}).inputValue(),'');
+    assert.equal(await journalReadback.count(),1);
+    assert.deepEqual(await readJournal(),[journalSaved]);
+  }catch(error){await shot(page,'14-journal-readback-failed');throw error}
+  console.log('PASS immutable journal identity, exactly one saved row, unchanged project revision and composer reset',device,JSON.stringify({id:journalSaved.id,project_id:journalSaved.project_id,count:journalRows.length,project_revision:afterProject.revision}));
   console.log('PASS private task lost-response replay, exact-one task, journal append and visible readback',device);
   await page.getByRole('button',{name:'All private projects',exact:true}).click();
   await page.getByRole('button',{name:editedName,exact:true}).waitFor();
@@ -288,7 +316,7 @@ try{
    const deniedLog=await otherClient.rpc('append_project_log_v1',{p_project:beforeProject.id,p_task:null,p_id:crypto.randomUUID(),p_body:'Forbidden synthetic journal entry'});
    assert.ok(deniedLog.error,'Foreign journal RPC must reject');
    assert.deepEqual(check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id).single()),taskAfter);
-   assert.equal(check(await service.from('project_logs_v1').select('body').eq('project_id',beforeProject.id).single()).body,journalText);
+   assert.deepEqual(await readJournal(),[journalSaved]);
    const unchanged=check(await service.from('project_records_v1').select('id,revision,title').eq('id',beforeProject.id).single());
    assert.deepEqual(unchanged,afterProject);
    const unchangedIdea=check(await service.from('project_records_v1').select('id,revision,title').eq('id',idea.id).single());
@@ -322,7 +350,10 @@ try{
    await page.getByRole('button',{name:editedName,exact:true}).click();
    await page.getByRole('heading',{name:editedName,exact:true}).waitFor();
    await page.getByText(taskName,{exact:true}).waitFor();
-   await page.getByText(journalText,{exact:true}).waitFor();
+   await journalReadback.waitFor();
+   assert.equal(await savedJournal.getByRole('listitem').count(),1);
+   assert.equal(await journalReadback.count(),1);
+   assert.deepEqual(await readJournal(),[journalSaved]);
   // Archive and restore through the same owner RPC; archived records remain readable.
   await page.getByRole('button',{name:'Edit details',exact:true}).click();
   await page.getByRole('checkbox',{name:'Archive project',exact:true}).check();
@@ -352,6 +383,7 @@ try{
      assert.equal(stored.id,taskAfter.id);assert.equal(stored.title,taskName);assert.equal(stored.revision,expectedRevision);
      assert.equal(Boolean(stored.archived_at),archiveTask);
    }
+   assert.deepEqual(await readJournal(),[journalSaved]);
    await shot(page,'16-restored-private-task');
    console.log('PASS residence interrupted create and reload; foreign reads/writes denied; owner records restored',device);
   console.log('PASS V17 same-browser logout, second account zero XP, private practice isolation and original-account recovery',device);
