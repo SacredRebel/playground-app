@@ -154,8 +154,10 @@ html.night main h1 { color: color-mix(in srgb, var(--pg-accent) 55%, var(--pg-te
 /* Text links outside running prose are 44 px tap targets (links inside a sentence stay inline). */
 html.night main :where(a.underline, button.underline):not(p *) { display: flex; align-items: center; min-height: 2.75rem; width: fit-content; }
 /* One focus ring everywhere: visible on every mood. */
-html.night :where(a, button, [role="button"], input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--pg-accent); outline-offset: 2px; }
+html.night :where(a, button, [role="button"], input, select, textarea, [tabindex]):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 html.night main .border { border-color: color-mix(in srgb, var(--pg-text) 13%, transparent); }
+/* Input boundaries use the semantic contrast token, not decorative card borders. */
+html.night main .border.border-input, html.night main :is(input, select, textarea).border:not([type="color"]) { border-color: hsl(var(--input)); }
 html.night main .bg-card { background: color-mix(in srgb, var(--pg-card) 86%, transparent); box-shadow: 0 18px 48px -24px color-mix(in srgb, var(--pg-accent) 30%, transparent), inset 0 1px 0 color-mix(in srgb, var(--pg-text) 6%, transparent); }
 html.night[data-pg-card="solid"] main .bg-card { background: var(--pg-card); box-shadow: none; }
 html.night[data-pg-card="soft"] main .bg-card { background: var(--pg-card); box-shadow: 0 22px 60px -22px color-mix(in srgb, var(--pg-text) 22%, transparent); }
