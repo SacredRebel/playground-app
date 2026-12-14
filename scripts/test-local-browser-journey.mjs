@@ -138,11 +138,21 @@ try{
   await taskComposer.getByText('Task saved to your private account.',{exact:true}).waitFor();
   const taskRows=check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id));
   assert.equal(taskRows.length,1);assert.equal(taskRows[0].title,taskName);assert.equal(taskRows[0].revision,0);
-  const taskRow=page.getByRole('listitem').filter({has:page.getByRole('button',{name:'Edit task',exact:true})}).filter({hasText:taskName});
-  await taskRow.getByRole('button',{name:'Edit task',exact:true}).click();
-  taskName+=' revised';
-  await taskRow.getByLabel('Edit task title').fill(taskName);
-  await taskRow.getByRole('button',{name:'Save task changes'}).click();
+  // Scope to the persisted title and revision, not the button removed in edit mode.
+  const taskRow=page.getByRole('listitem').filter({has:page.getByText(taskName,{exact:true})}).filter({has:page.getByText('Active · Task revision 0',{exact:true})});
+  await taskRow.getByRole('button',{name:'Edit task',exact:true}).waitFor();
+  assert.equal(await taskRow.count(),1);
+  try{
+    await taskRow.getByRole('button',{name:'Edit task',exact:true}).click();
+    const editTitle=taskRow.getByLabel('Edit task title',{exact:true});
+    await editTitle.waitFor();
+    assert.equal(await editTitle.inputValue(),taskName);
+    assert.equal(await taskRow.getByRole('button',{name:'Edit task',exact:true}).count(),0);
+    await shot(page,'14-task-edit-open');
+    taskName+=' revised';
+    await editTitle.fill(taskName);
+    await taskRow.getByRole('button',{name:'Save task changes',exact:true}).click();
+  }catch(error){await shot(page,'14-task-edit-failed');throw error}
   const revisedTask=page.getByRole('listitem').filter({has:page.getByText(taskName,{exact:true})});
   await revisedTask.getByText('Active · Task revision 1',{exact:true}).waitFor();
   const taskAfter=check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id).single());
@@ -273,6 +283,12 @@ try{
    }
   assert.deepEqual(check(await otherClient.from('project_tasks_v1').select('id').eq('project_id',beforeProject.id)),[]);
   assert.deepEqual(check(await otherClient.from('project_logs_v1').select('id').eq('project_id',beforeProject.id)),[]);
+   const deniedTask=await otherClient.rpc('save_project_task_v1',{p_project:beforeProject.id,p_id:taskAfter.id,p_expected:taskAfter.revision,p_title:'Forbidden synthetic task edit',p_description:'',p_archive:false});
+   assert.ok(deniedTask.error,'Foreign task RPC must reject');
+   const deniedLog=await otherClient.rpc('append_project_log_v1',{p_project:beforeProject.id,p_task:null,p_id:crypto.randomUUID(),p_body:'Forbidden synthetic journal entry'});
+   assert.ok(deniedLog.error,'Foreign journal RPC must reject');
+   assert.deepEqual(check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id).single()),taskAfter);
+   assert.equal(check(await service.from('project_logs_v1').select('body').eq('project_id',beforeProject.id).single()).body,journalText);
    const unchanged=check(await service.from('project_records_v1').select('id,revision,title').eq('id',beforeProject.id).single());
    assert.deepEqual(unchanged,afterProject);
    const unchangedIdea=check(await service.from('project_records_v1').select('id,revision,title').eq('id',idea.id).single());
@@ -323,6 +339,20 @@ try{
   const archiveRestored=check(await service.from('project_records_v1').select('revision,archived_at').eq('id',beforeProject.id).single());
   assert.equal(archiveRestored.archived_at,null);assert.equal(archiveRestored.revision,afterProject.revision+2);
   await shot(page,'15-restored-private-project');
+   // Archive and restore the same task through its existing editor.
+   for(const [archiveTask,expectedRevision] of [[true,2],[false,3]]){
+     const row=page.getByRole('listitem').filter({has:page.getByText(taskName,{exact:true})});
+     await row.getByRole('button',{name:'Edit task',exact:true}).waitFor();
+     assert.equal(await row.count(),1);
+     await row.getByRole('button',{name:'Edit task',exact:true}).click();
+     await row.getByRole('checkbox',{name:'Archive task',exact:true}).setChecked(archiveTask);
+     await row.getByRole('button',{name:'Save task changes',exact:true}).click();
+     await row.getByText((archiveTask?'Archived':'Active')+' · Task revision '+expectedRevision,{exact:true}).waitFor();
+     const stored=check(await service.from('project_tasks_v1').select('id,title,revision,archived_at').eq('project_id',beforeProject.id).single());
+     assert.equal(stored.id,taskAfter.id);assert.equal(stored.title,taskName);assert.equal(stored.revision,expectedRevision);
+     assert.equal(Boolean(stored.archived_at),archiveTask);
+   }
+   await shot(page,'16-restored-private-task');
    console.log('PASS residence interrupted create and reload; foreign reads/writes denied; owner records restored',device);
   console.log('PASS V17 same-browser logout, second account zero XP, private practice isolation and original-account recovery',device);
   assert.equal(errors.length,0,'Unexpected uncaught browser error');await context.close();await staffContext.close();console.log('PASS authenticated participant/steward browser journey',device);
