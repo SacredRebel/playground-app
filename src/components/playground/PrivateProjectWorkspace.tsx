@@ -2,7 +2,8 @@ import {useCallback,useEffect,useState,useRef,type FormEvent,type ReactNode} fro
 import {Link} from 'react-router-dom';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {usePrivateProjectOperation} from '../../hooks/usePrivateProjectOperation';
-import type {OperationState,Project,Task,Log,Progress,PrivateProjectService,Result} from '../../lib/playground/private-project-service.mjs';
+import {PrivateProjectCreation,PrivateTaskRow} from './PrivateProjectCreation';
+import type {OperationState,Project,Progress,PrivateProjectService,Result} from '../../lib/playground/private-project-service.mjs';
 
 const control='min-h-11 rounded-lg border px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50';
 function Status<T>({state,empty='Nothing saved yet.'}:{state:OperationState<T>;empty?:string}){
@@ -31,13 +32,14 @@ function ProjectEditor({project,onSaved,onClose}:{project?:Project;onSaved:(id:s
  const check=usePrivateProjectOperation<Project>();
  const [title,setTitle]=useState(project?.title??'');
  const [description,setDescription]=useState(project?.description??'');
+ const [archive,setArchive]=useState(Boolean(project?.archived_at));
  const [attempt,setAttempt]=useState(false);
  const [id,setId]=useState<string|null>(project?.id??null);
  const inFlight=useRef(false);
  const save=async(e:FormEvent)=>{
   e.preventDefault(); if(inFlight.current||attempt||!title.trim())return;
   inFlight.current=true; const stableId=id??crypto.randomUUID();setId(stableId);setAttempt(true);
-  try{await run(s=>s.saveProject({id:stableId,expected:project?.revision??-1,title:title.trim(),description,archive:Boolean(project?.archived_at)}))}finally{inFlight.current=false}
+  try{await run(s=>s.saveProject({id:stableId,expected:project?.revision??-1,title:title.trim(),description,archive}))}finally{inFlight.current=false}
  };
  const verify=()=>{if(id)void check.run(s=>s.getProject(id))};
  const known=state.kind==='success'?state.data:check.state.kind==='success'?check.state.data:null;
@@ -47,6 +49,7 @@ function ProjectEditor({project,onSaved,onClose}:{project?:Project;onSaved:(id:s
  <form className="space-y-3" onSubmit={save}>
  <label className="block">Project name<input required maxLength={120} value={title} disabled={attempt} onChange={e=>setTitle(e.target.value)} className={control+' block w-full'}/></label>
  <label className="block">Description<textarea maxLength={4000} value={description} disabled={attempt} onChange={e=>setDescription(e.target.value)} className={control+' block w-full'}/></label>
+ {project&&<label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={archive} disabled={attempt} onChange={e=>setArchive(e.target.checked)}/>Archive project</label>}
  <div className="flex flex-wrap gap-2"><button className={control+' bg-primary text-primary-foreground'} disabled={attempt||!title.trim()} type="submit">{project?'Save changes':'Create project'}</button>
  <button type="button" className={control} disabled={busy} onClick={close}>{attempt?'Return and reload':'Cancel'}</button></div>
  </form>
@@ -60,15 +63,19 @@ function Detail({id,onBack}:{id:string;onBack:()=>void}){
  const reload=useCallback(()=>void run(s=>s.getProject(id)),[run,id]);
  const reloadProgress=useCallback(()=>void progress.run(s=>s.getProgress(id)),[progress.run,id]);
  const [editing,setEditing]=useState(false);
+ const [taskRevision,setTaskRevision]=useState(0),[logRevision,setLogRevision]=useState(0);
+ const tasksSaved=useCallback(()=>{setTaskRevision(n=>n+1);reloadProgress()},[reloadProgress]);
+ const logsSaved=useCallback(()=>setLogRevision(n=>n+1),[]);
  useEffect(reload,[reload]);useEffect(reloadProgress,[reloadProgress]);
  const p=state.kind==='success'?state.data:null;
  return <section className="space-y-4"><div className="flex flex-wrap gap-2"><button className={control} onClick={onBack}>All private projects</button><button className={control} onClick={()=>{setEditing(false);reload();reloadProgress()}}>Reload project</button></div>
  <Status state={state} empty="This project is not available."/>
  {p&&<><div className="rounded-xl border p-4 space-y-2"><h2 className="text-2xl font-semibold break-words">{p.title}</h2><p className="whitespace-pre-wrap break-words">{p.description}</p><p className="text-sm text-muted-foreground">{p.archived_at?'Archived':'Active'} · Revision {p.revision}</p>
- {!p.archived_at&&!editing&&<button className={control} onClick={()=>setEditing(true)}>Edit details</button>}</div>
- {editing&&!p.archived_at&&<ProjectEditor key={p.id+':'+p.revision} project={p} onSaved={()=>{setEditing(false);reload()}} onClose={()=>{setEditing(false);reload();reloadProgress()}}/>}
- <ReadCollection<Task> title="Tasks" load={loadTasks} projectId={id} render={t=><><p className="font-medium">{t.title}</p><p className="whitespace-pre-wrap">{t.description}</p>{t.archived_at&&<p>Archived</p>}</>}/>
- <ReadCollection<Log> title="Project journal" load={loadLogs} projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
+ {!editing&&<button className={control} onClick={()=>setEditing(true)}>Edit details</button>}</div>
+ {editing&&<ProjectEditor key={p.id+':'+p.revision} project={p} onSaved={()=>{setEditing(false);reload()}} onClose={()=>{setEditing(false);reload();reloadProgress()}}/>}
+ {!p.archived_at&&<PrivateProjectCreation projectId={id} onTasksSaved={tasksSaved} onLogsSaved={logsSaved}/>}
+ <ReadCollection key={"tasks:"+taskRevision} title="Tasks" load={loadTasks} projectId={id} render={t=><PrivateTaskRow task={t} editable={!p.archived_at} onSaved={tasksSaved}/>}/>
+ <ReadCollection key={"logs:"+logRevision} title="Project journal" load={loadLogs} projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
  <section className="rounded-xl border p-4"><h2 className="text-lg font-semibold">Verified contribution</h2><Status state={progress.state} empty="No verified progress available."/>
  {progress.state.kind==='success'&&<p>{progress.state.data.verifiedCount} independently verified of {progress.state.data.linkedCount} linked missions · {progress.state.data.verifiedXp} verified XP</p>}
  <p className="text-sm text-muted-foreground">Project details and journal entries are not verified evidence or financial rewards.</p></section></>}

@@ -19,6 +19,7 @@ export function IntentionStrip(){
 export default function Guide(){
  return <Page eyebrow="Home · Personal guide" emoji="🧭" title="Your personal guide" purpose="Ask about Playground, Lemuria Worlds, the Black Mountain vision or a learning pathway. Every answer shows what it rests on.">
   <IntentionStrip/>
+  <section className="space-y-2 rounded-3xl border bg-card p-4"><h2 className="font-semibold">Turn an idea into a private project</h2><p className="text-sm text-muted-foreground">Open Projects, create or reopen your project, then use the built-in guide in Add a task to draft and review practical steps. Your goal stays in memory until you explicitly save a task.</p><Link className={'inline-flex min-h-11 items-center rounded-full border px-4 '+ring} to="/projects">Plan a private project</Link></section>
   <div className="rounded-[2rem] border border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] bg-card p-5 sm:p-7"><PersonalGuide/></div>
  </Page>;
 }

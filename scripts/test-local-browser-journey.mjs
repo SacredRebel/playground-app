@@ -54,7 +54,7 @@ try{
   for(const pg of [page,review])pg.on('pageerror',e=>errors.push(e.message));
   const shot=async(pg,label)=>{const width=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(width<=viewport.width+1,'Horizontal overflow: '+label);await pg.screenshot({path:'artifacts/journey/'+device+'-'+label+'.png'})};
   await signIn(page,participant);await shot(page,'01-account');await page.getByRole('link',{name:'Create your Higher Self'}).click();
-  await page.getByLabel('Character name').fill('Local explorer');await page.getByRole('button',{name:'Save Higher Self'}).click();await page.getByText('Higher Self saved to your account.').waitFor();await shot(page,'02-avatar');
+  await page.getByRole('tab',{name:'Name and card',exact:true}).click();await page.getByLabel('Character name').fill('Local explorer');await page.getByRole('button',{name:'Save character',exact:true}).click();await page.getByText('Higher Self saved to your account. Your body choice stays on this device.',{exact:true}).waitFor();await shot(page,'02-avatar');
   assert.equal(check(await service.from('higher_selves').select('name').eq('user_id',participant.id).single()).name,'Local explorer');
   // B-06 uses the authenticated local backend only after explicit account actions.
   await page.goto(app+'/higher-self/practice');
@@ -85,7 +85,9 @@ try{
   await shot(page,'02-personal-practice');
   // Private project workspace, actual disposable Auth and B-10 service, no external requests.
   const projectName='Local private project '+device, editedName=projectName+' revised', cancelledName='Cancelled project '+device;
-  await page.goto(app+'/projects');
+  await page.goto(app+'/guide');
+  await page.getByRole('link',{name:'Plan a private project',exact:true}).click();
+  await page.waitForURL(u=>u.origin===app&&u.pathname==='/projects');
   await page.getByRole('button',{name:'New private project',exact:true}).click();
   await page.getByLabel('Project name').fill(cancelledName);
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -117,6 +119,81 @@ try{
   const afterProject=check(await service.from('project_records_v1').select('id,revision,title').eq('owner_id',participant.id).eq('id',beforeProject.id).single());
   assert.equal(afterProject.revision,beforeProject.revision+1);assert.equal(afterProject.title,editedName);
   await shot(page,'02-private-project-recovered');
+  // Real B-10 task creation; retry the exact same UUID/payload after a committed lost response.
+  let taskName='Plan the next step '+device;
+  const taskComposer=page.getByRole('region',{name:'Create a private task'});
+  await taskComposer.getByLabel('Describe your project goal').fill(taskName+'\nReview the outcome');
+  await taskComposer.getByRole('button',{name:'Draft task suggestions'}).click();
+  await taskComposer.getByRole('button',{name:'Use suggestion 1',exact:true}).click();
+  assert.equal(await taskComposer.getByLabel('Task title').inputValue(),taskName);
+  assert.equal(check(await service.from('project_tasks_v1').select('id').eq('project_id',beforeProject.id)).length,0);
+  await taskComposer.getByLabel('Task description').fill('Review the private project plan.');
+  const taskRpc='**/rest/v1/rpc/save_project_task_v1';
+  await page.route(taskRpc,loseResponse);
+  await taskComposer.getByRole('button',{name:'Save task',exact:true}).click();
+  await taskComposer.getByText('Service unavailable. Reload before retrying; a write may already have completed.',{exact:true}).waitFor();
+  await page.unroute(taskRpc,loseResponse);
+  assert.ok(await taskComposer.getByRole('button',{name:'Save task',exact:true}).isDisabled());
+  await taskComposer.getByRole('button',{name:'Retry same task request',exact:true}).click();
+  await taskComposer.getByText('Task saved to your private account.',{exact:true}).waitFor();
+  const taskRows=check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id));
+  assert.equal(taskRows.length,1);assert.equal(taskRows[0].title,taskName);assert.equal(taskRows[0].revision,0);
+  // Scope to the persisted title and revision, not the button removed in edit mode.
+  const taskRow=page.getByRole('listitem').filter({has:page.getByText(taskName,{exact:true})}).filter({has:page.getByText('Active · Task revision 0',{exact:true})});
+  await taskRow.getByRole('button',{name:'Edit task',exact:true}).waitFor();
+  assert.equal(await taskRow.count(),1);
+  try{
+    await taskRow.getByRole('button',{name:'Edit task',exact:true}).click();
+    const editTitle=taskRow.getByLabel('Edit task title',{exact:true});
+    await editTitle.waitFor();
+    assert.equal(await editTitle.inputValue(),taskName);
+    assert.equal(await taskRow.getByRole('button',{name:'Edit task',exact:true}).count(),0);
+    await shot(page,'14-task-edit-open');
+    taskName+=' revised';
+    await editTitle.fill(taskName);
+    await taskRow.getByRole('button',{name:'Save task changes',exact:true}).click();
+  }catch(error){await shot(page,'14-task-edit-failed');throw error}
+  const revisedTask=page.getByRole('listitem').filter({has:page.getByText(taskName,{exact:true})});
+  await revisedTask.getByText('Active · Task revision 1',{exact:true}).waitFor();
+  const taskAfter=check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id).single());
+  assert.equal(taskAfter.id,taskRows[0].id);assert.equal(taskAfter.title,taskName);assert.equal(taskAfter.revision,1);
+  const journal=page.getByRole('region',{name:'Write a private journal entry'});
+  const journalText='Private planning note '+device;
+  // Journal rows are append-only (no revision column). Capture the actual submitted UUID,
+  // assert one immutable row and unchanged parent revision, and distinguish composer from readback.
+  const readJournal=async()=>check(await service.from('project_logs_v1').select('id,project_id,task_id,body,created_at').eq('project_id',beforeProject.id));
+  assert.deepEqual(await readJournal(),[]);
+  await journal.getByLabel('Journal entry',{exact:true}).fill(journalText);
+  const [journalRequest]=await Promise.all([
+    page.waitForRequest(req=>req.method()==='POST'&&new URL(req.url()).pathname==='/rest/v1/rpc/append_project_log_v1'),
+    journal.getByRole('button',{name:'Save journal entry',exact:true}).click()
+  ]);
+  const journalPayload=journalRequest.postDataJSON();
+  assert.match(journalPayload.p_id,/^[0-9a-f-]{36}$/i);
+  assert.equal(journalPayload.p_project,beforeProject.id);assert.equal(journalPayload.p_task,null);assert.equal(journalPayload.p_body,journalText);
+  await journal.getByText('Journal entry saved to your private account.',{exact:true}).waitFor();
+  const journalRows=await readJournal();assert.equal(journalRows.length,1);
+  const journalSaved=journalRows[0];
+  assert.equal(journalSaved.id,journalPayload.p_id);assert.equal(journalSaved.project_id,beforeProject.id);
+  assert.equal(journalSaved.task_id,null);assert.equal(journalSaved.body,journalText);assert.ok(journalSaved.created_at);
+  assert.deepEqual(check(await service.from('project_records_v1').select('id,revision,title').eq('id',beforeProject.id).single()),afterProject);
+  const savedJournal=page.getByRole('heading',{name:'Project journal',exact:true}).locator('..');
+  const journalReadback=savedJournal.getByRole('listitem').getByText(journalText,{exact:true});
+  try{
+    await page.getByText(taskName,{exact:true}).waitFor();
+    await journalReadback.waitFor();
+    assert.equal(await savedJournal.getByRole('listitem').count(),1);
+    assert.equal(await journalReadback.count(),1);
+    assert.equal(await journal.getByLabel('Journal entry',{exact:true}).inputValue(),journalText);
+    assert.ok(await journal.getByLabel('Journal entry',{exact:true}).isDisabled());
+    await shot(page,'14-private-task-and-journal');
+    await journal.getByRole('button',{name:'Add another journal entry',exact:true}).click();
+    assert.equal(await journal.getByLabel('Journal entry',{exact:true}).inputValue(),'');
+    assert.equal(await journalReadback.count(),1);
+    assert.deepEqual(await readJournal(),[journalSaved]);
+  }catch(error){await shot(page,'14-journal-readback-failed');throw error}
+  console.log('PASS immutable journal identity, exactly one saved row, unchanged project revision and composer reset',device,JSON.stringify({id:journalSaved.id,project_id:journalSaved.project_id,count:journalRows.length,project_revision:afterProject.revision}));
+  console.log('PASS private task lost-response replay, exact-one task, journal append and visible readback',device);
   await page.getByRole('button',{name:'All private projects',exact:true}).click();
   await page.getByRole('button',{name:editedName,exact:true}).waitFor();
   assert.equal(check(await service.from('project_records_v1').select('id').eq('owner_id',participant.id)).length,1);
@@ -144,7 +221,23 @@ try{
 
   await openCommunity(page,device);
   await page.getByRole('button',{name:'Join community',exact:true}).click();await page.getByText('Joined · private account membership only.').waitFor();await shot(page,'03-community');
-  await page.getByRole('link',{name:mission.title,exact:false}).click();await page.getByRole('button',{name:'Accept mission'}).click();await page.getByRole('heading',{name:'My missions & contributions'}).waitFor();
+  await page.getByRole('link',{name:mission.title,exact:false}).click();
+  await page.getByRole('button',{name:'Accept mission',exact:true}).click();
+  // The current app frame uses the place title "Missions" and selected tab "Mine".
+  // Check the real destination AND the accepted instance, not a stale page-title string.
+  try{
+    await page.waitForURL(url=>url.origin===app&&url.pathname==='/my-missions');
+    await page.getByRole('heading',{name:'Missions',level:1,exact:true}).waitFor();
+    const mine=page.getByRole('navigation',{name:'Missions tabs'}).getByRole('link',{name:'Mine',exact:true});
+    await mine.waitFor();assert.equal(await mine.getAttribute('aria-current'),'page');
+    const accepted=page.getByRole('article').filter({has:page.getByRole('heading',{name:missionId+' · v1',exact:true})});
+    await accepted.getByText('accepted · revision 0',{exact:true}).waitFor();
+    await accepted.getByRole('button',{name:'Submit private evidence',exact:true}).waitFor();
+    const acceptedRow=check(await service.from('mission_instances').select('id,state,revision').eq('participant',participant.id).eq('mission_id',missionId).eq('version',1).single());
+    assert.equal(acceptedRow.state,'accepted');assert.equal(acceptedRow.revision,0);
+    await shot(page,'03-mission-accepted');
+    console.log('PASS authenticated mission acceptance, canonical instance and Mine tab',device);
+  }catch(error){await shot(page,'mission-acceptance-failed');throw error}
   const missionRpc='**/rest/v1/rpc/my_missions';
   const outage=route=>route.abort('failed');
   await page.route(missionRpc,outage);
@@ -171,12 +264,20 @@ try{
   await shot(page,'08-progress');
   await page.reload();
   await page.getByText(verifiedLabel).first().waitFor();
-  await page.goto(app+'/account');await page.getByText('Local journey fixture '+device,{exact:true}).waitFor();await page.getByText(verifiedLabel).first().waitFor();await shot(page,'09-profile');
+  await page.goto(app+'/account');
+  // Scope membership to the profile's actual list, not the duplicated rail tooltip.
+  const memberships=page.getByRole('heading',{name:'My communities',exact:true}).locator('..');
+  const memberRow=memberships.getByText('Local journey fixture '+device,{exact:true}).locator('../..');
+  await memberships.getByText('Local journey fixture '+device,{exact:true}).waitFor();
+  await memberRow.getByRole('button',{name:'Leave',exact:true}).waitFor();
+  await page.getByText(verifiedLabel).first().waitFor();await shot(page,'09-profile');
   // Open the existing holographic phone from the home room.
   await page.goto(app+'/home');await page.getByTestId('home-room').waitFor();
   await page.keyboard.press('p');
   const phone=page.getByRole('dialog',{name:'Playground phone'});
-  await phone.getByRole('button',{name:'Evolve',exact:true}).click();
+  // V29-D (6300337) labels the phone's evolve app "Higher Self"; the screen and its assertions are unchanged.
+  await phone.getByRole('button',{name:'Higher Self',exact:true}).click();
+  assert.equal(await phone.getByRole('button',{name:'Higher Self',exact:true}).getAttribute('aria-pressed'),'true');
   for(const name of ['Virtual gameplay','Private personal development','Independently verified contributions'])await phone.getByRole('heading',{name,exact:true}).waitFor();
   await phone.getByText(mission.xp+' verified XP · 1 verified mission',{exact:true}).waitFor();
   await shot(page,'09-evolve-phone');
@@ -195,17 +296,32 @@ try{
   const other=await account();
   await signIn(page,other);
    await page.goto(app+'/projects');
+   await page.getByRole('button',{name:'New private project',exact:true}).waitFor();
    await page.getByText('Nothing saved yet.',{exact:true}).waitFor();
    assert.equal(await page.getByRole('button',{name:editedName,exact:true}).count(),0);
    assert.equal(await page.getByRole('button',{name:ideaName,exact:true}).count(),0);
    const otherLink=check(await service.auth.admin.generateLink({type:'magiclink',email:other.email}));
    const otherClient=createClient(url,process.env.ANON_KEY,options);
-   check(await otherClient.auth.verifyOtp({type:'email',token_hash:otherLink.properties.hashed_token}));
+   const otherSession=check(await otherClient.auth.verifyOtp({type:'email',token_hash:otherLink.properties.hashed_token}));
+   assert.equal(otherSession.user.id,other.id);
    for(const [id,revision] of [[beforeProject.id,afterProject.revision],[idea.id,idea.revision]]){
     assert.deepEqual(check(await otherClient.from('project_records_v1').select('id').eq('id',id)),[]);
     const denied=await otherClient.rpc('save_project_v1',{p_id:id,p_expected:revision,p_title:'Forbidden synthetic edit',p_description:'',p_archive:false});
     assert.ok(denied.error,'Foreign project RPC must reject');
    }
+  assert.deepEqual(check(await otherClient.from('project_tasks_v1').select('id').eq('project_id',beforeProject.id)),[]);
+  assert.deepEqual(check(await otherClient.from('project_logs_v1').select('id').eq('project_id',beforeProject.id)),[]);
+   const deniedTask=await otherClient.rpc('save_project_task_v1',{p_project:beforeProject.id,p_id:taskAfter.id,p_expected:taskAfter.revision,p_title:'Forbidden synthetic task edit',p_description:'',p_archive:false});
+   assert.ok(deniedTask.error,'Foreign task RPC must reject');
+   const deniedLog=await otherClient.rpc('append_project_log_v1',{p_project:beforeProject.id,p_task:null,p_id:crypto.randomUUID(),p_body:'Forbidden synthetic journal entry'});
+   assert.ok(deniedLog.error,'Foreign journal RPC must reject');
+   assert.deepEqual(check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id).single()),taskAfter);
+   assert.deepEqual(await readJournal(),[journalSaved]);
+   const unchanged=check(await service.from('project_records_v1').select('id,revision,title').eq('id',beforeProject.id).single());
+   assert.deepEqual(unchanged,afterProject);
+   const unchangedIdea=check(await service.from('project_records_v1').select('id,revision,title').eq('id',idea.id).single());
+   assert.equal(unchangedIdea.revision,idea.revision);assert.equal(unchangedIdea.title,ideaName);
+   await shot(page,'12-project-isolation');
   await page.goto(app+'/progress');
   await page.getByText(/Seed · 0 verified XP$/).waitFor();
   assert.equal(await page.getByText(verifiedLabel).count(),0);
@@ -229,6 +345,46 @@ try{
    assert.equal(restored.length,2);
    assert.equal(restored.find(p=>p.id===beforeProject.id)?.revision,afterProject.revision);
    assert.equal(restored.find(p=>p.id===idea.id)?.revision,0);
+   await shot(page,'13-project-owner-reopen');
+   await page.getByRole('button',{name:'All private projects',exact:true}).click();
+   await page.getByRole('button',{name:editedName,exact:true}).click();
+   await page.getByRole('heading',{name:editedName,exact:true}).waitFor();
+   await page.getByText(taskName,{exact:true}).waitFor();
+   await journalReadback.waitFor();
+   assert.equal(await savedJournal.getByRole('listitem').count(),1);
+   assert.equal(await journalReadback.count(),1);
+   assert.deepEqual(await readJournal(),[journalSaved]);
+  // Archive and restore through the same owner RPC; archived records remain readable.
+  await page.getByRole('button',{name:'Edit details',exact:true}).click();
+  await page.getByRole('checkbox',{name:'Archive project',exact:true}).check();
+  await page.getByRole('button',{name:'Save changes',exact:true}).click();
+  await page.getByRole('button',{name:'Open saved project',exact:true}).click();
+  await page.getByText('Archived · Revision '+(afterProject.revision+1),{exact:true}).waitFor();
+  assert.equal(await page.getByRole('region',{name:'Create a private task'}).count(),0);
+  await page.getByRole('button',{name:'Edit details',exact:true}).click();
+  await page.getByRole('checkbox',{name:'Archive project',exact:true}).uncheck();
+  await page.getByRole('button',{name:'Save changes',exact:true}).click();
+  await page.getByRole('button',{name:'Open saved project',exact:true}).click();
+  await page.getByText('Active · Revision '+(afterProject.revision+2),{exact:true}).waitFor();
+  await page.getByRole('region',{name:'Create a private task'}).waitFor();
+  const archiveRestored=check(await service.from('project_records_v1').select('revision,archived_at').eq('id',beforeProject.id).single());
+  assert.equal(archiveRestored.archived_at,null);assert.equal(archiveRestored.revision,afterProject.revision+2);
+  await shot(page,'15-restored-private-project');
+   // Archive and restore the same task through its existing editor.
+   for(const [archiveTask,expectedRevision] of [[true,2],[false,3]]){
+     const row=page.getByRole('listitem').filter({has:page.getByText(taskName,{exact:true})});
+     await row.getByRole('button',{name:'Edit task',exact:true}).waitFor();
+     assert.equal(await row.count(),1);
+     await row.getByRole('button',{name:'Edit task',exact:true}).click();
+     await row.getByRole('checkbox',{name:'Archive task',exact:true}).setChecked(archiveTask);
+     await row.getByRole('button',{name:'Save task changes',exact:true}).click();
+     await row.getByText((archiveTask?'Archived':'Active')+' · Task revision '+expectedRevision,{exact:true}).waitFor();
+     const stored=check(await service.from('project_tasks_v1').select('id,title,revision,archived_at').eq('project_id',beforeProject.id).single());
+     assert.equal(stored.id,taskAfter.id);assert.equal(stored.title,taskName);assert.equal(stored.revision,expectedRevision);
+     assert.equal(Boolean(stored.archived_at),archiveTask);
+   }
+   assert.deepEqual(await readJournal(),[journalSaved]);
+   await shot(page,'16-restored-private-task');
    console.log('PASS residence interrupted create and reload; foreign reads/writes denied; owner records restored',device);
   console.log('PASS V17 same-browser logout, second account zero XP, private practice isolation and original-account recovery',device);
   assert.equal(errors.length,0,'Unexpected uncaught browser error');await context.close();await staffContext.close();console.log('PASS authenticated participant/steward browser journey',device);
