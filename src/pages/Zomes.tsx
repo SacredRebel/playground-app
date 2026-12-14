@@ -88,7 +88,7 @@ export default function Zomes() {
   );
 
   return (
-    <Page emoji="🧩" eyebrow="Holochain modules" title="Zomes" purpose="Use existing creation tools and explore planned Holochain modules. The Holochain zome runtime is not connected.">
+    <Page emoji="🧩" eyebrow="Holochain modules" title="Zomes" purpose="Discover and join specialized communities. They go live with the v2 backend. Until then, use the existing creation tools and explore planned Holochain modules; the Holochain zome runtime is not connected.">
       <section aria-label="Available creation tools" className="grid gap-3 md:grid-cols-2">
         <article className="space-y-2 rounded-3xl border bg-card p-5"><h2 className="text-lg font-semibold">MindForge · project tools</h2><p className="text-sm text-muted-foreground">Create a private project, add tasks and a journal when signed in. This is the existing account workspace, not an installed Holochain zome or connected AI model.</p><Link className="inline-flex min-h-11 items-center rounded-full border px-4" to="/projects">Open Projects</Link><Link className="ml-2 inline-flex min-h-11 items-center underline" to="/guide">Ask the built-in guide</Link></article>
         <article className="space-y-2 rounded-3xl border bg-card p-5"><h2 className="text-lg font-semibold">Render · concept world tools</h2><p className="text-sm text-muted-foreground">Build, walk through, edit, save and export a concept world. External generation and publication are not connected.</p><Link className="inline-flex min-h-11 items-center rounded-full border px-4" to="/world-builder">Open World Builder</Link></article>

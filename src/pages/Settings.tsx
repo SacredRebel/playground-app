@@ -51,6 +51,7 @@ function Range({id, label, value, shown, min, max, step, disabled, onChange}: {i
   );
 }
 
+const RESET_KEYS = ['app-settings', 'playground-avatars', 'playground-github-token', 'playground-openrouter-key', 'playground-openai-key'];
 export default function Settings() {
   const [params, setParams] = useSearchParams();
   const tab = tabs.some(t => t[0] === params.get('tab')) ? params.get('tab')! : 'profile';
@@ -60,7 +61,7 @@ export default function Settings() {
   const {currentAvatar} = useAvatar();
   const {session, profile, loading:identityLoading} = useIdentity();
   const owner=session?.user.id??null;
-  const [confirm,setConfirm]=useState<{owner:string|null;value:string}|null>(null), [armed,setArmed]=useState(false), [note,setNote]=useState('');
+  const [confirm,setConfirm]=useState<{owner:string|null;value:string}|null>(null), [armed,setArmed]=useState(false), [note,setNote]=useState(''), [confirmAll,setConfirmAll]=useState(''), [armedAll,setArmedAll]=useState(false);
   const confirmed=confirm!==null&&confirm.owner===owner&&confirm.value==='DELETE';
   useEffect(()=>{setConfirm(null);setArmed(false);setNote('')},[owner]);
   const scopeLabel=session?'this account':'the shared guest preview';
@@ -79,9 +80,16 @@ export default function Settings() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
     const link=Object.assign(document.createElement('a'),{href:url,download:`playground-data-${data.exportedAt.slice(0,10)}.json`});
     document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-    setNote('Export requested for the selected scope. Keep the file private; it may contain your profile and draft names.');
+    setNote('Your data file was downloaded. Sign-in tokens and keys are left out. Keep the file private; it may contain your profile and draft names.');
     }catch{setNote('Export could not be prepared. No records were removed.');}
   };
+  // Main's controls, unchanged: reset settings and avatars, delete everything on this device.
+  const resetAll = () => {
+    if (!armedAll) { setArmedAll(true); return; }
+    RESET_KEYS.forEach(k => localStorage.removeItem(k));
+    window.location.reload();
+  };
+  const deleteEverything = () => { localStorage.clear(); sessionStorage.clear(); window.location.assign('/'); };
   const resetSettings = () => {
     if (!armed) { setArmed(true); return; }
     try{if(!resetSharedPreferences(localStorage)){setNote('Some shared preferences could not be reset.');setArmed(false);return;}window.location.reload();}catch{setNote('Browser storage is unavailable.');setArmed(false);}
@@ -165,11 +173,18 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="data" className="mt-4 lg:mt-0 space-y-4">
-          <Section emoji="📦" title="Export my data" hint={`Exports known character, theme, world and contribution records for ${scopeLabel}, plus shared non-identifying preferences. This is not a complete account archive. ${kept} ${kept===1?"item":"items"} for ${scopeLabel} ${kept===1?"is":"are"} kept in this browser.`}>
-            <p className="text-sm text-muted-foreground">Legacy shared avatar records, browser identity notes, credentials, other accounts and unknown records are excluded. Guest records are shared with anyone using guest mode on this browser. Account database records other than your displayed profile are not included.</p>
+          <Section emoji="📦" title="Export my data" hint={`${kept} items are kept in this browser.${session ? ' Your account profile is included too; other account records are not in this file yet.' : ''}`}>
+            <p className="text-sm text-muted-foreground">Exports known character, theme, world and contribution records for {scopeLabel}, plus shared non-identifying preferences. This is not a complete account archive. Legacy shared avatar records, browser identity notes, credentials, other accounts and unknown records are excluded. Guest records are shared with anyone using guest mode on this browser. Account database records other than your displayed profile are not included.</p>
             <Button className="min-h-11" variant="outline" disabled={identityLoading} onClick={exportData}>Export my data (JSON)</Button>
           </Section>
-          <Section emoji="🗑️" title="Delete" hint="Local removal cannot be undone. Export what you need first.">
+          <Section emoji="🗑️" title="Delete" hint="Deleting here cannot be undone.">
+            <Button className="min-h-11" variant="outline" onClick={resetAll}>{armedAll ? 'Tap again to reset' : 'Reset settings and avatars'}</Button>
+            <div className="space-y-2">
+              <Label htmlFor="delete-everything">Delete everything Playground keeps in this browser: worlds, character, themes, settings and your sign-in. Type DELETE to confirm.</Label>
+              <Input id="delete-everything" value={confirmAll} onChange={e => setConfirmAll(e.target.value)}/>
+              <Button className="min-h-11" variant="destructive" disabled={confirmAll !== 'DELETE'} onClick={deleteEverything}>Delete everything on this device</Button>
+            </div>
+            <p className="pt-2 text-sm font-medium">Or remove only {scopeLabel}'s records. Export what you need first.</p>
             <Button className="min-h-11" variant="outline" onClick={resetSettings}>{armed?'Confirm reset of shared preferences':'Reset shared browser preferences'}</Button>
             {armed&&<Button variant="ghost" onClick={()=>setArmed(false)}>Cancel reset</Button>}
             <p className="text-xs text-muted-foreground">Shared preference reset removes this browser’s settings and legacy device identity notes, not account records or credentials.</p>
@@ -178,7 +193,8 @@ export default function Settings() {
               <Input id="delete-device" disabled={identityLoading} value={confirm!==null&&confirm.owner===owner?confirm.value:''} onChange={e=>setConfirm({owner,value:e.target.value})}/>
               <Button className="min-h-11" variant="destructive" disabled={identityLoading||!confirmed} onClick={deleteDevice}>Remove selected device records</Button>
             </div>
-            <p className="text-sm">Other account scopes, shared avatar records, credentials and sign-in sessions are not removed. This does not delete your account or its server data. To delete your account itself, use <Link className="underline" to="/account">Profile</Link>. Use <Link className="underline" to="/settings?tab=connections">Connections</Link> for legacy credentials.</p>
+            <p className="text-xs text-muted-foreground">Removing only these records leaves other account scopes, shared avatar records, credentials and sign-in sessions in place. Neither option deletes your account or its server data.</p>
+            <p className="text-sm">To delete your account itself, use <Link className="underline" to="/account">Profile</Link>. Use <Link className="underline" to="/settings?tab=connections">Connections</Link> for legacy credentials.</p>
           </Section>
           <Section emoji="🌱" title="Off means off" hint="Our design rule: when you say off, your data stays on your device.">
             <p className="text-sm">Signed out, your settings, themes, worlds and character stay in this browser. Signed in, what you save to your account goes to Playground’s database. One switch that keeps everything on your device is not built yet.</p>
