@@ -165,7 +165,7 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="data" className="mt-4 lg:mt-0 space-y-4">
-          <Section emoji="📦" title="Export my data" hint={`Exports known character, theme, world and contribution records for ${scopeLabel}, plus shared non-identifying preferences. This is not a complete account archive. ${kept} items for ${scopeLabel} are kept in this browser.`}>
+          <Section emoji="📦" title="Export my data" hint={`Exports known character, theme, world and contribution records for ${scopeLabel}, plus shared non-identifying preferences. This is not a complete account archive. ${kept} ${kept===1?"item":"items"} for ${scopeLabel} ${kept===1?"is":"are"} kept in this browser.`}>
             <p className="text-sm text-muted-foreground">Legacy shared avatar records, browser identity notes, credentials, other accounts and unknown records are excluded. Guest records are shared with anyone using guest mode on this browser. Account database records other than your displayed profile are not included.</p>
             <Button className="min-h-11" variant="outline" disabled={identityLoading} onClick={exportData}>Export my data (JSON)</Button>
           </Section>
