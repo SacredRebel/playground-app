@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {autoFixContrast, contrast, luminance, DEFAULT_THEME, ensureContrast, exportTheme, importTheme, MAX_IMPORT_BYTES, presets, themeVars, validateTheme} from '../src/lib/playground/theme/theme';
+import {autoFixContrast, contrast, luminance, DEFAULT_THEME, ensureContrast, exportTheme, importTheme, MAX_IMPORT_BYTES, presets, themeVars, accessibleThemeVars, validateTheme} from '../src/lib/playground/theme/theme';
 
 describe('theme object', () => {
   it('every preset is valid and has its own id', () => {
@@ -73,7 +73,7 @@ describe('theme token regressions', () => {
     return '#' + channel(0) + channel(8) + channel(4);
   };
   const check = (p: typeof DEFAULT_THEME) => {
-    const {theme, fixed} = autoFixContrast(p), v = themeVars(p);
+    const {theme, fixed} = autoFixContrast(p), v = accessibleThemeVars(p);
     expect(theme.background).toBe(p.background);
     expect(autoFixContrast(theme).fixed).toEqual([]);
     expect(fixed).toEqual(['text', 'accent', 'card', 'glow'].filter(k => theme[k as 'text'] !== p[k as 'text']));

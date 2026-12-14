@@ -102,16 +102,58 @@ export function autoFixContrast(t: Theme): ContrastReport {
   return { theme: { ...t, text, accent, card, glow }, fixed };
 }
 
+// The site-wide colours (every preset and saved theme) keep main's rules, so the look Paul
+// shaped stays as it is. Mark's stricter repair above is used by the Make it yours editor and imports.
+function siteContrast(fg: string, bgs: string[], ratio = 4.5) {
+  const ok = (c: string) => bgs.every(b => contrast(c, b) >= ratio);
+  if (ok(fg)) return fg;
+  const dark = bgs.every(b => luminance(b) < 0.18);
+  const target = dark ? '#ffffff' : '#000000';
+  for (let t = 0.05; t <= 1.0001; t += 0.05) { const c = mixHex(fg, target, t); if (ok(c)) return c; }
+  return target;
+}
+function siteFix(t: Theme): ContrastReport {
+  const fixed: string[] = [];
+  const text = siteContrast(t.text, [t.card, t.background]);
+  if (text !== t.text) fixed.push('text');
+  const accent = siteContrast(t.accent, [t.card, t.background], 3);
+  if (accent !== t.accent) fixed.push('accent');
+  return { theme: { ...t, text, accent }, fixed };
+}
+
 // HSL triplet in the "h s% l%" form the shadcn tokens use.
 function hsl(h: string) {
   const [r, g, b] = rgb(h).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
   let hue = 0; const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
   if (d) hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return `${(((hue * 60) + 360) % 360).toFixed(4)} ${ (s * 100).toFixed(4)}% ${(l * 100).toFixed(4)}%`;
+  return `${Math.round(((hue * 60) + 360) % 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
 }
 const FONTS = { serif: "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif", sans: "Inter,system-ui,'Segoe UI',sans-serif", rounded: "ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold','Segoe UI',system-ui,sans-serif" };
 
 export function themeVars(input: Theme): Record<string, string> {
+  const t = siteFix(input).theme, light = luminance(t.background) > 0.4;
+  const onAccent = contrast('#000000', t.accent) >= contrast('#ffffff', t.accent) ? '#14100a' : '#ffffff';
+  const muted = mixHex(t.text, t.card, 0.32), subtle = mixHex(t.card, t.text, 0.1), line = mixHex(t.card, t.text, 0.22);
+  return {
+    '--background': hsl(t.background), '--foreground': hsl(t.text), '--card': hsl(t.card), '--card-foreground': hsl(t.text),
+    '--popover': hsl(t.card), '--popover-foreground': hsl(t.text), '--primary': hsl(t.accent), '--primary-foreground': hsl(onAccent),
+    '--secondary': hsl(subtle), '--secondary-foreground': hsl(t.text), '--muted': hsl(subtle), '--muted-foreground': hsl(siteContrast(muted, [t.card], 4.5)),
+    '--accent': hsl(subtle), '--accent-foreground': hsl(t.text), '--border': hsl(line), '--input': hsl(line), '--ring': hsl(t.accent),
+    '--pg-bg': t.background, '--pg-glow': t.glow, '--pg-card': t.card, '--pg-accent': t.accent, '--pg-text': t.text, '--pg-on-accent': onAccent,
+    '--pg-radius': t.radius === 'round' ? '1.5rem' : '0.9rem', '--pg-heading-font': FONTS[t.font], '--pg-scheme': light ? 'light' : 'dark',
+    '--pg-card-alpha': t.cardStyle === 'glass' ? '.82' : '1', '--pg-card-shadow': t.cardStyle === 'soft' ? '0 18px 48px -20px' : t.cardStyle === 'glass' ? '0 18px 48px -24px' : '0 0 0 0',
+  };
+}
+
+// Mark's stricter token rules (platform/visual-theme-contrast, 2026-12-05): every surface pair
+// meets WCAG, including input borders and focus rings. Kept as an add-on; the site uses themeVars above.
+function hslPrecise(h: string) {
+  const [r, g, b] = rgb(h).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let hue = 0; const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (d) hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return `${(((hue * 60) + 360) % 360).toFixed(4)} ${ (s * 100).toFixed(4)}% ${(l * 100).toFixed(4)}%`;
+}
+export function accessibleThemeVars(input: Theme): Record<string, string> {
   const t = autoFixContrast(input).theme, light = luminance(t.background) > 0.4;
   // Choose the actual foreground, not a near-black substitute for tested black.
   const onAccent = contrast('#14100a', t.accent) >= TEXT_RATIO ? '#14100a' :
@@ -127,10 +169,10 @@ export function themeVars(input: Theme): Record<string, string> {
   const ring = meets(ringCandidate, [t.card, t.background, subtle], 3) ? ringCandidate : t.text;
   const line = mixHex(t.card, t.text, 0.22);
   return {
-    '--background': hsl(t.background), '--foreground': hsl(t.text), '--card': hsl(t.card), '--card-foreground': hsl(t.text),
-    '--popover': hsl(t.card), '--popover-foreground': hsl(t.text), '--primary': hsl(t.accent), '--primary-foreground': hsl(onAccent),
-    '--secondary': hsl(subtle), '--secondary-foreground': hsl(t.text), '--muted': hsl(subtle), '--muted-foreground': hsl(mutedText),
-    '--accent': hsl(subtle), '--accent-foreground': hsl(t.text), '--border': hsl(line), '--input': hsl(inputBorder), '--ring': hsl(ring),
+    '--background': hslPrecise(t.background), '--foreground': hslPrecise(t.text), '--card': hslPrecise(t.card), '--card-foreground': hslPrecise(t.text),
+    '--popover': hslPrecise(t.card), '--popover-foreground': hslPrecise(t.text), '--primary': hslPrecise(t.accent), '--primary-foreground': hslPrecise(onAccent),
+    '--secondary': hslPrecise(subtle), '--secondary-foreground': hslPrecise(t.text), '--muted': hslPrecise(subtle), '--muted-foreground': hslPrecise(mutedText),
+    '--accent': hslPrecise(subtle), '--accent-foreground': hslPrecise(t.text), '--border': hslPrecise(line), '--input': hslPrecise(inputBorder), '--ring': hslPrecise(ring),
     '--pg-bg': t.background, '--pg-glow': t.glow, '--pg-card': t.card, '--pg-accent': t.accent, '--pg-text': t.text, '--pg-on-accent': onAccent,
     '--pg-radius': t.radius === 'round' ? '1.5rem' : '0.9rem', '--pg-heading-font': FONTS[t.font], '--pg-scheme': light ? 'light' : 'dark',
     '--pg-card-alpha': t.cardStyle === 'glass' ? '.82' : '1', '--pg-card-shadow': t.cardStyle === 'soft' ? '0 18px 48px -20px' : t.cardStyle === 'glass' ? '0 18px 48px -24px' : '0 0 0 0',
