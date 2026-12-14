@@ -113,7 +113,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
   const i=creatorTabs.findIndex(t=>t.id===tab),n=creatorTabs.length,next=e.key==='Home'?0:e.key==='End'?n-1:(i+step+n)%n;
   setTab(creatorTabs[next].id);(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')[next])?.focus();
  }
- const download=<p className={note}>{error?`${error} A simple stand-in figure is shown meanwhile.`:'A realistic human is a 4–5 MB download from a pinned public repository, checked by its hash. Nothing about you is sent.'}</p>;
+ const download=<p className={note}>{error?`${error} A simple stand-in figure is shown meanwhile.`:'A realistic human is a 4–5 MB download from Playground, checked by its hash. Nothing about you is sent.'}</p>;
  const needHuman=<p className={note}>Choose a human in the Body tab to use these sliders.</p>;
  const pick=(k:'skin'|'hair'|'outfit')=>(c:string)=>setValue({...value,[k]:c});
  const panels:Record<CreatorTab,ReactNode>={
