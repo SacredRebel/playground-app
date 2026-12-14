@@ -5,6 +5,7 @@ import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const BASE=process.env.PLAYGROUND_URL||'http://127.0.0.1:4173';
+assert.match(BASE,/^http:\/\/127\.0\.0\.1:[0-9]+$/);
 const OUT='artifacts/v29';
 await mkdir(OUT,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.PLAYGROUND_CHROMIUM||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -50,6 +51,10 @@ try{
    await page.getByRole('link',{name:'Open in World Builder'}).first().click();
    await page.waitForURL(/template=residence-cloister/);
    const banner=page.getByRole('complementary',{name:'Residence concept'});await banner.waitFor();
+   const canvas=page.locator('#world-editor canvas');
+   await canvas.scrollIntoViewIfNeeded();await canvas.waitFor({state:'visible'});
+   assert.ok(await canvas.evaluate(c=>c.width>0&&c.height>0),'World Builder canvas has no backing buffer');
+   await canvas.screenshot({path:OUT+'/'+name+'-world-builder-canvas.png'});
    const count=page.getByText(/\d+ \/ 40 objects/);
    assert.equal(await count.textContent(),'5 / 40 objects');
    await page.getByRole('button',{name:'Add asset',exact:true}).click();
@@ -106,6 +111,9 @@ try{
    assert.equal(await frame.getAttribute('tabindex'),'0');
    await page.getByRole('navigation',{name:'Playground bar'}).getByRole('button',{name:'Leave'}).click();
    await page.waitForURL(/\/node\/lemuria/);
+   await page.goto(BASE+'/enter/lemuria');
+   await page.getByRole('navigation',{name:'Playground bar'}).getByRole('link',{name:'Home',exact:true}).click();
+   await page.waitForURL(/\/home$/);await page.getByTestId('home-room').waitFor();
   });
 
   await step('no horizontal scroll and no page errors on new screens',async()=>{

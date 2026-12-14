@@ -37,7 +37,7 @@ const heading={fontFamily:'var(--pg-heading-font)'};
 function PageList({items,pathname}:{items:{path:string;label:string}[];pathname:string}){
  return <ul className="mb-2 ml-[1.375rem] hidden space-y-0.5 border-l border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)] pl-2 lg:block">
   {items.map(i=>{const on=pathname===i.path;return <li key={i.path}><Link to={i.path} aria-current={on?'page':undefined}
-   className={'flex min-h-9 items-center truncate rounded-full px-3 text-sm [@media(pointer:coarse)]:min-h-11 '+ring+' '+(on?'font-semibold text-[var(--pg-accent)]':'text-[color-mix(in_srgb,var(--pg-text)_72%,transparent)] hover:text-[var(--pg-text)] '+hover)}>{i.label}</Link></li>})}
+   className={'flex min-h-9 items-center rounded-full px-3 py-1.5 text-sm leading-snug [@media(pointer:coarse)]:min-h-11 '+ring+' '+(on?'font-semibold text-[var(--pg-accent)]':'text-[color-mix(in_srgb,var(--pg-text)_72%,transparent)] hover:text-[var(--pg-text)] '+hover)}>{i.label}</Link></li>})}
  </ul>;
 }
 

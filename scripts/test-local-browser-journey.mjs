@@ -54,7 +54,7 @@ try{
   for(const pg of [page,review])pg.on('pageerror',e=>errors.push(e.message));
   const shot=async(pg,label)=>{const width=await pg.evaluate(()=>document.documentElement.scrollWidth);assert.ok(width<=viewport.width+1,'Horizontal overflow: '+label);await pg.screenshot({path:'artifacts/journey/'+device+'-'+label+'.png'})};
   await signIn(page,participant);await shot(page,'01-account');await page.getByRole('link',{name:'Create your Higher Self'}).click();
-  await page.getByLabel('Character name').fill('Local explorer');await page.getByRole('button',{name:'Save Higher Self'}).click();await page.getByText('Higher Self saved to your account.').waitFor();await shot(page,'02-avatar');
+  await page.getByRole('tab',{name:'Name and card',exact:true}).click();await page.getByLabel('Character name').fill('Local explorer');await page.getByRole('button',{name:'Save character',exact:true}).click();await page.getByText('Higher Self saved to your account. Your body choice stays on this device.',{exact:true}).waitFor();await shot(page,'02-avatar');
   assert.equal(check(await service.from('higher_selves').select('name').eq('user_id',participant.id).single()).name,'Local explorer');
   // B-06 uses the authenticated local backend only after explicit account actions.
   await page.goto(app+'/higher-self/practice');
@@ -121,6 +121,26 @@ try{
   await page.getByRole('button',{name:editedName,exact:true}).waitFor();
   assert.equal(check(await service.from('project_records_v1').select('id').eq('owner_id',participant.id)).length,1);
   console.log('PASS private workspace cancel, create, reload, lost-response recovery and exactly one revision',device);
+   // Real local create commits; response is lost; same tab reload must recover the existing record.
+   const ideaName='Design idea · Cloister residence';
+   await page.goto(app+'/explore/black-mountain?residence=cloister');
+   await page.getByLabel(/Your design idea/).fill('Synthetic private design note');
+   await page.route(saveRpc,loseResponse);
+   await page.getByRole('button',{name:'Save private design idea',exact:true}).click();
+   await page.getByRole('alert').filter({hasText:'Check Projects before trying again'}).waitFor();
+   await page.unroute(saveRpc,loseResponse);
+   const idea=check(await service.from('project_records_v1').select('id,revision').eq('owner_id',participant.id).eq('title',ideaName).single());
+   assert.equal(idea.revision,0);
+   await page.reload();
+   await page.getByRole('button',{name:'Save private design idea',exact:true}).click();
+   await page.getByText('Saved privately to your Projects as “'+ideaName+'”.',{exact:true}).waitFor();
+   await page.getByRole('link',{name:'Open Projects',exact:true}).first().click();
+   await page.getByRole('button',{name:ideaName,exact:true}).click();
+   await page.getByRole('heading',{name:ideaName,exact:true}).waitFor();
+   await page.getByText(/My note: Synthetic private design note/).waitFor();
+   assert.equal(check(await service.from('project_records_v1').select('id').eq('owner_id',participant.id)).length,2);
+   assert.equal(check(await service.from('project_records_v1').select('revision').eq('id',idea.id).single()).revision,0);
+   await shot(page,'02-residence-recovered');
 
   await openCommunity(page,device);
   await page.getByRole('button',{name:'Join community',exact:true}).click();await page.getByText('Joined · private account membership only.').waitFor();await shot(page,'03-community');
@@ -198,21 +218,25 @@ try{
   assert.equal(await page.getByText(verifiedLabel).count(),0);
   const other=await account();
   await signIn(page,other);
-  await page.goto(app+'/projects');
-  await page.getByRole('button',{name:'New private project',exact:true}).waitFor();
-  await page.getByText('Nothing saved yet.',{exact:true}).waitFor();
-  assert.equal(await page.getByRole('button',{name:editedName,exact:true}).count(),0);
-  // The second participant's own authenticated client must also be denied direct access.
-  const otherLink=check(await service.auth.admin.generateLink({type:'magiclink',email:other.email}));
-  const otherClient=createClient(url,process.env.ANON_KEY,options);
-  const otherSession=check(await otherClient.auth.verifyOtp({type:'email',token_hash:otherLink.properties.hashed_token}));
-  assert.equal(otherSession.user.id,other.id);
-  assert.deepEqual(check(await otherClient.from('project_records_v1').select('id').eq('id',beforeProject.id)),[]);
-  const denied=await otherClient.rpc('save_project_v1',{p_id:beforeProject.id,p_expected:afterProject.revision,p_title:'Unauthorized overwrite',p_description:'Synthetic denial test',p_archive:false});
-  assert.ok(denied.error,'Foreign project write must be rejected');
-  const unchanged=check(await service.from('project_records_v1').select('id,revision,title').eq('id',beforeProject.id).single());
-  assert.deepEqual(unchanged,afterProject);
-  await shot(page,'12-project-isolation');
+   await page.goto(app+'/projects');
+   await page.getByRole('button',{name:'New private project',exact:true}).waitFor();
+   await page.getByText('Nothing saved yet.',{exact:true}).waitFor();
+   assert.equal(await page.getByRole('button',{name:editedName,exact:true}).count(),0);
+   assert.equal(await page.getByRole('button',{name:ideaName,exact:true}).count(),0);
+   const otherLink=check(await service.auth.admin.generateLink({type:'magiclink',email:other.email}));
+   const otherClient=createClient(url,process.env.ANON_KEY,options);
+   const otherSession=check(await otherClient.auth.verifyOtp({type:'email',token_hash:otherLink.properties.hashed_token}));
+   assert.equal(otherSession.user.id,other.id);
+   for(const [id,revision] of [[beforeProject.id,afterProject.revision],[idea.id,idea.revision]]){
+    assert.deepEqual(check(await otherClient.from('project_records_v1').select('id').eq('id',id)),[]);
+    const denied=await otherClient.rpc('save_project_v1',{p_id:id,p_expected:revision,p_title:'Forbidden synthetic edit',p_description:'',p_archive:false});
+    assert.ok(denied.error,'Foreign project RPC must reject');
+   }
+   const unchanged=check(await service.from('project_records_v1').select('id,revision,title').eq('id',beforeProject.id).single());
+   assert.deepEqual(unchanged,afterProject);
+   const unchangedIdea=check(await service.from('project_records_v1').select('id,revision,title').eq('id',idea.id).single());
+   assert.equal(unchangedIdea.revision,idea.revision);assert.equal(unchangedIdea.title,ideaName);
+   await shot(page,'12-project-isolation');
   await page.goto(app+'/progress');
   await page.getByText(/Seed · 0 verified XP$/).waitFor();
   assert.equal(await page.getByText(verifiedLabel).count(),0);
@@ -223,14 +247,21 @@ try{
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await page.getByRole('button',{name:'Send sign-in link'}).waitFor();
   await signIn(page,participant);
-  await page.goto(app+'/projects');
-  await page.getByRole('button',{name:editedName,exact:true}).click();
-  await page.getByRole('heading',{name:editedName,exact:true}).waitFor();
-  await shot(page,'13-project-owner-reopen');
-  console.log('PASS same-browser private project isolation, foreign write rejection and owner recovery',device);
   await page.goto(app+'/progress');await page.getByText(verifiedLabel).first().waitFor();
   assert.equal(check(await service.from('verified_contributions').select('instance_id').eq('participant',participant.id)).length,1);
   await shot(page,'11-reloaded-own-progress');
+   await page.goto(app+'/projects');
+   await page.getByRole('button',{name:editedName,exact:true}).click();
+   await page.getByRole('heading',{name:editedName,exact:true}).waitFor();
+   await page.getByRole('button',{name:'All private projects',exact:true}).click();
+   await page.getByRole('button',{name:ideaName,exact:true}).click();
+   await page.getByRole('heading',{name:ideaName,exact:true}).waitFor();
+   const restored=check(await service.from('project_records_v1').select('id,revision,title').eq('owner_id',participant.id));
+   assert.equal(restored.length,2);
+   assert.equal(restored.find(p=>p.id===beforeProject.id)?.revision,afterProject.revision);
+   assert.equal(restored.find(p=>p.id===idea.id)?.revision,0);
+   await shot(page,'13-project-owner-reopen');
+   console.log('PASS residence interrupted create and reload; foreign reads/writes denied; owner records restored',device);
   console.log('PASS V17 same-browser logout, second account zero XP, private practice isolation and original-account recovery',device);
   assert.equal(errors.length,0,'Unexpected uncaught browser error');await context.close();await staffContext.close();console.log('PASS authenticated participant/steward browser journey',device);
  }

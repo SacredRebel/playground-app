@@ -6,6 +6,10 @@ import {readFileSync} from 'node:fs';
 // To move a line to another file, move it here too; to drop one, ask Paul first.
 const KEEP:Record<string,string[]>={
  'src/pages/Avatar.tsx':['Avatar System · Avatar Creation Studio','Inventory','Items are coming with the community ledger.'],
+ // The one character creator (2026-12-13): Mark's options and his linen humans stay on screen.
+ 'src/character/avatar-style.ts':['Subtle Lemurian','Temple attire','Gold pendant','Fine headband'],
+ 'src/components/avatar/CharacterStudio.tsx':['Lemurian linen · feminine','Lemurian linen · masculine','Save character'],
+ 'src/components/avatar/AvatarStyleControls.tsx':['Not on real humans yet.'],
  'src/components/avatar/AvatarCreationMethods.tsx':['Portrait maker','Choose Creation Method','DiceBear','Replicate AI','AI-generated portraits','The Hive','High-quality AI art','Ready Player Me','3D game avatars','ModelsLab','Professional AI models'],
  'src/pages/Settings.tsx':["'voice', '🎙️', 'Voice'",'Voice agent','Enable voice agent','AI model','Microphone sensitivity','Voice language','Personality',
   'MetaMask and Phantom wallets','TradingView','ElevenLabs','Portfolio updates','New asset notifications',"'zomes', '🧩', 'Zomes'",'No Zomes added','Dark mode',

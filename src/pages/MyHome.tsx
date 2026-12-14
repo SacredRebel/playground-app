@@ -74,7 +74,7 @@ export default function MyHome(){
     <h2 className="text-3xl font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>{value.name?value.name+"'s home":'Your home'}</h2>
     <p className="max-w-xs text-sm text-muted-foreground [text-shadow:0_1px_6px_var(--pg-bg),0_0_14px_var(--pg-bg)]">Walk around. Your phone is in your pocket.</p>
    </header>
-   {picking?<div className="absolute inset-x-4 bottom-6 mx-auto max-w-md space-y-3 rounded-[2rem] border bg-card p-4">
+   {picking?<div className="absolute inset-x-4 bottom-6 mx-auto max-h-[calc(100dvh-14rem)] max-w-md space-y-3 overflow-y-auto rounded-[2rem] border bg-card p-4">
      <p className="text-center text-xl" style={{fontFamily:'var(--pg-heading-font)'}}>Who will you be?</p>
      <BodyChoice big/>
      <p className="text-center text-xs text-muted-foreground">{error?'Your character could not load. You can still explore a world.':'Choose a character now, or explore without setting one up.'}</p>
