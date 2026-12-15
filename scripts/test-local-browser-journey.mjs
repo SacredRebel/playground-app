@@ -158,12 +158,15 @@ try{
   const taskAfter=check(await service.from('project_tasks_v1').select('id,title,revision').eq('project_id',beforeProject.id).single());
   assert.equal(taskAfter.id,taskRows[0].id);assert.equal(taskAfter.title,taskName);assert.equal(taskAfter.revision,1);
   const journal=page.getByRole('region',{name:'Write a private journal entry'});
+  // Controlled textarea text may change the label's text content; the accessible textbox name is stable.
+  const journalInput=journal.getByRole('textbox',{name:'Journal entry',exact:true});
   const journalText='Private planning note '+device;
   // Journal rows are append-only (no revision column). Capture the actual submitted UUID,
   // assert one immutable row and unchanged parent revision, and distinguish composer from readback.
   const readJournal=async()=>check(await service.from('project_logs_v1').select('id,project_id,task_id,body,created_at').eq('project_id',beforeProject.id));
   assert.deepEqual(await readJournal(),[]);
-  await journal.getByLabel('Journal entry',{exact:true}).fill(journalText);
+  await journalInput.waitFor();assert.equal(await journalInput.count(),1);
+  await journalInput.fill(journalText);
   const [journalRequest]=await Promise.all([
     page.waitForRequest(req=>req.method()==='POST'&&new URL(req.url()).pathname==='/rest/v1/rpc/append_project_log_v1'),
     journal.getByRole('button',{name:'Save journal entry',exact:true}).click()
@@ -184,11 +187,13 @@ try{
     await journalReadback.waitFor();
     assert.equal(await savedJournal.getByRole('listitem').count(),1);
     assert.equal(await journalReadback.count(),1);
-    assert.equal(await journal.getByLabel('Journal entry',{exact:true}).inputValue(),journalText);
-    assert.ok(await journal.getByLabel('Journal entry',{exact:true}).isDisabled());
+    assert.equal(await journalInput.count(),1);
+    assert.equal(await journalInput.inputValue(),journalText);
+    assert.ok(await journalInput.isDisabled());
     await shot(page,'14-private-task-and-journal');
     await journal.getByRole('button',{name:'Add another journal entry',exact:true}).click();
-    assert.equal(await journal.getByLabel('Journal entry',{exact:true}).inputValue(),'');
+    assert.equal(await journalInput.inputValue(),'');
+    assert.ok(await journalInput.isEnabled());
     assert.equal(await journalReadback.count(),1);
     assert.deepEqual(await readJournal(),[journalSaved]);
   }catch(error){await shot(page,'14-journal-readback-failed');throw error}
