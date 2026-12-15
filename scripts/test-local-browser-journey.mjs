@@ -163,7 +163,7 @@ try{
   // assert one immutable row and unchanged parent revision, and distinguish composer from readback.
   const readJournal=async()=>check(await service.from('project_logs_v1').select('id,project_id,task_id,body,created_at').eq('project_id',beforeProject.id));
   assert.deepEqual(await readJournal(),[]);
-  await journal.getByLabel('Journal entry',{exact:true}).fill(journalText);
+  await journalInput.fill(journalText);
   const [journalRequest]=await Promise.all([
     page.waitForRequest(req=>req.method()==='POST'&&new URL(req.url()).pathname==='/rest/v1/rpc/append_project_log_v1'),
     journal.getByRole('button',{name:'Save journal entry',exact:true}).click()
@@ -184,11 +184,11 @@ try{
     await journalReadback.waitFor();
     assert.equal(await savedJournal.getByRole('listitem').count(),1);
     assert.equal(await journalReadback.count(),1);
-    assert.equal(await journal.getByLabel('Journal entry',{exact:true}).inputValue(),journalText);
-    assert.ok(await journal.getByLabel('Journal entry',{exact:true}).isDisabled());
+    assert.equal(await journalInput.inputValue(),journalText);
+    assert.ok(await journalInput.isDisabled());
     await shot(page,'14-private-task-and-journal');
     await journal.getByRole('button',{name:'Add another journal entry',exact:true}).click();
-    assert.equal(await journal.getByLabel('Journal entry',{exact:true}).inputValue(),'');
+    assert.equal(await journalInput.inputValue(),'');
     assert.equal(await journalReadback.count(),1);
     assert.deepEqual(await readJournal(),[journalSaved]);
   }catch(error){await shot(page,'14-journal-readback-failed');throw error}
