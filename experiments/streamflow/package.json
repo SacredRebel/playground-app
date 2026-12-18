@@ -1,0 +1,15 @@
+{
+  "name": "playground-streamflow-experiment",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test policy.test.mjs"
+  },
+  "dependencies": {
+    "@streamflow/stream": "13.5.0",
+    "@streamflow/distributor": "13.5.0",
+    "@streamflow/common": "13.5.0",
+    "@solana/web3.js": "1.98.4",
+    "bn.js": "5.2.2"
+  }
+}
