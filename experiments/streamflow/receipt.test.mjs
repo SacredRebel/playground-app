@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {checkReceipt} from './receipt.mjs';
+const expected={"signature":"sig","signer":"sender","metadata":"meta","program":"prog"};
+const tx={"slot":42,"meta":{"err":null},"transaction":{"signatures":["sig"],"message":{"accountKeys":[{"pubkey":"sender","signer":true},{"pubkey":"meta","signer":false}],"instructions":[{"programId":"prog","accounts":["meta"]}]}}};
+test("success only evidence",()=>assert.equal((()=>checkReceipt(tx,expected).settlementVerified===false)(),true));
+test("failed transaction",()=>assert.throws(()=>checkReceipt({...tx,meta:{err:"failed"}},expected)));
+test("wrong signer",()=>assert.throws(()=>checkReceipt(tx,{...expected,signer:"wrong"})));
+test("wrong metadata",()=>assert.throws(()=>checkReceipt(tx,{...expected,metadata:"wrong"})));
+test("wrong program",()=>assert.throws(()=>checkReceipt(tx,{...expected,program:"wrong"})));
+test("wrong signature",()=>assert.throws(()=>checkReceipt(tx,{...expected,signature:"wrong"})));
