@@ -1,5 +1,6 @@
 import {ProfileSummary} from '../components/profile/ProfileSummary';
 import {accountReturn} from '../lib/playground/member-dashboard';
+import {LEMURIA_JOIN_PATH,rememberJoinIntent,takeJoinIntent} from '../lib/playground/lemuria-membership';
 import {EvolutionPanel} from '../components/spatial/EvolutionPanel';
 import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import {MyCommunities} from '../components/community/CommunityParticipation';
@@ -9,9 +10,13 @@ import {backend} from '../lib/playground/client';
 import {useIdentity} from '../contexts/IdentityContext';
 import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
-import {Link,useLocation} from 'react-router-dom';
+import {Link,useLocation,useNavigate} from 'react-router-dom';
 export default function Account(){
- const locationState=useLocation();const returnPath=accountReturn(locationState.search);const {session,profile,role,loading,error,refresh,saveAvatar}=useIdentity();const {data:progress}=useVerifiedProgress();
+ const locationState=useLocation();const returnPath=accountReturn(locationState.search);const {session,profile,role,loading,error,refresh,saveAvatar}=useIdentity();
+ // On the way to join Lemuria: the sign-in link still returns to /account (already allowed), then this sends them on.
+ const navigate=useNavigate();const joining=new URLSearchParams(locationState.search).get('next')==='join-lemuria';
+ useEffect(()=>{if(joining)rememberJoinIntent()},[joining]);
+ useEffect(()=>{if(session&&takeJoinIntent())navigate(LEMURIA_JOIN_PATH,{replace:true})},[session,navigate]);const {data:progress}=useVerifiedProgress();
  const [email,setEmail]=useState(''),[name,setName]=useState(''),[region,setRegion]=useState(''),[optIn,setOptIn]=useState(false),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[confirm,setConfirm]=useState('');
  useEffect(()=>{setName(profile?.display_name??'');setRegion(profile?.region??'');setOptIn(profile?.public_opt_in??false);setConfirm('')},[profile,session?.user.id]);
  async function action(fn:()=>Promise<void>){setBusy(true);setNotice('');try{await fn()}catch(e){setNotice(e instanceof Error?e.message:String((e as {message?:string})?.message??'Request failed'))}finally{setBusy(false)}}
