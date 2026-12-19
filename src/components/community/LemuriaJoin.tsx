@@ -5,7 +5,7 @@ import {Button} from '../ui/button';
 import {backend} from '../../lib/playground/client';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {membershipOwner,useMyCommunities} from '../../hooks/useCommunityParticipation';
-import {LEMURIA_ID,clearDeviceMembership,writeDeviceMembership} from '../../lib/playground/lemuria-membership';
+import {LEMURIA_DASHBOARD_PATH,LEMURIA_ID,clearDeviceMembership,writeDeviceMembership} from '../../lib/playground/lemuria-membership';
 
 // The one short onboarding step for joining Lemuria (card and portal). Online membership only.
 export function LemuriaJoin({onClose}:{onClose?:()=>void}){
@@ -35,6 +35,7 @@ export function LemuriaJoin({onClose}:{onClose?:()=>void}){
    <li><span className="font-medium">Black Mountain is a proposal.</span> The ranch is on the market and not acquired.</li>
   </ul>
   {member?<>
+   <Button asChild className="w-full"><Link onClick={onClose} to={LEMURIA_DASHBOARD_PATH}>Open your Lemuria dashboard</Link></Button>
    <p role="status" className="text-sm">{member.device?'Kept on this device only. The Playground membership service does not open Lemuria yet, so this membership is not on your account.':'Joined · on your Playground account.'} Lemuria's stewards may review memberships later.</p>
    <Button variant="outline" className="w-full" disabled={busy} onClick={()=>void leave()}>Leave Lemuria</Button>
   </>:!owner?(identityLoading?<p role="status" className="text-sm">Checking your account…</p>:<Button asChild variant="outline" className="w-full"><Link onClick={onClose} to="/account?next=join-lemuria">Sign in to join</Link></Button>)

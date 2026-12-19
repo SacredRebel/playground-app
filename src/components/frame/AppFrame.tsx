@@ -7,6 +7,7 @@ import {ThemeToggle} from '../ThemeToggle';
 import MenuDrawer from '../MenuDrawer';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {useMyCommunities} from '../../hooks/useCommunityParticipation';
+import {communityHome} from '../../lib/playground/lemuria-membership';
 import {menu,placeOf,placesFor,PLACES,type Place} from '../../lib/playground/navigation';
 import {FINANCE_PAGES} from '../../lib/flags';
 
@@ -62,7 +63,7 @@ export function AppFrame({children}:{children:ReactNode}){
  // Back returns to where you came from; opened directly, it goes to the place's first page (or the globe).
  const back=()=>((window.history.state?.idx??0)>0?navigate(-1):navigate(place&&place.to!==pathname?place.to:'/'));
  const community=mine[0];
- const communityPath=community?'/node/'+encodeURIComponent(community.id):null;
+ const communityPath=community?communityHome(community.id):null;
  const onCommunity=communityPath===pathname;
  const active=(p:Place)=>p.id==='world'?place?.id==='world'&&!onCommunity:place?.id===p.id;
  const pages=menu(role,FINANCE_PAGES);

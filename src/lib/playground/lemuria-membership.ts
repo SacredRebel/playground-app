@@ -3,6 +3,10 @@ import {useSyncExternalStore} from 'react';
 // The account service's join_community only accepts verified community nodes, and Lemuria is not one of them yet,
 // so when the service refuses, the membership is kept on this device for this account and labelled so on screen.
 export const LEMURIA_ID='lemuria';
+// A member's Lemuria dashboard: the Worlds portal inside Playground.
+export const LEMURIA_DASHBOARD_PATH='/enter/lemuria';
+// Where a community in "My communities" leads: Lemuria to its dashboard, others to their card.
+export function communityHome(id:string){return id===LEMURIA_ID?LEMURIA_DASHBOARD_PATH:'/node/'+encodeURIComponent(id)}
 const KEY='playground-lemuria-membership-v1:';
 const EVENT='playground-lemuria-membership';
 type Record={joinedAt:string;serviceNote?:string};

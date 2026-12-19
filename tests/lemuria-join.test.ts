@@ -2,7 +2,7 @@ import {describe,expect,it,beforeEach} from 'vitest';
 // Node test environment: a minimal localStorage and window for the device store.
 const store=new Map<string,string>();
 Object.assign(globalThis,{window:new EventTarget(),localStorage:{getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>void store.set(k,v),removeItem:(k:string)=>void store.delete(k),clear:()=>store.clear()}});
-import {readDeviceMembership,writeDeviceMembership,clearDeviceMembership,LEMURIA_ID,rememberJoinIntent,takeJoinIntent} from '../src/lib/playground/lemuria-membership';
+import {readDeviceMembership,writeDeviceMembership,clearDeviceMembership,LEMURIA_ID,rememberJoinIntent,takeJoinIntent,communityHome} from '../src/lib/playground/lemuria-membership';
 import {accountReturn} from '../src/lib/playground/member-dashboard';
 import {communityRegistry} from '../src/data/communities';
 
@@ -28,5 +28,13 @@ describe('Lemuria join',()=>{
  });
  it('opens Lemuria only: it is the one registry community with that id',()=>{
   expect(communityRegistry.filter(n=>n.id===LEMURIA_ID)).toHaveLength(1);
+ });
+ it('sends Lemuria in My communities to its dashboard, every other community to its card',()=>{
+  expect(communityHome('lemuria')).toBe('/enter/lemuria');
+  expect(communityHome('sulphur-mountain')).toBe('/node/sulphur-mountain');
+  expect(communityHome('a b')).toBe('/node/a%20b');
+ });
+ it('gives Lemuria a map door on the Black Mountain twin',()=>{
+  expect(communityRegistry.find(n=>n.id===LEMURIA_ID)?.mapUrl).toMatch(/^https:\/\/black-mountain-spatial\.vercel\.app\//);
  });
 });
