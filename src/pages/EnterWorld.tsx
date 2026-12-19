@@ -12,6 +12,9 @@ import {usePortableCard} from '../hooks/usePortableCard';
 import {backend} from '../lib/playground/client';
 import {FINANCE_PAGES} from '../lib/flags';
 import {worldFor,WORLD_INPUT_PROTOCOL,acceptsWorldInputAck,type WorldInputRequest} from '../lib/playground/worlds';
+import {communityRegistry} from '../data/communities';
+import {useMyCommunities} from '../hooks/useCommunityParticipation';
+import {LEMURIA_ID,LEMURIA_JOIN_PATH} from '../lib/playground/lemuria-membership';
 
 export default function EnterWorld(){
  const {communityId=''}=useParams();const {session,loading}=useIdentity();
@@ -29,6 +32,11 @@ function World({id,name,url}:{id:string;name:string;url:string}){
  const accountCard=usePortableCard(!loading&&wantsAccountCard);
  const cardReady=!loading&&(!wantsAccountCard||accountCard.done);
  const [phone,setPhone]=useState<PhoneApp|null>(null);
+ // The community's map (Lemuria: the Black Mountain twin), shown in place of the world; the world pauses meanwhile.
+ const mapUrl=communityRegistry.find(n=>n.id===id)?.mapUrl;
+ const [view,setView]=useState<'world'|'map'>('world');const [mapOpened,setMapOpened]=useState(false);
+ const memberships=useMyCommunities();
+ const offerJoin=id===LEMURIA_ID&&!memberships.loading&&!memberships.data.some(m=>m.id===LEMURIA_ID);
  // Pin the entry card for this visit; account changes remount World via the parent key.
  // Opening a phone or changing account preferences must not reload the running scene.
  const entrySrc=useRef<string|null>(null);
@@ -36,7 +44,7 @@ function World({id,name,url}:{id:string;name:string;url:string}){
  const src=entrySrc.current??url;
  const ready=entrySrc.current!==null;
  const frame=useRef<HTMLIFrameElement>(null);
- const paused=phone!==null;
+ const paused=phone!==null||view==='map';
  const desired=useRef(paused);desired.current=paused;
  const requestPause=useRef<(()=>void)|null>(null);
  const [inputStatus,setInputStatus]=useState<'checking'|'paused'|'resumed'|'unconfirmed'>('checking');
@@ -73,18 +81,22 @@ function World({id,name,url}:{id:string;name:string;url:string}){
  const title=/worlds$/i.test(name)?name:name+' Worlds';
  return <main className="fixed inset-0 flex flex-col bg-background text-foreground">
   <h1 className="sr-only">{title} inside Playground</h1>
-  <nav aria-label="Playground bar" className="grid grid-cols-5 gap-1 border-b border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[radial-gradient(120%_200%_at_50%_0%,var(--pg-glow),var(--pg-card))] p-1 sm:mx-auto sm:mt-2 sm:w-[560px] sm:rounded-3xl sm:border">
+  <nav aria-label="Playground bar" className={['grid-cols-4','grid-cols-5','grid-cols-6'][Number(FINANCE_PAGES)+Number(Boolean(mapUrl))]+' grid gap-1 border-b border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[radial-gradient(120%_200%_at_50%_0%,var(--pg-glow),var(--pg-card))] p-1 sm:mx-auto sm:mt-2 sm:w-[620px] sm:rounded-3xl sm:border'}>
    <Link to="/home" className={item}>{label('🏠','Home')}</Link>
    <button type="button" className={item} onClick={()=>setPhone('today')}>{label('📱','Phone')}</button>
    {FINANCE_PAGES&&<button type="button" className={item} onClick={()=>setPhone('wallet')}>{label('👛','Wallet')}</button>}
    <button type="button" className={item} onClick={()=>setPhone('missions')}>{label('🌱','Missions')}</button>
+   {mapUrl&&<button type="button" className={item} aria-pressed={view==='map'} onClick={()=>{setMapOpened(true);setView(view==='map'?'world':'map')}}>{view==='map'?label('🌍','World'):label('🗺️','Map')}</button>}
    <button type="button" className={item} onClick={()=>navigate('/node/'+id)}>{label('🚪','Leave')}</button>
   </nav>
   {/* Browsers do not tell a page that a frame was refused, so the way out is always on screen. */}
-  <p className="text-center text-xs text-muted-foreground">{entrySrc.current&&accountCard.card?'Your account character came with you; your name and account stay in Playground.':'Character body handoff is a preview; sign-in and full appearance are separate.'} World not showing? <a className="inline-flex min-h-11 items-center underline" href={src} target="_blank" rel="noreferrer">Open {title} in a new tab</a></p>
+  <p className="text-center text-xs text-muted-foreground">{entrySrc.current&&accountCard.card?'Your account character came with you; your name and account stay in Playground.':'Character body handoff is a preview; sign-in and full appearance are separate.'} World not showing? <a className="inline-flex min-h-11 items-center underline" href={src} target="_blank" rel="noreferrer">Open {title} in a new tab</a>{view==='map'&&mapUrl&&<> · Map not showing? <a className="inline-flex min-h-11 items-center underline" href={mapUrl} target="_blank" rel="noreferrer">Open the Black Mountain map in a new tab</a></>}</p>
+  {offerJoin&&<p className="text-center text-xs text-muted-foreground">You are not a Lemuria member yet. Membership is online only, with no land access. <Link className="inline-flex min-h-11 items-center underline" to={LEMURIA_JOIN_PATH}>Join Lemuria</Link></p>}
   {!ready?<p role="status" className="grid flex-1 place-items-center">Opening your world…</p>
-   :<iframe ref={frame} title={title} src={src} tabIndex={phone===null?0:-1} aria-hidden={phone!==null} className={'min-h-0 w-full flex-1 border-0 '+(phone!==null?'pointer-events-none':'')} referrerPolicy="no-referrer" allow="fullscreen"
+   :<iframe ref={frame} title={title} src={src} tabIndex={phone===null?0:-1} aria-hidden={phone!==null} className={'min-h-0 w-full flex-1 border-0 '+(phone!==null?'pointer-events-none ':'')+(view==='map'?'hidden':'')} referrerPolicy="no-referrer" allow="fullscreen"
      sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"/>}
+  {mapUrl&&mapOpened&&<iframe title="Black Mountain map" src={mapUrl} className={'min-h-0 w-full flex-1 border-0 '+(view==='map'?'':'hidden')} referrerPolicy="no-referrer" allow="fullscreen" loading="lazy"
+   sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"/>}
   <PlaygroundPhone app={phone} onApp={setPhone} inWorld worldInputNotice={inputStatus==='paused'?'Game confirmed movement is paused.':inputStatus==='unconfirmed'?'The game has not confirmed movement pause. Phone controls are available, but pause is unverified.':'Waiting for the game to confirm movement pause…'}/>
  </main>;
 }
