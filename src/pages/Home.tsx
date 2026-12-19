@@ -47,8 +47,8 @@ export default function Home() {
         <UniversalHeader showOnHomePage />
       </div>
       <div data-globe-cover className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-20 px-3">
-        <GlobeFilters nodes={nodes} filter={filter} region={region} mine={mine} signedIn={memberships.signedIn} onFilter={setFilter} onRegion={setRegion} onPick={pick} />
-        {filter === 'mine' && !memberships.signedIn && <p className="mx-auto mt-2 w-fit pg-glass rounded-full px-3 py-1 text-xs">Sign in to see the communities you have joined.</p>}
+        <GlobeFilters nodes={nodes} filter={filter} region={region} mine={mine} signedIn={memberships.signedIn || mine.size > 0} onFilter={setFilter} onRegion={setRegion} onPick={pick} />
+        {filter === 'mine' && !memberships.signedIn && !mine.size && <p className="mx-auto mt-2 w-fit pg-glass rounded-full px-3 py-1 text-xs">Sign in to see the communities you have joined.</p>}
         {status === 'unavailable' && <p role="alert" className="pg-glass mx-auto mt-2 w-fit rounded-full px-3 py-1 text-xs" style={{ borderColor: "hsl(var(--destructive) / .6)" }}>Live communities could not load. Showing the built-in list.</p>}
         {shown.length === 0 && (filter !== 'mine' || memberships.signedIn) && <p className="mx-auto mt-2 w-fit pg-glass rounded-full px-3 py-1 text-xs">No communities match yet.</p>}
       </div>

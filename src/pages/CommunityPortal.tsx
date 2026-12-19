@@ -8,6 +8,8 @@ import {useHigherSelf} from '../hooks/useHigherSelf';
 import {useHumanAvatar} from '../contexts/HumanAvatarContext';
 import {categories} from '../lib/playground/adapter';
 import {portalCommunities,portalTargets,portalProgress} from '../components/portal/portalTargets';
+import {LemuriaJoin} from '../components/community/LemuriaJoin';
+import {LEMURIA_ID} from '../lib/playground/lemuria-membership';
 
 function Gateway({open}:{open:boolean}){return <svg viewBox="0 0 200 200" className="h-36 w-36 shrink-0 text-[var(--pg-accent)] sm:h-44 sm:w-44" aria-hidden fill="none" stroke="currentColor">
  <circle cx="100" cy="100" r="92" strokeWidth="1.2" opacity=".45"/><circle cx="100" cy="100" r="84" strokeWidth=".6" opacity=".35" strokeDasharray="2 5"/>
@@ -37,7 +39,7 @@ export function PortalJourney(){
  const done=portalProgress(Boolean(value.name||model),Boolean(node),Boolean(category));const ready=done.slice(0,3).filter(Boolean).length;
  const labels=['Character','Community','Purpose','Step through'];
  return <section aria-labelledby="portal-title" className="space-y-4">
-  <header className="flex flex-col items-center gap-5 rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_25%_20%,var(--pg-glow),var(--pg-card)_65%)] p-6 text-center text-[var(--pg-text)] sm:flex-row sm:text-left"><Gateway open={ready===3}/><div><p className="text-[11px] uppercase tracking-[.25em] text-[var(--pg-accent)]">Playground · community entry</p><h2 id="portal-title" className="mt-1 text-2xl font-semibold sm:text-3xl">Community portal</h2><p className="mt-2 text-sm text-[color-mix(in_srgb,var(--pg-text)_85%,transparent)]">Bring your character, choose a community and a way to help, then step through. Nothing here joins you to anything: joining happens on a verified community's card, after you sign in.</p></div></header>
+  <header className="flex flex-col items-center gap-5 rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_25%_20%,var(--pg-glow),var(--pg-card)_65%)] p-6 text-center text-[var(--pg-text)] sm:flex-row sm:text-left"><Gateway open={ready===3}/><div><p className="text-[11px] uppercase tracking-[.25em] text-[var(--pg-accent)]">Playground · community entry</p><h2 id="portal-title" className="mt-1 text-2xl font-semibold sm:text-3xl">Community portal</h2><p className="mt-2 text-sm text-[color-mix(in_srgb,var(--pg-text)_85%,transparent)]">Bring your character, choose a community and a way to help, then step through. Nothing here joins you without asking: Lemuria opens an online membership in step 4; other communities are joined on a verified community's card, after you sign in.</p></div></header>
   <ol aria-label="Journey progress" className="grid grid-cols-4 gap-2 text-[11px] uppercase tracking-wider text-[color-mix(in_srgb,var(--pg-text)_70%,transparent)]">{labels.map((l,i)=>{const on=done[i];return <li key={l} className="space-y-1"><span className="block h-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-[var(--pg-accent)] transition-[width] duration-500" style={{width:on?'100%':'0%'}}/></span><span className={on?'text-[var(--pg-accent)]':''}>{l}<span className="sr-only">{i===3?' · not entered':on?' · done':' · to do'}</span></span></li>})}</ol>
   <Step n={1} title="Your character" icon={<UserRound className="h-5 w-5 text-[var(--pg-accent)]" aria-hidden/>} done={done[0]} still={still}>
    <p className="text-sm">{value.name||model?<><span className="font-medium">{value.name||'Unnamed traveller'}</span> · {model?model.name.replace(/-pilot\.glb$/i,''):'built-in character'}</>:'No character yet. Make one, or step through as a guest.'}</p>
@@ -54,6 +56,6 @@ export function PortalJourney(){
     <Link className={CTA+(go.world?'border border-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)] hover:bg-white/10':'bg-[var(--pg-accent)] text-[var(--pg-on-accent)] hover:bg-[var(--pg-accent)]')} to={go.missions}>{category?`Discover ${category} missions`:'Discover missions'}</Link>
     <Link className={CTA+'border border-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)] hover:bg-white/10'} to={go.card}>Open community card</Link>
    </div>
-   <p className="mt-3 text-sm text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)]">{go.joinOpen&&status==='published'?'This community is verified: join it from its card once you are signed in.':`Joining is not open: ${node.name} is a ${node.status}${status==='published'?'':' card in the preview directory'}. You can still explore and discover available missions.`}</p></motion.section>}</AnimatePresence>
+   {node.id===LEMURIA_ID?<div className="mt-3"><LemuriaJoin/></div>:<p className="mt-3 text-sm text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)]">{go.joinOpen&&status==='published'?'This community is verified: join it from its card once you are signed in.':`Joining is not open: ${node.name} is a ${node.status}${status==='published'?'':' card in the preview directory'}. You can still explore and discover available missions.`}</p>}</motion.section>}</AnimatePresence>
  </section>
 }

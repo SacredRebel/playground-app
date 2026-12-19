@@ -5,6 +5,8 @@ import {SheetHeader,SheetTitle,SheetDescription} from '../components/ui/sheet';
 import {FloatingCard} from '../components/kit/FloatingCard';
 import {Button} from '../components/ui/button';
 import {useNodeCatalog} from '../hooks/useNodes';
+import {LemuriaJoin} from '../components/community/LemuriaJoin';
+import {LEMURIA_ID} from '../lib/playground/lemuria-membership';
 import {useEffect,useState} from 'react';
 import {Glyph} from '../components/theme/Glyph';
 import {worldFor} from '../lib/playground/worlds';
@@ -62,7 +64,8 @@ export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
    {registry&&<p className="text-xs text-muted-foreground">The missions page does not filter by community yet; it shows the whole draft library.</p>}
    </MembersGate>
    {!node.officialUrl&&node.url?.startsWith('/')&&<Button variant="outline" className="w-full" onClick={()=>{onClose();navigate(node.url!)}}>Enter portal</Button>}
-   {!node.parent&&node.status!=="demo"&&<CommunityParticipation id={node.id} enabled={status==='published'&&node.status==='verified'&&(node.node_type==='community'||node.node_type==='network')} onClose={onClose}/>}
+   {node.id===LEMURIA_ID&&<LemuriaJoin onClose={onClose}/>}
+   {!node.parent&&node.status!=="demo"&&node.id!==LEMURIA_ID&&<CommunityParticipation id={node.id} enabled={status==='published'&&node.status==='verified'&&(node.node_type==='community'||node.node_type==='network')} onClose={onClose}/>}
    {places.length>0&&<section className="space-y-2"><h3 className="font-semibold">Places in {node.name}</h3><ul className="space-y-2">{places.map(p=><li key={p.id}><Link to={'/node/'+p.id} className="block rounded-2xl border border-[color-mix(in_srgb,var(--pg-accent)_25%,transparent)] p-2.5 text-sm hover:bg-accent"><span className="font-medium">{p.name}</span> <span className="text-xs uppercase tracking-wider text-muted-foreground">{p.status}</span><span className="block text-xs text-muted-foreground">{p.stage}</span></Link></li>)}</ul></section>}
    {node.source_url&&<p className="text-sm">{node.source_url.startsWith(PRIVATE_SOURCE)?<span>{node.attribution??'Source: EcoVillage-map by Sacred Rebel, Apache-2.0'}</span>:<a href={node.source_url} target="_blank" rel="noreferrer" className="underline">Public provenance source</a>}{node.attribution&&!node.source_url.startsWith(PRIVATE_SOURCE)&&<span className="block text-xs text-muted-foreground">{node.attribution}</span>}</p>}
   </div>}
