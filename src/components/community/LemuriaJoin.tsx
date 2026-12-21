@@ -18,9 +18,9 @@ export function LemuriaJoin({onClose}:{onClose?:()=>void}){
  async function join(){
   if(!owner)return;setBusy(true);setProblem('');
   try{
-   if(backend&&uid){const r=await backend.rpc('join_community',{p_node:LEMURIA_ID});if(!r.error){clearDeviceMembership(owner);await refresh();return}writeDeviceMembership(owner,r.error.message);return}
+   if(backend&&uid){const r=await backend.rpc('join_community',{p_node:LEMURIA_ID});if(!r.error){clearDeviceMembership(owner);await refresh();return}throw Error(r.error.message)}
    writeDeviceMembership(owner);
-  }catch(e){writeDeviceMembership(owner,e instanceof Error?e.message:'Membership service unreachable')}finally{setBusy(false)}
+  }catch(e){setProblem(e instanceof Error?e.message:'Membership service unreachable')}finally{setBusy(false)}
  }
  async function leave(){
   if(!owner)return;setBusy(true);setProblem('');
@@ -36,7 +36,7 @@ export function LemuriaJoin({onClose}:{onClose?:()=>void}){
   </ul>
   {member?<>
    <Button asChild className="w-full"><Link onClick={onClose} to={LEMURIA_DASHBOARD_PATH}>Open your Lemuria dashboard</Link></Button>
-   <p role="status" className="text-sm">{member.device?'Kept on this device only. The Playground membership service does not open Lemuria yet, so this membership is not on your account.':'Joined · on your Playground account.'} Lemuria's stewards may review memberships later.</p>
+   <p role="status" className="text-sm">{member.device?'Kept on this device only. Preview membership is local.':'Joined · on your Playground account.'} Lemuria's stewards may review memberships later.</p>
    <Button variant="outline" className="w-full" disabled={busy} onClick={()=>void leave()}>Leave Lemuria</Button>
   </>:!owner?(identityLoading?<p role="status" className="text-sm">Checking your account…</p>:<Button asChild variant="outline" className="w-full"><Link onClick={onClose} to="/account?next=join-lemuria">Sign in to join</Link></Button>)
   :<>

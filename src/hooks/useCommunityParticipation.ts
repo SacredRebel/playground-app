@@ -8,7 +8,7 @@ export function membershipOwner(uid:string|undefined){return uid??(backend?null:
 type Mission={id:string;version:number;title:string;expectedMinutes:number};
 export function useMyCommunities(){
  const {session}=useIdentity();const uid=session?.user.id;const q=useQuery({queryKey:['my-communities',uid],enabled:Boolean(backend&&uid),retry:false,queryFn:async()=>{if(!backend||!uid)throw Error('Sign in first');const r=await backend.rpc('list_my_communities');if(r.error)throw Error(r.error.message);return r.data as Membership[]}});
- const device=useDeviceMembership(membershipOwner(uid));const listed=uid?q.data??[]:[];
+ const device=useDeviceMembership(backend?null:'preview');const listed=uid?q.data??[]:[];
  const data=device&&!listed.some(m=>m.id===LEMURIA_ID)?[...listed,{id:LEMURIA_ID,name:'Lemuria',status:'online member · this device only',device:true}]:listed;
  return {data,loading:Boolean(uid&&q.isLoading),error:q.error?.message,retry:()=>void q.refetch(),connected:Boolean(backend),signedIn:Boolean(uid)};
 }

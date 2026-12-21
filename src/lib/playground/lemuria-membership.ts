@@ -1,7 +1,6 @@
 import {useSyncExternalStore} from 'react';
 // Lemuria is the one community open to join now (Paul, 2026-12-10): an online membership, no land access.
-// The account service's join_community only accepts verified community nodes, and Lemuria is not one of them yet,
-// so when the service refuses, the membership is kept on this device for this account and labelled so on screen.
+// Device membership is for backend-free previews only.
 export const LEMURIA_ID='lemuria';
 // A member's Lemuria dashboard: the Worlds portal inside Playground.
 export const LEMURIA_DASHBOARD_PATH='/enter/lemuria';
