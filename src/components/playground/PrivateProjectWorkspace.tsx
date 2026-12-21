@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState,useRef,type FormEvent,type ReactNode} from 'react';
+import {useCallback,useEffect,useState,useRef,useId,type FormEvent,type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {prepareSpatialProposal,type SpatialProposalPreview} from '../../lib/playground/spatial-proposal.mjs';
 import {useIdentity} from '../../contexts/IdentityContext';
@@ -33,6 +33,7 @@ function ProjectEditor({project,initial,onSaved,onClose}:{project?:Project;initi
  const check=usePrivateProjectOperation<Project>();
  const [title,setTitle]=useState(project?.title??initial?.title??'');
  const [description,setDescription]=useState(project?.description??initial?.description??'');
+ const descriptionId=useId();
  const [archive,setArchive]=useState(Boolean(project?.archived_at));
  const [attempt,setAttempt]=useState(false);
  const [id,setId]=useState<string|null>(project?.id??null);
@@ -49,7 +50,7 @@ function ProjectEditor({project,initial,onSaved,onClose}:{project?:Project;initi
  return <section className="rounded-xl border p-4 space-y-3"><h2 className="text-lg font-semibold">{project?'Edit project details':'Create a private project'}</h2>
  <form className="space-y-3" onSubmit={save}>
  <label className="block">Project name<input required maxLength={120} value={title} disabled={attempt} onChange={e=>setTitle(e.target.value)} className={control+' block w-full'}/></label>
- <label className="block">Description<textarea maxLength={4000} value={description} disabled={attempt} onChange={e=>setDescription(e.target.value)} className={control+' block w-full'}/></label>
+ <div><label htmlFor={descriptionId} className="block">Description</label><textarea id={descriptionId} maxLength={4000} value={description} disabled={attempt} onChange={e=>setDescription(e.target.value)} className={control+' block w-full'}/></div>
  {project&&<label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={archive} disabled={attempt} onChange={e=>setArchive(e.target.checked)}/>Archive project</label>}
  <div className="flex flex-wrap gap-2"><button className={control+' bg-primary text-primary-foreground'} disabled={attempt||!title.trim()} type="submit">{project?'Save changes':'Create project'}</button>
  <button type="button" className={control} disabled={busy} onClick={close}>{attempt?'Return and reload':'Cancel'}</button></div>
