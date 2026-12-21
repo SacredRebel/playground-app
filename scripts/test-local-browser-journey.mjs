@@ -305,9 +305,14 @@ try{
   await page.goto(app+'/account');
   // Scope membership to the profile's actual list, not the duplicated rail tooltip.
   const memberships=page.getByRole('heading',{name:'My communities',exact:true}).locator('..');
-  const memberRow=memberships.getByText('Local journey fixture '+device,{exact:true}).locator('../..');
-  await memberships.getByText('Local journey fixture '+device,{exact:true}).waitFor();
-  await memberRow.getByRole('button',{name:'Leave',exact:true}).waitFor();
+  const memberName='Local journey fixture '+device;
+  // The name link is inside p > div; Leave is a sibling of that inner div.
+  const memberRow=memberships.locator(':scope > div').filter({has:page.getByRole('link',{name:memberName,exact:true})});
+  await memberRow.getByRole('link',{name:memberName,exact:true}).waitFor();
+  assert.equal(await memberRow.count(),1,'exactly one membership row');
+  const leave=memberRow.getByRole('button',{name:'Leave',exact:true});
+  assert.equal(await leave.count(),1,'exactly one Leave button in membership row');
+  await leave.waitFor();
   await page.getByText(verifiedLabel).first().waitFor();await shot(page,'09-profile');
   // Open the existing holographic phone from the home room.
   await page.goto(app+'/home');await page.getByTestId('home-room').waitFor();
