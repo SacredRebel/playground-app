@@ -31,6 +31,28 @@ async function validate(s,prefix){
 
 const installed=()=>sql("select to_regprocedure('public.reviewed_zome_manifest_v1(text,text)') is not null")==='t';
 const goal=(c,id)=>c.from('personal_goals').select('*').eq('goal_id',id).single();
+
+ // Confirm durable installation and security before attributing an API miss to cache readiness.
+async function awaitConsentApi(c){
+ assert.equal(sql("select count(*) from supabase_migrations.schema_migrations where version='20261206205511'"),'1','B-13 migration history missing');
+ assert.equal(sql("select to_regclass('public.zome_account_consents_v1') is not null"),'t','B-13 consent table missing');
+ assert.equal(sql("select relrowsecurity from pg_class where oid='public.zome_account_consents_v1'::regclass"),'t','Consent RLS disabled');
+ assert.equal(sql("select has_schema_privilege('authenticated','public','USAGE') and has_table_privilege('authenticated','public.zome_account_consents_v1','SELECT') and not has_table_privilege('anon','public.zome_account_consents_v1','SELECT')"),'t','Consent API grants mismatch');
+ const read=()=>c.from('zome_account_consents_v1').select('user_id').limit(1);
+ let result=await read();
+ if(result.error?.code==='PGRST205'){
+  console.log('B-13 SQL installation and grants verified; REST cache missing table, requesting disposable schema reload');
+  sql("notify pgrst, 'reload schema'");
+  const deadline=Date.now()+15000;
+  while(result.error?.code==='PGRST205'&&Date.now()<deadline){
+   await new Promise(resolve=>setTimeout(resolve,250));
+   result=await read();
+  }
+ }
+ assert.deepEqual(ok(result),[],'Legacy account must have no consent after upgrade');
+ console.log('PASS B-13 installed table, RLS, grants and authenticated REST readiness');
+}
+
 async function cleanup(s){
  for(const u of s.users)await service.auth.admin.deleteUser(u.id);
  if(installed()&&s.zome){await service.from('zome_registry_v1').delete().eq('id',s.zome);await service.from('zome_permission_policy_v1').delete().eq('permission',s.permission);}
@@ -52,6 +74,7 @@ if(mode==='seed'){
  const s=JSON.parse(await readFile(path,'utf8'));await validate(s,'b13-upgrade');assert.match(s.goal,/^[0-9a-f-]{36}$/);assert.match(s.zome,/^b13-upgrade-[0-9a-f-]{12}$/);assert.match(s.permission,/^fixture[.]read-[0-9a-f-]{12}$/);
  try{
   const [a,b]=await Promise.all(s.users.map(login)),key={p_id:s.zome,p_version:'1.0.0'},digest='a'.repeat(64);
+  await awaitConsentApi(a);
   const check=c=>c.rpc('check_zome_consent_v1',{...key,p_permission:s.permission});
   assert.deepEqual(ok(await goal(a,s.goal)),s.goalRow);assert.deepEqual(ok(await b.from('personal_goals').select('*').eq('goal_id',s.goal)),[]);
   for(const c of [a,b]){assert.deepEqual(ok(await c.from('zome_account_consents_v1').select('*')),[]);assert.equal(ok(await check(c)),false);}
