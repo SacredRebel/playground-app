@@ -305,9 +305,17 @@ try{
   await page.goto(app+'/account');
   // Scope membership to the profile's actual list, not the duplicated rail tooltip.
   const memberships=page.getByRole('heading',{name:'My communities',exact:true}).locator('..');
-  const memberRow=memberships.getByText('Local journey fixture '+device,{exact:true}).locator('../..');
-  await memberships.getByText('Local journey fixture '+device,{exact:true}).waitFor();
-  await memberRow.getByRole('button',{name:'Leave',exact:true}).waitFor();
+  const memberLink=memberships.getByRole('link',{name:'Local journey fixture '+device,exact:true});
+  await memberLink.waitFor();
+  assert.equal(await memberLink.count(),1,'Unique membership link in account list');
+  // Link > paragraph > details div > membership row (Leave is a sibling of details).
+  const memberRow=memberLink.locator('../../..');
+  try{
+   const leave=memberRow.getByRole('button',{name:'Leave',exact:true});
+   await leave.waitFor();
+   assert.equal(await leave.count(),1,'Unique Leave action in the matching membership row');
+   assert.ok(await leave.isEnabled(),'Membership action must be available');
+  }catch(error){await shot(page,'09-membership-failed');throw error}
   await page.getByText(verifiedLabel).first().waitFor();await shot(page,'09-profile');
   // Open the existing holographic phone from the home room.
   await page.goto(app+'/home');await page.getByTestId('home-room').waitFor();
