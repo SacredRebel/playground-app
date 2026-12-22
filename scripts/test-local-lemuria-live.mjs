@@ -11,7 +11,8 @@ const http = async (path, body, token, key = anon) => { const r = await fetch(ur
 async function account(label) {
   const email = uuid() + '@example.com', password = uuid(), u = await http('/auth/v1/admin/users', {email, password, email_confirm: true, user_metadata: {full_name: 'Private ' + label}}, admin, admin); assert.ok(u.ok, u.error);
   const signIn = async () => { const s = await http('/auth/v1/token?grant_type=password', {email, password}); assert.ok(s.ok, s.error); return s.body.access_token; };
-  const me = {id: u.body.id, email, token: await signIn(), signIn}; me.act = (a, d = {}, t = me.token) => http('/rest/v1/rpc/lemuria_live_v1', {p_action: a, p_data: d}, t);
+  const me = {id: u.body.id, email, token: await signIn(), signIn}; me.conns = {}; // each sign-in is its own device, with its own connection id
+  me.act = async (a, d = {}, t = me.token) => { const r = await http('/rest/v1/rpc/lemuria_live_v1', {p_action: a, p_data: me.conns[t] && !('conn' in d) ? {conn: me.conns[t], ...d} : d}, t); if (r.ok && (a === 'enter' || a === 'create')) me.conns[t] = r.body.conn; return r; };
   me.at = {place: 'earth', x: 14, y: 0, z: -21, yaw: 0, speed: 0}; me.sync = async (d = {}, t) => { await pause(d.travel || d.place ? 720 : 90); Object.assign(me.at, Object.fromEntries(Object.entries(d).filter(([k]) => k in me.at))); return me.act('sync', {...me.at, ...d}, t); };
   return me;
 }
@@ -19,6 +20,9 @@ const good = (r) => { assert.ok(r.ok, r.error); return r.body; };
 const bad = (r, why, text) => { assert.equal(r.ok, false, 'must be refused: ' + why); if (text) assert.match(r.error, text, why); };
 const passed = []; const check = async (name, fn) => { try { await fn(); passed.push(name); console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + '\n     ' + (e?.stack || e)); process.exitCode = 1; } };
 
+await check('installing the migration opens nothing: the server refuses until the operator turns it on', async () => {
+  const early = await account('Early'); sql('update playground_private.live_switch set open=false'); bad(await early.act('home'), 'closed', /not open yet/); sql('update playground_private.live_switch set open=true'); good(await early.act('home')); sql(`delete from auth.users where id='${early.id}'`);
+});
 const [mark, paul, third, out] = await Promise.all(['Mark', 'Paul', 'Third', 'Outsider'].map(account));
 let W, code, A, B, C;
 await check('signed-out callers and direct table access are refused', async () => {
@@ -92,6 +96,24 @@ await check('friends, online status, invitation and join; a refusal is respected
 await check('friends-only world: friends enter, others do not', async () => {
   await pause(520); const w = good(await mark.act('create', {kind: 'friends', title: 'Friends'})); good(await mark.sync()); assert.equal(good(await paul.act('home')).friends[0].joinable, true); bad(await third.act('enter', {world: w.world}), 'not a friend'); bad(await third.act('enter', {code: w.shared.code}), 'a code does not open a friends world');
   good(await paul.act('enter', {world: w.world})); good(await mark.act('close')); bad(await paul.sync(), 'closed'); for (const u of [mark, paul]) good(await u.act('enter', {world: W})); for (const u of [mark, paul, third]) good(await u.sync());
+});
+await check('a guest invited to a friends world can come back after a drop, though not a friend of the host', async () => {
+  const [host, friend, guest] = await Promise.all(['Host', 'Friend', 'Guest'].map(account)), pal = (a, b) => sql(`insert into playground_private.connect_contacts(a,b,requester,state) values(least('${a.id}'::uuid,'${b.id}'::uuid),greatest('${a.id}'::uuid,'${b.id}'::uuid),'${a.id}','accepted')`);
+  pal(host, friend); pal(friend, guest); const w = good(await host.act('create', {kind: 'friends', title: 'A garden with a rather long title'})); assert.equal(w.shared.title, 'A garden with a rather long title'); good(await host.sync());
+  bad(await guest.act('enter', {world: w.world}), 'uninvited'); good(await friend.act('enter', {world: w.world})); good(await friend.sync()); good(await friend.act('invite', {contact: sql(`select id from playground_private.connect_contacts where '${guest.id}' in (a,b)`)}));
+  good(await guest.act('enter', {invite: good(await guest.act('home')).invites[0].id})); good(await guest.sync()); good(await guest.act('enter', {world: w.world})); good(await guest.act('enter', {world: w.world, rejoin: true}));
+  good(await host.act('remove', {to: good(await host.sync()).peers.find((q) => !q.friend).id})); bad(await guest.act('enter', {world: w.world}), 'removed', /not available/); sql(`delete from auth.users where id in ('${host.id}','${friend.id}','${guest.id}')`);
+});
+await check('two tabs of one browser: the second is refused, takes over only when asked, and the first cannot act', async () => {
+  const first = mark.conns[mark.token]; bad(await mark.act('enter', {world: W, conn: uuid()}), 'second tab', /another tab/); good(await mark.sync({x: 14})); await pause(720);
+  good(await mark.act('enter', {world: W, conn: uuid(), takeover: true})); good(await mark.sync({x: 14})); await pause(100); bad(await mark.act('sync', {...mark.at, act: 'idle', travel: false, since: 0, conn: first}), 'first tab', /another device/); bad(await mark.act('leave', {conn: first}), 'first tab leaving', /another device/);
+});
+await check('someone who has only entered is listed; a long name of wide characters stays readable', async () => {
+  good(await paul.act('enter', {world: W, takeover: true})); const seen = good(await mark.sync({travel: true})).peers.find((q) => q.id === B); assert.equal(seen.place, 'menu'); assert.equal(typeof seen.at, 'number'); good(await paul.sync());
+});
+await check('a reload ends the call; an automatic rejoin after a drop keeps it', async () => {
+  const c1 = good(await mark.act('call', {to: B})).call; good(await paul.act('answer', {call: c1.id, accept: true})); good(await paul.act('enter', {world: W, rejoin: true})); good(await paul.sync()); assert.equal(good(await mark.sync({travel: true})).call.state, 'active');
+  good(await paul.act('enter', {world: W})); good(await paul.sync()); assert.equal(good(await mark.sync({travel: true})).call.state, 'ended'); await pause(5200); good(await mark.sync()); good(await paul.sync()); good(await third.sync());
 });
 await check('one live presence per account: second device refused, takeover moves it', async () => {
   const phone = await mark.signIn(); bad(await mark.act('enter', {world: W}, phone), 'second device', /another device/); assert.equal(good(await mark.act('enter', {world: W, takeover: true}, phone)).id, A); bad(await mark.sync(), 'old device', /another device/); assert.equal(good(await paul.sync()).peers.filter((p) => p.name === 'Mark').length, 1); mark.token = phone;

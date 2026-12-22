@@ -28,7 +28,7 @@ create table playground_private.live_members (
  world uuid not null references playground_private.live_worlds(id) on delete cascade,
  uid uuid not null references auth.users(id) on delete cascade,
  alias_id uuid not null default gen_random_uuid(), name text not null, removed boolean not null default false,
- joined_at timestamptz not null default clock_timestamp(), used_at timestamptz not null default clock_timestamp(),
+ invited boolean not null default false, joined_at timestamptz not null default clock_timestamp(), used_at timestamptz not null default clock_timestamp(),
  primary key(world,uid), unique(world,alias_id)
 );
 create index live_members_uid on playground_private.live_members(uid,used_at desc);
@@ -36,8 +36,8 @@ create index live_members_uid on playground_private.live_members(uid,used_at des
 create unlogged table playground_private.live_presence (
  uid uuid primary key references auth.users(id) on delete cascade,
  world uuid not null references playground_private.live_worlds(id) on delete cascade,
- session_id uuid not null, seen timestamptz not null, away boolean not null default false, moved_at timestamptz, travelled_at timestamptz,
- place text not null default 'earth' check(place ~ '^[a-z0-9:-]{1,64}$'),
+ session_id uuid not null, conn uuid not null default gen_random_uuid(), seen timestamptz not null, away boolean not null default false, moved_at timestamptz, travelled_at timestamptz,
+ place text not null default 'menu' check(place ~ '^[a-z0-9:-]{1,64}$'),
  x real not null default 0, y real not null default 0, z real not null default 0, yaw real not null default 0, speed real not null default 0,
  act text not null default 'idle', act_at timestamptz, look text not null default 'default',
  voice text not null default 'off' check(voice in ('off','near','party','call')), muted boolean not null default false
@@ -106,8 +106,12 @@ create table playground_private.live_ice (
  one boolean primary key default true check(one), stun text[] not null default '{}', turn text[] not null default '{}', secret text, ttl integer not null default 3600 check(ttl between 300 and 86400)
 );
 
+-- The server's own switch. Applying this migration opens nothing: the operator sets `open` once acceptance is recorded.
+create table playground_private.live_switch(one boolean primary key default true check(one), open boolean not null default false);
+insert into playground_private.live_switch default values;
+
 do $$ declare n text; begin
- foreach n in array array['live_people','live_worlds','live_members','live_presence','live_events','live_calls','live_invites','live_beds','live_pieces','live_contributions','live_done','live_keepsakes','live_steps','live_ice'] loop
+ foreach n in array array['live_switch','live_people','live_worlds','live_members','live_presence','live_events','live_calls','live_invites','live_beds','live_pieces','live_contributions','live_done','live_keepsakes','live_steps','live_ice'] loop
   execute format('alter table playground_private.%I enable row level security',n);
   execute format('revoke all on playground_private.%I from public,anon,authenticated',n);
   execute format('grant select,insert,update,delete on playground_private.%I to service_role',n);
@@ -165,6 +169,7 @@ declare
  since bigint; peers jsonb; events jsonb; cur bigint; call jsonb; ice jsonb; n integer; full_list boolean; travelled boolean; out jsonb; exp text;
 begin
  if u is null or not coalesce(playground_private.active_session(),false) or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Sign in required';end if;
+ if not coalesce((select open from playground_private.live_switch),false) then raise exception 'Playing together is not open yet';end if;
  if p_action is null or p_action not in ('home','prefs','create','enter','sync','leave','close','say','signal','voice','call','answer','hangup','invite','decline','befriend','block','report','remove','tend','step','place','take','guide')
   or p_data is null or jsonb_typeof(p_data)<>'object' or octet_length(p_data::text)>(case when p_action='signal' then 20000 else 2048 end) then raise exception 'Invalid request';end if;
  sid:=(auth.jwt()->>'session_id')::uuid;
@@ -206,7 +211,7 @@ begin
      from playground_private.live_worlds wo left join playground_private.live_members mm on mm.world=wo.id and mm.uid=u where wo.closed_at is null and ((mm.uid is not null and not mm.removed) or (wo.kind='public' and mm.uid is null)) order by coalesce(mm.used_at,wo.used_at) desc limit 12) z));
  end if;
  if p_action='create' then
-  txt:=left(playground_private.live_name(p_data->>'title'),40);
+  txt:=nullif(btrim(left(btrim(regexp_replace(coalesce(p_data->>'title',''),'[<>[:cntrl:]]','','g')),40)),'');
   if coalesce(p_data->>'kind','') not in ('invited','friends') then raise exception 'Invalid request';end if;
   perform pg_advisory_xact_lock(hashtextextended(u::text,641));
   if (select count(*) from playground_private.live_worlds where owner=u and closed_at is null)>=12 then raise exception 'Close one of your worlds first';end if;
@@ -226,22 +231,24 @@ begin
   select * into m from playground_private.live_members where world=w.id and uid=u;
   if m.removed or (w.owner is not null and w.owner<>u and playground_private.social_blocked(u,w.owner)) then raise exception 'That world is not available';end if;
   if m.uid is null and not (w.owner is not distinct from u or w.kind='public' or i.id is not null or (p_data ? 'code' and w.kind='invited') or (w.kind='friends' and playground_private.live_friends(u,w.owner))) then raise exception 'That world is not available';end if;
-  if m.uid is not null and w.kind='friends' and w.owner<>u and i.id is null and not playground_private.live_friends(u,w.owner) then raise exception 'That world is not available';end if;
+  if m.uid is not null and w.kind='friends' and w.owner<>u and i.id is null and not m.invited and not playground_private.live_friends(u,w.owner) then raise exception 'That world is not available';end if;
   select * into p from playground_private.live_presence where uid=u for update;
-  if p.uid is not null and p.session_id<>sid and playground_private.live_present(p,t) and not coalesce((p_data->>'takeover')::boolean,false) then raise exception 'Already playing on another device';end if;
+  -- One place at a time: another device, or another tab, moves here only when asked to.
+  if p.uid is not null and (p.session_id<>sid or p.conn::text is distinct from p_data->>'conn') and playground_private.live_present(p,t) and not coalesce((p_data->>'takeover')::boolean,false) then raise exception 'Already playing in another tab or on another device';end if;
   if (select count(*) from playground_private.live_presence r where r.world=w.id and r.uid<>u and playground_private.live_present(r,t))>=w.cap then raise exception 'This world is full';end if;
   txt:=me.name;n:=1;
   while exists(select 1 from playground_private.live_members o where o.world=w.id and o.uid<>u and lower(o.name)=lower(txt)) loop n:=n+1;txt:=left(me.name,20)||' '||n;end loop;
-  insert into playground_private.live_members(world,uid,name) values(w.id,u,txt) on conflict(world,uid) do update set name=excluded.name,used_at=t returning * into m;
+  insert into playground_private.live_members(world,uid,name,invited) values(w.id,u,txt,i.id is not null) on conflict(world,uid) do update set name=excluded.name,used_at=t,invited=playground_private.live_members.invited or excluded.invited returning * into m;
   if i.id is not null then update playground_private.live_invites set state='accepted' where id=i.id;end if;
-  update playground_private.live_calls set state='ended',reason='left',changed_at=t where state<>'ended' and u in(caller,callee) and (world<>w.id or p.session_id is distinct from sid);
+  update playground_private.live_calls set state='ended',reason='left',changed_at=t where state<>'ended' and u in(caller,callee) 
+   and (world<>w.id or p.session_id is distinct from sid or p.conn::text is distinct from p_data->>'conn' or not coalesce((p_data->>'rejoin')::boolean,false));
   insert into playground_private.live_presence(uid,world,session_id,seen) values(u,w.id,sid,t)
-   on conflict(uid) do update set world=excluded.world,session_id=excluded.session_id,seen=excluded.seen,away=false,moved_at=null,travelled_at=null,voice='off',muted=false,act='idle',act_at=null;
+   on conflict(uid) do update set world=excluded.world,session_id=excluded.session_id,conn=case when coalesce((p_data->>'rejoin')::boolean,false) and playground_private.live_presence.session_id=excluded.session_id and playground_private.live_presence.conn::text=p_data->>'conn' then playground_private.live_presence.conn else excluded.conn end,seen=excluded.seen,place='menu',x=0,y=0,z=0,speed=0,away=false,moved_at=null,travelled_at=null,voice='off',muted=false,act='idle',act_at=null returning * into p;
   update playground_private.live_worlds set used_at=t where id=w.id;
   delete from playground_private.live_events where world=w.id and at<t-interval '10 minutes';
   select jsonb_build_object('stun',to_jsonb(e.stun),'turn',case when e.secret is null then '[]'::jsonb else to_jsonb(e.turn) end)||case when e.secret is null or cardinality(e.turn)=0 then '{}'::jsonb else
     (select jsonb_build_object('username',nm,'credential',encode(extensions.hmac(nm,e.secret,'sha1'),'base64')) from (select (extract(epoch from t)::bigint+e.ttl)||':'||m.alias_id as nm) y) end into ice from playground_private.live_ice e;
-  return jsonb_build_object('world',w.id,'id',m.alias_id,'name',m.name,'ice',coalesce(ice,'{"stun":[],"turn":[]}'::jsonb),'shared',playground_private.live_shared(w.id,u));
+  return jsonb_build_object('world',w.id,'id',m.alias_id,'conn',p.conn,'name',m.name,'ice',coalesce(ice,'{"stun":[],"turn":[]}'::jsonb),'shared',playground_private.live_shared(w.id,u));
  end if;
  if p_action='invite' and p_data ? 'contact' then
   select case when a=u then b else a end into other from playground_private.connect_contacts where id=(p_data->>'contact')::uuid and u in(a,b) and state='accepted';
@@ -250,7 +257,7 @@ begin
  -- ---- Inside a world: this account, this session, still a member ----
  select * into p from playground_private.live_presence where uid=u for update;t:=clock_timestamp();
  if p.uid is null then raise exception 'Join a world first';end if;
- if p.session_id<>sid then raise exception 'Moved to another device';end if;
+ if p.session_id<>sid or p.conn::text is distinct from p_data->>'conn' then raise exception 'Moved to another device';end if;
  if p_action='leave' then
   update playground_private.live_calls set state='ended',reason='left',changed_at=t where state<>'ended' and u in(caller,callee);
   delete from playground_private.live_presence where uid=u;return '{}'::jsonb;
@@ -323,7 +330,7 @@ begin
   if w.guided and w.owner is distinct from u then raise exception 'Only the host can do that';end if;
   if exists(select 1 from playground_private.live_members where world=w.id and uid=other and removed) then raise exception 'Traveller unavailable';end if;
   -- One open invitation at a time, and a refusal is respected for ten minutes. Quiet either way: no preference is revealed.
-  if (select allow_invites from playground_private.live_people where uid=other) and not exists(select 1 from playground_private.live_invites where sender=u and target=other and ((state='open' and created_at>t-interval '1 minute') or (state='declined' and created_at>t-interval '10 minutes'))) then
+  if coalesce((select allow_invites from playground_private.live_people where uid=other),true) and not exists(select 1 from playground_private.live_invites where sender=u and target=other and ((state='open' and created_at>t-interval '1 minute') or (state='declined' and created_at>t-interval '10 minutes'))) then
    update playground_private.live_invites set state='declined' where sender=u and target=other and state='open';
    insert into playground_private.live_invites(world,sender,target) values(w.id,u,other);
   end if;
@@ -410,7 +417,7 @@ begin
  -- ---- What this traveller sees now ----
  since:=greatest(0,coalesce((p_data->>'since')::bigint,0));full_list:=coalesce((p_data->>'full')::boolean,true);
  select coalesce(jsonb_agg(jsonb_build_object('id',o.alias_id,'name',o.name,'host',o.uid is not distinct from w.owner,'place',r.place,'x',round(r.x::numeric,2),'y',round(r.y::numeric,2),'z',round(r.z::numeric,2),'yaw',round(r.yaw::numeric,3),'speed',round(r.speed::numeric,1),
-   'act',r.act,'look',r.look,'voice',case when bc.id is not null then 'call' else r.voice end,'muted',r.muted,'state',case when r.away then 'away' when r.seen<t-interval '4 seconds' then 'reconnecting' else 'online' end,'at',round(extract(epoch from r.moved_at)*1000),
+   'act',r.act,'look',r.look,'voice',case when bc.id is not null then 'call' else r.voice end,'muted',r.muted,'state',case when r.away then 'away' when r.seen<t-interval '4 seconds' then 'reconnecting' else 'online' end,'at',round(extract(epoch from coalesce(r.moved_at,r.seen))*1000),
    'friend',playground_private.live_friends(u,r.uid)) order by o.alias_id),'[]') into peers
   from playground_private.live_presence r join playground_private.live_members o on o.world=r.world and o.uid=r.uid left join lateral (select lc.id from playground_private.live_calls lc where lc.state='active' and r.uid in(lc.caller,lc.callee) limit 1) bc on true
   where r.world=p.world and r.uid<>u and not o.removed and playground_private.live_present(r,t) and not playground_private.social_blocked(u,r.uid) and (full_list or playground_private.live_near(p,r,250));
