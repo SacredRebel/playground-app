@@ -28,7 +28,7 @@ It recomputes the fingerprint, checks the issuer's signature, reads the network'
 | Public Solana devnet transaction | **Not done yet.** Needs test SOL a person must request ([owner steps](OWNER-STEPS.md)) |
 | Phantom, Solflare or Backpack on a real device | **Not tested.** The tests use a test wallet behind the same Wallet Standard interface |
 | Live site | **Not deployed.** Waits for Paul's review |
-| Tokens, payments, mainnet | Off, on purpose. XP never becomes a token |
+| Tokens, payments, mainnet | Not used by this product. XP never becomes a token. A LEMU mint made before the sprint exists on mainnet; see [baseline](BASELINE.md) |
 | Users and revenue | None claimed |
 
 More: [what existed before the sprint](BASELINE.md) · [how it works](ARCHITECTURE.md) · [evidence for each mission](EVIDENCE.md)
