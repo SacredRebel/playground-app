@@ -5,6 +5,9 @@ import {SheetHeader,SheetTitle,SheetDescription} from '../components/ui/sheet';
 import {FloatingCard} from '../components/kit/FloatingCard';
 import {Button} from '../components/ui/button';
 import {useNodeCatalog} from '../hooks/useNodes';
+import {usePlayerCard} from '../hooks/usePlayerCard';
+import {withCard} from '../character/card';
+import {PRIVATE_SOURCE} from '../data/communities';
 import {LemuriaJoin} from '../components/community/LemuriaJoin';
 import {LEMURIA_ID} from '../lib/playground/lemuria-membership';
 import {useEffect,useState} from 'react';
@@ -24,12 +27,11 @@ function useNarrow(){const q='(max-width: 639px)';const [n,setN]=useState(()=>ty
 
 const SOFT='rounded-2xl border border-[color-mix(in_srgb,var(--pg-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--pg-text)_5%,transparent)] p-3';
 // Private until Paul decides: show this source as text, never as a link that 404s.
-const PRIVATE_SOURCE='https://github.com/SacredRebel/EcoVillage-map';
 
 function Sigil(){return <svg viewBox="0 0 100 100" className="h-14 w-14 shrink-0 text-[var(--pg-accent)]" aria-hidden fill="none" stroke="currentColor"><circle cx="50" cy="50" r="46" strokeWidth="2"/><circle cx="50" cy="50" r="38" strokeWidth="1" opacity=".7"/>{[0,1,2,3,4,5].map(i=><circle key={i} cx={50+12*Math.cos(i*Math.PI/3)} cy={50+12*Math.sin(i*Math.PI/3)} r="12" strokeWidth="1.2"/>)}<circle cx="50" cy="50" r="12" strokeWidth="1.2"/><circle cx="50" cy="50" r="3" fill="currentColor"/></svg>}
 
 export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
- const {nodes,status}=useNodeCatalog();const navigate=useNavigate();const narrow=useNarrow();const node=nodes.find(n=>n.id===id);
+ const {nodes,status}=useNodeCatalog();const navigate=useNavigate();const player=usePlayerCard();const narrow=useNarrow();const node=nodes.find(n=>n.id===id);
  const parent=node?.parent?nodes.find(n=>n.id===node.parent):undefined;
  const places=nodes.filter(n=>n.parent===id&&!n.online);
  const registry=Boolean(node&&(node.parent||places.length||node.worldsUrl));
@@ -56,8 +58,11 @@ export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
    {node.status==='proposal'&&<p className={SOFT+' text-sm'}>Proposal only. No private land access or on-site missions authorized.</p>}
    <MembersGate member={member} joinPrompt={join}>
    {worldFor(node.id)&&<Button asChild className="w-full"><Link onClick={onClose} to="/enter/lemuria"><span aria-hidden><Glyph e="🌎"/></span>Enter Lemuria Worlds</Link></Button>}
-   {node.mapUrl&&<div><Button asChild variant="outline" className="w-full"><a href={node.mapUrl} target="_blank" rel="noreferrer"><MapPin className="h-4 w-4" aria-hidden/>Walk the Black Mountain map</a></Button><p className="mt-1 text-center text-xs text-muted-foreground">Real ground, concept buildings.</p></div>}
-   {node.worldsUrl&&<Button asChild variant="outline" className="w-full"><a href={node.worldsUrl} target="_blank" rel="noreferrer"><Globe2 className="h-4 w-4" aria-hidden/>Open {node.name} Worlds in a new tab</a></Button>}
+   {(node.mapUrl||node.worldsUrl)&&<div className="text-center"><p className="flex flex-wrap justify-center gap-x-4 text-sm">
+    {node.mapUrl&&<a className="inline-flex min-h-11 items-center gap-1.5 underline" href={withCard(node.mapUrl,player.card)} target="_blank" rel="noreferrer"><MapPin className="h-4 w-4" aria-hidden/>Walk the Black Mountain map</a>}
+    {node.worldsUrl&&<a className="inline-flex min-h-11 items-center gap-1.5 underline" href={withCard(node.worldsUrl,player.card)} target="_blank" rel="noreferrer"><Globe2 className="h-4 w-4" aria-hidden/>Open {node.name} Worlds in a new tab</a>}</p>
+    {node.mapUrl&&<p className="text-xs text-muted-foreground">Real ground, concept buildings.</p>}
+    <p className="text-xs text-muted-foreground">These open in a new tab with your character.{worldFor(node.id)&&node.mapUrl?' Inside Enter, the map is the Map button in the Playground bar.':''}</p></div>}
    {id==='lemuria'&&<section className="space-y-2"><h3 className="font-semibold">Lemuria's seven worlds</h3><WorldCards compact/></section>}
    {registry||node.online?<Button asChild variant="outline" className="w-full"><Link onClick={onClose} to="/missions"><Target className="h-4 w-4" aria-hidden/>Missions</Link></Button>
     :<Button asChild className="w-full"><Link onClick={onClose} to={'/missions?region='+encodeURIComponent(node.region)}>Discover regional missions</Link></Button>}

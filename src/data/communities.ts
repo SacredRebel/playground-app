@@ -78,6 +78,10 @@ export const lemuriaWorlds: World[] = [
   { id: 'future-earth', name: 'Future Earth', line: 'Concept community network and renewable infrastructure', path: '/worlds/future-earth', emoji: '🌍' },
 ];
 export const worldUrl = (w: World) => LEMURIA_WORLDS_URL + w.path;
+// The same world framed inside Playground, so the character card goes with it.
+export const worldEnterPath = (w: World) => '/enter/lemuria?world=' + w.id;
+// The EcoVillage-map repository is private: credit it in words; a link would 404 for guests.
+export const PRIVATE_SOURCE = 'https://github.com/SacredRebel/EcoVillage-map';
 // A community's own worlds (only Lemuria has worlds so far).
 export const worldsOf = (id: string): World[] => (id === 'lemuria' ? lemuriaWorlds : []);
 // Explore's kinds: place-based (it stands on its real place), online (it floats), worlds (it has or is a world).

@@ -1,36 +1,32 @@
 // A community's world, full screen inside Playground, with the Playground bar on top (C-03 builds on this).
 import {useEffect,useRef,useState} from 'react';
-import {Link,useNavigate,useParams} from 'react-router-dom';
-import {useHumanAvatar} from '../character';
-import {characterCard,withCard} from '../character/card';
+import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
+import {withCard,type CharacterCard} from '../character/card';
 import {EmptyState,Page} from '../components/kit/Page';
 import {PlaygroundPhone,type PhoneApp} from '../components/phone/PlaygroundPhone';
 import {Glyph} from '../components/theme/Glyph';
 import {useIdentity} from '../contexts/IdentityContext';
-import {useHigherSelf} from '../hooks/useHigherSelf';
-import {usePortableCard} from '../hooks/usePortableCard';
+import {usePlayerCard} from '../hooks/usePlayerCard';
 import {backend} from '../lib/playground/client';
 import {FINANCE_PAGES} from '../lib/flags';
 import {worldFor,WORLD_INPUT_PROTOCOL,acceptsWorldInputAck,type WorldInputRequest} from '../lib/playground/worlds';
-import {communityRegistry} from '../data/communities';
+import {communityRegistry,lemuriaWorlds,worldUrl} from '../data/communities';
 import {useMyCommunities} from '../hooks/useCommunityParticipation';
 import {LEMURIA_ID,LEMURIA_JOIN_PATH} from '../lib/playground/lemuria-membership';
 
 export default function EnterWorld(){
  const {communityId=''}=useParams();const {session,loading}=useIdentity();
- const world=worldFor(communityId);
+ const [params]=useSearchParams();const world=worldFor(communityId);
+ // One of Lemuria's own worlds, by an id this repository lists; anything else opens the portal.
+ const inner=world?.id==='lemuria'?lemuriaWorlds.find(w=>w.id===params.get('world')):undefined;
  if(!world)return <Page eyebrow="Worlds" title="No world to walk into" purpose="This community has not opened a world yet." emoji="🌎"><EmptyState emoji="🌎" title="Nothing to enter here"><Link className="underline" to="/explore">Explore communities</Link></EmptyState></Page>;
  // Wait for the account before building the card, so the world loads once, with the right colours.
  if(backend&&loading)return <p role="status" className="grid min-h-[100dvh] place-items-center">Opening your world…</p>;
- return <World key={(session?.user.id??'guest')+world.id} {...world}/>;
+ return <World key={(session?.user.id??'guest')+world.id+(inner?.id??'')} id={world.id} name={inner?.name??world.name} url={inner?worldUrl(inner):world.url}/>;
 }
 
 function World({id,name,url}:{id:string;name:string;url:string}){
- const {body}=useHumanAvatar();const {value,loading,signedIn,accountCharacter}=useHigherSelf();const navigate=useNavigate();
- // With consent, the world gets the account's own card (server-built, owner-only); otherwise this device's card.
- const wantsAccountCard=signedIn&&accountCharacter.consent&&accountCharacter.state==='available';
- const accountCard=usePortableCard(!loading&&wantsAccountCard);
- const cardReady=!loading&&(!wantsAccountCard||accountCard.done);
+ const navigate=useNavigate();const player=usePlayerCard();
  const [phone,setPhone]=useState<PhoneApp|null>(null);
  // The community's map (Lemuria: the Black Mountain twin), shown in place of the world; the world pauses meanwhile.
  const mapUrl=communityRegistry.find(n=>n.id===id)?.mapUrl;
@@ -39,10 +35,12 @@ function World({id,name,url}:{id:string;name:string;url:string}){
  const offerJoin=id===LEMURIA_ID&&!memberships.loading&&!memberships.data.some(m=>m.id===LEMURIA_ID);
  // Pin the entry card for this visit; account changes remount World via the parent key.
  // Opening a phone or changing account preferences must not reload the running scene.
- const entrySrc=useRef<string|null>(null);
- if(cardReady&&!entrySrc.current)entrySrc.current=withCard(url,accountCard.card??characterCard({body,look:value}));
- const src=entrySrc.current??url;
- const ready=entrySrc.current!==null;
+ // The map gets the same pinned card as the world, so the body is the same in both.
+ const entry=useRef<{card:CharacterCard;fromAccount:boolean}|null>(null);
+ if(player.ready&&!entry.current)entry.current={card:player.card,fromAccount:player.fromAccount};
+ const src=entry.current?withCard(url,entry.current.card):url;
+ const mapSrc=mapUrl&&entry.current?withCard(mapUrl,entry.current.card):mapUrl;
+ const ready=entry.current!==null;
  const frame=useRef<HTMLIFrameElement>(null);
  const paused=phone!==null||view==='map';
  const desired=useRef(paused);desired.current=paused;
@@ -90,12 +88,12 @@ function World({id,name,url}:{id:string;name:string;url:string}){
    <button type="button" className={item} onClick={()=>navigate('/node/'+id)}>{label('🚪','Leave')}</button>
   </nav>
   {/* Browsers do not tell a page that a frame was refused, so the way out is always on screen. */}
-  <p className="text-center text-xs text-muted-foreground">{entrySrc.current&&accountCard.card?'Your account character came with you; your name and account stay in Playground.':'Character body handoff is a preview; sign-in and full appearance are separate.'} World not showing? <a className="inline-flex min-h-11 items-center underline" href={src} target="_blank" rel="noreferrer">Open {title} in a new tab</a>{view==='map'&&mapUrl&&<> · Map not showing? <a className="inline-flex min-h-11 items-center underline" href={mapUrl} target="_blank" rel="noreferrer">Open the Black Mountain map in a new tab</a></>}</p>
+  <p className="text-center text-xs text-muted-foreground">{entry.current?.fromAccount?'Your account character came with you; your name and account stay in Playground.':'Character body handoff is a preview; sign-in and full appearance are separate.'} World not showing? <a className="inline-flex min-h-11 items-center underline" href={src} target="_blank" rel="noreferrer">Open {title} in a new tab</a>{view==='map'&&mapUrl&&<> · Map not showing? <a className="inline-flex min-h-11 items-center underline" href={mapSrc} target="_blank" rel="noreferrer">Open the Black Mountain map in a new tab</a></>}</p>
   {offerJoin&&<p className="text-center text-xs text-muted-foreground">You are not a Lemuria member yet. Membership is online only, with no land access. <Link className="inline-flex min-h-11 items-center underline" to={LEMURIA_JOIN_PATH}>Join Lemuria</Link></p>}
   {!ready?<p role="status" className="grid flex-1 place-items-center">Opening your world…</p>
    :<iframe ref={frame} title={title} src={src} tabIndex={phone===null?0:-1} aria-hidden={phone!==null} className={'min-h-0 w-full flex-1 border-0 '+(phone!==null?'pointer-events-none ':'')+(view==='map'?'hidden':'')} referrerPolicy="no-referrer" allow="fullscreen"
      sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"/>}
-  {mapUrl&&mapOpened&&<iframe title="Black Mountain map" src={mapUrl} className={'min-h-0 w-full flex-1 border-0 '+(view==='map'?'':'hidden')} referrerPolicy="no-referrer" allow="fullscreen" loading="lazy"
+  {mapUrl&&mapOpened&&<iframe title="Black Mountain map" src={mapSrc} className={'min-h-0 w-full flex-1 border-0 '+(view==='map'?'':'hidden')} referrerPolicy="no-referrer" allow="fullscreen" loading="lazy"
    sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"/>}
   <PlaygroundPhone app={phone} onApp={setPhone} inWorld worldInputNotice={inputStatus==='paused'?'Game confirmed movement is paused.':inputStatus==='unconfirmed'?'The game has not confirmed movement pause. Phone controls are available, but pause is unverified.':'Waiting for the game to confirm movement pause…'}/>
  </main>;

@@ -14,7 +14,7 @@ import {useNodeCatalog, type Node} from '../hooks/useNodes';
 import {useIdentity} from '../contexts/IdentityContext';
 import {useModal} from '../contexts/ModalContext';
 import {backend} from '../lib/playground/client';
-import {isKind, worldsOf, worldUrl, type Kind} from '../data/communities';
+import {isKind, worldsOf, worldEnterPath, PRIVATE_SOURCE, type Kind} from '../data/communities';
 import {mapPoint, presetFor, type View} from '../lib/playground/explore';
 
 // Explore: every community and world in one page (it merges Explore Worlds, Communities and the Community portal).
@@ -106,9 +106,11 @@ function CommunityCard({n, open}: {n: Node; open(id: string): void}) {
     {n.mission && <p>{n.mission}</p>}
     {worlds.length > 0 && <div className="space-y-1">
       <p className="text-sm font-medium">Its worlds</p>
-      <ul className="flex flex-wrap gap-1.5">{worlds.map(w => <li key={w.id}><a href={worldUrl(w)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full border px-3 text-sm hover:border-primary">{w.name}</a></li>)}</ul>
+      <ul className="flex flex-wrap gap-1.5">{worlds.map(w => <li key={w.id}><Link to={worldEnterPath(w)} className="inline-flex min-h-11 items-center rounded-full border px-3 text-sm hover:border-primary">{w.name}</Link></li>)}</ul>
     </div>}
-    {n.source_url && <a className="underline" href={n.source_url} target="_blank" rel="noreferrer">Review public source</a>}
+    {n.source_url && (n.source_url.startsWith(PRIVATE_SOURCE)
+      ? <p className="text-sm text-muted-foreground">{n.attribution ?? 'Source: EcoVillage-map by Sacred Rebel, Apache-2.0'} (repository not public yet)</p>
+      : <a className="underline" href={n.source_url} target="_blank" rel="noreferrer">Review public source</a>)}
     {n.url && (n.url.startsWith('/') ? <Link className="underline" to={n.url}>Explore portal</Link> : <a className="underline" href={n.url} target="_blank" rel="noreferrer">Explore website</a>)}
     {n.status === 'proposal' && <p className="text-sm">No site access authorized.</p>}
     {!n.online && <Link className="underline" to={'/missions?region=' + encodeURIComponent(n.region)}>Regional missions (not site access)</Link>}
