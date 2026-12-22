@@ -1,8 +1,9 @@
 // Throwaway keys and transactions for tests. Written separately from the app's own builder on purpose.
-import {generateKeyPairSync,sign} from 'node:crypto';
+import {createPrivateKey,createPublicKey,generateKeyPairSync,sign} from 'node:crypto';
 import {encode58,decode58} from '../../supabase/functions/_shared/contribution-receipt.mjs';
 const MEMO='MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',sleep=ms=>new Promise(r=>setTimeout(r,ms));
-export function newWallet(){const k=generateKeyPairSync('ed25519');return {address:encode58(k.publicKey.export({type:'spki',format:'der'}).subarray(-32)),sign:b=>sign(null,Buffer.from(b),k.privateKey)}}
+// Pass a base64 PKCS#8 key only for a devnet test wallet that has never held anything of value.
+export function newWallet(pkcs8){const key=pkcs8?createPrivateKey({key:Buffer.from(pkcs8,'base64'),type:'pkcs8',format:'der'}):generateKeyPairSync('ed25519').privateKey;return {address:encode58(createPublicKey(key).export({type:'spki',format:'der'}).subarray(-32)),sign:b=>sign(null,Buffer.from(b),key),secret:()=>key.export({type:'pkcs8',format:'der'}).toString('base64')}}
 export async function rpc(url,method,params=[]){
  const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
  const j=await r.json().catch(()=>({error:{message:'HTTP '+r.status}}));if(j.error)throw Error(method+': '+j.error.message);return j.result;

@@ -9,7 +9,8 @@ import {newWallet,fund,rpc} from './lib/solana-test.mjs';
 const url=process.env.API_URL,app='http://127.0.0.1:8080',chain=process.env.SOLANA_TEST_RPC,network=process.env.PLAYGROUND_RECEIPT_NETWORK,out='artifacts/eternal/';
 assert.equal(url,'http://127.0.0.1:54321','disposable only');assert.ok(['devnet','localnet'].includes(network));mkdirSync(out,{recursive:true});
 const where=network==='devnet'?'Solana devnet':'a local Solana test validator',opts={auth:{persistSession:false,autoRefreshToken:false}},service=createClient(url,process.env.SERVICE_ROLE_KEY,opts),check=r=>{if(r.error)throw Error(r.error.message);return r.data};
-const wallet=newWallet();await fund(chain,wallet.address,network==='devnet'?1e7:1e9);console.log('Test wallet funded with test SOL on '+network);
+const wallet=newWallet(network==='devnet'?process.env.ETERNAL_DEVNET_KEY:undefined);
+if(network==='localnet')await fund(chain,wallet.address,1e9);else assert.ok(process.env.ETERNAL_DEVNET_KEY&&(await rpc(chain,'getBalance',[wallet.address])).value>=5000,'The devnet test wallet '+wallet.address+' needs test SOL from https://faucet.solana.com');
 async function account(name,role){const email=name+'-'+crypto.randomUUID().slice(0,6)+'@example.com',u=check(await service.auth.admin.createUser({email,email_confirm:true})).user;if(role)check(await service.from('roles').insert({user_id:u.id,role}));return {id:u.id,email}}
 const member=await account('member'),steward=await account('steward','steward'),admin=await account('admin','admin'),mission='technology-01';
 const a=createClient(url,process.env.ANON_KEY,opts);check(await a.auth.verifyOtp({type:'email',token_hash:check(await service.auth.admin.generateLink({type:'magiclink',email:admin.email})).properties.hashed_token}));

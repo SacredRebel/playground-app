@@ -1,6 +1,8 @@
 name: Eternal receipts
 # Contribution receipts against a real local validator and, separately, public Solana devnet (test SOL only).
-# Deploys nothing and uses no repository secret. The issuer key is made for the run and thrown away.
+# Deploys nothing. The issuer key is made for the run and thrown away.
+# Devnet needs test SOL that only a person can request, so that leg runs once the owner sets the variable
+# ETERNAL_DEVNET=on and the secret ETERNAL_DEVNET_KEY (see docs/eternal/OWNER-STEPS.md). Until then it is absent, not green.
 on:
   push:
     branches: ['eternal/sprint']
@@ -14,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        network: [localnet, devnet]
+        network: ${{ fromJSON(vars.ETERNAL_DEVNET == 'on' && '["localnet","devnet"]' || '["localnet"]') }}
     env:
       PLAYGROUND_RECEIPT_NETWORK: ${{ matrix.network }}
       SOLANA_TEST_RPC: ${{ matrix.network == 'localnet' && 'http://127.0.0.1:8899' || 'https://api.devnet.solana.com' }}
@@ -37,9 +39,12 @@ jobs:
         run: |
           curl -sSfL https://github.com/anza-xyz/agave/releases/download/v4.4.2/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C /tmp
           /tmp/solana-release/bin/solana-test-validator --version
-          /tmp/solana-release/bin/solana-test-validator --ledger /tmp/ledger --bind-address 0.0.0.0 --quiet >/tmp/validator.log 2>&1 &
+          /tmp/solana-release/bin/solana-test-validator --ledger /tmp/ledger --quiet >/tmp/validator.log 2>&1 &
+          # The edge function runs in Docker, so give the Docker bridge a door to the validator.
+          sudo apt-get install -y socat >/dev/null
+          socat TCP-LISTEN:8899,bind=172.17.0.1,fork,reuseaddr TCP:127.0.0.1:8899 >/dev/null 2>&1 &
           for i in {1..60}; do curl -fsS -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' http://127.0.0.1:8899 2>/dev/null | grep -q '"ok"' && exit 0; sleep 1; done
-          tail -30 /tmp/validator.log; exit 1
+          tail -5 /tmp/validator.log; tail -40 /tmp/ledger/validator.log; curl -sS -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' http://127.0.0.1:8899; exit 1
       - name: Start disposable Supabase with a throwaway issuer key
         run: |
           KEY=$(node -e "console.log(require('crypto').generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'der'}).toString('base64'))")
@@ -52,6 +57,8 @@ jobs:
         if: matrix.network == 'localnet'
         run: set -a; source /tmp/local.env; set +a; node scripts/test-local-contribution-receipts.mjs || { docker logs supabase_edge_runtime_playground-app 2>&1 | tail -20; exit 1; }
       - name: Film the journey
+        env:
+          ETERNAL_DEVNET_KEY: ${{ matrix.network == 'devnet' && secrets.ETERNAL_DEVNET_KEY || '' }}
         run: |
           set -a; source /tmp/local.env; set +a
           test "$PLAYGROUND_RECEIPT_NETWORK" = localnet && export VITE_SOLANA_LOCAL_RPC=http://127.0.0.1:8899
@@ -84,7 +91,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           git clone --quiet --depth 1 --branch eternal/evidence "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" out 2>/dev/null || { git init --quiet out && git -C out checkout --quiet -b eternal/evidence && git -C out remote add origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"; }
-          D="out/runs/$(date -u +%F)-$GITHUB_RUN_ID"; mkdir -p "$D"; cp -r new/. "$D/"
+          D="out/runs/$(date -u +%F)-$GITHUB_RUN_ID"; mkdir -p "$D"; if test -d new; then cp -r new/. "$D/"; fi
           printf '# Eternal evidence\n\nWritten by the `Eternal receipts` workflow. One folder per run: film, screenshots, proof file and chain record.\n`localnet` is a real validator on the test machine. `devnet` is the public Solana test network.\nA folder with `failed.png` is a failed run and is kept on purpose.\n' > out/README.md
           printf 'run %s\ncommit %s\nresult %s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" "${{ needs.receipts.result }}" > "$D/RUN.txt"
           cd out && git add -A && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit --quiet -m "Eternal evidence: run $GITHUB_RUN_ID" && git push --quiet origin eternal/evidence
