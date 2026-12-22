@@ -58,7 +58,7 @@ export function FloatingCard({narrow, onClose, className = '', style, children}:
           className={'pg-themed fixed z-[110] flex flex-col overflow-hidden p-0 outline-none ' + (narrow ? 'inset-x-0 bottom-0 rounded-t-[2rem] ' : 'w-[min(94vw,460px)] rounded-[2rem] ') + className}
           style={{...style, ...place}}>
           <div data-drag data-grip role="button" tabIndex={0} onKeyDown={keys} aria-label={narrow ? 'Drag to open or fold the card (arrow keys too)' : 'Drag to move the card (arrow keys too)'}
-            className={'flex h-8 shrink-0 touch-none items-center justify-center ' + (narrow ? 'cursor-ns-resize' : 'cursor-grab active:cursor-grabbing')}>
+            className={'flex h-11 shrink-0 touch-none items-center justify-center ' + (narrow ? 'cursor-ns-resize' : 'cursor-grab active:cursor-grabbing')}>
             <span className="h-1.5 w-12 rounded-full bg-[color-mix(in_srgb,var(--pg-text)_28%,transparent)]" aria-hidden />
           </div>
           <Dialog.Close aria-label="Close" className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full opacity-80 transition hover:opacity-100">

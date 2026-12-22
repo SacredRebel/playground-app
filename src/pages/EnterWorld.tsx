@@ -28,6 +28,7 @@ export default function EnterWorld(){
 function World({id,name,url}:{id:string;name:string;url:string}){
  const navigate=useNavigate();const player=usePlayerCard();
  const [phone,setPhone]=useState<PhoneApp|null>(null);
+ const [notesOpen,setNotesOpen]=useState(()=>typeof window==='undefined'||window.matchMedia('(min-width: 640px)').matches);
  // The community's map (Lemuria: the Black Mountain twin), shown in place of the world; the world pauses meanwhile.
  const mapUrl=communityRegistry.find(n=>n.id===id)?.mapUrl;
  const [view,setView]=useState<'world'|'map'>('world');const [mapOpened,setMapOpened]=useState(false);
@@ -87,9 +88,12 @@ function World({id,name,url}:{id:string;name:string;url:string}){
    {mapUrl&&<button type="button" className={item} aria-pressed={view==='map'} onClick={()=>{setMapOpened(true);setView(view==='map'?'world':'map')}}>{view==='map'?label('🌍','World'):label('🗺️','Map')}</button>}
    <button type="button" className={item} onClick={()=>navigate('/node/'+id)}>{label('🚪','Leave')}</button>
   </nav>
-  {/* Browsers do not tell a page that a frame was refused, so the way out is always on screen. */}
-  <p className="text-center text-xs text-muted-foreground">{entry.current?.fromAccount?'Your account character came with you; your name and account stay in Playground.':'Character body handoff is a preview; sign-in and full appearance are separate.'} World not showing? <a className="inline-flex min-h-11 items-center underline" href={src} target="_blank" rel="noreferrer">Open {title} in a new tab</a>{view==='map'&&mapUrl&&<> · Map not showing? <a className="inline-flex min-h-11 items-center underline" href={mapSrc} target="_blank" rel="noreferrer">Open the Black Mountain map in a new tab</a></>}</p>
-  {offerJoin&&<p className="text-center text-xs text-muted-foreground">You are not a Lemuria member yet. Membership is online only, with no land access. <Link className="inline-flex min-h-11 items-center underline" to={LEMURIA_JOIN_PATH}>Join Lemuria</Link></p>}
+  {/* Browsers do not tell a page that a frame was refused: Leave is always on screen; on a phone the new-tab links fold behind Help and links. */}
+  <details open={notesOpen} onToggle={e=>setNotesOpen(e.currentTarget.open)} className="px-2 text-center text-sm text-muted-foreground sm:text-xs">
+   <summary className="flex min-h-11 cursor-pointer items-center justify-center sm:hidden">Help and links{offerJoin?' · Join Lemuria':''}</summary>
+  <p>{entry.current?.fromAccount?'Your account character came with you; your name and account stay in Playground.':'Character body handoff is a preview; sign-in and full appearance are separate.'} World not showing? <a className="inline-flex min-h-11 items-center underline" href={src} target="_blank" rel="noreferrer">Open {title} in a new tab</a>{view==='map'&&mapUrl&&<> · Map not showing? <a className="inline-flex min-h-11 items-center underline" href={mapSrc} target="_blank" rel="noreferrer">Open the Black Mountain map in a new tab</a></>}</p>
+  {offerJoin&&<p>You are not a Lemuria member yet. Membership is online only, with no land access. <Link className="inline-flex min-h-11 items-center underline" to={LEMURIA_JOIN_PATH}>Join Lemuria</Link></p>}
+  </details>
   {!ready?<p role="status" className="grid flex-1 place-items-center">Opening your world…</p>
    :<iframe ref={frame} title={title} src={src} tabIndex={phone===null?0:-1} aria-hidden={phone!==null} className={'min-h-0 w-full flex-1 border-0 '+(phone!==null?'pointer-events-none ':'')+(view==='map'?'hidden':'')} referrerPolicy="no-referrer" allow="fullscreen"
      sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"/>}
