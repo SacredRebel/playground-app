@@ -59,6 +59,16 @@ try {
         await page.goto('http://127.0.0.1:4173/enter/lemuria');
         await frame.waitFor();
       }
+      if(label==='home'){
+        // First open on a device: the onboarding covers the globe. It can be left at once, and does not come back.
+        const welcome=page.getByRole('dialog',{name:'Welcome to Playground'});await welcome.waitFor();
+        await page.screenshot({path:'artifacts/phase1/'+name+'-onboarding.png'});
+        await welcome.getByRole('button',{name:'Skip',exact:true}).or(welcome.getByRole('button',{name:'Continue as guest',exact:true})).first().click();
+        await welcome.waitFor({state:'detached'});
+        await page.reload({waitUntil:'domcontentloaded'});await page.locator('canvas').first().waitFor({state:'visible',timeout:30000});
+        assert.equal(await welcome.count(),0,'the onboarding is shown once per device');
+        console.log('PASS first-open onboarding: shown, skipped, not repeated',name);
+      }
       if (label==='home') { await page.locator('canvas').first().waitFor({state:'visible',timeout:30000}); await page.waitForTimeout(1500);// Round 4.1 frame: from 640 px up the rail is the menu (the globe's menu button is phone-only).
 const phone=viewport.width<640;if(phone)await page.getByRole('button',{name:'Open menu'}).click();const menu=phone?page.getByRole('navigation',{name:'Primary destinations'}):page.getByRole('complementary',{name:'Playground'}).getByRole('navigation',{name:'Places'});await menu.waitFor();if(await menu.getByRole('link').count()>8)throw Error('Too many primary destinations');if(await menu.getByRole('link',{name:/Steward/}).count())throw Error('Steward leaked to guest menu');if(phone)await page.keyboard.press('Escape');await page.goto('http://127.0.0.1:4173/node/lemuria',{waitUntil:'domcontentloaded'});await page.getByRole('heading',{name:'Lemuria',exact:true}).first().waitFor();assert.equal(await page.getByRole('link',{name:'Enter Lemuria Worlds',exact:true}).getAttribute('href'),'/enter/lemuria');await page.keyboard.press('Escape');const perf=await page.evaluate(async()=>{const times=[];let last=performance.now();return await new Promise(resolve=>{const tick=(now)=>{times.push(now-last);last=now;if(times.length<90)requestAnimationFrame(tick);else{times.sort((a,b)=>a-b);resolve({frames:times.length,p50Ms:times[45],p95Ms:times[85],heapBytes:performance.memory?.usedJSHeapSize??null})}};requestAnimationFrame(tick)})});console.log('Globe synthetic viewport performance',name,JSON.stringify(perf)); }
       if(label==='connect'){await page.getByRole('heading',{name:'Connect',exact:true}).first().waitFor();await page.getByRole('heading',{name:'Private communication beta'}).first().waitFor();assert.equal(await page.getByLabel('Private message').count(),0);}
