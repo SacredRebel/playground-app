@@ -27,6 +27,9 @@ export default function Create() {
   return (
     <Page emoji="🛠️" eyebrow="Studio · Create & Connect · Make and link" title="Tools" purpose="Build worlds and plans here. Social and content integrations are planned for the v2 backend; nothing here is connected yet.">
       {/* The one thing here: the four studio tools that work today. Everything still planned is folded below. */}
+      <section aria-labelledby="also-studio" className="space-y-3">
+      <h2 id="also-studio" className="text-lg font-semibold">Also in Studio</h2>
+      <p className="text-sm text-muted-foreground">These also have their own tabs in the Studio row above.</p>
       <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {makers.map(m => (
           <li key={m.to}><Link to={m.to} className="flex min-h-11 h-full flex-col gap-2 rounded-3xl border bg-card p-4 sm:gap-3 sm:p-6 transition hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
@@ -35,6 +38,7 @@ export default function Create() {
           </Link></li>
         ))}
       </ul>
+      </section>
 
       <Fold id="planned" emoji="🗓️" title="Planned" summary="Social platforms, Oomph, the content studio and the creator tools. None of them are connected yet." count={socialPlatforms.length + 1 + studioTools.length + toolCount} open={hash === '#tools' || hash === '#planned'}>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

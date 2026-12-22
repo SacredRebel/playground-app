@@ -86,8 +86,12 @@ function ListView({nodes, kind, status, open}: {nodes: Node[]; kind: Kind; statu
         <p>Verified = reviewed public provenance and consent. Concept = digital or design idea. Proposal = planned place, not operating. Demo = illustrative. Regional pins never represent a person's location. Online communities have no place: they float above the globe.</p>
       </div></Fold>
       {nodes.length === 0 ? <EmptyState emoji="🔎" title="No community matches">Try another kind or word.</EmptyState> : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{nodes.map(n => <CommunityCard key={n.id} n={n} open={open} />)}</div>
-      )}
+        <>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{nodes.slice(0, 6).map(n => <CommunityCard key={n.id} n={n} open={open} />)}</div>
+        {nodes.length > 6 && <Fold emoji="➕" title="More communities" summary="The rest of the list." count={nodes.length - 6}>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{nodes.slice(6).map(n => <CommunityCard key={n.id} n={n} open={open} />)}</div>
+        </Fold>}
+      </>)}
     </section>
     {kind === 'worlds' && <WorldsDirectory />}
     <Fold emoji="📍" title="Regional verified mission activity" summary="Verified contributions by region, once ten people in a region have opted in." count={regions.length}>

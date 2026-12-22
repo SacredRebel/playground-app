@@ -3,6 +3,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts';
 import {Page, EmptyState} from '../components/kit/Page';
+import {EarlierIdeas} from '../components/kit/EarlierIdeas';
 import {Section, Row} from '../components/wallet/Section';
 import {assets, loadAlerts, saveAlerts, series, lastPrice, triggered, type Alert} from '../components/wallet/simulator';
 import {Button} from '../components/ui/button';
@@ -35,6 +36,13 @@ export default function Invest() {
     <Page emoji="📈" eyebrow="Trading simulator · under your wallet · practice only" title="Practice trading" purpose="Made-up prices and a made-up portfolio. No market, exchange, orders or real funds.">
       <p role="note" className="rounded-3xl border border-dashed border-primary/70 p-4">Demo Data · deterministic practice numbers. Nothing here is a real price, holding or trade, and trading stays disabled.</p>
       {hits.length > 0 && <p role="alert" className="rounded-3xl border bg-card p-4">🔔 Simulated alert: {hits.map(a => `${a.symbol} is ${a.direction} ${money(a.price)}`).join(' · ')}</p>}
+      <Section emoji="🧮" title="Test budget check" hint="Simulated funded budget: 1,000 base units · reserved: 200 · settled: 300">
+          <label className="block text-sm">Requested base units<Input value={amount} onChange={e => setAmount(e.target.value)}/></label>
+          <Button onClick={() => { try { setNote(canReserve('1000', '200', '300', amount) ? 'Simulation: fits available budget. No funds reserved.' : 'Simulation: exceeds available budget or is zero.'); } catch { setNote('Enter a nonnegative integer amount.'); } }}>Check simulated budget</Button>
+          <p role="status">{note}</p>
+        </Section>
+      <EarlierIdeas>
+      <p className="text-sm text-muted-foreground">Made-up BTC, ETH and ADA prices, holdings and alerts. Practice only: nothing here is a real price or trade, and trading stays disabled.</p>
       <Tabs defaultValue="trading" className="space-y-4">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
           {[['trading', 'Live Trading'], ['portfolio', 'Portfolio'], ['analytics', 'Analytics'], ['alerts', 'Alerts']].map(([v, label]) => <TabsTrigger key={v} value={v} className="min-h-11">{label}</TabsTrigger>)}
@@ -60,12 +68,7 @@ export default function Invest() {
             <p className="text-sm">Order type: Market order · Limit order · Stop loss <span className="text-muted-foreground">(planned; practice orders are market only)</span></p>
             <p className="text-sm">{side === 'buy' ? 'Buy' : 'Sell'} {symbol} at simulated {money(price)} · simulated fee $2.50 · total {money((Number(order) || 0) + 2.5)}</p>
             <Planned reason="Trading stays disabled: practice only">Execute trade — disabled</Planned>
-          </Section>
-          <Section emoji="🧮" title="Test budget check" hint="Simulated funded budget: 1,000 base units · reserved: 200 · settled: 300">
-            <label className="block text-sm">Requested base units<Input value={amount} onChange={e => setAmount(e.target.value)}/></label>
-            <Button onClick={() => { try { setNote(canReserve('1000', '200', '300', amount) ? 'Simulation: fits available budget. No funds reserved.' : 'Simulation: exceeds available budget or is zero.'); } catch { setNote('Enter a nonnegative integer amount.'); } }}>Check simulated budget</Button>
-            <p role="status">{note}</p>
-          </Section>
+          </Section>
         </TabsContent>
 
         <TabsContent value="portfolio">
@@ -101,6 +104,7 @@ export default function Invest() {
           </Section>
         </TabsContent>
       </Tabs>
+      </EarlierIdeas>
       <Button asChild variant="outline" className="min-h-11"><Link to="/wallet">Back to your wallet</Link></Button>
     </Page>
   );
