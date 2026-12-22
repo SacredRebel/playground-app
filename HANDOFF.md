@@ -1,5 +1,12 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-22 — L66 Eternal sprint: on-chain contribution receipts (→ Paul)
+
+- Branch `eternal/sprint`, on top of `platform/L65-candidate`. No PR, not merged, not deployed, nothing applied to hosted.
+- Adds one additive migration, one edge function (off without its key), the receipts section on Earned, and any Wallet Standard wallet on Wallet. No tokens, no payments, no new package.
+- **Live defect:** hosted has no `wallet-proof` function, so signed-in members cannot link a wallet.
+- What to review and decide: `docs/eternal/OWNER-STEPS.md`. Evidence: branch `eternal/evidence`.
+
 ## 2026-12-22 — L65: stabilization candidate `platform/L65-candidate` (→ Paul, Platform). Not merged, nothing applied to hosted
 
 - **Is:** `main` `10cf66a` + `platform/l64-live-rooms` `ba5925c`, for review together with `worlds/L65-candidate`.
