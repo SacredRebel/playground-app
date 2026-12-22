@@ -8,6 +8,7 @@ import { GlobeFilters, matchesFilter, type GlobeFilter } from '../components/glo
 import type { GlobeApi } from '../components/globe/ClusterLayer';
 import ecovillage from '../data/ecovillage-map.json';
 import { ImageryCreditPill } from '../components/globe/CloseImageryLayer';
+import { DreamIntro, introSeen } from '../components/onboarding/DreamIntro';
 
 export default function Home() {
   const { open } = useModal();
@@ -17,6 +18,8 @@ export default function Home() {
   const [filter, setFilter] = useState<GlobeFilter>('all');
   const [region, setRegion] = useState('all');
   const api = useRef<GlobeApi | null>(null);
+  // First open on this device: the dream onboarding plays over the globe, then hands it the screen.
+  const [intro, setIntro] = useState(() => !introSeen() && !new URLSearchParams(window.location.search).has('nointro'));
   const shown = useMemo(() => nodes.filter(n => matchesFilter(n, filter, mine) && (region === 'all' || n.region === region)), [nodes, filter, region, mine]);
 
   useEffect(() => {
@@ -52,6 +55,7 @@ export default function Home() {
         {status === 'unavailable' && <p role="alert" className="pg-glass mx-auto mt-2 w-fit rounded-full px-3 py-1 text-xs" style={{ borderColor: "hsl(var(--destructive) / .6)" }}>Live communities could not load. Showing the built-in list.</p>}
         {shown.length === 0 && (filter !== 'mine' || memberships.signedIn) && <p className="mx-auto mt-2 w-fit pg-glass rounded-full px-3 py-1 text-xs">No communities match yet.</p>}
       </div>
+      {intro && <DreamIntro onDone={() => setIntro(false)} />}
       <div className="pointer-events-none fixed bottom-2 left-3 right-3 z-20">
         <ImageryCreditPill className="mb-1" />
         <p className="text-[10px] leading-snug text-white/55">Earth imagery: NASA Blue Marble &amp; Black Marble · {ecovillage.attribution} · listed places are not verified</p>

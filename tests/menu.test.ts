@@ -27,9 +27,9 @@ describe('the frame: places, tabs and every address',()=>{
   const at=(p:string)=>{const o=placeOf(p);return [o.place?.id,o.tab?.label]};
   expect(at('/dashboard')).toEqual(['me','Today']);expect(at('/higher-self/practice')).toEqual(['me','Higher Self']);expect(at('/higher-self')).toEqual(['me','Higher Self']);
   expect(at('/avatar')).toEqual(['me','Character']);expect(at('/home')).toEqual(['me','Character']);
-  expect(at('/account')).toEqual(['me','Profile']);expect(at('/progress')).toEqual(['me','Earned']);expect(at('/wallet')).toEqual(['me','Earned']);
+  expect(at('/account')).toEqual(['me','Profile']);expect(at('/progress')).toEqual(['me','Earned']);expect(at('/wallet')).toEqual(['wallet','Wallet']);expect(at('/my-assets')).toEqual(['wallet','Assets']);expect(at('/invest')).toEqual(['wallet','Practice trading']);
   expect(at('/settings')).toEqual(['me','Settings']);expect(at('/missions/abc')).toEqual(['missions','Library']);
-  expect(at('/my-missions')).toEqual(['missions','Mine']);expect(at('/team/t1')).toEqual(['missions','Teams & seasons']);
+  expect(at('/my-missions')).toEqual(['missions','Mine']);expect(at('/guide')).toEqual(['missions','Guide']);expect(at('/pathways')).toEqual(['missions','Pathways']);expect(at('/team/t1')).toEqual(['missions','Teams & seasons']);
   expect(at('/world-builder')).toEqual(['studio','World']);expect(at('/create')).toEqual(['studio','Tools']);expect(at('/projects')).toEqual(['studio','Projects']);
   expect(at('/steward-review')).toEqual(['steward','Review']);expect(at('/node/lemuria')).toEqual(['world',undefined]);
  });
@@ -40,10 +40,10 @@ describe('the frame: places, tabs and every address',()=>{
    expect(new Set(items.map(i=>i.label+i.detail)).size).toBe(items.length);
    expect(items.some(i=>i.path.includes('#'))).toBe(false);
    // Paul's old menu, every destination still there (round 4.2: nothing is removed).
-   for(const p of ['/','/home','/dashboard','/avatar','/missions','/explore','/world-builder','/create','/projects','/zomes','/settings'])expect(items.some(i=>i.path===p),p).toBe(true);
+   for(const p of ['/','/home','/dashboard','/avatar','/missions','/explore','/world-builder','/create','/projects','/zomes','/settings','/my-assets','/guide'])expect(items.some(i=>i.path===p),p).toBe(true);
    expect(items.some(i=>i.path==='/wallet')).toBe(finance);
    const staff=role==='steward'||role==='admin';
-   expect(placesFor(role).map(p=>p.label)).toEqual(['World','Missions','Me','Studio',...(staff?['Steward']:[])]);
+   expect(placesFor(role).map(p=>p.label)).toEqual(['Globe','You','Wallet','Missions','Studio',...(staff?['Steward']:[])]);
   }
  });
 });

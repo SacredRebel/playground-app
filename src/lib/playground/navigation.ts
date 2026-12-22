@@ -1,28 +1,33 @@
 import {matchPath} from 'react-router-dom';
 
-// The six places of Playground (PLAN-round4-structure.md). Each place takes in the old pages as tabs;
-// the routes stay as they are this round, a tab is a link. `match` lists every route the tab stands for.
-export type Tab={to:string;label:string;emoji:string;detail:string;match?:string[]};
-export type PlaceId='world'|'community'|'missions'|'me'|'studio'|'steward';
+// The five places of Playground (brief 159): Globe, You, Wallet, Missions, Studio (+ Steward for staff).
+// Every page is a tab of one place; the routes stay as they are, a tab is a link. `match` lists every route the tab stands for.
+// `finance` marks a tab that exists only while the finance pages are switched on (test network only).
+export type Tab={to:string;label:string;emoji:string;detail:string;match?:string[];finance?:boolean};
+export type PlaceId='world'|'community'|'me'|'wallet'|'missions'|'studio'|'steward';
 export type Place={id:PlaceId;label:string;emoji:string;to:string;detail:string;tabs:Tab[];match?:string[];staff?:boolean};
 
-const tab=(to:string,label:string,emoji:string,detail:string,match?:string[]):Tab=>({to,label,emoji,detail,match});
+const tab=(to:string,label:string,emoji:string,detail:string,match?:string[],finance?:boolean):Tab=>({to,label,emoji,detail,match,finance});
 export const PLACES:Place[]=[
- {id:'world',label:'World',emoji:'🌍',to:'/',detail:'The globe of communities',tabs:[],
+ {id:'world',label:'Globe',emoji:'🌍',to:'/',detail:'The globe of communities',tabs:[],
   match:['/','/node/:id','/explore','/explore/black-mountain','/worlds','/communities','/portal','/land-atlas','/community-applications']},
+ {id:'me',label:'You',emoji:'👤',to:'/dashboard',detail:'Your character, profile and progress',tabs:[
+  tab('/dashboard','Today','☀️','Your next step and your missions'),
+  tab('/avatar','Character','🧍','Your character',['/avatar','/home']),
+  tab('/higher-self/practice','Higher Self','✨','Your Higher Self, goals and practice',['/higher-self/practice','/higher-self']),
+  tab('/progress','Earned','✨','XP, skills and badges'),
+  tab('/account','Profile','🪪','Name, picture and sign-in',['/account','/connect']),
+  tab('/settings','Settings','⚙️','Look, globe and data')]},
+ {id:'wallet',label:'Wallet',emoji:'👛',to:'/my-assets',detail:'Your ID, test balance and assets',tabs:[
+  tab('/wallet','Wallet','👛','Test network only',undefined,true),
+  tab('/my-assets','Assets','💎','What you hold'),
+  tab('/invest','Practice trading','📈','Trading simulator, practice only',undefined,true)]},
  {id:'missions',label:'Missions',emoji:'🌱',to:'/missions',detail:'Real-world tasks',tabs:[
   tab('/missions','Library','🌱','Every mission you can take',['/missions','/missions/:id']),
   tab('/my-missions','Mine','📋','What you accepted and sent'),
   tab('/challenges','Teams & seasons','🏆','Teams and seasons',['/challenges','/challenges/:id','/team/:id']),
-  tab('/pathways','Pathways','🌿','From learning to real regeneration')]},
- {id:'me',label:'Me',emoji:'👤',to:'/dashboard',detail:'You, in one place',tabs:[
-  tab('/dashboard','Today','☀️','Your next step and your missions'),
-  tab('/avatar','Character','🧍','Your character',['/avatar','/home']),
-  tab('/higher-self/practice','Higher Self','✨','Your Higher Self, goals and practice',['/higher-self/practice','/higher-self']),
-  tab('/guide','Guide','🧭','Ask about Playground and its worlds'),
-  tab('/progress','Earned','✨','XP, skills and badges',['/progress','/wallet','/invest','/my-assets']),
-  tab('/account','Profile','🪪','Name, picture and sign-in',['/account','/connect']),
-  tab('/settings','Settings','⚙️','Look, globe and data')]},
+  tab('/pathways','Pathways','🌿','From learning to real regeneration'),
+  tab('/guide','Guide','🧭','Ask about Playground and its worlds')]},
  {id:'studio',label:'Studio',emoji:'🏗️',to:'/world-builder',detail:'Make worlds and projects',tabs:[
   tab('/world-builder','World','🏗️','Lay out a world in 3D',['/world-builder','/asset-studio']),
   tab('/projects','Projects','📋','Your project maps'),
@@ -33,6 +38,10 @@ export const PLACES:Place[]=[
   tab('/community-admin','Communities','🏡','Community cards'),
   tab('/challenge-admin','Seasons','🏆','Teams and seasons')]},
 ];
+// A place's tabs as a person sees them (finance tabs only while the finance pages are on).
+export const tabsOf=(p:Place,finance:boolean)=>p.tabs.filter(t=>finance||!t.finance);
+// Wallet opens on the wallet itself when it exists.
+export const placeHome=(p:Place,finance:boolean)=>p.id==='wallet'&&finance?'/wallet':p.to;
 
 // One name per page, for pages that are not a tab of their own.
 export const PAGE_NAMES:Record<string,string>={
@@ -80,11 +89,10 @@ export function menu(role:string|null,finance:boolean):MenuGroup[]{
    page('/projects','Projects','📋','Your project maps'),page('/create','Tools','🛠️','The planned tools'),page('/zomes','Zomes','🧩','Holochain modules')],
  };
  return placesFor(role).map(p=>{
-  const items:MenuItem[]=extra[p.id]??p.tabs.map(t=>({path:t.to,label:t.label,detail:t.detail,emoji:t.emoji}));
+  const items:MenuItem[]=extra[p.id]??tabsOf(p,finance).map(t=>({path:t.to,label:t.label,detail:t.detail,emoji:t.emoji}));
   if(p.id==='me'){
    items.splice(1,0,page('/home','At home','🏠','Your own space and your phone'));
    items.splice(items.findIndex(i=>i.path==='/account')+1,0,page('/connect','Connect','🔗','People and contacts'));
-   if(finance)items.push(page('/wallet','Wallet','👛','Test network only'),page('/invest','Practice trading','📈','Trading simulator, practice only'));
   }
   return {id:p.id,label:p.label,items};
  });

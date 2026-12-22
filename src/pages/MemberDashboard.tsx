@@ -19,6 +19,8 @@ import {FINANCE_PAGES} from '../lib/flags';
 import {ArrowRight} from 'lucide-react';
 import {Glyph} from '../components/theme/Glyph';
 import {chooseNextAction} from '../lib/playground/next-action';
+import {NAME_KEY} from '../components/onboarding/DreamIntro';
+const guestNameNow=()=>{try{return localStorage.getItem(NAME_KEY)}catch{return null}};
 // Paul's original emoji language, in memberSections order.
 const icons=['👤','🔗','🌱','📋','🌍','✨','🏗️','🏡','🛠️','⚙️'];
 const EYEBROW='text-xs uppercase tracking-[.2em] text-primary/80';
@@ -39,12 +41,24 @@ function Tile({title,children,placeholder}:{title:string;children:ReactNode;plac
 function Workspace({guest}:{guest:boolean}){
  const {session,profile,role}=useIdentity();const {data:progress}=useVerifiedProgress();const {value,loading,error}=useHigherSelf();const memberships=useMyCommunities();
  const {active,unavailable,retry}=useActiveMissions();
+ const guestName=guestNameNow();
  const path=paths.find(p=>p.id===value.path);const review=reviewSections(role);
  const next=chooseNextAction({signedIn:Boolean(session),connected:Boolean(backend),characterLoading:loading,characterError:Boolean(error),characterNamed:Boolean(value.name),activeMissionCount:active?.length??null,missionsUnavailable:unavailable,membershipsLoading:memberships.loading,membershipsUnavailable:Boolean(memberships.error),membershipCount:memberships.data.length});
  return <>
+  {/* You first: your character and name, then the one next step. */}
+  <section className="rounded-3xl border border-primary/40 bg-[radial-gradient(ellipse_at_0%_0%,var(--pg-glow),var(--pg-card)_60%)] p-5 sm:p-6" aria-labelledby="hs-card">
+    <p className="text-sm text-muted-foreground">{session?'Private member workspace':guest?'Demo preview':'Local preview — accounts are not connected'}</p>
+    <div className="mt-3 flex items-center gap-4"><Figure skin={value.skin} hair={value.hair} outfit={value.outfit}/><div className="min-w-0">
+     <h2 id="hs-card" className="text-xl font-semibold">{session?(profile?.display_name?'Welcome, '+profile.display_name:'Welcome to Playground'):guestName?'Welcome, '+guestName:'Explore your future workspace'}</h2>
+     <p>{loading?'Loading Higher Self…':error?'Higher Self unavailable':value.name?'Higher Self: '+value.name:'Create your Higher Self to begin.'}</p>
+     {value.name&&!loading&&!error&&<p className="text-sm text-muted-foreground">Contribution path: {path?.label}</p>}
+    </div></div>
+    {session&&<p className="mt-2 text-sm text-muted-foreground">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}
+    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/home"><span aria-hidden><Glyph e="🏠"/></span> Home</Link></Button><Button asChild variant="outline"><Link to="/avatar">My character</Link></Button><Button asChild variant="outline"><Link to="/progress">Evolve</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
+   </section>
   {/* The one thing on Today: the next step, alone and large. */}
   <section className="flex flex-col gap-4 rounded-3xl border border-primary/60 bg-card p-6 shadow-[0_0_40px_-12px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)] sm:flex-row sm:items-center sm:justify-between sm:p-8" aria-labelledby="next-step"><div className="min-w-0"><p className={SOFT}>☀️ One next step</p><h2 id="next-step" className="mt-2 text-2xl font-semibold sm:text-3xl">{next.label}</h2><p className="mt-2 text-sm text-muted-foreground">{next.reason}</p></div><Button asChild size="lg" className="shrink-0"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button></section>
-  <div className="grid gap-4 lg:grid-cols-3">
+  <div className="grid gap-4">
   <section className="space-y-3 rounded-2xl border bg-card p-5 lg:col-span-2" aria-labelledby="active-missions"><div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="active-missions" className="text-lg font-semibold">Active missions</h2><Link className="text-sm underline" to="/my-missions">My missions</Link></div>
    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-2">
     <Tile title="🌱 Playground library">{!session?<p className="text-sm text-muted-foreground">Sign in to see the missions you accepted.</p>:unavailable?<div className="space-y-2"><p role="status" className="text-sm">Your missions are unavailable right now. No mission status has been confirmed.</p><Button type="button" size="sm" variant="outline" onClick={retry}>Retry active missions</Button></div>:active===null?<p role="status" className="text-sm">Loading…</p>:active.length?<ul className="space-y-1 text-sm">{active.slice(0,4).map(i=><li key={i.instanceId}><Link className="underline" to={'/missions/'+i.mission.id}>{i.mission.id}</Link> <span className="text-muted-foreground">· {i.state.replace(/_/g,' ')}</span></li>)}</ul>:<p className="text-sm">None active. <Link className="underline" to="/missions">Choose one</Link></p>}</Tile>
@@ -52,16 +66,6 @@ function Workspace({guest}:{guest:boolean}){
     <Tile title="🏆 Playground challenges"><p className="text-sm text-muted-foreground">Team campaigns across regions.</p><Link className="text-sm underline" to="/challenges">See challenges</Link></Tile>
     <Tile title="💛 Personal"><p className="text-sm text-muted-foreground">Private goals and daily practice.</p><Link className="text-sm underline" to="/higher-self/practice">Goals and practice</Link></Tile>
    </div></section>
-   <section className="rounded-2xl border bg-card p-5" aria-labelledby="hs-card">
-    <p className="text-sm text-muted-foreground">{session?'Private member workspace':guest?'Demo preview':'Local preview — accounts are not connected'}</p>
-    <div className="mt-3 flex items-center gap-4"><Figure skin={value.skin} hair={value.hair} outfit={value.outfit}/><div className="min-w-0">
-     <h2 id="hs-card" className="text-xl font-semibold">{session?(profile?.display_name?'Welcome, '+profile.display_name:'Welcome to Playground'):'Explore your future workspace'}</h2>
-     <p>{loading?'Loading Higher Self…':error?'Higher Self unavailable':value.name?'Higher Self: '+value.name:'Create your Higher Self to begin.'}</p>
-     {value.name&&!loading&&!error&&<p className="text-sm text-muted-foreground">Contribution path: {path?.label}</p>}
-    </div></div>
-    {session&&<p className="mt-2 text-sm text-muted-foreground">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}
-    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to="/home"><span aria-hidden><Glyph e="🏠"/></span> Home</Link></Button><Button asChild variant="outline"><Link to="/avatar">My character</Link></Button><Button asChild variant="outline"><Link to="/progress">Evolve</Link></Button><Button asChild variant="outline"><Link to="/account">Set up my profile</Link></Button></div>
-   </section>
   </div>
   <div className="grid gap-4 md:grid-cols-2">
    <section className="rounded-2xl border bg-card p-5 space-y-2" aria-labelledby="practice"><p className={SOFT}>Today's practice</p><h2 id="practice" className="flex items-center gap-2 text-lg font-semibold"><span aria-hidden><Glyph e="🌅"/></span>Goals and daily practice</h2><p className="text-sm text-muted-foreground">Your private Higher Self goals and a daily check-in. Never XP, never rewards.</p><Button asChild variant="outline" size="sm"><Link to="/higher-self/practice">Open goals and practice<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button></section>

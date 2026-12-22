@@ -1,6 +1,6 @@
 import {createContext,Fragment,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
-import {ArrowLeft,ChevronsLeft,ChevronsRight,MoreHorizontal,UserRound} from 'lucide-react';
+import {ArrowLeft,ChevronsLeft,ChevronsRight,Menu,UserRound} from 'lucide-react';
 import {PageFooter} from '../kit/PageFooter';
 import {Glyph} from '../theme/Glyph';
 import {ThemeToggle} from '../ThemeToggle';
@@ -8,7 +8,7 @@ import MenuDrawer from '../MenuDrawer';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {useMyCommunities} from '../../hooks/useCommunityParticipation';
 import {communityHome} from '../../lib/playground/lemuria-membership';
-import {menu,placeOf,placesFor,PLACES,type Place} from '../../lib/playground/navigation';
+import {menu,placeHome,placeOf,placesFor,tabsOf,PLACES,type Place} from '../../lib/playground/navigation';
 import {FINANCE_PAGES} from '../../lib/flags';
 
 // The one app frame round every page: a rail on the left (desktop 232 px or 72 px, tablet 72 px),
@@ -82,7 +82,7 @@ export function AppFrame({children}:{children:ReactNode}){
      </div>
      <nav aria-label="Places" className={'flex-1 space-y-1.5 px-3 py-2'+(wide?' lg:overflow-y-auto':'')}>
       {entries.map(p=>{const on=p.id==='community'?onCommunity:active(p);return(
-       <Fragment key={p.id}><Link to={p.to} aria-current={on?'page':undefined} aria-label={p.label}
+       <Fragment key={p.id}><Link to={p.id==='community'?p.to:placeHome(p,FINANCE_PAGES)} aria-current={on?'page':undefined} aria-label={p.label}
         className={'group relative flex min-h-11 items-center gap-3 rounded-full px-3 text-[var(--pg-text)] transition-colors '+ring+(on?' bg-[color-mix(in_srgb,var(--pg-accent)_14%,transparent)] !text-[var(--pg-accent)] ring-1 ring-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)] before:absolute before:-left-3 before:top-1/2 before:h-6 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-[var(--pg-accent)]':' '+hover)}>
         <span className="w-6 shrink-0 text-center text-xl" aria-hidden><Glyph e={p.emoji}/></span>
         <span className={'truncate font-medium '+(wide?'hidden lg:inline':'sr-only')}>{p.label}</span>
@@ -111,11 +111,12 @@ export function AppFrame({children}:{children:ReactNode}){
      {!globe&&<header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-4 sm:h-14 sm:px-6 lg:px-8">
       <button type="button" onClick={back} aria-label="Back" title="Back" className={'-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-full '+hover+' '+ring}><ArrowLeft className="h-5 w-5" aria-hidden/></button>
       <h1 className="min-w-0 max-w-[45%] shrink-0 truncate text-lg font-semibold sm:text-xl" style={heading}>{tab&&(title??name)===tab.label?place.label:title??name}</h1>
-      {place&&place.tabs.length>0&&<nav ref={tabsRef} aria-label={place.label+' tabs'} className="-my-1 flex min-w-0 flex-1 gap-1 overflow-x-auto py-1 pl-3 pr-8 [mask-image:linear-gradient(to_right,transparent,#000_0.75rem,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-       {place.tabs.map(t=>{const on=t===tab;return <Link key={t.to} to={t.to} aria-current={on?'page':undefined}
+      {place&&tabsOf(place,FINANCE_PAGES).length>0&&<nav ref={tabsRef} aria-label={place.label+' tabs'} className="-my-1 flex min-w-0 flex-1 gap-1 overflow-x-auto py-1 pl-3 pr-8 [mask-image:linear-gradient(to_right,transparent,#000_0.75rem,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+       {tabsOf(place,FINANCE_PAGES).map(t=>{const on=t===tab;return <Link key={t.to} to={t.to} aria-current={on?'page':undefined}
         className={'inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-colors '+ring+(on?' bg-[var(--pg-accent)] text-[var(--pg-on-accent)]':' text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)] '+hover)}>{t.label}</Link>})}
       </nav>}
-      {(!place||!place.tabs.length)&&<div className="flex-1"/>}
+      {(!place||!tabsOf(place,FINANCE_PAGES).length)&&<div className="flex-1"/>}
+      <button type="button" onClick={()=>setMore(true)} aria-haspopup="dialog" aria-label="Menu: every page, help and settings" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full sm:hidden '+hover+' '+ring}><Menu className="h-5 w-5" aria-hidden/></button>
       <Link to="/account" aria-label="My account" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-background sm:hidden '+ring}>
        {profile?.avatar_url?<img referrerPolicy="no-referrer" src={profile.avatar_url} alt="" className="h-6 w-6 rounded-full"/>:<UserRound className="h-5 w-5" aria-hidden/>}
       </Link>
@@ -123,12 +124,9 @@ export function AppFrame({children}:{children:ReactNode}){
      <div id="pg-scroll" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{contain:'layout'}}>{children}<PageFooter/></div>
      <nav aria-label="Places" className={'grid shrink-0 grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] sm:hidden '+glass}>
       {PLACES.filter(p=>p.id!=='steward').map(p=>{const on=active(p);return(
-       <Link key={p.id} to={p.to} aria-current={on?'page':undefined} className={'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs '+ring+(on?' text-[var(--pg-accent)]':' text-[var(--pg-text)]')}>
+       <Link key={p.id} to={placeHome(p,FINANCE_PAGES)} aria-current={on?'page':undefined} className={'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs '+ring+(on?' text-[var(--pg-accent)]':' text-[var(--pg-text)]')}>
         <span className="text-xl" aria-hidden><Glyph e={p.emoji}/></span>{p.label}
        </Link>)})}
-      <button type="button" onClick={()=>setMore(true)} aria-haspopup="dialog" className={'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-[var(--pg-text)] '+ring}>
-       <MoreHorizontal className="h-6 w-6" aria-hidden/>More
-      </button>
      </nav>
     </div>
    </div>
