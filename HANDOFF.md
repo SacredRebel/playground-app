@@ -1,5 +1,14 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-21 — L63-01: Lemuria membership and game saves (→ Paul, L07, L09)
+
+- **Two branches, both draft, nothing merged or applied to hosted:** `l63-01-membership` (#129), then `l63-01-game-saves` stacked on it.
+- **Hosted defect found:** hosted has the first `integrator_social`. B-11 would install there and then break every room call. Fixed by `20261222011000_social_baseline_reconcile`; reproduced and rehearsed by `scripts/test-local-hosted-forward.mjs`. Rollout order: `docs/HOSTED-ROLLOUT-L63.md`.
+- **`zome_account_consents_v1`** is missing on hosted because B-13 was never applied there. It is in the forward list.
+- **Paul:** approve the hosted rollout before merging. Until then the join would answer "not switched on yet".
+- **L07 (Worlds):** copy `src/lib/playground/game-save.ts` and follow `docs/schemas/game-saves.v1.md`. Nothing in the game saves to the account until that is wired.
+- **L09:** please review `docs/schemas/lemuria-multiplayer.v1.md`. Rooms stay off.
+
 ## 2026-12-06 UTC — V10.1 B-09 UI wiring (Claude → Paul)
 
 - Base: main `26624a7` (#103 merged at exact head `9fb79b7`). Branch `feat/b09-account-character-ui`: consented account character on the existing Avatar System (no new screen). Opt-in per account and device; saving writes only stock body, bounded preset and listed eye colour; without consent the account columns are never touched; "Remove from my account" clears them. New device with consent and no local body adopts the account copy; a differing local choice is only replaced by an explicit "Use account character here". World entry reads `my_portable_character_card_v1` only with consent, re-validates it client-side, aborts on account switch/logout/unmount or after 4 s and falls back to the device card. Load and save use account-bound request tickets so stale answers never land after a switch. A server without B-09 is detected (42703/PGRST204/PGRST202) and the UI says storage is not switched on; nothing breaks.

@@ -11,6 +11,7 @@ on:
       - 'scripts/import-mission-drafts.mjs'
       - 'scripts/migration-inventory.mjs'
       - 'src/lib/playground/profile-bootstrap.ts'
+      - 'src/lib/playground/game-save.ts'
   push:
     branches: [main]
 permissions:
@@ -240,6 +241,7 @@ jobs:
           node --test scripts/test-v11-release-inventory.mjs scripts/test-hosted-migration-inventory.mjs
           node scripts/test-local-v10-release-gate.mjs "${{ matrix.practice }}"
           node scripts/test-local-hosted-forward.mjs
+          node scripts/test-local-game-saves.mjs
       - name: Authenticated participant and steward browser journey
         run: |
           set -a
@@ -251,6 +253,7 @@ jobs:
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" VITE_APP_ENV=development npm run dev -- --host 127.0.0.1 --port 8080 >/tmp/playground-local-app.log 2>&1 &
           for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
           node scripts/test-local-lemuria-browser.mjs
+          node scripts/test-local-resume-browser.mjs
           node scripts/test-local-browser-journey.mjs
           node scripts/test-local-community-browser.mjs
       - uses: actions/upload-artifact@v4
