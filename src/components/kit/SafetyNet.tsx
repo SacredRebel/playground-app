@@ -2,13 +2,14 @@ import {Component, type ErrorInfo, type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {Button} from '../ui/button';
 import {Page} from './Page';
+import {isStaleChunk, reloadOnceForNewRelease} from '../../lib/release-reload';
 
 // The crash safety net: if a page fails while drawing, show the crash screen instead of a blank window.
 // `resetKey` (the address) clears it, so moving to another page always tries again.
 export class SafetyNet extends Component<{resetKey?: string; fallback: (retry: () => void) => ReactNode; children: ReactNode}, {failed: boolean}> {
   state = {failed: false};
   static getDerivedStateFromError() { return {failed: true}; }
-  componentDidCatch(error: Error, info: ErrorInfo) { console.error('Playground: a page crashed', error, info.componentStack); }
+  componentDidCatch(error: Error, info: ErrorInfo) { if (isStaleChunk(error) && reloadOnceForNewRelease()) return; console.error('Playground: a page crashed', error, info.componentStack); }
   componentDidUpdate(prev: {resetKey?: string}) { if (this.state.failed && prev.resetKey !== this.props.resetKey) this.setState({failed: false}); }
   retry = () => this.setState({failed: false});
   render() { return this.state.failed ? this.props.fallback(this.retry) : this.props.children; }
