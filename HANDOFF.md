@@ -13,6 +13,17 @@
 - **Not done:** no PR, no merge, nothing applied to the hosted project. Even once applied, it refuses every call until `live_switch` is opened.
 - **Needs you:** review the migration; decide where to stage it; decide on a voice relay (TURN); approve two existing accounts for the live session.
 - **Why not the existing rooms (B-11, `playground_world_action`):** each room there needs an operator's grant per person and is one small square (x ±8, z ±7), without calls or shared activities. This covers the whole land. Friends, blocks and reports use the existing tables, so there is one list of each. If you want only one of the two, retiring B-11 rooms is your decision.
+## 2026-12-22 UTC — L63 hosted rollout verified (Mark's Claude → Paul)
+
+- **Schema: equal to a fresh install.** Hosted "after" hash `2de4b33c3aef2f47543581127591a761` (1057 objects) reproduced exactly from this repository's 24 migrations at `657b986` on a throwaway local Postgres 16. Migration history: 24, last `20261222020000_lemuria_game_saves`. Hosted was only read.
+- **How to reproduce it.** `scripts/test-local-hosted-forward.mjs` passes (11 migrations, 1057 items), but its raw fingerprint does not equal hosted's, because its setup differs from hosted in three ways:
+  - It grants `service_role` EXECUTE on every new public function; hosted does not. This affects 55 functions, and hosted is the stricter side. No function body differs.
+  - Postgres 17 adds the MAINTAIN privilege to "all" on tables; 16 has none.
+  - One date constraint prints in the session time zone. Use UTC.
+- **Service-role calls checked in source:** `attach_photo`, `new_wallet_challenge` and `confirm_wallet` keep their `service_role` grant on hosted. `photo_ticket` and `community_ledger_v1` are called as the signed-in user, so they are unaffected. New server code must not assume `service_role` can call the other public functions.
+- **Security advisors:** no errors or warnings. 30 "RLS enabled, no policy" notes: 19 in `playground_private` (expected), 11 in `public` (closed to direct reads).
+- **Performance advisors:** nothing urgent. Two warnings: `evidence_text.evidence_read` re-evaluates auth per row, and `missions` has two permissive SELECT policies for `authenticated`. 39 foreign keys without an index and 11 unused indexes, as expected with no traffic.
+- **Not checked:** calling the save, membership and room functions on hosted with a real account.
 
 ## 2026-12-21 — L63-01: Lemuria membership and game saves (→ Paul, L07, L09)
 
