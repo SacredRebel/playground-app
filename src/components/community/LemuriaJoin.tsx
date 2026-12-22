@@ -5,7 +5,7 @@ import {Button} from '../ui/button';
 import {backend} from '../../lib/playground/client';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {membershipOwner,useMyCommunities} from '../../hooks/useCommunityParticipation';
-import {LEMURIA_DASHBOARD_PATH,LEMURIA_ID,clearDeviceMembership,writeDeviceMembership} from '../../lib/playground/lemuria-membership';
+import {LEMURIA_DASHBOARD_PATH,LEMURIA_ID,clearDeviceMembership,joinProblem,writeDeviceMembership} from '../../lib/playground/lemuria-membership';
 
 // The one short onboarding step for joining Lemuria (card and portal). Online membership only.
 export function LemuriaJoin({onClose}:{onClose?:()=>void}){
@@ -20,7 +20,7 @@ export function LemuriaJoin({onClose}:{onClose?:()=>void}){
   try{
    if(backend&&uid){const r=await backend.rpc('join_community',{p_node:LEMURIA_ID});if(!r.error){clearDeviceMembership(owner);await refresh();return}throw Error(r.error.message)}
    writeDeviceMembership(owner);
-  }catch(e){setProblem(e instanceof Error?e.message:'Membership service unreachable')}finally{setBusy(false)}
+  }catch(e){setProblem(joinProblem(e instanceof Error?e.message:undefined))}finally{setBusy(false)}
  }
  async function leave(){
   if(!owner)return;setBusy(true);setProblem('');

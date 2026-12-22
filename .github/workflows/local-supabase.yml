@@ -204,6 +204,7 @@ jobs:
             node scripts/test-local-private-projects-gate.mjs
             if test -f scripts/test-local-nodes.mjs; then TEST_PUBLIC_BRIDGE=1 node scripts/test-local-nodes.mjs; fi
             node scripts/test-local-community-participation.mjs
+            node scripts/test-local-lemuria-membership.mjs
             node scripts/test-local-community-applications.mjs
             node scripts/test-local-shared-identity-store.mjs
             node scripts/test-local-world-drafts.mjs
@@ -238,6 +239,7 @@ jobs:
           test "$API_URL" = "http://127.0.0.1:54321"
           node --test scripts/test-v11-release-inventory.mjs scripts/test-hosted-migration-inventory.mjs
           node scripts/test-local-v10-release-gate.mjs "${{ matrix.practice }}"
+          node scripts/test-local-hosted-forward.mjs
       - name: Authenticated participant and steward browser journey
         run: |
           set -a
@@ -248,6 +250,7 @@ jobs:
           npx playwright install --with-deps chromium
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" VITE_APP_ENV=development npm run dev -- --host 127.0.0.1 --port 8080 >/tmp/playground-local-app.log 2>&1 &
           for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node scripts/test-local-lemuria-browser.mjs
           node scripts/test-local-browser-journey.mjs
           node scripts/test-local-community-browser.mjs
       - uses: actions/upload-artifact@v4

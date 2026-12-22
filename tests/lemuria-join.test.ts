@@ -2,7 +2,7 @@ import {describe,expect,it,beforeEach} from 'vitest';
 // Node test environment: a minimal localStorage and window for the device store.
 const store=new Map<string,string>();
 Object.assign(globalThis,{window:new EventTarget(),localStorage:{getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>void store.set(k,v),removeItem:(k:string)=>void store.delete(k),clear:()=>store.clear()}});
-import {readDeviceMembership,writeDeviceMembership,clearDeviceMembership,LEMURIA_ID,rememberJoinIntent,takeJoinIntent,communityHome} from '../src/lib/playground/lemuria-membership';
+import {readDeviceMembership,writeDeviceMembership,clearDeviceMembership,LEMURIA_ID,rememberJoinIntent,takeJoinIntent,communityHome,joinProblem} from '../src/lib/playground/lemuria-membership';
 import {accountReturn} from '../src/lib/playground/member-dashboard';
 import {communityRegistry} from '../src/data/communities';
 
@@ -36,5 +36,10 @@ describe('Lemuria join',()=>{
  });
  it('gives Lemuria a map door on the Black Mountain twin',()=>{
   expect(communityRegistry.find(n=>n.id===LEMURIA_ID)?.mapUrl).toMatch(/^https:\/\/black-mountain-spatial\.vercel\.app\//);
+ });
+ it('explains a refused join without claiming it was saved',()=>{
+  expect(joinProblem('Verified community unavailable')).toMatch(/not switched on.*Nothing was saved/);
+  expect(joinProblem('Active account required')).toMatch(/Sign in again/);
+  expect(joinProblem(undefined)).toMatch(/Nothing was saved/);
  });
 });

@@ -1,0 +1,19 @@
+{
+  "project_ref": "prxxjicrzhfosqggqtup",
+  "note": "Reviewed order for the hosted project. Not an authorization. world_drafts and integrator_social are already installed there under other version numbers and must not be replayed.",
+  "installed": [
+    "20261201180501_identity", "20261201182705_higher_self", "20261201183432_missions", "20261201184749_contribution",
+    "20261201185026_progression", "20261201190557_nodes", "20261201190735_public_bridge", "20261201205906_reward_qa",
+    "20261201233459_community_participation", "20261202031741_community_applications", "20261202033240_shared_identity_store",
+    "20261206174904_world_drafts"
+  ],
+  "installed_older_revision": {
+    "20261206174905_integrator_social": "supabase/hosted-baseline/20261202230306_integrator_social.installed.sql"
+  },
+  "forward": [
+    "20261222011000_social_baseline_reconcile", "20261205071253_personal_practice", "20261205171922_interface_preferences",
+    "20261205213820_community_ledger", "20261206054440_portable_character", "20261206173232_private_projects",
+    "20261206174906_social_world_b11_forward", "20261206182108_community_events", "20261206205511_zome_consents",
+    "20261222010000_lemuria_online"
+  ]
+}
