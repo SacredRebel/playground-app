@@ -97,8 +97,8 @@ insert into playground_private.live_steps(activity,step,place,x,z,r,together) va
  ('habitat','clear-north','earth',-1120,-222,5,false),('habitat','clear-south','earth',-1120,-198,5,false),
  ('habitat','sow-east','earth',-1108,-210,5,false),('habitat','sow-west','earth',-1132,-210,5,false),
  ('habitat','shelter','earth',-1111,-201,5,false),('habitat','perch','earth',-1129,-219,5,false),
- ('water','mulch','earth',-980,1168,5,false),('water','swale','earth',-968,1180,5,false),('water','gravel','earth',-980,1192,5,false),
- ('water','leak','earth',-992,1180,5,false),('water','gauge','earth',-971,1171,5,false),
+ ('water','mulch','earth',-980,1202,5,false),('water','swale','earth',-968,1214,5,false),('water','gravel','earth',-980,1226,5,false),
+ ('water','leak','earth',-992,1214,5,false),('water','gauge','earth',-971,1205,5,false),
  ('explore','village','earth',0,14,22,true),('explore','garden','earth',26,-46,18,true),
  ('explore','healing-gardens','earth',-1460,160,30,true),('explore','hearth-house','house:l63-sg-01-octave-hearth-house',0,0,200,true);
 -- Voice relay settings, written only by the operator. The browser receives a password that expires; never the secret.
