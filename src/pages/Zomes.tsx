@@ -5,6 +5,7 @@ import { Input } from '../components/ui/input';
 import { Search } from 'lucide-react';
 import { Page, EmptyState } from '../components/kit/Page';
 import { Glyph } from '../components/theme/Glyph';
+import { EarlierIdeas } from '../components/kit/EarlierIdeas';
 
 export default function Zomes() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -93,6 +94,7 @@ export default function Zomes() {
         <article className="space-y-2 rounded-3xl border bg-card p-5"><h2 className="text-lg font-semibold">MindForge · project tools</h2><p className="text-sm text-muted-foreground">Create a private project, add tasks and a journal when signed in. This is the existing account workspace, not an installed Holochain zome or connected AI model.</p><Link className="inline-flex min-h-11 items-center rounded-full border px-4" to="/projects">Open Projects</Link><Link className="ml-2 inline-flex min-h-11 items-center underline" to="/guide">Ask the built-in guide</Link></article>
         <article className="space-y-2 rounded-3xl border bg-card p-5"><h2 className="text-lg font-semibold">Render · concept world tools</h2><p className="text-sm text-muted-foreground">Build, walk through, edit, save and export a concept world. External generation and publication are not connected.</p><Link className="inline-flex min-h-11 items-center rounded-full border px-4" to="/world-builder">Open World Builder</Link></article>
       </section>
+      <EarlierIdeas>
       <h2 className="text-lg font-semibold">Planned community modules</h2>
       <p className="text-sm text-muted-foreground">These are roadmap examples, not live communities or installed apps.</p>
       <div className="relative max-w-md">
@@ -125,6 +127,7 @@ export default function Zomes() {
         <Planned reason="Communities go live with the v2 backend">Create Zome — Coming Soon</Planned>
         <p className="text-sm text-muted-foreground">Communities go live with the v2 backend.</p>
       </section>
+      </EarlierIdeas>
     </Page>
   );
 }

@@ -1,6 +1,7 @@
 import {useState, type CSSProperties, type ReactNode} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {Page, EmptyState} from '@/components/kit/Page';
+import {EarlierIdeas} from '@/components/kit/EarlierIdeas';
 import {Section, Row} from '@/components/kit/Section';
 import {Chip, type ChipKind} from '@/components/kit/Chip';
 import {Field, CONTROL} from '@/components/kit/Field';
@@ -22,6 +23,8 @@ export default function Style() {
   if (crash) throw new Error('Style page: crash screen demonstration');
   return (
     <Page emoji="🎨" eyebrow="Brand kit · Playground style" title="Style" purpose="Every shared piece of the Playground interface in one place. Pages use these; nothing here is invented data.">
+      <p className="text-sm text-muted-foreground">For designers and developers: the kit's pieces are below, in the archive fold.</p>
+      <EarlierIdeas>
       <Themes />
       <Type />
       <Cards />
@@ -30,6 +33,7 @@ export default function Style() {
       <Chips />
       <Dialogs />
       <States onCrash={() => setCrash(true)} />
+      </EarlierIdeas>
     </Page>
   );
 }

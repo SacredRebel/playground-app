@@ -4,6 +4,7 @@ import {Link, useLocation} from 'react-router-dom';
 import {Grid, List} from 'lucide-react';
 import {Page, EmptyState} from '../components/kit/Page';
 import {Fold, Section, Row} from '../components/wallet/Section';
+import {HoloIdCard} from '../components/wallet/HoloIdCard';
 import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '../components/ui/tabs';
@@ -89,6 +90,8 @@ export default function Wallet() {
 
   return (
     <Page emoji="👛" eyebrow="Test network only" title="Wallet" purpose="Solana devnet · test assets only. No real money or transactions. No keys or seed phrases requested.">
+      <HoloIdCard balance={balance}/>
+
       <nav aria-label="Wallet sections" className="flex flex-wrap gap-2">
         {sections.map(([id, label]) => <Button key={id} asChild variant="outline" className="min-h-11"><a href={'#' + id} onClick={e => { e.preventDefault(); const el = document.getElementById(id); if (el instanceof HTMLDetailsElement) el.open = true; el?.scrollIntoView(); }}>{label}</a></Button>)}
       </nav>

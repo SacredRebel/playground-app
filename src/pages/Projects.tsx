@@ -13,6 +13,7 @@ import { githubStorage } from '../services/githubStorage';
 import { useToast } from '../hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Page } from '../components/kit/Page';
+import { EarlierIdeas } from '../components/kit/EarlierIdeas';
 
 // v1.1 Projects: mobile-first mind-map canvas.
 // Unified Pointer Events (works for mouse, touch, pen), one-finger drag,
@@ -34,11 +35,13 @@ export default function Projects() {
   if (legacy) return <LegacyProjects onPrivate={() => setLegacy(false)} />;
   return <Page emoji="📋" eyebrow="Studio · Your projects" title="Projects" purpose="Create and resume your private work.">
       <PrivateProjectWorkspace />
+      <EarlierIdeas>
       <section className="rounded-xl border p-4 space-y-2">
         <h2 className="font-semibold">Legacy map canvas</h2>
         <p className="text-sm text-muted-foreground">This separate GitHub-backed canvas is not your private project workspace. Do not enter confidential information here. Existing maps are not imported automatically.</p>
         <Button variant="outline" onClick={() => setLegacy(true)}>Open legacy map canvas</Button>
       </section>
+      </EarlierIdeas>
   </Page>;
 }
 
