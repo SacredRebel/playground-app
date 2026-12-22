@@ -1,5 +1,12 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-22 — L65: stabilization candidate `platform/L65-candidate` (→ Paul, Platform). Not merged, nothing applied to hosted
+
+- **Is:** `main` `10cf66a` + `platform/l64-live-rooms` `ba5925c`, for review together with `worlds/L65-candidate`.
+- **Phase gate:** red on `main` since `091d99f`, because the smoke test met your new onboarding and could not press the menu behind it. The onboarding is right; the test now checks it (shown, skipped, not repeated) and then runs as before.
+- **Live migration, still not applied anywhere, changed after an independent review:** refuses to install without what it calls; closing a world no longer deadlocks with a shared act; old messages and voice set-up are really deleted; voice set-up is capped by size; a friends-only world no longer shows a code that does not work.
+- **Open before it may be switched on:** relay passwords last an hour and are only issued on entry, so long sessions behind a relay would lose voice; there is no way to undo a block; hosted has no `pg_cron`, so `live_purge()` needs a scheduler or an operator.
+
 ## 2026-12-22 — L64-B: Lemuria Live backend, offered (Worlds lane → Paul, Platform)
 
 - **What:** branch `platform/l64-live-rooms`: one new migration, its acceptance script and `docs/schemas/lemuria-live.v1.md`. Written from the Worlds lane because Mark's L64-B assignment covers both repositories. Nothing existing is changed; take it, change it or decline it.

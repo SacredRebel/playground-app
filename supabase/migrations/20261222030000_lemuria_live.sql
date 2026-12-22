@@ -6,6 +6,14 @@
 -- social_blocks, social_reports and connect_contacts. Nothing here awards XP, tokens or verified contribution.
 begin;
 
+-- PL/pgSQL finds a missing function only when a player calls it. Refuse to install half a world instead.
+do $$ begin
+ if to_regprocedure('playground_private.valid_int_v1(jsonb,integer,integer)') is null or to_regprocedure('playground_private.social_blocked(uuid,uuid)') is null
+  or to_regclass('playground_private.connect_contacts') is null or to_regprocedure('extensions.hmac(text,text,text)') is null then
+  raise exception 'Lemuria Live needs the game-saves and social migrations, and pgcrypto in the extensions schema, first';
+ end if;
+end $$;
+
 create table playground_private.live_people (
  uid uuid primary key references auth.users(id) on delete cascade,
  name text not null check(char_length(name) between 1 and 24 and name !~ '[@<>[:cntrl:]]' and name=btrim(name)),
@@ -150,7 +158,7 @@ begin
 end $$;
 -- Everything everyone in the world shares. Names of contributors are world names, never accounts.
 create function playground_private.live_shared(p_world uuid,u uuid) returns jsonb language sql stable security invoker set search_path='' as $$
- select jsonb_build_object('rev',w.rev,'title',w.title,'kind',w.kind,'guided',w.guided,'host',w.owner is not distinct from u,'code',case when w.owner=u or (w.kind='invited' and not w.guided) then w.code end,'waypoint',w.waypoint,'note',w.note,
+ select jsonb_build_object('rev',w.rev,'title',w.title,'kind',w.kind,'guided',w.guided,'host',w.owner is not distinct from u,'code',case when w.kind='invited' and (w.owner=u or not w.guided) then w.code end,'waypoint',w.waypoint,'note',w.note,
   'beds',(select coalesce(jsonb_agg(jsonb_build_object('bed',b.bed,'crop',b.crop,'care',b.care) order by b.bed),'[]') from playground_private.live_beds b where b.world=w.id),
   'pieces',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'piece',p.piece,'x',p.x,'z',p.z,'turn',p.turn,'mine',p.owner is not distinct from u) order by p.at,p.id),'[]') from playground_private.live_pieces p where p.world=w.id and p.removed_at is null),
   'steps',(select coalesce(jsonb_agg(distinct c.activity||'/'||c.step),'[]') from playground_private.live_contributions c join playground_private.live_steps s using(activity,step) where c.world=w.id),
@@ -198,6 +206,8 @@ begin
   p_action:='home';
  end if;
  if p_action='home' then
+  -- Every open game asks this every 15 seconds, so nothing outlives its use while anyone is about; live_purge() covers the rest.
+  delete from playground_private.live_events where id in (select e.id from playground_private.live_events e where e.at<t-interval '10 minutes' or (e.kind='signal' and e.at<t-interval '30 seconds') order by e.id limit 500 for update skip locked);
   return jsonb_build_object('me',jsonb_build_object('name',me.name,'showOnline',me.show_online,'allowJoin',me.allow_join,'allowInvites',me.allow_invites),
    'friends',(select coalesce(jsonb_agg(to_jsonb(f) order by f.online desc,f.name),'[]') from (
      select ct.id as contact,coalesce(lp.name,'Traveller') as name,ct.state,ct.requester=u as outgoing,coalesce(o.online,false) as online,o.place,o.title,coalesce(o.joinable,false) as joinable,case when o.joinable then o.world end as world
@@ -320,7 +330,10 @@ begin
    return playground_private.live_shared(w.id,u);
   end if;
   if w.owner is distinct from u then raise exception 'Only the host can do that';end if;
-  if p_action='close' then update playground_private.live_worlds set closed_at=t where id=w.id;update playground_private.live_calls set state='ended',reason='closed',changed_at=t where world=w.id and state<>'ended';delete from playground_private.live_presence where world=w.id;return '{}'::jsonb;end if;
+  if p_action='close' then
+   -- Someone in the middle of a shared act holds their own presence and waits for this world: leave that row, since
+   -- every further request of theirs is refused by closed_at. Waiting for it here could lock both out.
+   update playground_private.live_worlds set closed_at=t where id=w.id;update playground_private.live_calls set state='ended',reason='closed',changed_at=t where world=w.id and state<>'ended';delete from playground_private.live_presence where uid in (select r.uid from playground_private.live_presence r where r.world=w.id for update skip locked);return '{}'::jsonb;end if;
   select uid into other from playground_private.live_members where world=w.id and alias_id=(p_data->>'to')::uuid and uid<>u;if other is null then raise exception 'Traveller unavailable';end if;
   update playground_private.live_members set removed=true where world=w.id and uid=other;
   update playground_private.live_calls set state='ended',reason='removed',changed_at=t where world=w.id and state<>'ended' and other in(caller,callee);
@@ -407,7 +420,8 @@ begin
      or (p.voice='party' and q.voice='party') or (p.voice='near' and q.voice='near' and playground_private.live_near(p,q,45)))
      or (p.voice in('near','party') and exists(select 1 from playground_private.live_calls where state='active' and (u in(caller,callee) or other in(caller,callee)) and not(u in(caller,callee) and other in(caller,callee)))) then raise exception 'Voice is not open between you';end if;
    if coalesce(p_data->>'type','') not in ('offer','answer','ice','again') or jsonb_typeof(p_data->'data') is distinct from 'object' then raise exception 'Invalid request';end if;
-   if (select count(*) from playground_private.live_events where sender=u and kind='signal' and at>t-interval '10 seconds')>=200 then raise exception 'Slow down';end if;
+   if (select count(*) from playground_private.live_events where sender=u and kind='signal' and at>t-interval '10 seconds')>=200
+    or (select coalesce(sum(octet_length(body::text)),0) from playground_private.live_events where sender=u and kind='signal' and at>t-interval '10 seconds')>262144 then raise exception 'Slow down';end if;
    perform pg_advisory_xact_lock(hashtextextended(p.world::text,642));
    insert into playground_private.live_events(world,kind,sender,recipients,body) values(p.world,'signal',u,array[other],jsonb_build_object('type',p_data->>'type','data',p_data->'data'));
    return jsonb_build_object('sent',true);
@@ -445,7 +459,7 @@ grant execute on function public.lemuria_live_v1(text,jsonb) to authenticated;
 
 -- Operator or scheduled job: messages and set-up data do not outlive their use. Not granted to players.
 create function playground_private.live_purge() returns void language sql security invoker set search_path='' as $$
- delete from playground_private.live_events where at<clock_timestamp()-interval '10 minutes';
+ delete from playground_private.live_events where at<clock_timestamp()-interval '10 minutes' or (kind='signal' and at<clock_timestamp()-interval '30 seconds');
  delete from playground_private.live_calls where state='ended' and changed_at<clock_timestamp()-interval '1 day';
  delete from playground_private.live_invites where created_at<clock_timestamp()-interval '1 day';
  delete from playground_private.live_presence where seen<clock_timestamp()-interval '1 day';
