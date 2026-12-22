@@ -67,7 +67,9 @@ export function AppFrame({children}:{children:ReactNode}){
  const onCommunity=communityPath===pathname;
  const active=(p:Place)=>p.id==='world'?place?.id==='world'&&!onCommunity:place?.id===p.id;
  const pages=menu(role,FINANCE_PAGES);
- const entries=placesFor(role).flatMap(p=>p.id==='world'&&communityPath?[p,{...p,id:'community' as const,label:'My community',emoji:'🏡',to:communityPath,detail:community.name,tabs:[]}]:[p]);
+ // Wallet only exists while the finance pages are on (test network); otherwise /my-assets leads back to the globe.
+ const shown=(p:Place)=>p.id!=='wallet'||FINANCE_PAGES;
+ const entries=placesFor(role).filter(shown).flatMap(p=>p.id==='world'&&communityPath?[p,{...p,id:'community' as const,label:'My community',emoji:'🏡',to:communityPath,detail:community.name,tabs:[]}]:[p]);
 
  return (
   <TitleCtx.Provider value={setTitle}>
@@ -122,8 +124,8 @@ export function AppFrame({children}:{children:ReactNode}){
       </Link>
      </header>}
      <div id="pg-scroll" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{contain:'layout'}}>{children}<PageFooter/></div>
-     <nav aria-label="Places" className={'grid shrink-0 grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] sm:hidden '+glass}>
-      {PLACES.filter(p=>p.id!=='steward').map(p=>{const on=active(p);return(
+     <nav aria-label="Places" className={'grid shrink-0 auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] sm:hidden '+glass}>
+      {PLACES.filter(p=>p.id!=='steward'&&shown(p)).map(p=>{const on=active(p);return(
        <Link key={p.id} to={placeHome(p,FINANCE_PAGES)} aria-current={on?'page':undefined} className={'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs '+ring+(on?' text-[var(--pg-accent)]':' text-[var(--pg-text)]')}>
         <span className="text-xl" aria-hidden><Glyph e={p.emoji}/></span>{p.label}
        </Link>)})}

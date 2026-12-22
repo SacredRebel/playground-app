@@ -40,8 +40,8 @@ describe('the frame: places, tabs and every address',()=>{
    expect(new Set(items.map(i=>i.label+i.detail)).size).toBe(items.length);
    expect(items.some(i=>i.path.includes('#'))).toBe(false);
    // Paul's old menu, every destination still there (round 4.2: nothing is removed).
-   for(const p of ['/','/home','/dashboard','/avatar','/missions','/explore','/world-builder','/create','/projects','/zomes','/settings','/my-assets','/guide'])expect(items.some(i=>i.path===p),p).toBe(true);
-   expect(items.some(i=>i.path==='/wallet')).toBe(finance);
+   for(const p of ['/','/home','/dashboard','/avatar','/missions','/explore','/world-builder','/create','/projects','/zomes','/settings','/guide'])expect(items.some(i=>i.path===p),p).toBe(true);
+   expect(items.some(i=>i.path==='/wallet')).toBe(finance);expect(items.some(i=>i.path==='/my-assets')).toBe(finance);
    const staff=role==='steward'||role==='admin';
    expect(placesFor(role).map(p=>p.label)).toEqual(['Globe','You','Wallet','Missions','Studio',...(staff?['Steward']:[])]);
   }

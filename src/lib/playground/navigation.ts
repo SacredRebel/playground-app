@@ -88,7 +88,7 @@ export function menu(role:string|null,finance:boolean):MenuGroup[]{
   studio:[page('/world-builder','World Builder','🏗️','Lay out a world in 3D'),page('/asset-studio','Asset studio','🎨','Briefs for a world\'s assets'),
    page('/projects','Projects','📋','Your project maps'),page('/create','Tools','🛠️','The planned tools'),page('/zomes','Zomes','🧩','Holochain modules')],
  };
- return placesFor(role).map(p=>{
+ return placesFor(role).filter(p=>finance||p.id!=='wallet').map(p=>{
   const items:MenuItem[]=extra[p.id]??tabsOf(p,finance).map(t=>({path:t.to,label:t.label,detail:t.detail,emoji:t.emoji}));
   if(p.id==='me'){
    items.splice(1,0,page('/home','At home','🏠','Your own space and your phone'));
