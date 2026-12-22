@@ -1,5 +1,5 @@
 import { Planned } from '../components/kit/Planned';
-import {useEffect, useState} from 'react';
+import {useEffect, useState, useSyncExternalStore} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {Grid, List} from 'lucide-react';
 import {Page, EmptyState} from '../components/kit/Page';
@@ -12,6 +12,7 @@ import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {readLibrary} from '../lib/playground/world-library';
 import {getDevnetLamports, formatLamports, isSolanaAddress, getDevnetTokenBalance, walletChallenge, verifyLocalSignature} from '../lib/playground/devnet';
+import {connectWallet, signText, subscribeWallets, wallets, type SolanaWallet} from '../lib/playground/solana-wallet';
 
 type Phantom = {isPhantom?: boolean; connect: () => Promise<{publicKey: {toString(): string}}>; signMessage: (message: Uint8Array, display?: string) => Promise<{signature: Uint8Array; publicKey: {toString(): string}}>};
 type Ethereum = {request: (args: {method: string}) => Promise<string[]>};
@@ -39,6 +40,7 @@ export default function Wallet() {
   const [note, setNote] = useState(''), [busy, setBusy] = useState(false), [checked, setChecked] = useState(''), [eth, setEth] = useState('');
   const [tab, setTab] = useState('mine'), [query, setQuery] = useState(''), [view, setView] = useState<'grid' | 'list'>('grid');
   const mint = import.meta.env.VITE_LEMU_DEVNET_MINT || '';
+  const found = useSyncExternalStore(subscribeWallets, wallets);
   const worlds = readLibrary(session?.user.id ?? 'preview');
   useEffect(() => { if (hash === '#assets') setTab('mine'); }, [hash]);
 
@@ -49,26 +51,32 @@ export default function Wallet() {
       if (mint) { const t = await getDevnetTokenBalance(a, mint); setToken(t.baseUnits + ' base units' + (t.decimals === null ? ' (no accounts)' : ', decimals ' + t.decimals)); }
     } catch (e) { setNote(e instanceof Error ? e.message : 'Read failed'); } finally { setBusy(false); }
   }
-  async function connect() {
+  // Any Wallet Standard wallet, or Phantom's own object when that is all the browser offers.
+  async function connect(wallet?: SolanaWallet) {
     setBusy(true); setNote('');
     try {
-      const provider = (window as Window & {phantom?: {solana?: Phantom}}).phantom?.solana;
-      if (!provider?.isPhantom) throw Error('Phantom not detected; enter a public address.');
-      const a = (await provider.connect()).publicKey.toString();
+      let a: string, sign: (message: Uint8Array) => Promise<Uint8Array>;
+      if (wallet) {
+        const account = await connectWallet(wallet);
+        a = account.address; sign = message => signText(wallet, account, message);
+      } else {
+        const provider = (window as Window & {phantom?: {solana?: Phantom}}).phantom?.solana;
+        if (!provider?.isPhantom) throw Error('Phantom not detected; enter a public address.');
+        a = (await provider.connect()).publicKey.toString();
+        sign = async message => { const signed = await provider.signMessage(message, 'utf8'); if (signed.publicKey.toString() !== a) throw Error('Wrong wallet'); return signed.signature; };
+      }
       if (!isSolanaAddress(a)) throw Error('Invalid address');
       setAddress(a);
       if (session && backend) {
         const challenge = await backend.functions.invoke('wallet-proof', {body: {action: 'challenge', address: a}});
         if (challenge.error || !challenge.data?.message) throw Error('Account challenge unavailable');
-        const signed = await provider.signMessage(new TextEncoder().encode(challenge.data.message), 'utf8');
-        if (signed.publicKey.toString() !== a) throw Error('Wrong wallet');
-        const proof = await backend.functions.invoke('wallet-proof', {body: {action: 'confirm', address: a, id: challenge.data.id, signature: btoa(String.fromCharCode(...signed.signature))}});
+        const signature = await sign(new TextEncoder().encode(challenge.data.message));
+        const proof = await backend.functions.invoke('wallet-proof', {body: {action: 'confirm', address: a, id: challenge.data.id, signature: btoa(String.fromCharCode(...signature))}});
         if (proof.error || !proof.data?.linked) throw Error('Account proof rejected');
         setNote('Verified devnet wallet linked to your account. No payout is authorized.');
       } else {
         const message = walletChallenge(a, location.origin, crypto.randomUUID(), new Date(Date.now() + 120000).toISOString());
-        const signed = await provider.signMessage(message, 'utf8');
-        if (signed.publicKey.toString() !== a || !await verifyLocalSignature(a, message, signed.signature)) throw Error('Signature verification failed');
+        if (!await verifyLocalSignature(a, message, await sign(message))) throw Error('Signature verification failed');
         setNote('Local ownership signature verified for this session only. Not linked to your account or rewards.');
       }
       await lookup(a);
@@ -100,7 +108,8 @@ export default function Wallet() {
       <div className="grid gap-5 lg:grid-cols-3 lg:items-start">
       <div className="lg:col-span-2"><Section id="wallets" emoji="🔑" title="Your wallets" hint="Connect a wallet you control. Playground only reads public addresses.">
         <div className="flex flex-wrap gap-2">
-          <Button className="h-auto min-h-11 whitespace-normal" onClick={connect} disabled={busy}>Connect Phantom and sign ownership message</Button>
+          <Button className="h-auto min-h-11 whitespace-normal" onClick={() => void connect(found.find(w => w.name === 'Phantom'))} disabled={busy}>Connect Phantom and sign ownership message</Button>
+          {found.filter(w => w.name !== 'Phantom').map(w => <Button key={w.name} className="h-auto min-h-11 whitespace-normal" variant="outline" onClick={() => void connect(w)} disabled={busy}>Connect {w.name}</Button>)}
           <Button className="min-h-11" variant="outline" onClick={connectMetaMask}>Connect MetaMask (address only)</Button>
         </div>
         {eth && <div className="flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-2"><span className="break-all text-sm">MetaMask: {eth}</span><Button size="sm" variant="ghost" onClick={() => copy(eth)}>Copy</Button></div>}
@@ -122,7 +131,7 @@ export default function Wallet() {
       </Section>
 
       <Section id="rewards" emoji="🎁" title="Rewards">
-        <EmptyState emoji="🌱" title="No rewards yet"><p>Token rewards are switched off.</p><Link className="mt-1 inline-block underline" to="/progress">See your verified mission XP</Link></EmptyState>
+        <EmptyState emoji="🌱" title="No rewards yet"><p>Token rewards are switched off.</p><Link className="mt-1 inline-block underline" to="/progress">See your verified mission XP</Link> · <Link className="underline" to="/progress#receipts">On-chain receipts</Link></EmptyState>
       </Section>
       </div>
       </div>

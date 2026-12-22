@@ -7,6 +7,7 @@ import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import {thresholds,cosmetics,nextRank,rankFor,rankFraction} from '../lib/playground/ranks';
 import {backend} from '../lib/playground/client';
 import {useIdentity} from '../contexts/IdentityContext';
+import {ContributionReceipts} from '../components/wallet/ContributionReceipts';
 
 const regions=['global','africa','asia','europe','north-america','south-america','oceania'];
 const kinds=[
@@ -100,6 +101,7 @@ function ProgressForAccount(){
     {shown.badges.length?<ul className="flex flex-wrap gap-2">{shown.badges.map(b=><li key={b} className="rounded-full border border-[var(--pg-accent)] px-4 py-2 text-sm">✦ {b}</li>)}</ul>:<p className="text-sm">No verified achievements yet.</p>}
    </section>
   </>}
+  <ContributionReceipts/>
   <section className={card}><h2 className="text-xl font-semibold">Optional contribution leaderboard</h2>
    <p className="text-sm">Only opted-in contributors, random public aliases, broad regions, and cohorts of at least 10. No private profile names, wallet balances or evidence.</p>
    {signedIn&&prefState==='loading'&&<p role="status">Loading your private leaderboard preference…</p>}

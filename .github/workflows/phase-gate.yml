@@ -3,7 +3,7 @@ on:
   pull_request:
   push:
     # A candidate waiting for Paul runs the same gate on push; nothing deploys from it.
-    branches: [main, 'platform/L65-candidate']
+    branches: [main, 'platform/L65-candidate', 'eternal/sprint']
 permissions:
   contents: read
 jobs:

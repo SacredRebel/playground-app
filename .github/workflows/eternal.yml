@@ -1,0 +1,90 @@
+name: Eternal receipts
+# Contribution receipts against a real local validator and, separately, public Solana devnet (test SOL only).
+# Deploys nothing and uses no repository secret. The issuer key is made for the run and thrown away.
+on:
+  push:
+    branches: ['eternal/sprint']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  receipts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        network: [localnet, devnet]
+    env:
+      PLAYGROUND_RECEIPT_NETWORK: ${{ matrix.network }}
+      SOLANA_TEST_RPC: ${{ matrix.network == 'localnet' && 'http://127.0.0.1:8899' || 'https://api.devnet.solana.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
+      - if: matrix.network == 'localnet'
+        run: npm run typecheck && npx vitest run --config vitest.config.ts tests/contribution-receipt.test.ts tests/content-guard.test.ts
+      - run: npx playwright install --with-deps chromium && sudo apt-get install -y ffmpeg >/dev/null
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+      - name: Start a Solana test validator
+        if: matrix.network == 'localnet'
+        run: |
+          curl -sSfL https://github.com/anza-xyz/agave/releases/download/v4.4.2/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C /tmp
+          /tmp/solana-release/bin/solana-test-validator --version
+          /tmp/solana-release/bin/solana-test-validator --ledger /tmp/ledger --bind-address 0.0.0.0 --quiet >/tmp/validator.log 2>&1 &
+          for i in {1..60}; do curl -fsS -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' http://127.0.0.1:8899 2>/dev/null | grep -q '"ok"' && exit 0; sleep 1; done
+          tail -30 /tmp/validator.log; exit 1
+      - name: Start disposable Supabase with a throwaway issuer key
+        run: |
+          KEY=$(node -e "console.log(require('crypto').generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'der'}).toString('base64'))")
+          echo "::add-mask::$KEY"
+          { echo "PLAYGROUND_RECEIPT_ISSUER_PKCS8=$KEY"; echo "PLAYGROUND_RECEIPT_NETWORK=$PLAYGROUND_RECEIPT_NETWORK"; } > supabase/functions/.env
+          if test "$PLAYGROUND_RECEIPT_NETWORK" = localnet; then echo "PLAYGROUND_SOLANA_RPC=http://host.docker.internal:8899" >> supabase/functions/.env; fi
+          supabase start >/tmp/supabase.log 2>&1 || { tail -30 /tmp/supabase.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_(secret|publishable)_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
+          supabase status -o env > /tmp/local.env
+      - name: Acceptance
+        if: matrix.network == 'localnet'
+        run: set -a; source /tmp/local.env; set +a; node scripts/test-local-contribution-receipts.mjs || { docker logs supabase_edge_runtime_playground-app 2>&1 | tail -20; exit 1; }
+      - name: Film the journey
+        run: |
+          set -a; source /tmp/local.env; set +a
+          test "$PLAYGROUND_RECEIPT_NETWORK" = localnet && export VITE_SOLANA_LOCAL_RPC=http://127.0.0.1:8899
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" VITE_APP_ENV=development npm run dev -- --host 127.0.0.1 --port 8080 >/tmp/app.log 2>&1 &
+          for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node scripts/record-eternal-demo.mjs || { docker logs supabase_edge_runtime_playground-app 2>&1 | tail -20; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eternal-${{ matrix.network }}
+          path: |
+            artifacts/eternal/*
+            !artifacts/eternal/raw
+            !artifacts/eternal/part-*
+      - if: always()
+        run: supabase stop --no-backup || true
+  # Keeps films, screenshots and chain records where a judge can open them: the eternal/evidence branch.
+  evidence:
+    needs: receipts
+    if: always() && github.ref == 'refs/heads/eternal/sprint'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: new
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --depth 1 --branch eternal/evidence "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" out 2>/dev/null || { git init --quiet out && git -C out checkout --quiet -b eternal/evidence && git -C out remote add origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"; }
+          D="out/runs/$(date -u +%F)-$GITHUB_RUN_ID"; mkdir -p "$D"; cp -r new/. "$D/"
+          printf '# Eternal evidence\n\nWritten by the `Eternal receipts` workflow. One folder per run: film, screenshots, proof file and chain record.\n`localnet` is a real validator on the test machine. `devnet` is the public Solana test network.\nA folder with `failed.png` is a failed run and is kept on purpose.\n' > out/README.md
+          printf 'run %s\ncommit %s\nresult %s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" "${{ needs.receipts.result }}" > "$D/RUN.txt"
+          cd out && git add -A && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit --quiet -m "Eternal evidence: run $GITHUB_RUN_ID" && git push --quiet origin eternal/evidence
