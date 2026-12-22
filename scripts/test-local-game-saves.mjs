@@ -93,14 +93,17 @@ try{
  assert.deepEqual(resumed.rooms,[]);const room='l63:'+id().slice(0,8);assert.match(b.id,/^[0-9a-f-]{36}$/);
  sql(`insert into playground_private.world_room_members(room,user_id,alias) values('${room}','${b.id}','Fixture B')`);
  try{
+  // The room allows one request per account every 200 ms; wait it out so a denial is never just "Slow down".
+  const poll=async u=>{await new Promise(r=>setTimeout(r,300));return u.c.rpc('playground_world_action',{p_room:room,p_action:'poll',p_data:{x:0,z:0}})};
+  const denied=async(u,why)=>assert.match((await poll(u)).error?.message??'',why);
   const rooms=async u=>parseRooms(ok(await u.c.rpc('lemuria_rooms_v1')));
   assert.deepEqual(await rooms(b),[{room,alias:'Fixture B',activeElsewhere:false}]);assert.deepEqual(await rooms(a),[]);
-  assert.ok((await a.c.rpc('playground_world_action',{p_room:room,p_action:'poll',p_data:{x:0,z:0}})).error,'no grant, no room');
-  ok(await b.c.rpc('playground_world_action',{p_room:room,p_action:'poll',p_data:{x:0,z:0}}));assert.equal((await rooms(b))[0].activeElsewhere,false,'own session');
+  await denied(a,/Room access not granted/);
+  ok(await poll(b));assert.equal((await rooms(b))[0].activeElsewhere,false,'own session');
   const b2=await session(b.email);assert.equal((await rooms(b2))[0].activeElsewhere,true);
-  assert.ok((await b2.c.rpc('playground_world_action',{p_room:room,p_action:'poll',p_data:{x:0,z:0}})).error,'one live presence per account');
-  ok(await b.c.auth.signOut({scope:'local'}));assert.equal((await rooms(b2))[0].activeElsewhere,false,'logout ends presence');ok(await b2.c.rpc('playground_world_action',{p_room:room,p_action:'poll',p_data:{x:0,z:0}}));
-  sql(`update playground_private.world_room_members set active=false where room='${room}'`);assert.deepEqual(await rooms(b2),[]);assert.ok((await b2.c.rpc('playground_world_action',{p_room:room,p_action:'poll',p_data:{x:0,z:0}})).error);
+  await denied(b2,/already active/);
+  ok(await b.c.auth.signOut({scope:'local'}));assert.equal((await rooms(b2))[0].activeElsewhere,false,'logout ends presence');ok(await poll(b2));
+  sql(`update playground_private.world_room_members set active=false where room='${room}'`);assert.deepEqual(await rooms(b2),[]);await denied(b2,/Room access not granted/);
  }finally{sql(`delete from playground_private.world_room_members where room='${room}'`)}
  console.log('PASS room grants, single live presence, logout and revocation');
 
