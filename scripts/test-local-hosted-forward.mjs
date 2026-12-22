@@ -19,7 +19,7 @@ assert.equal(createHash('md5').update(baseline).digest('hex'),'aad6e860a3a25a362
 // Only what the migrations reference from Supabase's own schemas. Roles are cluster-wide and already exist in CI.
 const stub=`do $$ declare r text; begin foreach r in array array['anon','authenticated','service_role'] loop
  if not exists(select 1 from pg_roles where rolname=r) then execute format('create role %I nologin',r); end if; end loop; end $$;
-create schema auth; create schema storage; grant usage on schema auth,storage,public to anon,authenticated,service_role;
+create schema auth; create schema storage; create schema extensions; create extension pgcrypto with schema extensions; grant usage on schema auth,storage,public to anon,authenticated,service_role;
 alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
 alter default privileges in schema public grant all on functions to anon,authenticated,service_role;
 create table auth.users(id uuid primary key,email text);

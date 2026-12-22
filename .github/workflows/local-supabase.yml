@@ -13,7 +13,8 @@ on:
       - 'src/lib/playground/profile-bootstrap.ts'
       - 'src/lib/playground/game-save.ts'
   push:
-    branches: [main]
+    # A candidate waiting for Paul runs the same gate on push; nothing deploys from it.
+    branches: [main, 'platform/L65-candidate']
 permissions:
   contents: read
 jobs:

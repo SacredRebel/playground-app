@@ -1,5 +1,19 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-22 — L65: stabilization candidate `platform/L65-candidate` (→ Paul, Platform). Not merged, nothing applied to hosted
+
+- **Is:** `main` `10cf66a` + `platform/l64-live-rooms` `ba5925c`, for review together with `worlds/L65-candidate`.
+- **Phase gate:** red on `main` since `091d99f`, because the smoke test met your new onboarding and could not press the menu behind it. The onboarding is right; the test now checks it (shown, skipped, not repeated) and then runs as before.
+- **Live migration, still not applied anywhere, changed after an independent review:** refuses to install without what it calls; closing a world no longer deadlocks with a shared act; old messages and voice set-up are really deleted; voice set-up is capped by size; a friends-only world no longer shows a code that does not work.
+- **Open before it may be switched on:** relay passwords last an hour and are only issued on entry, so long sessions behind a relay would lose voice; there is no way to undo a block; hosted has no `pg_cron`, so `live_purge()` needs a scheduler or an operator.
+
+## 2026-12-22 — L64-B: Lemuria Live backend, offered (Worlds lane → Paul, Platform)
+
+- **What:** branch `platform/l64-live-rooms`: one new migration, its acceptance script and `docs/schemas/lemuria-live.v1.md`. Written from the Worlds lane because Mark's L64-B assignment covers both repositories. Nothing existing is changed; take it, change it or decline it.
+- **Not done:** no PR, no merge, nothing applied to the hosted project. Even once applied, it refuses every call until `live_switch` is opened.
+- **Needs you:** review the migration; decide where to stage it; decide on a voice relay (TURN); approve two existing accounts for the live session.
+- **Why not the existing rooms (B-11, `playground_world_action`):** each room there needs an operator's grant per person and is one small square (x ±8, z ±7), without calls or shared activities. This covers the whole land. Friends, blocks and reports use the existing tables, so there is one list of each. If you want only one of the two, retiring B-11 rooms is your decision.
+
 ## 2026-12-21 — L63-01: Lemuria membership and game saves (→ Paul, L07, L09)
 
 - **Two branches, both draft, nothing merged or applied to hosted:** `l63-01-membership` (#129), then `l63-01-game-saves` stacked on it.
