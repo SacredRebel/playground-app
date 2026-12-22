@@ -1,0 +1,14 @@
+{
+ "schema": "playground-receipt:v1",
+ "network": "localnet",
+ "address": "ERhXL5Wy2mfXeYhjwDm8mPSfv3JViP6ik3MSxP2hsP2E",
+ "missionId": "water-08",
+ "version": 1,
+ "xp": 25,
+ "evidenceDigest": "b765dab48d9388a3300b9f67b247bcc31220e561bfc2e510cbfacbd6ef143891",
+ "verifiedAt": "2026-12-22T19:08:25.192238+00:00",
+ "salt": "b0f630c17cccda202b98a9ece28a4bf83351d3f3bd2ce45c37dc4d968da615de",
+ "memo": "playground-receipt:v1:8ce5394fb316dfa17f18da4d971826b39446f3bb9ec4366ce68101c329dc235d:Esg1YxvzUE32Yw80vJ_fPdHZVKhgggtEE6EtEW0bxt5YMSqF8ilmKXKUsjFuEjwNhLRamtnIfVtdWjI3XyEJCg",
+ "signature": "2wdPtiCuS7Ew8yhLTDSm59G3cwGgZPbso9j8Nqjzz61ZehvFr36StNYFMwwVeiy6DMTjXhacZi6j18DGyQS2s8Wt",
+ "issuer": "4UWFJxCFQMw8ZWJqi2e7ycmQ9yU2D9LN6A96Fgr3iWPZ"
+}

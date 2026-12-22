@@ -1,0 +1,31 @@
+{
+ "commit": "171d9471c1994cd7a0cce02a49e8ba997b94d765",
+ "network": "localnet",
+ "passed": [
+  "no session and foreign origin denied",
+  "no receipt without a linked wallet",
+  "another member’s contribution and unknown work refused",
+  "concurrent prepares return one receipt",
+  "nothing on chain stays pending",
+  "copied memo from another wallet, wrong memo and malformed signature refused",
+  "lost signature recovered from chain history and finalized",
+  "a finalized receipt cannot be replaced",
+  "one transaction cannot prove two contributions",
+  "changing wallet reissues only unfinished receipts",
+  "members cannot read others’ receipts, write rows or call the server functions",
+  "receipts add no XP",
+  "independent verifier accepts the proof and rejects changed XP, another issuer and another transaction",
+  "account deletion removes the server record"
+ ],
+ "verifier": {
+  "valid": true,
+  "network": "localnet",
+  "holder": "H6pPa5kF2b9QcdR3QikohVtBgSLpRFEhLsr78SzziJ1V",
+  "mission": "energy-04",
+  "xp": 10,
+  "verifiedAt": "2026-12-22T19:07:09.089189+00:00",
+  "signature": "2hwKx8Lh36dHR7vvJPdPdMFDp7WxU7CDDanFjSXmXfpeqJW7sNhUS3ijEPZzLPs1oZ8QtHcczma4TKfwESCBUt7G",
+  "slot": 221,
+  "blockTime": "2026-12-22T19:07:25.000Z"
+ }
+}
