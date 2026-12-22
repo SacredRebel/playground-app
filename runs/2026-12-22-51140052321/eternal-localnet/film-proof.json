@@ -1,0 +1,14 @@
+{
+ "schema": "playground-receipt:v1",
+ "network": "localnet",
+ "address": "4oxM4YAthUKLkpzZQcikFQ2grfg7oGXCcDCA5oMsX651",
+ "missionId": "technology-01",
+ "version": 1,
+ "xp": 25,
+ "evidenceDigest": "77eba8c708fd2559fc48245de19f2d56a640cf7789659a2202603375f3f1edeb",
+ "verifiedAt": "2026-12-22T18:50:43.222806+00:00",
+ "salt": "28982327c126763c5426628d6077c0e9f91f1d65cd51f9131cc4a940d1e6a1a3",
+ "memo": "playground-receipt:v1:c1fe032ce035af7774f589d98c98b7f1cd894ab7eddb20008cdc51b2218ebc1c:L8Mp_6GTn3Ip5lxwnYxB3WDSrgQSVPICKIZopfrI2HumZzZ99_lZXGfdW2sPYgu2etg69KmvdT8ENPrEfD28BA",
+ "signature": "9PubMUiDadF5GTaeUHref4jN34quAqvmVxPf7tPvwCR7z258mfthQTT3ZrM71aa9rV4o9cKoFcD5XJwsHLzzfdt",
+ "issuer": "CDF9DZPT5uHD8pCq24RtA7mhb6euxxXtCDy157xaSAmG"
+}
