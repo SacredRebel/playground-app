@@ -55,8 +55,9 @@ jobs:
           supabase status -o env > /tmp/local.env
       - name: Acceptance
         if: matrix.network == 'localnet'
-        run: set -a; source /tmp/local.env; set +a; node scripts/test-local-contribution-receipts.mjs || { docker logs supabase_edge_runtime_playground-app 2>&1 | tail -20; exit 1; }
+        run: set -a; source /tmp/local.env; set +a; node scripts/import-mission-drafts.mjs; node scripts/test-local-contribution-receipts.mjs || { docker logs supabase_edge_runtime_playground-app 2>&1 | tail -20; exit 1; }
       - name: Film the journey
+        if: success() || failure()
         env:
           ETERNAL_DEVNET_KEY: ${{ matrix.network == 'devnet' && secrets.ETERNAL_DEVNET_KEY || '' }}
         run: |
@@ -64,6 +65,7 @@ jobs:
           test "$PLAYGROUND_RECEIPT_NETWORK" = localnet && export VITE_SOLANA_LOCAL_RPC=http://127.0.0.1:8899
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" VITE_APP_ENV=development npm run dev -- --host 127.0.0.1 --port 8080 >/tmp/app.log 2>&1 &
           for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node scripts/import-mission-drafts.mjs
           node scripts/record-eternal-demo.mjs || { docker logs supabase_edge_runtime_playground-app 2>&1 | tail -20; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
