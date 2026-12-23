@@ -1,5 +1,5 @@
 import {SectionNav} from '../components/SectionNav';
-import {PageIntro,EmptyState} from '../components/kit/Page';
+import {PageIntro,EmptyState,PageShell} from '../components/kit/Page';
 import {Card,Fold} from '../components/kit/Section';
 import {InPlace} from '../components/kit/InPlace';
 import {CONTROL,Field} from '../components/kit/Field';
@@ -52,7 +52,7 @@ export default function MyMissions(){
  const primary=selected?null:items.find(canSend)?.instanceId;
  const status=<p role={failed?'alert':'status'} className={failed?'rounded-2xl border border-destructive p-3 text-sm text-destructive':'text-sm'}>{note}</p>;
 
- return <main className="min-h-screen bg-background"><section className="space-y-4 px-4 py-5 sm:px-6 lg:px-8">
+ return <PageShell className="space-y-4 px-4 py-5 sm:px-6 lg:px-8">
   <PageIntro emoji="🌱" eyebrow="Missions · yours · My missions & contributions" title="Mine" purpose="What you accepted, what you submitted and what the stewards decided."/>
   {signedOut?<EmptyState emoji="🌱" title="Nothing here yet">
     <p>Sign in to accept and submit published missions. Preview has no real progress.</p>
@@ -91,5 +91,5 @@ export default function MyMissions(){
    <SectionNav kind="me"/>
    <Link className={QUIET} to="/higher-self">Your Higher Self</Link>
   </Fold>
- </section></main>;
+ </PageShell>;
 }

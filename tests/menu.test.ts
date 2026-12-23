@@ -23,16 +23,17 @@ describe('the frame: places, tabs and every address',()=>{
   for(const r of routes){if(r.startsWith('/enter/')||forwards.includes(r))continue;expect(placeOf(r.replace(/:id|:communityId/,'x').replace('/*','/x')).name,r).not.toBe('Page not found')}
   expect(placeOf('/no-such-page').name).toBe('Page not found');
  });
+ // One land, fewer pages (23 Dec): twelve pages became panels; their old addresses sit under the tab that now holds them.
  it('puts each page under the place the plan says',()=>{
   const at=(p:string)=>{const o=placeOf(p);return [o.place?.id,o.tab?.label]};
   expect(at('/dashboard')).toEqual(['me','Overview']);expect(at('/higher-self/practice')).toEqual(['me','Higher Self']);expect(at('/higher-self')).toEqual(['me','Higher Self']);
   expect(at('/avatar')).toEqual(['me','Character']);expect(at('/home')).toEqual(['me','My room']);
   expect(at('/account')).toEqual(['me','Profile']);expect(at('/progress')).toEqual(['me','Earned']);expect(at('/wallet')).toEqual(['wallet','Wallet']);expect(at('/my-assets')).toEqual(['wallet','Assets']);expect(at('/invest')).toEqual(['wallet','Practice trading']);
   expect(at('/settings')).toEqual(['me','Settings']);expect(at('/missions/abc')).toEqual(['missions','Library']);
-  expect(at('/my-missions')).toEqual(['missions','Mine']);expect(at('/guide')).toEqual(['missions','Guide']);expect(at('/pathways')).toEqual(['missions','Pathways']);expect(at('/team/t1')).toEqual(['missions','Teams & seasons']);
-  expect(at('/world-builder')).toEqual(['studio','World']);expect(at('/asset-studio')).toEqual(['studio','Asset studio']);expect(at('/zomes')).toEqual(['studio','Zomes']);expect(at('/connect')).toEqual(['me','Connect']);
+  expect(at('/my-missions')).toEqual(['missions','Library']);expect(at('/guide')).toEqual([undefined,undefined]);expect(at('/pathways')).toEqual(['missions','Library']);expect(at('/team/t1')).toEqual(['missions','Teams & seasons']);
+  expect(at('/world-builder')).toEqual(['studio','World']);expect(at('/asset-studio')).toEqual(['studio','World']);expect(at('/zomes')).toEqual(['studio','Tools']);expect(at('/connect')).toEqual(['me','Profile']);expect(at('/privacy')).toEqual(['me','Profile']);expect(at('/land-atlas')).toEqual(['world','Explore']);expect(at('/community-applications')).toEqual(['world','Explore']);
   for(const p of ['/explore','/worlds','/communities','/portal'])expect(at(p),p).toEqual(['world','Explore']);expect(at('/create')).toEqual(['studio','Tools']);expect(at('/projects')).toEqual(['studio','Projects']);
-  expect(at('/steward-review')).toEqual(['steward','Review']);expect(at('/node/lemuria')).toEqual(['world',undefined]);
+  expect(at('/steward-review')).toEqual(['steward',undefined]);expect(at('/mission-editor')).toEqual(['steward',undefined]);expect(at('/node/lemuria')).toEqual(['world',undefined]);
  });
  it('has one entry per place, one name per page, Steward for staff only, every destination of Paul\'s old menu',()=>{
   for(const role of [null,'participant','steward','admin'])for(const finance of [false,true]){

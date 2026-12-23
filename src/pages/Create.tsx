@@ -4,7 +4,9 @@ import { Badge } from '../components/ui/badge';
 import { Page } from '../components/kit/Page';
 import { Glyph } from '../components/theme/Glyph';
 import { softwareTools, hardwareTools } from './Tools';
-import { useState } from 'react';
+import { lazy, useState } from 'react';
+import {MovedHere} from '../components/kit/Moved';
+const Zomes = lazy(() => import('./Zomes'));
 import { InPlace } from '../components/kit/InPlace';
 
 // v1 honesty pass: nothing on this page had a working handler, and the
@@ -77,6 +79,7 @@ export default function Create() {
           </div>;
         })}
       </section>
+      <MovedHere id="zomes" title="Holochain modules" emoji="🧩" detail="Small add-ons for one community, built on Holochain"><Zomes/></MovedHere>
     </Page>
   );
 }

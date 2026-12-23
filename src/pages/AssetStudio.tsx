@@ -1,7 +1,7 @@
 import {Fragment,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Button} from '../components/ui/button';
-import {PageIntro} from '../components/kit/Page';
+import {PageIntro,PageShell} from '../components/kit/Page';
 import {Note} from '../components/kit/Chip';
 import {Card,Fold} from '../components/kit/Section';
 import {InPlace} from '../components/kit/InPlace';
@@ -18,7 +18,7 @@ const PLAIN:Record<BriefId,string>={
 export default function AssetStudio(){
  const [id,setId]=useState<BriefId|null>(null),[notice,setNotice]=useState(''),[checked,setChecked]=useState<string[]>([]);
  const open=(next:BriefId)=>{setId(next);setChecked([]);setNotice('')};
- return <main className="min-h-screen bg-background"><div className="space-y-5 px-4 pb-5 pt-2 sm:px-6 sm:pt-3 lg:px-8">
+ return <PageShell className="space-y-5 px-4 pb-5 pt-2 sm:px-6 sm:pt-3 lg:px-8">
   <PageIntro emoji="🎨" eyebrow="Playground · production studio" title="Asset briefs" purpose="Prepare production-ready briefs, then review real editable assets before integrating them into the game." note={<Note kind="concept" label="Prompts only">No generator is called and no face photo is uploaded. These are prompts and acceptance criteria, not generated assets.</Note>}/>
   <h2 className="text-lg font-semibold">Human &amp; world asset studio</h2>
   <div className="grid grid-flow-row-dense gap-3 sm:grid-cols-2">{productionBriefs.map(b=>{
@@ -48,5 +48,5 @@ export default function AssetStudio(){
    <Button asChild variant="outline" className="h-auto whitespace-normal"><Link to="/higher-self">Preview existing licensed human models</Link></Button>
    <Button asChild variant="outline"><Link to="/world-builder">Open World Builder</Link></Button>
   </div>
- </div></main>;
+ </PageShell>;
 }

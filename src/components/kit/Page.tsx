@@ -4,13 +4,15 @@ import {useLocation} from 'react-router-dom';
 import {usePageTitle} from '../frame/AppFrame';
 import {placeOf} from '../../lib/playground/navigation';
 import {Glyph} from '../theme/Glyph';
+import {useEmbedded} from './Moved';
 
 // The one Playground page, inside the app frame. The page's name goes up into the title row (one header for every page);
 // here stays one short line of purpose, and an "i" that opens the small label and the whole purpose in place.
 // The page's own actions sit at the end of that line; then the page's sections fill the width.
 // `note` is the page's honest label (a Note chip: test network, practice only, draft). It always shows, at the start of the line.
 export function PageIntro({eyebrow, title, purpose, emoji, note, children}: {eyebrow?: string; title: ReactNode; purpose: ReactNode; emoji?: string; note?: ReactNode; children?: ReactNode}) {
-  usePageTitle(title);
+  const embedded = useEmbedded();
+  usePageTitle(embedded ? null : title);
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
   const line = useRef<HTMLParagraphElement>(null);
@@ -28,6 +30,7 @@ export function PageIntro({eyebrow, title, purpose, emoji, note, children}: {eye
     return () => watch.disconnect();
   }, [purpose]);
   const more = Boolean(eyebrow || ownTitle) || cut;
+  if (embedded) return children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       {/* Screen readers (and page checks) still meet the page's own title as a heading. */}
@@ -55,6 +58,7 @@ export function PageIntro({eyebrow, title, purpose, emoji, note, children}: {eye
 }
 
 export function Page({children, ...intro}: {children: ReactNode} & Parameters<typeof PageIntro>[0]) {
+  if (useEmbedded()) return <div className="space-y-4"><PageIntro {...intro}/>{children}</div>;
   return (
     <main className="min-h-screen bg-background">
       <div className="space-y-4 px-4 pb-5 pt-2 sm:space-y-5 sm:px-6 sm:pt-3 lg:px-8">
@@ -74,4 +78,10 @@ export function EmptyState({emoji, title, children}: {emoji: string; title: stri
       {children && <div className="mt-1 text-sm text-muted-foreground">{children}</div>}
     </div>
   );
+}
+
+// The outer shell of a page that does not use <Page>: the page's own <main>, or a plain block when it sits in a panel.
+export function PageShell({className = 'space-y-4 px-4 pb-5 pt-2 sm:px-6 sm:pt-3 lg:px-8', children}: {className?: string; children: ReactNode}) {
+  if (useEmbedded()) return <div className="space-y-4">{children}</div>;
+  return <main className="min-h-screen bg-background"><div className={className}>{children}</div></main>;
 }

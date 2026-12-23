@@ -17,41 +17,34 @@ const page=(path:string,label:string,emoji:string,detail:string):MenuItem=>({pat
 export const PLACES:Place[]=[
  {id:'world',label:'Globe',emoji:'🌍',to:'/',detail:'The globe of communities',match:['/node/:id'],tabs:[
   tab('/','Globe','🌍','The globe of communities'),
-  tab('/explore','Explore','🧭','Every community, world and collaborative project',['/explore','/worlds','/communities','/portal']),
+  tab('/explore','Explore','🧭','Every community, world and collaborative project',['/explore','/worlds','/communities','/portal','/land-atlas','/community-applications']),
   tab('/explore/black-mountain','Black Mountain residences','⛰️','Inspect conceptual architecture'),
-  tab('/land-atlas','Land atlas','🗺️','Explore places and proposals'),
-  tab('/community-applications','Propose a community','📝','Put a community on the globe')],
-  more:[page('/worlds','Worlds','🪐','Explore, showing worlds to walk into'),page('/communities','Communities','🏡','Explore, showing every community card')]},
+],
+  more:[page('/land-atlas','Land atlas','🗺️','Explore places and proposals'),page('/community-applications','Propose a community','📝','Put a community on the globe'),page('/worlds','Worlds','🪐','Explore, showing worlds to walk into'),page('/communities','Communities','🏡','Explore, showing every community card')]},
  {id:'me',label:'You',emoji:'👤',to:'/dashboard',detail:'Your character, profile and progress',tabs:[
   tab('/dashboard','Overview','☀️','Your next step and your missions'),
   tab('/home','My room','🏠','At home: your own space and your phone'),
   tab('/avatar','Character','🧍','Create your avatar, choose your path, refine your look'),
   tab('/higher-self/practice','Higher Self','✨','Your Higher Self, goals and practice',['/higher-self/practice','/higher-self']),
   tab('/progress','Earned','🏅','Verified contributions, XP, skills and badges'),
-  tab('/account','Profile','🪪','Name, picture, sign-in and privacy'),
-  tab('/connect','Connect','💬','Contacts and private messages, when enabled'),
-  tab('/settings','Settings','⚙️','Look, globe and data')]},
+  tab('/account','Profile','🪪','Name, picture, sign-in and privacy',['/account','/connect','/privacy']),
+  tab('/settings','Settings','⚙️','Look, globe and data')],
+  more:[page('/connect','Connect','💬','Contacts and private messages, when enabled')]},
  {id:'wallet',label:'Wallet',emoji:'👛',to:'/my-assets',detail:'Your ID, test balance and assets',tabs:[
   tab('/wallet','Wallet','👛','Test network only',undefined,true),
   tab('/my-assets','Assets','💎','What you hold'),
   tab('/invest','Practice trading','📈','Trading simulator, practice only',undefined,true)]},
  {id:'missions',label:'Missions',emoji:'🌱',to:'/missions',detail:'Real-world tasks',tabs:[
-  tab('/missions','Library','🌱','Find meaningful actions and submit real-world contributions',['/missions','/missions/:id']),
-  tab('/my-missions','Mine','📋','Accepted missions, evidence and independent reviews'),
-  tab('/challenges','Teams & seasons','🏆','Teams and seasons',['/challenges','/challenges/:id','/team/:id']),
-  tab('/pathways','Pathways','🚶','From learning to real regeneration'),
-  tab('/guide','Guide','💡','Ask about Playground and its worlds')]},
+  tab('/missions','Library','🌱','Find meaningful actions and submit real-world contributions',['/missions','/missions/:id','/my-missions','/pathways']),
+  tab('/challenges','Teams & seasons','🏆','Teams and seasons',['/challenges','/challenges/:id','/team/:id'])],
+  more:[page('/my-missions','Mine','📋','Accepted missions, evidence and independent reviews'),page('/pathways','Pathways','🚶','From learning to real regeneration'),page('/guide','Guide','💡','Ask about Playground and its worlds')]},
  {id:'studio',label:'Studio',emoji:'🏗️',to:'/world-builder',detail:'Make worlds and projects',tabs:[
-  tab('/world-builder','World','🏗️','Design concept layouts and prepare AI asset prompts'),
-  tab('/asset-studio','Asset studio','🎨','Briefs for a world\'s assets'),
+  tab('/world-builder','World','🏗️','Design concept layouts and prepare AI asset prompts',['/world-builder','/asset-studio']),
   tab('/projects','Projects','🗺️','Your project maps'),
-  tab('/create','Tools','🛠️','Learning and creative tools, planned ones too',['/create','/tools']),
-  tab('/zomes','Zomes','🧩','Holochain modules')]},
- {id:'steward',label:'Steward',emoji:'🛡️',to:'/steward-review',detail:'Running Playground',staff:true,tabs:[
-  tab('/steward-review','Review','🛡️','Evidence waiting for a decision'),
-  tab('/mission-editor','Missions','✍️','Write and edit missions'),
-  tab('/community-admin','Communities','🏡','Community cards'),
-  tab('/challenge-admin','Seasons','🏆','Teams and seasons')]},
+  tab('/create','Tools','🛠️','Learning and creative tools, planned ones too',['/create','/tools','/zomes'])],
+  more:[page('/asset-studio','Asset studio','🎨','Briefs for a world\'s assets'),page('/zomes','Zomes','🧩','Holochain modules')]},
+ {id:'steward',label:'Steward',emoji:'🛡️',to:'/steward-review',detail:'Running Playground',staff:true,match:['/steward-review','/mission-editor','/community-admin','/challenge-admin'],tabs:[],
+  more:[page('/steward-review','Review','🛡️','Evidence waiting for a decision'),page('/mission-editor','Missions','✍️','Write and edit missions'),page('/community-admin','Communities','🏡','Community cards'),page('/challenge-admin','Seasons','🏆','Teams and seasons')]},
 ];
 // Help stands beside the places in the side menu and on the phone's bottom bar.
 export const HELP={path:'/help',label:'Help',emoji:'💛',detail:'Help and safety'};
@@ -65,7 +58,7 @@ export const PAGE_NAMES:Record<string,string>={
  '/explore':'Explore','/worlds':'Worlds','/communities':'Communities','/portal':'Join a community','/land-atlas':'Land atlas',
  '/community-applications':'Propose a community','/missions/:id':'Mission','/challenges/:id':'Season','/team/:id':'Team',
  '/higher-self/practice':'Goals and practice','/home':'My room','/connect':'Messages','/wallet':'Wallet','/invest':'Practice trading',
- '/asset-studio':'Asset briefs','/guide':'Personal guide','/pathways':'Learning pathways','/explore/black-mountain':'Black Mountain residences','/zomes':'Zomes','/help':'Help','/privacy':'Privacy','/style':'Style',
+ '/asset-studio':'Asset briefs','/guide':'Personal guide','/pathways':'Learning pathways','/explore/black-mountain':'Black Mountain residences','/zomes':'Zomes','/help':'Help','/steward-review':'Steward','/mission-editor':'Steward','/community-admin':'Steward','/challenge-admin':'Steward','/privacy':'Privacy','/style':'Style',
 };
 export const isStaff=(role:string|null)=>role==='steward'||role==='admin';
 const hit=(pattern:string,pathname:string)=>Boolean(matchPath({path:pattern,end:true},pathname));

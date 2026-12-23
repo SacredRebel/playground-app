@@ -16,6 +16,9 @@ import {useNodeCatalog, type Node} from '../hooks/useNodes';
 import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {isKind, type Kind} from '../data/communities';
+import {MovedHere} from '../components/kit/Moved';
+const LandAtlas = lazy(() => import('./LandAtlas'));
+const CommunityApplications = lazy(() => import('./CommunityApplications'));
 import {mapPoint, presetFor, type View} from '../lib/playground/explore';
 
 const NodeDetail = lazy(() => import('./NodeDetail'));
@@ -81,6 +84,11 @@ export default function Explore() {
         {view === 'list' && <ListView nodes={shown} kind={kind} status={status} opened={opened} clear={clear} />}
         {view === 'map' && <MapView nodes={shown} opened={opened} />}
         {view === 'globe' && <><div className="relative h-[min(64vh,600px)] min-h-72 overflow-hidden rounded-3xl border"><SceneSafe what="The globe" fallback={<Button variant="outline" onClick={() => set('view', 'list')}>Show the communities as cards</Button>}><Globe3D nodes={shown} onSelect={setId} /></SceneSafe></div><Detail {...opened}/></>}
+      </div>
+      {/* Pages that moved into Explore; their old addresses open them here. */}
+      <div className="space-y-3">
+        <MovedHere id="land-atlas" title="Places and proposals" emoji="🗺️" detail="Every place on the land, and what people propose for it"><LandAtlas/></MovedHere>
+        <MovedHere id="propose" title="Propose a community" emoji="📝" detail="Put a community on the globe"><CommunityApplications/></MovedHere>
       </div>
     </Page>
   );

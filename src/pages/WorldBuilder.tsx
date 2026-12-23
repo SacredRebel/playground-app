@@ -9,7 +9,7 @@ import {AssetImportPanel,AssetInstance,useWorldAsset} from '../components/WorldA
 import {WorldLibrary} from '../components/WorldLibrary';
 import {DraftWalk} from '../components/DraftWalk';
 import {useIdentity} from '../contexts/IdentityContext';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {lazy,useCallback,useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {Canvas} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
@@ -23,6 +23,8 @@ import {CONTROL} from '../components/kit/Field';
 import {PageIntro} from '../components/kit/Page';
 import {useConfirm} from '../components/kit/Confirm';
 import {initialDraft,kinds,cleanDraft,validateDraft,assetPrompt,worldPrompt,type Kind,type Piece,type Draft} from '../lib/playground/world-builder';
+import {MovedHere} from '../components/kit/Moved';
+const AssetStudio=lazy(()=>import('./AssetStudio'));
 import {LoadingCards} from '../components/kit/Status';
 function Model({p}:{p:Piece}){return <group position={[p.x,0,p.z]} rotation={[0,p.rotation*Math.PI/180,0]} scale={p.scale}><mesh position={[0,.12,0]}><boxGeometry args={[3,.24,3]}/><meshStandardMaterial color="#cbb99a"/></mesh>{p.kind==='temple'?<>{Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <mesh key={i} position={[Math.cos(a)*1.24,1.1,Math.sin(a)*1.24]}><cylinderGeometry args={[.14,.18,1.9,12]}/><meshStandardMaterial color="#e8dbc2"/></mesh>})}<mesh position={[0,2.1,0]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[1.3,.14,10,40]}/><meshStandardMaterial color="#d7c39a"/></mesh></>:p.kind==='garden'?<>{[-.85,0,.85].map(x=><group key={x} position={[x,.2,0]}><mesh><boxGeometry args={[.65,.3,2.5]}/><meshStandardMaterial color="#8f7653"/></mesh>{[-.8,0,.8].map(z=><mesh key={z} position={[0,.35,z]}><sphereGeometry args={[.29,10,8]}/><meshStandardMaterial color="#527f56"/></mesh>)}</group>)}</>:p.kind==='water'?<mesh position={[0,.23,0]}><cylinderGeometry args={[1.3,1.3,.13,32]}/><meshStandardMaterial color="#6ab7b2" roughness={.28}/></mesh>:<><mesh position={[0,.9,0]}><boxGeometry args={[2.4,1.45,2.2]}/><meshStandardMaterial color={p.kind==='home'?'#c3ab8a':'#dfd4bc'}/></mesh><mesh position={[0,1.7,0]}><boxGeometry args={[2.8,.22,2.6]}/><meshStandardMaterial color="#6f765e"/></mesh></>}</group>}
 function download(name:string,blob:Blob){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
@@ -77,5 +79,6 @@ return <main className="min-h-screen bg-background">
   <AssetImportPanel kind={kind} state={imported} instances={draft.pieces.filter(p=>p.kind===imported.asset?.kind).length}/>
   <Fold emoji="🤖" title="AI production prompt" summary="A ready text describing your world or one asset, for later production. Nothing is sent anywhere."><div className="flex gap-2"><Button variant="outline" aria-pressed={promptType==='world'} className={promptType==='world'?'border-primary bg-[color-mix(in_srgb,var(--pg-accent)_18%,transparent)] font-semibold':''} onClick={()=>setPromptType('world')}>Whole world</Button><Button variant="outline" aria-pressed={promptType==='asset'} className={promptType==='asset'?'border-primary bg-[color-mix(in_srgb,var(--pg-accent)_18%,transparent)] font-semibold':''} onClick={()=>setPromptType('asset')}>Single asset</Button></div><textarea aria-label="Production prompt" readOnly value={prompt} className={CONTROL+' max-w-3xl leading-relaxed'} rows={8}/><Button variant="outline" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);setNotice('Prompt copied.')}catch{setNotice('Select the prompt to copy manually.')}}}>Copy prompt</Button><p className="text-sm text-muted-foreground">Use the prompt in an approved tool. External generation is not connected or authorized from this page.</p></Fold>
   <Fold emoji="ℹ️" title="How it works" summary="Four steps, and what stays on your device."><p className="text-sm text-muted-foreground">Local draft only; no provider calls, paid generation, private site data or publication. Save your concept locally or to your account when the database is connected.</p><div className="rounded-xl border bg-card p-4 text-sm"><h2 className="font-semibold">Your first world in four steps</h2><p className="mt-2">1. Choose a starter layout. 2. Select or place an object on the ground. 3. Walk through your world. 4. Save it and reopen it from My worlds.</p><a className="mt-2 inline-flex min-h-11 items-center underline" href="#world-editor">Go to layout editor</a></div></Fold>
+  <MovedHere id="assets" title="Asset briefs" emoji="🎨" detail="Briefs for your world's assets, then review real files"><AssetStudio/></MovedHere>
  </div>
 </main>}

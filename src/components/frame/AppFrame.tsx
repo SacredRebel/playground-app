@@ -25,7 +25,7 @@ const TitleCtx=createContext<(t:ReactNode)=>void>(()=>{});
 // The page's own title waits behind its "i" (johny, 23 Dec: icons carry the page, names only where they fit).
 export function usePageTitle(title:ReactNode){
  const set=useContext(TitleCtx);
- useEffect(()=>{set(title);return()=>set(null)},[set,title]);
+ useEffect(()=>{if(title==null)return;set(title);return()=>set(null)},[set,title]);
 }
 
 const RAIL_KEY='pg.rail';

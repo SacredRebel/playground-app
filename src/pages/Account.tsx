@@ -5,7 +5,7 @@ import {EvolutionPanel} from '../components/spatial/EvolutionPanel';
 import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import {MyCommunities} from '../components/community/CommunityParticipation';
 import {MePage} from '../components/me/MePage';
-import {useEffect,useState} from 'react';
+import {lazy,useEffect,useState} from 'react';
 import {backend} from '../lib/playground/client';
 import {useIdentity} from '../contexts/IdentityContext';
 import {linkProblem,signInProblem} from '../lib/playground/auth-messages';
@@ -14,6 +14,9 @@ import {Input} from '../components/ui/input';
 import {RowGroup,SettingRow,Card,Fold} from '../components/kit/Section';
 import {CONTROL,Field} from '../components/kit/Field';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
+import {MovedHere} from '../components/kit/Moved';
+const Privacy=lazy(()=>import('./Privacy'));
+const Connect=lazy(()=>import('./Connect'));
 import {LoadingCards} from '../components/kit/Status';
 export default function Account(){
  const locationState=useLocation();const returnPath=accountReturn(locationState.search);const {session,profile,role,loading,error,refresh,saveAvatar}=useIdentity();
@@ -59,5 +62,5 @@ export default function Account(){
    <Button variant="destructive" disabled={busy||confirm!=='DELETE'} onClick={()=>action(remove)}>Permanently delete my account</Button>
   </Fold>
  </>}
- <p role="status">{notice||error}</p><Link className="inline-flex min-h-11 items-center underline" to="/privacy">Privacy and terms preview</Link></MePage>
+ <p role="status">{notice||error}</p><div className="space-y-3"><MovedHere id="privacy" title="Privacy and terms" emoji="🔐" detail="What Playground stores about you, and where"><Privacy/></MovedHere><MovedHere id="connect" title="Messages" emoji="💬" detail="Contacts and private messages, when they open"><Connect/></MovedHere></div></MePage>
 }

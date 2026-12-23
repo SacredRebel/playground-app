@@ -4,7 +4,7 @@ import {Fold} from '../components/kit/Section';
 import {InPlace} from '../components/kit/InPlace';
 import {CONTROL} from '../components/kit/Field';
 import {FieldPipeline} from '../components/regenerate/FieldPipeline';
-import {Fragment,useEffect,useState} from 'react';
+import {Fragment,lazy,useEffect,useState} from 'react';
 import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
 import {useIdentity} from '../contexts/IdentityContext';
 import {Button} from '../components/ui/button';
@@ -14,6 +14,9 @@ import {catalogMission} from '../lib/playground/mission-pipeline';
 import {LoadingCards} from '../components/kit/Status';
 import {Chip,Note} from '../components/kit/Chip';
 import {Glyph} from '../components/theme/Glyph';
+import {MovedHere} from '../components/kit/Moved';
+const MyMissions=lazy(()=>import('./MyMissions'));
+const Pathways=lazy(()=>import('./Pathways'));
 import {categoryEmoji,difficultyDots} from '../lib/playground/mission-look';
 
 export const CARD='block min-w-0 space-y-2 rounded-3xl border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]';
@@ -116,6 +119,7 @@ export default function Missions(){
    note={<Note kind={draft?'draft':'preview'} label={draft?'Draft library · not open':'XP only · no tokens'}>{draft?'Draft mission library — not active offers; no XP or tokens can be claimed.':'Published mission library — XP is nontransferable and never converts automatically to tokens.'}</Note>}>
    <Link className={QUIET} to="/my-missions">My missions</Link>
   </PageIntro>
+  {!id&&<div className="space-y-3"><MovedHere id="mine" title="My missions" emoji="📋" detail="What you accepted and sent, and what the stewards decided"><MyMissions/></MovedHere><MovedHere id="pathways" title="Learning pathways" emoji="🚶" detail="From learning to real regeneration, in three stops"><Pathways/></MovedHere></div>}
   {!isPreview&&<div className="flex flex-wrap items-center gap-2">
    <button type="button" aria-pressed={!draft} className={PILL+(draft?'':ON)} onClick={()=>{setDraft(false);setCursor(null)}}>Published missions</button>
    <button type="button" aria-pressed={draft} className={PILL+(draft?ON:'')} onClick={()=>{setDraft(true);setCursor(null)}}>Draft library</button>
