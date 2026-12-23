@@ -31,9 +31,10 @@ async function openCommunity(page,device){
  await page.getByText('Published community directory',{exact:true}).waitFor({timeout:30000});
  await page.getByRole('textbox',{name:'Search communities'}).fill(name);
  const card=page.getByRole('article').filter({has:page.getByRole('heading',{name,exact:true})});
- await card.getByText(/^verified · /).waitFor();
- await card.getByRole('button',{name:'Open its card',exact:true}).click({timeout:30000});
- const dialog=page.getByRole('dialog');
+ await card.getByText('Verified',{exact:true}).waitFor();
+ // P3: a card has one button, "Open", and its details open in place, under it.
+ await card.getByRole('button',{name:/^Open\b/}).click({timeout:30000});
+ const dialog=page.getByRole('region',{name:name+' card'});
  await dialog.getByRole('heading',{name,exact:true}).waitFor();
  await dialog.getByText('Verified',{exact:true}).waitFor();
 }
