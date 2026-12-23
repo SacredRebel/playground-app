@@ -19,8 +19,10 @@ import {FINANCE_PAGES} from '../../lib/flags';
 // fixed layers (the globe, its filters) are placed in, so they never slide under the rail.
 
 const TitleCtx=createContext<(t:ReactNode)=>void>(()=>{});
-// A page names itself in the title row (PageIntro does this for kit pages). On a tab of a place the row shows the place,
-// because the tab row already says which page it is; the page's own title then waits behind its "i".
+// A page names itself in the title row (PageIntro does this for kit pages). On a tab of a place the tabs and their icons
+// already say which page it is, and the side menu or bottom bar says the place: on phone and tablet the title row then
+// names nothing aloud (it stays for screen readers); on desktop it shows the place, where there is room beside the tabs.
+// The page's own title waits behind its "i" (johny, 23 Dec: icons carry the page, names only where they fit).
 export function usePageTitle(title:ReactNode){
  const set=useContext(TitleCtx);
  useEffect(()=>{set(title);return()=>set(null)},[set,title]);
@@ -105,8 +107,8 @@ export function AppFrame({children}:{children:ReactNode}){
     <div className="flex min-w-0 flex-1 flex-col">
      {!globe&&<header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-4 sm:h-14 sm:px-6 lg:px-8">
       <button type="button" onClick={back} aria-label="Back" title="Back" className={'-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-full '+hover+' '+ring}><ArrowLeft className="h-5 w-5" aria-hidden/></button>
-      <h1 className="min-w-0 max-w-full truncate text-lg sm:max-w-[45%] sm:shrink-0 font-semibold sm:text-xl" style={heading}>{tab?place.label:title??name}</h1>
-      {place&&tabs.length>0&&<TabRow label={place.label} tabs={tabs} active={tab} className="-my-1 hidden flex-1 py-1 pl-3 pr-8 sm:flex"/>}
+      <h1 className={tab?'sr-only lg:not-sr-only lg:min-w-0 lg:max-w-[30%] lg:shrink-0 lg:truncate lg:text-xl lg:font-semibold':'min-w-0 max-w-full truncate text-lg sm:max-w-[45%] sm:shrink-0 font-semibold sm:text-xl'} style={heading}>{tab?place.label:title??name}</h1>
+      {place&&tabs.length>0&&<TabRow label={place.label} tabs={tabs} active={tab} className="-my-1 hidden flex-1 py-1 pr-8 sm:flex lg:pl-3"/>}
       <div className={'flex-1'+(place&&tabs.length?' sm:hidden':'')}/>
       <button type="button" onClick={()=>setMore(true)} aria-haspopup="dialog" aria-label="Menu: every page, help and settings" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full sm:hidden '+hover+' '+ring}><Menu className="h-5 w-5" aria-hidden/></button>
       <Link to="/account" aria-label="My account" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-background sm:hidden '+ring}>
@@ -114,7 +116,7 @@ export function AppFrame({children}:{children:ReactNode}){
       </Link>
      </header>}
      {/* On a phone the tabs have a row of their own: five places at most, the last one "More" when a place has more tabs. */}
-     {!globe&&place&&tabs.length>0&&<div className="flex shrink-0 flex-col sm:hidden"><TabRow label={place.label} tabs={tabs} active={tab} max={5} className="flex shrink-0 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-3 py-1"/></div>}
+     {!globe&&place&&tabs.length>0&&<div className="flex shrink-0 flex-col sm:hidden"><TabRow label={place.label} tabs={tabs} active={tab} max={5} compact className="flex shrink-0 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-3 py-1"/></div>}
      <div id="pg-scroll" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{contain:'layout'}}>{children}<PageFooter/></div>
      <nav aria-label="Places" className={'grid shrink-0 auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] sm:hidden '+glass}>
       {[...PLACES.filter(p=>p.id!=='steward'&&shown(p)).map(p=>({...p,to:placeHome(p,FINANCE_PAGES),on:active(p)})),{...HELP,id:'help',to:HELP.path,on:pathname===HELP.path}].map(p=>{const on=p.on;return(
