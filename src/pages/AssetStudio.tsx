@@ -2,6 +2,7 @@ import {Fragment,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Button} from '../components/ui/button';
 import {PageIntro} from '../components/kit/Page';
+import {Note} from '../components/kit/Chip';
 import {Card,Fold} from '../components/kit/Section';
 import {InPlace} from '../components/kit/InPlace';
 import {CONTROL} from '../components/kit/Field';
@@ -17,10 +18,9 @@ const PLAIN:Record<BriefId,string>={
 export default function AssetStudio(){
  const [id,setId]=useState<BriefId|null>(null),[notice,setNotice]=useState(''),[checked,setChecked]=useState<string[]>([]);
  const open=(next:BriefId)=>{setId(next);setChecked([]);setNotice('')};
- return <main className="min-h-screen bg-background"><div className="space-y-5 px-4 py-5 sm:px-6 lg:px-8">
-  <PageIntro emoji="🎨" eyebrow="Playground · production studio" title="Asset briefs" purpose="Prepare production-ready briefs, then review real editable assets before integrating them into the game."/>
+ return <main className="min-h-screen bg-background"><div className="space-y-5 px-4 pb-5 pt-2 sm:px-6 sm:pt-3 lg:px-8">
+  <PageIntro emoji="🎨" eyebrow="Playground · production studio" title="Asset briefs" purpose="Prepare production-ready briefs, then review real editable assets before integrating them into the game." note={<Note kind="concept" label="Prompts only">No generator is called and no face photo is uploaded. These are prompts and acceptance criteria, not generated assets.</Note>}/>
   <h2 className="text-lg font-semibold">Human &amp; world asset studio</h2>
-  <p className="max-w-3xl text-sm text-muted-foreground">No generator is called and no face photo is uploaded. These are prompts and acceptance criteria, not generated assets.</p>
   <div className="grid grid-flow-row-dense gap-3 sm:grid-cols-2">{productionBriefs.map(b=>{
    const isOpen=b.id===id;
    return <Fragment key={b.id}>
