@@ -13,6 +13,7 @@ import {submitPrivateText,readTextFile,rpc} from '../lib/playground/contribution
 import {backend} from '../lib/playground/client';
 import {useIdentity} from '../contexts/IdentityContext';
 import type {MissionInstance} from '../../docs/missions/adapter-contract.v1';
+import {LoadingCards} from '../components/kit/Status';
 
 type Review={instance_id:string;revision:number;decision:string;reason:string};
 const QUIET='inline-flex min-h-11 items-center text-sm underline underline-offset-4';
@@ -47,7 +48,7 @@ export default function MyMissions(){
    </EmptyState>:<>
    {!selected&&status}
    {failed&&!selected&&<Button variant="outline" onClick={()=>{setFailed(false);setNote('');void load()}}>Try again</Button>}
-   {loading&&<p role="status">Loading your missions…</p>}
+   {loading&&<LoadingCards count={2} label="Loading your missions…"/>}
    {!loading&&!failed&&items.length===0&&<Card className="space-y-3"><p className="font-semibold">Your next contribution starts here.</p><p className="text-sm text-muted-foreground">You have not accepted any missions yet.</p><Button asChild><Link to="/missions">Find a mission</Link></Button></Card>}
    {items.map(i=><Card key={i.instanceId} className="space-y-3">
      <h2 className="text-lg font-semibold">{i.mission.id} · v{i.mission.version}</h2>

@@ -14,6 +14,7 @@ import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {paths} from '../lib/playground/higher-self';
 import {accountPracticeAvailable,blankPractice,cleanCheckin,cleanGoal,localPracticeDate,parseDevicePractice,practiceKey,validPracticeDate,type Goal,type Checkin,type DevicePractice} from '../lib/playground/practice';
+import {LoadingCards} from '../components/kit/Status';
 
 // Me · Higher Self: private goals and a daily check-in (B-06). They never earn XP or rewards.
 export default function Practice(){
@@ -25,7 +26,7 @@ export default function Practice(){
    {path&&<p className="max-w-3xl">{path.label} — <span className="text-muted-foreground">{path.description}</span></p>}
    <div className="flex flex-wrap gap-x-4"><Link className="inline-flex min-h-11 items-center underline" to="/avatar">Change your name, look or path</Link><Link className="inline-flex min-h-11 items-center underline" to="/progress">Evolve — explore all six paths</Link></div>
   </Card>
-  {loading?<Card><p role="status">Loading your account…</p></Card>:<Journal key={uid??'guest'} uid={uid}/>}
+  {loading?<Card><LoadingCards count={2} label="Loading your account…"/></Card>:<Journal key={uid??'guest'} uid={uid}/>}
  </MePage>
 }
 

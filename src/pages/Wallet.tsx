@@ -12,6 +12,7 @@ import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {readLibrary} from '../lib/playground/world-library';
 import {getDevnetLamports, formatLamports, isSolanaAddress, getDevnetTokenBalance, walletChallenge, verifyLocalSignature} from '../lib/playground/devnet';
+import {Note} from '../components/kit/Chip';
 
 type Phantom = {isPhantom?: boolean; connect: () => Promise<{publicKey: {toString(): string}}>; signMessage: (message: Uint8Array, display?: string) => Promise<{signature: Uint8Array; publicKey: {toString(): string}}>};
 type Ethereum = {request: (args: {method: string}) => Promise<string[]>};
@@ -95,7 +96,7 @@ export default function Wallet() {
   };
 
   return (
-    <Page emoji="👛" eyebrow="Test network only" title="Wallet" purpose="Solana devnet · test assets only. No real money or transactions. No keys or seed phrases requested.">
+    <Page emoji="👛" eyebrow="Test network only" title="Wallet" purpose="Your ID, test balance and assets." note={<Note kind="test">Solana devnet · test assets only. No real money or transactions. No keys or seed phrases requested.</Note>}>
       <nav aria-label="Wallet sections" className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
         {sections.map(([id, label]) => <Button key={id} asChild variant="outline" className="min-h-11 shrink-0"><a href={'#' + id} onClick={e => { e.preventDefault(); const el = document.getElementById(id); if (el instanceof HTMLDetailsElement) el.open = true; el?.scrollIntoView(); }}>{label}</a></Button>)}
       </nav>

@@ -12,6 +12,7 @@ import {Input} from '../components/ui/input';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '../components/ui/tabs';
 import {useSettings} from '../contexts/SettingsContext';
 import {canReserve} from '../lib/playground/reward-guards';
+import {Note} from '../components/kit/Chip';
 
 const portfolio = [{symbol: 'BTC', amount: 0.025, value: 1155, change: 2.5}, {symbol: 'ETH', amount: 0.8, value: 2560, change: -1.2}, {symbol: 'ADA', amount: 450, value: 562, change: 4.8}];
 const total = portfolio.reduce((s, h) => s + h.value, 0);
@@ -34,8 +35,7 @@ export default function Invest() {
   const addAlert = () => { const p = Number(target); if (p > 0) { keep([...alerts, {id: crypto.randomUUID(), symbol, direction, price: p}]); setTarget(''); } };
 
   return (
-    <Page emoji="📈" eyebrow="Trading simulator · under your wallet · practice only" title="Practice trading" purpose="Made-up prices and a made-up portfolio. No market, exchange, orders or real funds.">
-      <p role="note" className="rounded-3xl border border-dashed border-primary/70 p-4">Demo Data · deterministic practice numbers. Nothing here is a real price, holding or trade, and trading stays disabled.</p>
+    <Page emoji="📈" eyebrow="Trading simulator · under your wallet · practice only" title="Practice trading" purpose="Made-up prices and a made-up portfolio. No market, exchange, orders or real funds." note={<Note kind="demo" label="Practice only · made-up prices">Demo Data · deterministic practice numbers. Nothing here is a real price, holding or trade, and trading stays disabled.</Note>}>
       {hits.length > 0 && <p role="alert" className="rounded-3xl border bg-card p-4"><Glyph e="🔔"/> Simulated alert: {hits.map(a => `${a.symbol} is ${a.direction} ${money(a.price)}`).join(' · ')}</p>}
       <Section emoji="🧮" title="Test budget check" hint="Simulated funded budget: 1,000 base units · reserved: 200 · settled: 300">
           <label className="block max-w-sm text-sm">Requested base units<Input className="mt-1 min-h-11" inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value)}/></label>
@@ -69,7 +69,8 @@ export default function Invest() {
             <p className="text-sm">Order type: Market order · Limit order · Stop loss <span className="text-muted-foreground">(planned; practice orders are market only)</span></p>
             <p className="text-sm">{side === 'buy' ? 'Buy' : 'Sell'} {symbol} at simulated {money(price)} · simulated fee $2.50 · total {money((Number(order) || 0) + 2.5)}</p>
             <Planned reason="Trading stays disabled: practice only">Execute trade — disabled</Planned>
-          </Section>
+          </Section>
+
         </TabsContent>
 
         <TabsContent value="portfolio">

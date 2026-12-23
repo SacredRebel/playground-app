@@ -14,6 +14,7 @@ import {Input} from '../components/ui/input';
 import {Card,Fold} from '../components/kit/Section';
 import {CONTROL,Field} from '../components/kit/Field';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
+import {LoadingCards} from '../components/kit/Status';
 export default function Account(){
  const locationState=useLocation();const returnPath=accountReturn(locationState.search);const {session,profile,role,loading,error,refresh,saveAvatar}=useIdentity();
  // On the way to join Lemuria: the sign-in link still returns to /account (already allowed), then this sends them on.
@@ -28,7 +29,7 @@ export default function Account(){
  const summary=<><ProfileSummary/><Link to="/higher-self" className="inline-flex min-h-11 items-center underline">Create your Higher Self</Link></>;
  return <MePage emoji="🪪" eyebrow="Profile & ID · Your Playground identity" title="Profile" purpose="Choose how you appear and what you share. Map visibility is off by default.">
  {!backend?<><Card className="space-y-3"><p role="status">Preview mode — accounts are not connected. No profile data will be sent.</p><Button asChild><Link to="/higher-self">Create your Higher Self</Link></Button></Card><ProfileSummary/></>
- :loading?<p role="status">Loading account…</p>
+ :loading?<LoadingCards count={2} label="Loading account…"/>
  :!session?<><Card><form className="max-w-md space-y-3" onSubmit={e=>{e.preventDefault();void action(async()=>{const {error}=await backend.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+returnPath}});if(error)throw Error(signInProblem(error));setNotice('Check your email for a sign-in link.')})}}>
    <Field id="account-email" label="Email"><Input id="account-email" className={CONTROL} type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></Field>
    <div className="flex flex-wrap gap-2"><Button disabled={busy}>Send sign-in link</Button><Button type="button" variant="outline" disabled={busy} onClick={()=>action(async()=>{const {error}=await backend.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+returnPath}});if(error)throw error})}>Continue with Google</Button></div>

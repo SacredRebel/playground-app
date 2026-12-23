@@ -1,6 +1,7 @@
 import type {HTMLAttributes, ReactNode} from 'react';
 import {ChevronDown} from 'lucide-react';
 import {Glyph} from '../theme/Glyph';
+import {Note} from './Chip';
 
 // The plain round card every block on a page stands on.
 export function Card({className = '', children, ...rest}: HTMLAttributes<HTMLElement>) {
@@ -15,7 +16,7 @@ export function Section({id, emoji, title, hint, demo, children}: {id?: string; 
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold">{emoji && <span aria-hidden className="mr-2 text-[var(--pg-accent)]"><Glyph e={emoji}/></span>}{title}</h2>
-          {demo && <span className="rounded-full border border-dashed border-primary/70 px-2 py-0.5 text-xs text-primary">Demo data · not yours</span>}
+          {demo && <Note kind="demo" label="Demo data · not yours">These numbers are an example. They are not yours and not live.</Note>}
         </div>
         {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
       </div>
