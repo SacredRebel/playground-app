@@ -6,6 +6,7 @@ import {EmptyState,Page} from '../components/kit/Page';
 import {Fold} from '../components/kit/Section';
 import {CONTROL,Field} from '../components/kit/Field';
 import Globe3D from '../components/Globe3D';
+import {SceneSafe} from '../components/kit/SceneSafe';
 import {Button} from '../components/ui/button';
 import {areas,checks,mapsUrl,earthCsv} from '../lib/playground/land-atlas';
 import {useNodeCatalog,type Node} from '../hooks/useNodes';
@@ -32,7 +33,7 @@ export default function LandAtlas(){
     <Field id="atlas-place" label={'Select a '+(layer==='research'?'research area':'community')}>
      <select id="atlas-place" className={CONTROL} value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose a marker</option>{markers.map(n=><option key={n.id} value={n.id}>{n.name} · {n.status}</option>)}</select>
     </Field>
-    <div className="relative h-[min(44vh,420px)] min-h-64 overflow-hidden rounded-3xl border"><Globe3D nodes={markers} onSelect={setSelected}/></div>
+    <div className="relative h-[min(44vh,420px)] min-h-64 overflow-hidden rounded-3xl border"><SceneSafe what="The globe" fallback={<p className="text-sm">Choose a place in the list above instead.</p>}><Globe3D nodes={markers} onSelect={setSelected}/></SceneSafe></div>
     {layer==='communities'&&<p className="text-sm text-muted-foreground">{status==='published'?'Published cards; no live presence implied.':'Labeled preview cards.'}</p>}
    </div>
    <div className="min-w-0 space-y-3 lg:self-start" aria-live="polite">

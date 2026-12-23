@@ -1,6 +1,7 @@
 // Home: your own small walkable space, with your phone. (The globe stays the "/" page.)
 // Kept light for machines without a graphics card: few low-poly shapes, no shadows, a pixel budget.
 import {Suspense,useState} from 'react';
+import {SceneSafe} from '../components/kit/SceneSafe';
 import {Canvas} from '@react-three/fiber';
 import {Link} from 'react-router-dom';
 import * as THREE from 'three';
@@ -64,13 +65,13 @@ export default function MyHome(){
    {/* Everything in the room moves over when the phone is out, so the phone covers none of it. */}
    <div className={'absolute inset-0'+(phone?' sm:right-[min(390px,60%)]':'')}>
    <div className="absolute inset-0" aria-label="Your home in 3D">
-    <Canvas dpr={Math.min(1,Math.sqrt(PIXELS/(window.innerWidth*window.innerHeight)))} frameloop={covered?'demand':'always'} camera={{position:[0,2.3,5],fov:42}} gl={{antialias:false,alpha:true,powerPreference:'low-power'}}>
+    <SceneSafe what="Your room"><Canvas dpr={Math.min(1,Math.sqrt(PIXELS/(window.innerWidth*window.innerHeight)))} frameloop={covered?'demand':'always'} camera={{position:[0,2.3,5],fov:42}} gl={{antialias:false,alpha:true,powerPreference:'low-power'}}>
      <hemisphereLight args={[theme.text,theme.glow,1.5]}/>
      <directionalLight position={[2.5,4.5,3]} intensity={1.8} color={theme.text}/>
      <Room theme={theme} effects={settings.backgroundEffects}/>
      {!picking&&<Suspense fallback={null}><Character appearance={value} position={walk.position} animated evolution={progress?.verifiedXp??0}/></Suspense>}
      <FollowCamera target={walk.position} offset={[0,2.3,4.8]} height={.85}/>
-    </Canvas>
+    </Canvas></SceneSafe>
    </div>
    <header className={'pointer-events-none absolute inset-x-4 '+(picking?'top-4 sm:top-6':'top-20 sm:top-24')}>
     <p className="text-xs uppercase tracking-[.2em] text-primary"><span aria-hidden><Glyph e="🏠"/> </span>Playground · My room</p>
