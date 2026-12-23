@@ -13,7 +13,7 @@ Checked 23 December 2026 by the architect. This is the integration ledger. Updat
 | 3 | Coordinate through issue 33 | Mark's side posts there. Our status is not posted yet. | Paul says when |
 | 4 | One owner per file | Written in START-HERE.md | |
 | 5 | Accounts, login, saves | The sign-in page opens and offers an email link and Google. Signing in with a real account was **not tested**. | Paul adds the Worlds address in Supabase, then signs in once |
-| 6 | The "undefined x" crash | **Most likely found.** The game did not crash in our runs on the live site. After a Detail change the scene restarts, and the position is missing for a moment. The test could read it in that moment. The test now waits (`worlds/green-checks`). The full test has not passed again yet, and one older report came from another test. | Publish, then watch GitHub's checks |
+| 6 | The "undefined x" crash | **Most likely found.** The game did not crash in our runs on the live site. After a Detail change the scene restarts, and the position is missing for a moment. The test could read it in that moment. The test now waits (on `main`). The full test has not passed again yet, and one older report came from another test. | Watch GitHub's checks |
 | 7 | One world registry | Partly. Worlds has one building register, and the map takes its buildings from the Worlds models. Life and Playground still keep their own lists. | Task M5 |
 | 8 | Original buildings and interiors | 107 buildings stand on the live map and link to their rooms. | 42 sites need a model, 26 models need a place |
 | 9 | One asset format | GLB, with a near and a far version and a register. A shared, versioned world state does not exist yet. | After the journey works |
@@ -28,8 +28,8 @@ Checked 23 December 2026 by the architect. This is the integration ledger. Updat
 
 | Repository | Version | Live |
 |---|---|---|
-| lemuria-worlds | `605902b` | yes |
-| black-mountain-spatial | `25ac8ed` | yes |
+| lemuria-worlds | `7b0c467` | yes |
+| black-mountain-spatial | `608efe4` | yes |
 | playground-app | app `5a00991`, documents newer | yes |
 | lemuria-life | `2b688a9` | yes |
 
@@ -39,8 +39,6 @@ To go back: publish the version before. Nothing was force-pushed, and nothing of
 
 | Branch | What | State |
 |---|---|---|
-| `worlds/green-checks` | repaired test and building register | ready |
-| `map/signature-110` | Mark's Signature Estate 1.1.0 | joins cleanly, 121 map tests pass |
 | `duet/M1-one-map-screen` | clean game screen for the map | joins cleanly, needs a look in a real browser |
 | `duet/P1` to `P8` | Playground pages | join cleanly one by one; P7 and P8 meet in one line of World Builder |
 | `duet/L1-page-pattern` | lemuria.life page pattern | needs a check |
@@ -60,6 +58,6 @@ To go back: publish the version before. Nothing was force-pushed, and nothing of
 
 ## Known problems
 
-- GitHub's checks for Worlds have been red for several versions. One cause is fixed on `worlds/green-checks`. Two more failed on the version before: walking with the keyboard in the village, and leaving a page while a permission question is open. They are not explained yet.
+- GitHub's checks for Worlds have been red for several versions. One cause is fixed on `main` (`7b0c467`). Two more failed on the version before: walking with the keyboard in the village, and leaving a page while a permission question is open. They are not explained yet.
 - `lemuria-life` checks on GitHub stop because of a payment or spending limit, according to Mark's L68 handoff.
 - Not tested: a real phone, a headset, two people talking.
