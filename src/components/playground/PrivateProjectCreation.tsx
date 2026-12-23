@@ -7,7 +7,7 @@ const control='min-h-11 rounded-lg border px-3 py-2 focus-visible:outline focus-
 type Attempt={id:string;title:string;body:string};
 // Creation and append are replay-safe in B-10 only for the same UUID and identical payload.
 // Never auto-retry, never generate a second ID for an uncertain write, never persist private text locally.
-function Composer({kind,projectId,onSaved}:{kind:'task'|'journal';projectId:string;onSaved:()=>void}){
+function Composer({kind,quiet,projectId,onSaved}:{kind:'task'|'journal';quiet?:boolean;projectId:string;onSaved:()=>void}){
  const task=kind==='task';
  const {state,run}=usePrivateProjectOperation<Task|Log>();
  const [title,setTitle]=useState(''),[body,setBody]=useState(''),[attempt,setAttempt]=useState<Attempt|null>(null);
@@ -50,7 +50,7 @@ function Composer({kind,projectId,onSaved}:{kind:'task'|'journal';projectId:stri
   <form onSubmit={submit} className="space-y-2">
    {task&&<label className="block">Task title<input required maxLength={160} value={title} onChange={e=>setTitle(e.target.value)} disabled={!!attempt} className={control+' block w-full'}/></label>}
    <label className="block">{task?'Task description':'Journal entry'}<textarea required={!task} maxLength={4000} value={body} onChange={e=>setBody(e.target.value)} disabled={!!attempt} className={control+' block w-full'}/></label>
-   <button type="submit" disabled={!!attempt||(task?!title.trim():!body.trim())} className={control+' bg-primary text-primary-foreground'}>{task?'Save task':'Save journal entry'}</button>
+   <button type="submit" disabled={!!attempt||(task?!title.trim():!body.trim())} className={control+(task&&!quiet?' bg-primary text-primary-foreground':'')}>{task?'Save task':'Save journal entry'}</button>
   </form>
   {attempt&&state.kind==='loading'&&<p role="status">Saving to your private account…</p>}
   {attempt&&state.kind==='success'&&<><p role="status">{task?'Task saved to your private account.':'Journal entry saved to your private account.'}</p><button type="button" className={control} onClick={reset}>{task?'Add another task':'Add another journal entry'}</button></>}
@@ -58,8 +58,9 @@ function Composer({kind,projectId,onSaved}:{kind:'task'|'journal';projectId:stri
   <p className="text-xs text-muted-foreground">Only your account can access this record. These entries do not publish evidence or award XP.</p>
  </section>;
 }
-export function PrivateProjectCreation({projectId,onTasksSaved,onLogsSaved}:{projectId:string;onTasksSaved:()=>void;onLogsSaved:()=>void}){
- return <div className="grid gap-3 md:grid-cols-2"><Composer key={projectId+':task'} kind="task" projectId={projectId} onSaved={onTasksSaved}/><Composer key={projectId+':journal'} kind="journal" projectId={projectId} onSaved={onLogsSaved}/></div>;
+// `quiet`: another form on the page holds the one gold button.
+export function PrivateProjectCreation({projectId,quiet,onTasksSaved,onLogsSaved}:{projectId:string;quiet?:boolean;onTasksSaved:()=>void;onLogsSaved:()=>void}){
+ return <div className="grid gap-3 md:grid-cols-2"><Composer key={projectId+':task'} kind="task" quiet={quiet} projectId={projectId} onSaved={onTasksSaved}/><Composer key={projectId+':journal'} kind="journal" projectId={projectId} onSaved={onLogsSaved}/></div>;
 }
 
 export function PrivateTaskRow({task,editable,onSaved}:{task:Task;editable:boolean;onSaved:()=>void}){

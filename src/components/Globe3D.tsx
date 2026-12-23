@@ -1,6 +1,6 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import { useInterfaceTheme } from './theme/InterfaceTheme';
 import * as THREE from 'three';
 import useNodes, { type Node } from '../hooks/useNodes';
@@ -21,7 +21,14 @@ interface Globe3DProps {
   api?: MutableRefObject<GlobeApi | null>;
   /** Show the close-up imagery credit inside the globe; Home puts it in its own credit line instead. */
   ownCredit?: boolean;
+  /** Something covers the globe: it loads, but does not spend time drawing. */
+  covered?: boolean;
+  /** Arrive gently the first time it is seen. */
+  opening?: boolean;
 }
+
+const MAX_DISTANCE = EARTH_RADIUS * 6;
+const onVisibility = (f: () => void) => { document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); };
 
 const STATUS_COLOR = { verified: '#39846b', concept: '#4c7299', proposal: '#a97d3e', demo: '#777777' } as const;
 const PILL = 'whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)] bg-[color-mix(in_srgb,var(--pg-bg)_80%,transparent)] text-[var(--pg-text)] shadow-[0_0_14px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)] transition-colors hover:bg-[var(--pg-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
@@ -35,7 +42,8 @@ function FitCamera({ turn }: { turn: MutableRefObject<{ rest: number }> }) {
   useEffect(() => {
     const vfov = THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * (size.width / size.height));
-    const distance = EARTH_RADIUS / Math.sin(0.37 * Math.min(vfov, hfov));
+    // Never past the farthest zoom: the globe would count as zoomed in, and never turn (it did not, on phones).
+    const distance = Math.min(MAX_DISTANCE, EARTH_RADIUS / Math.sin(0.37 * Math.min(vfov, hfov)));
     camera.position.set(0, distance * 0.5, distance * 0.866);
     camera.lookAt(0, 0, 0);
     turn.current.rest = distance;
@@ -55,6 +63,13 @@ function ZoomFeel({ turn }: { turn: MutableRefObject<{ rest: number }> }) {
   return null;
 }
 
+// The drawing loop does not restart by itself after a rest.
+function Wake({ loop }: { loop: string }) {
+  const invalidate = useThree(s => s.invalidate);
+  useEffect(() => { invalidate(); }, [loop, invalidate]);
+  return null;
+}
+
 function Stars() {
   const geometry = useMemo(() => {
     const p: number[] = [];
@@ -68,7 +83,10 @@ function Stars() {
   return <points geometry={geometry} raycast={() => null}><pointsMaterial color="#FFF3D6" size={0.12} sizeAttenuation transparent opacity={0.75} depthWrite={false} /></points>;
 }
 
-const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = true }) => {
+const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = true, covered = false, opening = false }) => {
+  const hidden = useSyncExternalStore(onVisibility, () => document.hidden);
+  const loop = hidden ? 'never' : covered ? 'demand' : 'always';
+  const [slow, setSlow] = useState(false);
   const imageryCredit = useImageryCredit();
   const close = useGroundClose();
   const fallbackNodes = useNodes(nodes === undefined);
@@ -94,7 +112,10 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
   return (
     <div className="absolute inset-0" style={{ zIndex: 0 }} onPointerDownCapture={focus} onWheelCapture={focus} onTouchStartCapture={focus}>
       {!globeReady && <div className="pointer-events-none absolute inset-0 z-10"><SceneLoader inline what="the globe" /></div>}
-      <Canvas ref={canvas} dpr={[1, settings.renderQuality === 'low' ? 1 : settings.renderQuality === 'medium' ? 1.25 : 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.005, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
+      <Canvas ref={canvas} frameloop={loop} dpr={slow ? 0.75 : [1, settings.renderQuality === 'low' ? 1 : settings.renderQuality === 'medium' ? 1.25 : 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.005, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
+        <Wake loop={loop} />
+        {/* No graphics card: fewer pixels on the globe. The names are page text and stay sharp. */}
+        {globeReady && loop === 'always' && !slow && <PerformanceMonitor onDecline={() => setSlow(true)} />}
         <FitCamera turn={turn} />
         <ZoomFeel turn={turn} />
         {settings.backgroundEffects && <Stars />}
@@ -112,6 +133,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
             showConnections={settings.showConnections}
             autoRotate={settings.autoRotate}
             turn={turn}
+            opening={opening}
             still={still}
             look={theme.globe}
             accent={theme.accent}
@@ -126,7 +148,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
           onChange={() => { if (held.current) focus(); }}
           enablePan={false}
           minDistance={EARTH_RADIUS + MIN_ALT}
-          maxDistance={EARTH_RADIUS * 6}
+          maxDistance={MAX_DISTANCE}
           rotateSpeed={0.4}
           zoomSpeed={0.6}
           minPolarAngle={Math.PI * 0.1}
@@ -135,7 +157,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
           dampingFactor={0.05}
         />
       </Canvas>
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ zIndex: 5 }} onWheel={passWheel}>
+      <div data-globe-names className="pointer-events-none absolute inset-0 overflow-hidden" style={{ zIndex: 5 }} onWheel={passWheel}>
         {clusters.map(c => {
           const lead = byId.get(c.lead);
           if (!lead) return null;

@@ -62,8 +62,8 @@ try {
         await frame.waitFor();
       }
       if(label==='home'){
-        // First open on a device: the onboarding covers the globe. It can be left at once, and does not come back.
-        const welcome=page.getByRole('dialog',{name:'Welcome to Playground'});await welcome.waitFor();
+        // First open on a device: the light, then the welcome in the page beside the globe. It can be left at once, and does not come back.
+        const welcome=page.getByRole('region',{name:'Welcome to Playground'});await welcome.waitFor();
         await page.screenshot({path:'artifacts/phase1/'+name+'-onboarding.png'});
         await welcome.getByRole('button',{name:'Skip',exact:true}).or(welcome.getByRole('button',{name:'Continue as guest',exact:true})).first().click();
         await welcome.waitFor({state:'detached'});

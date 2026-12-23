@@ -76,7 +76,7 @@ function Detail({id,onBack}:{id:string;onBack:()=>void}){
  {p&&<><div className="rounded-3xl border bg-card p-5 space-y-2"><h2 className="text-2xl font-semibold break-words">{p.title}</h2><p className="whitespace-pre-wrap break-words">{p.description}</p><p className="text-sm text-muted-foreground">{p.archived_at?'Archived':'Active'} · Revision {p.revision}</p>
  {!editing&&<Button variant="outline" onClick={()=>setEditing(true)}>Edit details</Button>}</div>
  {editing&&<ProjectEditor key={p.id+':'+p.revision} project={p} onSaved={()=>{setEditing(false);reload()}} onClose={()=>{setEditing(false);reload();reloadProgress()}}/>}
- {!p.archived_at&&<PrivateProjectCreation projectId={id} onTasksSaved={tasksSaved} onLogsSaved={logsSaved}/>}
+ {!p.archived_at&&<PrivateProjectCreation projectId={id} quiet={editing} onTasksSaved={tasksSaved} onLogsSaved={logsSaved}/>}
  <ReadCollection key={"tasks:"+taskRevision} title="Tasks" load={loadTasks} projectId={id} render={t=><PrivateTaskRow task={t} editable={!p.archived_at} onSaved={tasksSaved}/>}/>
  <ReadCollection key={"logs:"+logRevision} title="Project journal" load={loadLogs} projectId={id} render={l=><><p className="whitespace-pre-wrap">{l.body}</p><time dateTime={l.created_at}>{new Date(l.created_at).toLocaleDateString()}</time></>}/>
  <section className="rounded-3xl border bg-card p-5"><h2 className="text-lg font-semibold">Verified contribution</h2><Status state={progress.state} empty="No verified progress available."/>

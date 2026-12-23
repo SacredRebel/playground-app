@@ -470,3 +470,12 @@ Each ✓ was checked the same way as above, against `b011736`. Signed-in states 
 | "Sign in to apply" link | gold button, plus "You need an account to send a proposal." | ✓ |
 | Private application form: privacy text, 5 fields, consent, Submit for review, all messages | unchanged; fields use kit Field, name/region/type in one row on wide | ✓ |
 | My applications / Private review queue, Withdraw, Accept for diligence, Decline, admin note | unchanged; Accept is outlined; a load error also has "Try again" (refetch) | ✓ |
+
+#### Globe: front page and welcome (P2 part 3)
+
+| Before | Now |
+|---|---|
+| Light intro, "Breathe in…", Skip | The same |
+| Welcome box over a dimmed page | The same words, field and two choices in the page itself, under the globe (upright screens) or beside it (wide screens) |
+| Search, regions, filters, place names | The same; they appear on landing |
+| "Kept from earlier versions of Playground. Paul decides what stays." | "Kept from earlier versions of Playground." |

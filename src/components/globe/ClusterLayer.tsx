@@ -122,10 +122,17 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- landing reads the same inputs
   }, [api, nodes, local, camera, still, onFocus, size]);
 
+  // A drag or a pinch takes over from the turn to an online community.
+  useEffect(() => {
+    const c = controls as unknown as THREE.EventDispatcher<{ start: object }> | null, stop = () => { flight.current = null; };
+    c?.addEventListener('start', stop);
+    return () => c?.removeEventListener('start', stop);
+  }, [controls]);
+
   useFrame((_, delta) => {
     const f = flight.current;
     if (f) {
-      f.t = Math.min(1, f.t + delta / 0.9);
+      f.t = Math.min(1, f.t + Math.min(delta, 0.1) / 1.8);
       const k = ease(f.t), len = THREE.MathUtils.lerp(f.from.length(), f.to.length(), k);
       camera.position.copy(f.from.clone().normalize().lerp(f.to.clone().normalize(), k).normalize().multiplyScalar(len));
       camera.lookAt(0, 0, 0); (controls as unknown as { update?: () => void } | null)?.update?.();

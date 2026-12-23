@@ -205,8 +205,14 @@ html.night a:not([class*="bg-"]) { text-underline-offset: 3px; }
 .pg-dream-ask{animation:pg-dream-up .5s ease-out both}
 .pg-dream-skip{animation:pg-dream-skip-out 6.6s ease-in forwards}
 @keyframes pg-dream-skip-out{0%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
-.pg-dream[data-stage=ask] .pg-dream-sky,.pg-dream[data-stage=ask] .pg-dream-light,.pg-dream[data-stage=ask] .pg-dream-clouds{opacity:0}
-.pg-dream[data-stage=leave]{opacity:0;transition:opacity .6s ease}
+.pg-dream:is([data-stage=ask],[data-stage=leave]){opacity:0;pointer-events:none;transition:opacity .6s ease}
+/* The welcome stands under the globe on phones and tablets, beside it where the screen is wide; landing glides the globe back. */
+.pg-globe-stage{transition:transform 1.4s cubic-bezier(.77,0,.175,1)}
+.pg-globe-stage[data-welcoming]{transform:translateY(-14%)}
+.pg-globe-stage [data-globe-names]{transition:opacity .6s ease .5s}
+.pg-globe-stage[data-welcoming] [data-globe-names]{opacity:0;transition:none}
+@media (orientation:landscape){.pg-globe-stage[data-welcoming]{transform:translateX(18%)}.pg-dream-ask{translate:0 -50%}}
+@media (prefers-reduced-motion:reduce){.pg-globe-stage,.pg-globe-stage [data-globe-names]{transition:none}}
 @keyframes pg-dream-drift{from{transform:translate3d(-3%,0,0)}to{transform:translate3d(4%,-2%,0)}}
 @keyframes pg-dream-light{0%,25%{opacity:0;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}72%{opacity:.9}100%{opacity:0;transform:scale(1.4)}}
 @keyframes pg-dream-sky{0%,62%{opacity:1}100%{opacity:0}}
