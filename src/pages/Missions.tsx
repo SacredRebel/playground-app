@@ -12,6 +12,9 @@ import {Input} from '../components/ui/input';
 import {adapter,PreviewAdapter,isPreview,categories,type MissionSummary,type MissionDetail} from '../lib/playground/adapter';
 import {catalogMission} from '../lib/playground/mission-pipeline';
 import {LoadingCards} from '../components/kit/Status';
+import {Chip,Note} from '../components/kit/Chip';
+import {Glyph} from '../components/theme/Glyph';
+import {categoryEmoji,difficultyDots} from '../lib/playground/mission-look';
 
 export const CARD='block min-w-0 space-y-2 rounded-3xl border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]';
 export const CHIP='rounded-full bg-muted px-2.5 py-0.5 text-xs';
@@ -37,17 +40,19 @@ function MissionPanel({id,version,draft,inPlace=false}:{id:string;version:number
  if(error)return <div><p role="alert">{error}</p>{browse}</div>;
  if(!mission)return <p role="status">Mission not found or unavailable. {browse}</p>;
  const prepared=catalogMission({id:mission.id,version:mission.version});
+ const where=mission.regionScope?mission.regionScope.replace(/_/g,' ')+(mission.regionCode?' · '+mission.regionCode:''):'';
  return <article className={inPlace?'space-y-4':'space-y-4 rounded-3xl border bg-card p-5'}>
-  <h2 className={'text-2xl font-semibold'+(inPlace?' pr-12':'')}>{mission.title}</h2>
-  <p className="flex flex-wrap gap-1.5"><span className={CHIP+' capitalize'}>{mission.status}</span><span className={CHIP}>{mission.expectedMinutes} min</span><span className={CHIP}>{mission.xp} {draft?'proposed ':''}XP</span></p>
+  <header className={'flex items-start gap-3'+(inPlace?' pr-12':'')}><span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--pg-accent)_16%,transparent)] text-3xl"><Glyph e={categoryEmoji(mission.category)}/></span>
+   <div className="min-w-0 space-y-1.5"><h2 className="text-2xl font-semibold">{mission.title}</h2>
+   <p className="flex flex-wrap gap-1.5">{draft?<Chip kind="draft">Coming · in review</Chip>:<span className={CHIP+' capitalize'}>{mission.status}</span>}<span className={CHIP}>{mission.expectedMinutes} min</span>{where&&<span className={CHIP+' capitalize'}>{where}</span>}<span className={CHIP+' capitalize'}>{mission.difficulty}</span><span className={CHIP}>Earns {mission.xp} {draft?'proposed ':''}XP</span></p></div></header>
   <div className="grid gap-4 lg:grid-cols-2">
    <div className="max-w-prose space-y-2">
-    <h3 className="font-semibold">Instructions</h3>
-    {mission.steps.length?<ol className="list-decimal space-y-2 pl-5">{mission.steps.map(s=><li key={s}>{s}</li>)}</ol>:<p>Specific instructions awaiting editorial review; do not undertake as a Playground mission.</p>}
-    <h3 className="pt-2 font-semibold">Success criteria</h3><p>{mission.successCriteria}</p>
+    <h3 className="font-semibold">Done when</h3><p>{mission.successCriteria}</p>
+    <h3 className="pt-2 font-semibold">Steps</h3>
+    {mission.steps.length?<ol className="space-y-2">{mission.steps.map((s,i)=><li key={s} className="flex gap-3"><span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full border text-sm font-semibold text-[var(--pg-accent)]">{i+1}</span><span className="pt-0.5">{s}</span></li>)}</ol>:<p>Specific instructions awaiting editorial review; do not undertake as a Playground mission.</p>}
    </div>
    <div className="max-w-prose space-y-2 rounded-3xl border p-4">
-    <h3 className="font-semibold">Evidence (private)</h3>
+    <h3 className="font-semibold">Proof needed (private)</h3>
     {mission.evidenceRequirements.length?<ul className="list-disc pl-5">{mission.evidenceRequirements.map(e=><li key={e}>{e}</li>)}</ul>:<p>Evidence requirements awaiting review.</p>}
     <h3 className="pt-2 font-semibold">Safety and permissions</h3>
     <p>{mission.safetyNotes}</p><p>{mission.requiredPermissions}</p><p>{mission.accessibilityNotes}</p>
@@ -66,11 +71,31 @@ function MissionPanel({id,version,draft,inPlace=false}:{id:string;version:number
  </article>;
 }
 
+// A mission on the board, like a quest card: a drawn picture, name, time, difficulty and what it earns. It opens in place.
+function MissionCard({m,draft,open,onOpen}:{m:MissionSummary;draft:boolean;open:boolean;onOpen():void}){
+ const dots=difficultyDots(m.difficulty);
+ return <Link to={'/missions/'+m.id+'?version='+m.version+(draft?'&draft=1':'')} aria-expanded={open} className={CARD+' flex flex-col !space-y-0 gap-3'+(open?' border-primary':'')}
+  onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();e.currentTarget.focus();onOpen()}}>
+  <div className="flex items-start gap-3"><span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--pg-accent)_16%,transparent)] text-2xl"><Glyph e={categoryEmoji(m.category)}/></span>
+   <div className="min-w-0"><h2 className="text-base font-semibold leading-snug">{m.title}</h2><span className="text-xs capitalize text-muted-foreground">{m.category}</span></div></div>
+  <span className="flex flex-wrap items-center gap-1.5 text-xs">
+   <span className={CHIP}><span aria-hidden>⏱ </span>{m.expectedMinutes} min</span>
+   <span className={CHIP+' capitalize'}><span aria-hidden className="mr-1 tracking-tighter text-[var(--pg-accent)]">{'●'.repeat(dots)}<span className="opacity-30">{'●'.repeat(3-dots)}</span></span>{m.difficulty}</span>
+   <span className={CHIP}>Earns {m.xp} {draft?'proposed ':''}XP</span>
+   {draft&&<Chip kind="draft">Coming · in review</Chip>}
+  </span>
+  <span className="text-xs text-muted-foreground"><span className="capitalize">{m.status}</span> · {(m as {source?:string}).source??(draft?'Playground draft library':'Playground library')}</span>
+ </Link>;
+}
+
 export default function Missions(){
  const {role}=useIdentity();const wide=useWide();const {id}=useParams();const [params]=useSearchParams();
  const [draft,setDraft]=useState(isPreview||params.get('draft')==='1');const [scope,setScope]=useState('');const [regionCode,setRegionCode]=useState(params.get('region')||'');
  const selected=draft?PreviewAdapter:adapter;const version=Number(params.get('version'))||1;
  const [q,setQ]=useState(''),[category,setCategory]=useState(params.get('category')||''),[difficulty,setDifficulty]=useState(''),[minutes,setMinutes]=useState(''),[cursor,setCursor]=useState<string|null>(null),[next,setNext]=useState<string|null>(null),[items,setItems]=useState<MissionSummary[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true),[open,setOpen]=useState<string|null>(null),[retry,setRetry]=useState(0);
+ const [coming,setComing]=useState<MissionSummary[]>([]);
+ // When the published library is empty, load the first drafts (same filters) to show as "Coming, in review".
+ useEffect(()=>{if(id||draft||loading||error||items.length){setComing([]);return}let active=true;PreviewAdapter.listMissions({regionScope:scope,regionCode,search:q,category,difficulty,maxMinutes:Number(minutes)||undefined,limit:6}).then(d=>{if(active)setComing(d.items)}).catch(()=>{if(active)setComing([])});return()=>{active=false}},[id,draft,loading,error,items.length,q,category,difficulty,minutes,scope,regionCode]);
  useEffect(()=>{setCategory(params.get('category')||'');setRegionCode(params.get('region')||'');setDraft(isPreview||params.get('draft')==='1');setCursor(null)},[params]);
  useEffect(()=>{if(id)return;let active=true;setLoading(true);setError('');setItems([]);setOpen(null);selected.listMissions({regionScope:scope,regionCode,search:q,category,difficulty,maxMinutes:Number(minutes)||undefined,cursor:cursor??undefined,limit:12}).then(d=>{if(active){setItems(d.items);setNext(d.nextCursor)}}).catch(e=>{if(active)setError(e.message||'Mission service unavailable')}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[id,q,category,difficulty,minutes,cursor,draft,scope,regionCode,selected,retry]);
 
@@ -86,11 +111,11 @@ export default function Missions(){
   {choose('Broad region',regionCode,setRegionCode,[['','All regions'],...same(['global','africa','asia','europe','north-america','south-america','oceania'])])}
  </div>;
 
- return <main className="min-h-screen bg-background"><section className="space-y-4 px-4 py-5 sm:px-6 lg:px-8">
-  <PageIntro emoji="🌱" eyebrow={'Contribute · Evolve · '+(id?'Mission details':'Regenerative missions')} title={id?'Mission':'Library'} purpose="Real-world tasks from your communities and Playground campaigns. A steward checks your evidence before any XP counts.">
+ return <main className="min-h-screen bg-background"><section className="space-y-4 px-4 pb-5 pt-2 sm:px-6 sm:pt-3 lg:px-8">
+  <PageIntro emoji="🌱" eyebrow={'Contribute · Evolve · '+(id?'Mission details':'Regenerative missions')} title={id?'Mission':'Library'} purpose="Real-world tasks from your communities and Playground campaigns. A steward checks your evidence before any XP counts."
+   note={<Note kind={draft?'draft':'preview'} label={draft?'Draft library · not open':'XP only · no tokens'}>{draft?'Draft mission library — not active offers; no XP or tokens can be claimed.':'Published mission library — XP is nontransferable and never converts automatically to tokens.'}</Note>}>
    <Link className={QUIET} to="/my-missions">My missions</Link>
   </PageIntro>
-  <p className="max-w-3xl text-sm">{draft?'Draft mission library — not active offers; no XP or tokens can be claimed.':'Published mission library — XP is nontransferable and never converts automatically to tokens.'}</p>
   {!isPreview&&<div className="flex flex-wrap items-center gap-2">
    <button type="button" aria-pressed={!draft} className={PILL+(draft?'':ON)} onClick={()=>{setDraft(false);setCursor(null)}}>Published missions</button>
    <button type="button" aria-pressed={draft} className={PILL+(draft?ON:'')} onClick={()=>{setDraft(true);setCursor(null)}}>Draft library</button>
@@ -106,19 +131,21 @@ export default function Missions(){
      <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">{items.map(m=>{
       const key=m.id+':'+m.version,isOpen=open===key;
       return <Fragment key={key}>
-       <Link to={'/missions/'+m.id+'?version='+m.version+(draft?'&draft=1':'')} aria-expanded={isOpen} className={CARD+(isOpen?' border-primary':'')}
-        onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();e.currentTarget.focus();setOpen(isOpen?null:key)}}>
-        <h2 className="text-lg font-semibold">{m.title}</h2>
-        <p className="flex flex-wrap gap-1.5">
-         <span className={CHIP+' capitalize'}>{m.category}</span><span className={CHIP}>{m.expectedMinutes} min</span><span className={CHIP+' capitalize'}>{m.difficulty}</span>
-        </p>
-        <p className="text-xs text-muted-foreground">{m.xp} {draft?'proposed ':''}XP · <span className="capitalize">{m.status}</span> · {(m as {source?:string}).source??(draft?'Playground draft library':'Playground library')}</p>
-       </Link>
+       <MissionCard m={m} draft={draft} open={isOpen} onOpen={()=>setOpen(isOpen?null:key)}/>
        {isOpen&&<InPlace label={m.title} closeLabel="Close mission details" onClose={()=>setOpen(null)} className="relative col-span-full min-w-0 scroll-mt-24 rounded-3xl border border-primary bg-card p-5">
          <MissionPanel id={m.id} version={m.version} draft={draft} inPlace/>
         </InPlace>}
       </Fragment>})}</div>
-     {!items.length&&<EmptyState emoji="🌱" title={draft?'No draft missions match':'No published missions yet'}>No matching missions. Try changing the filters or explore the draft library.{!draft&&!isPreview&&<div className="mt-3"><Button onClick={()=>{setDraft(true);setCursor(null)}}>Browse the draft library</Button></div>}</EmptyState>}
+     {!items.length&&(draft||!coming.length)&&<EmptyState emoji="🌱" title={draft?'No draft missions match':'No published missions yet'}>No matching missions. Try changing the filters or explore the draft library.{!draft&&!isPreview&&<div className="mt-3"><Button onClick={()=>{setDraft(true);setCursor(null)}}>Browse the draft library</Button></div>}</EmptyState>}
+     {/* Nothing published yet: the drafts show as "Coming, in review", clearly marked and not joinable, so the board is never empty. */}
+     {!items.length&&!draft&&coming.length>0&&<section aria-labelledby="coming" className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2"><h2 id="coming" className="text-lg font-semibold">Coming, in review</h2><Note kind="draft" label="Not open yet">No published missions yet. These drafts are being reviewed by stewards. You can read them, but not accept them, and they earn nothing yet.</Note></div>
+      <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">{coming.map(m=>{const key='coming:'+m.id+':'+m.version,isOpen=open===key;return <Fragment key={key}>
+       <MissionCard m={m} draft open={isOpen} onOpen={()=>setOpen(isOpen?null:key)}/>
+       {isOpen&&<InPlace label={m.title} closeLabel="Close mission details" onClose={()=>setOpen(null)} className="relative col-span-full min-w-0 scroll-mt-24 rounded-3xl border border-primary bg-card p-5"><MissionPanel id={m.id} version={m.version} draft inPlace/></InPlace>}
+      </Fragment>})}</div>
+      <Button variant="outline" onClick={()=>{setDraft(true);setCursor(null)}}>Browse the draft library</Button>
+     </section>}
      {(cursor||next)&&<div className="flex gap-2">{cursor&&<Button variant="outline" onClick={()=>setCursor(null)}>First page</Button>}{next&&<Button variant={open?'outline':'default'} onClick={()=>setCursor(next)}>Next page</Button>}</div>}
     </>}
    </>}
