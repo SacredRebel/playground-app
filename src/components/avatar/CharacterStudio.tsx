@@ -27,7 +27,7 @@ const views={front:[0,1.25,4.6],side:[4.6,1.25,0],back:[0,1.25,-4.6],perspective
 type View=keyof typeof views;
 const walkArea=circleBounds(2.4);
 const pill='min-h-11 min-w-11 rounded-full border px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)] disabled:opacity-50 ';
-const on='border-[var(--pg-accent)] bg-[var(--pg-accent)] text-[var(--pg-on-accent)] shadow-[0_0_16px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]';
+const on='border-[var(--pg-accent)] bg-[var(--pg-fill)] text-[var(--pg-on-accent)] shadow-[0_0_16px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]';
 const off='border-[color-mix(in_srgb,var(--pg-accent)_35%,transparent)] bg-[color-mix(in_srgb,var(--pg-card)_75%,transparent)] text-[var(--pg-text)] hover:brightness-125';
 const note='text-xs text-muted-foreground';
 
@@ -88,7 +88,7 @@ function ColourRow({k,value,onPick}:{k:keyof typeof swatches;value:string;onPick
   <label className={pill+'flex cursor-pointer items-center gap-2 '+off}><span aria-hidden>🎨</span>Any<input aria-label={k+' color'} type="color" className="h-6 !min-h-0 w-6 cursor-pointer border-0 bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-white/30" value={value} onChange={e=>onPick(e.target.value)}/></label>
  </div></fieldset>
 }
-function Group({title,children}:{title:string;children:ReactNode}){return <section className="space-y-3"><h3 className="text-sm font-semibold uppercase tracking-wide text-[color-mix(in_srgb,var(--pg-accent)_85%,transparent)]">{title}</h3>{children}</section>}
+function Group({title,children}:{title:string;children:ReactNode}){return <section className="space-y-3"><h3 className="text-sm font-semibold uppercase tracking-wide text-[var(--pg-accent)]">{title}</h3>{children}</section>}
 
 export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Record<CreatorTab,ReactNode>>;initialTab?:CreatorTab}){
  const {model,loading,error,body,previewAction,setPreviewAction}=useKit();

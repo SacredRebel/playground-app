@@ -13,12 +13,12 @@ export function PageFooter() {
     <footer className="space-y-3 px-4 pb-8 pt-2 text-[var(--pg-text)] sm:px-6 lg:px-8">
       {next && (
         <Link to={next.to} data-next-step
-          className="group flex min-h-14 items-center justify-between gap-4 rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--pg-card)_86%,transparent)] px-5 py-3 outline-none transition hover:border-[var(--pg-accent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]">
+          className="group flex min-h-14 items-center justify-between gap-4 rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--pg-card)_86%,transparent)] px-5 py-3 outline-none transition-colors hover:border-[var(--pg-accent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]">
           <span className="min-w-0">
-            <span className="block text-xs uppercase tracking-[.2em] text-[color-mix(in_srgb,var(--pg-accent)_85%,transparent)]">Next step</span>
+            <span className="block text-xs uppercase tracking-[.2em] text-[var(--pg-accent)]">Next step</span>
             <span className="mt-0.5 flex items-center gap-2 font-semibold" style={{fontFamily: 'var(--pg-heading-font)'}}><span aria-hidden><Glyph e={next.emoji}/></span>{next.label}</span>
           </span>
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--pg-accent)] text-[var(--pg-on-accent)] transition group-hover:translate-x-0.5" aria-hidden><ArrowRight className="h-5 w-5"/></span>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--pg-fill)] text-[var(--pg-on-accent)] transition-transform group-hover:translate-x-0.5" aria-hidden><ArrowRight className="h-5 w-5"/></span>
         </Link>
       )}
       <nav aria-label="Help" className="flex flex-wrap gap-x-2 text-sm">

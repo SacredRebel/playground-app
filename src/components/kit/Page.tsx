@@ -9,7 +9,7 @@ export function PageIntro({eyebrow, title, purpose, emoji, children}: {eyebrow?:
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 max-w-3xl space-y-1">
-        {eyebrow && <p className="text-xs uppercase tracking-[.2em] text-[color-mix(in_srgb,var(--pg-accent)_85%,transparent)]">{emoji && <span aria-hidden className="mr-1.5"><Glyph e={emoji}/></span>}{eyebrow}</p>}
+        {eyebrow && <p className="text-xs uppercase tracking-[.2em] text-[var(--pg-accent)]">{emoji && <span aria-hidden className="mr-1.5 text-[var(--pg-accent)]"><Glyph e={emoji}/></span>}{eyebrow}</p>}
         <p className="text-sm text-muted-foreground">{purpose}</p>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -28,11 +28,11 @@ export function Page({children, ...intro}: {children: ReactNode} & Parameters<ty
   );
 }
 
-// One empty state for every page: an emoji, what is missing, and what to do about it.
+// One empty state for every page: an icon, what is missing, and what to do about it.
 export function EmptyState({emoji, title, children}: {emoji: string; title: string; children?: ReactNode}) {
   return (
     <div className="rounded-3xl border border-dashed p-6 text-center">
-      <p className="text-3xl" aria-hidden><Glyph e={emoji}/></p>
+      <p className="text-3xl text-[var(--pg-accent)]" aria-hidden><Glyph e={emoji}/></p>
       <h3 className="mt-2 font-semibold">{title}</h3>
       {children && <div className="mt-1 text-sm text-muted-foreground">{children}</div>}
     </div>

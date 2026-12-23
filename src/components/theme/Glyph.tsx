@@ -1,10 +1,18 @@
-import {Building2,Compass,Globe,Hammer,HandHeart,Home,Leaf,Link2,ListChecks,Palette,Puzzle,Settings,Shield,Sparkles,Sun,Sunrise,Trophy,User,Wallet,type LucideIcon} from 'lucide-react';
+import {BookOpen, Bot, Boxes, Building2, CalendarDays, ClipboardList, Compass, Contact, DoorOpen, FilePen, Flag, Gem, Globe, Hammer, Handshake, HeartHandshake, Home, IdCard, Info, Landmark, Leaf, Link2, ListChecks, Map as MapIcon, MapPin, Moon, Mountain, Orbit, Palette, PenLine, PersonStanding, Plus, Puzzle, Rainbow, Search, Settings, Shield, Smartphone, Sparkles, Sprout, Square, Sun, Sunrise, Tag, TrendingUp, Trophy, Type, Award, CircleDot, Hourglass, Lightbulb, LifeBuoy, MessageCircle, User, Wallet, type LucideIcon} from 'lucide-react';
 import {useInterfaceTheme} from './InterfaceTheme';
 
-// The emoji language stays the source; a theme with line icons swaps each for its line twin.
-const LINE: Record<string, LucideIcon> = {'👤':User,'🔗':Link2,'🌱':Leaf,'📋':ListChecks,'🌍':Globe,'🌎':Compass,'✨':Sparkles,'🏗️':Building2,'🏡':Home,'🏠':Home,'🛠️':Hammer,'⚙️':Settings,'☀️':Sun,'👛':Wallet,'🛡️':Shield,'🧩':Puzzle,'🌅':Sunrise,'🎨':Palette,'🏆':Trophy,'💛':HandHeart};
+// The names pages use for their icons are Paul's original emoji; each is drawn as its line twin, in the colour of the words
+// around it. A person who chose Emoji in Settings still sees the emoji.
+const LINE: Record<string, LucideIcon> = {
+  '👤': User, '🔗': Link2, '🌱': Sprout, '📋': ListChecks, '🌍': Globe, '🌎': Compass, '✨': Sparkles, '🏗️': Building2, '🏡': Home, '🏠': Home, '🛠️': Hammer,
+  '⚙️': Settings, '☀️': Sun, '🌙': Moon, '👛': Wallet, '🛡️': Shield, '🧩': Puzzle, '🌅': Sunrise, '🎨': Palette, '🏆': Trophy, '💛': LifeBuoy, '🧭': Compass,
+  '⛰️': Mountain, '🗺️': MapIcon, '📝': FilePen, '🪐': Orbit, '🧍': PersonStanding, '🏅': Award, '🪪': IdCard, '💎': Gem, '📈': TrendingUp, '🌿': Leaf, '✍️': PenLine,
+  '🏷️': Tag, '📚': BookOpen, '🤖': Bot, 'ℹ️': Info, '📍': MapPin, '➕': Plus, '🔎': Search, '🚪': DoorOpen, '🗓️': CalendarDays, '📱': Smartphone, '🤝': Handshake,
+  '🌈': Rainbow, '🔤': Type, '🃏': Square, '🔘': CircleDot, '✏️': PenLine, '💬': MessageCircle, '⏳': Hourglass, '💡': Lightbulb, '🏛️': Landmark, '📦': Boxes,
+  '👥': Contact, '🎯': Flag, '📊': ClipboardList, '💚': HeartHandshake,
+};
 
-export function Glyph({e, className = 'h-[1.1em] w-[1.1em]'}: {e: string; className?: string}) {
+export function Glyph({e, className = 'inline-block h-[1.1em] w-[1.1em] align-[-.15em]'}: {e: string; className?: string}) {
   const {theme} = useInterfaceTheme(); const Icon = LINE[e];
-  return theme.icons === 'line' && Icon ? <Icon className={className} strokeWidth={1.6} style={{color: 'var(--pg-accent)'}} aria-hidden /> : <>{e}</>;
+  return theme.icons === 'line' && Icon ? <Icon className={className} strokeWidth={1.7} aria-hidden /> : <>{e}</>;
 }

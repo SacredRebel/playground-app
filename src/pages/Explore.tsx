@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {Fragment, lazy, Suspense, useEffect, useMemo, useState} from 'react';
 import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {Search} from 'lucide-react';
 import {Fold} from '../components/kit/Section';
@@ -12,10 +12,14 @@ import {WorldsDirectory} from './Worlds';
 import {PortalJourney} from './CommunityPortal';
 import {useNodeCatalog, type Node} from '../hooks/useNodes';
 import {useIdentity} from '../contexts/IdentityContext';
-import {useModal} from '../contexts/ModalContext';
 import {backend} from '../lib/playground/client';
 import {isKind, worldsOf, worldEnterPath, PRIVATE_SOURCE, type Kind} from '../data/communities';
 import {mapPoint, presetFor, type View} from '../lib/playground/explore';
+
+const NodeDetail = lazy(() => import('./NodeDetail'));
+// A community's card, opened in the page right where it was asked for.
+type Opened = {id: string | null; toggle(id: string): void};
+const Detail = ({id, toggle}: Opened) => id ? <Suspense fallback={null}><NodeDetail inline key={id} id={id} onClose={() => toggle(id)}/></Suspense> : null;
 
 // Explore: every community and world in one page (it merges Explore Worlds, Communities and the Community portal).
 // Views: list, map, globe and the portal journey. Kinds: place-based, online, worlds.
@@ -35,7 +39,8 @@ export default function Explore() {
   const [q, setQ] = useState('');
   const set = (k: string, v: string) => { const next = new URLSearchParams(params); next.set(k, v); setParams(next, {replace: true}); };
   const {nodes, status} = useNodeCatalog();
-  const {open} = useModal();
+  const [id, setId] = useState<string | null>(null);
+  const opened: Opened = {id, toggle: next => setId(now => (now === next ? null : next))};
   const shown = useMemo(() => nodes.filter(n => isKind(n, kind) && (n.name + ' ' + (n.description ?? '')).toLowerCase().includes(q.trim().toLowerCase())), [nodes, kind, q]);
 
   return (
@@ -56,18 +61,20 @@ export default function Explore() {
 
       <div id="explore-view" role="tabpanel" className="space-y-5">
         {view === 'portal' && <PortalJourney />}
-        {view === 'list' && <ListView nodes={shown} kind={kind} status={status} open={open} />}
-        {view === 'map' && <MapView nodes={shown} open={open} />}
-        {view === 'globe' && <div className="relative h-[min(64vh,600px)] min-h-72 overflow-hidden rounded-3xl border"><Globe3D nodes={shown} onSelect={open} /></div>}
+        {view === 'list' && <ListView nodes={shown} kind={kind} status={status} opened={opened} />}
+        {view === 'map' && <MapView nodes={shown} opened={opened} />}
+        {view === 'globe' && <><div className="relative h-[min(64vh,600px)] min-h-72 overflow-hidden rounded-3xl border"><Globe3D nodes={shown} onSelect={setId} /></div><Detail {...opened}/></>}
       </div>
     </Page>
   );
 }
 
-function ListView({nodes, kind, status, open}: {nodes: Node[]; kind: Kind; status: string; open(id: string): void}) {
+function ListView({nodes, kind, status, opened}: {nodes: Node[]; kind: Kind; status: string; opened: Opened}) {
   const {role} = useIdentity();
   const [regions, setRegions] = useState<{region: string; verifiedCount: number}[]>([]);
   useEffect(() => { let active = true; if (backend) backend.rpc('game_world').then(({data, error}) => { if (active && !error) setRegions(data.regionalImpact ?? []); }); return () => { active = false; }; }, []);
+  // The open card takes a full row right under its own card; the cards after it fill the row above (grid-flow-dense).
+  const cards = (list: Node[]) => <div className="grid grid-flow-row-dense gap-3 md:grid-cols-2 xl:grid-cols-3">{list.map(n => <Fragment key={n.id}><CommunityCard n={n} opened={opened} />{opened.id === n.id && <div className="col-span-full"><Detail {...opened}/></div>}</Fragment>)}</div>;
   return <>
     {kind === 'worlds' && <section aria-labelledby="lemuria-worlds" className="space-y-3 rounded-[2rem] border bg-card/60 p-5 sm:p-7">
       <div><h2 id="lemuria-worlds" className="text-2xl font-semibold">Lemuria's seven worlds</h2><p className="text-sm text-muted-foreground">Concept worlds you can walk in 3D. Each opens in a new tab.</p></div>
@@ -87,9 +94,9 @@ function ListView({nodes, kind, status, open}: {nodes: Node[]; kind: Kind; statu
       </div></Fold>
       {nodes.length === 0 ? <EmptyState emoji="🔎" title="No community matches">Try another kind or word.</EmptyState> : (
         <>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{nodes.slice(0, 6).map(n => <CommunityCard key={n.id} n={n} open={open} />)}</div>
+        {cards(nodes.slice(0, 6))}
         {nodes.length > 6 && <Fold emoji="➕" title="More communities" summary="The rest of the list." count={nodes.length - 6}>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{nodes.slice(6).map(n => <CommunityCard key={n.id} n={n} open={open} />)}</div>
+          {cards(nodes.slice(6))}
         </Fold>}
       </>)}
     </section>
@@ -101,7 +108,7 @@ function ListView({nodes, kind, status, open}: {nodes: Node[]; kind: Kind; statu
   </>;
 }
 
-function CommunityCard({n, open}: {n: Node; open(id: string): void}) {
+function CommunityCard({n, opened}: {n: Node; opened: Opened}) {
   const worlds = worldsOf(n.id);
   return <article className="flex flex-col gap-2 rounded-3xl border bg-card p-5">
     <h3 className="text-xl font-semibold">{n.name}</h3>
@@ -118,26 +125,27 @@ function CommunityCard({n, open}: {n: Node; open(id: string): void}) {
     {n.url && (n.url.startsWith('/') ? <Link className="underline" to={n.url}>Explore portal</Link> : <a className="underline" href={n.url} target="_blank" rel="noreferrer">Explore website</a>)}
     {n.status === 'proposal' && <p className="text-sm">No site access authorized.</p>}
     {!n.online && <Link className="underline" to={'/missions?region=' + encodeURIComponent(n.region)}>Regional missions (not site access)</Link>}
-    <Button variant="outline" className="mt-auto w-fit" onClick={() => open(n.id)}>Open its card</Button>
+    <Button variant="outline" className="mt-auto w-fit" aria-expanded={opened.id === n.id} onClick={() => opened.toggle(n.id)}>{opened.id === n.id ? 'Close its card' : 'Open its card'}</Button>
   </article>;
 }
 
 // A flat map from the globe's own day texture (equirectangular): pins stand where the repo has coordinates;
 // online communities have no place, so they sit in their own row under the map.
-function MapView({nodes, open}: {nodes: Node[]; open(id: string): void}) {
+function MapView({nodes, opened}: {nodes: Node[]; opened: Opened}) {
   const places = nodes.filter(n => !n.online), online = nodes.filter(n => n.online);
   return <section aria-label="Map" className="space-y-3">
     <div className="relative aspect-[2/1] w-full overflow-hidden rounded-3xl border bg-[url('/textures/earth-day.jpg')] bg-cover bg-center">
       {places.map(n => { const p = mapPoint(n.lat, n.lng); return (
-        <button key={n.id} type="button" onClick={() => open(n.id)} aria-label={`${n.name}, ${n.listed ? 'listed, not verified' : n.status}. Open community card`} title={n.name}
+        <button key={n.id} type="button" aria-expanded={opened.id === n.id} onClick={() => opened.toggle(n.id)} aria-label={`${n.name}, ${n.listed ? 'listed, not verified' : n.status}. Open community card`} title={n.name}
           className="group absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{left: p.x + '%', top: p.y + '%'}}>
           <span className={'h-3 w-3 rounded-full border-2 border-white shadow transition group-hover:scale-125 ' + (n.listed ? 'bg-muted-foreground' : 'bg-primary')} aria-hidden />
         </button>); })}
     </div>
+    <Detail {...opened}/>
     <p className="text-xs text-muted-foreground">Earth imagery: NASA Blue Marble. Pins are property centres or regions from public sources, never a person's location.</p>
     {online.length > 0 && <div className="space-y-2">
       <h2 className="font-semibold">Online · no place</h2>
-      <ul className="flex flex-wrap gap-2">{online.map(n => <li key={n.id}><button type="button" onClick={() => open(n.id)} className={PILL + OFF}>{n.name}</button></li>)}</ul>
+      <ul className="flex flex-wrap gap-2">{online.map(n => <li key={n.id}><button type="button" aria-expanded={opened.id === n.id} onClick={() => opened.toggle(n.id)} className={PILL + OFF}>{n.name}</button></li>)}</ul>
     </div>}
   </section>;
 }

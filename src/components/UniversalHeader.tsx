@@ -6,6 +6,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { communityName } from '../data/communities';
 import { useIdentity } from '../contexts/IdentityContext';
 import MenuDrawer from './MenuDrawer';
+import { TabRow } from './kit/TabRow';
+import { placeOf, tabsOf } from '../lib/playground/navigation';
+import { FINANCE_PAGES } from '../lib/flags';
 
 interface UniversalHeaderProps {
   showOnHomePage?: boolean;
@@ -19,6 +22,7 @@ export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { place, tab } = placeOf(pathname);
   // On a community's map: Back and where you are (Playground › Explore › Communities › Lemuria), as before the frame.
   const node = pathname.match(/^\/node\/([^/]+)/)?.[1];
   const crumbs = node ? [{ to: '/', label: 'Playground' }, { to: '/explore', label: 'Explore' }, { to: '/communities', label: 'Communities' }, { to: pathname, label: communityName(decodeURIComponent(node)) }] : [];
@@ -37,18 +41,19 @@ export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps
 
   return (
     <>
-      <div className="fixed top-4 left-4 right-4 sm:top-6 sm:left-6 sm:right-6 flex justify-between items-center gap-2 z-50 pointer-events-none">
+      <div className="pg-clear-panel fixed top-4 left-4 right-4  flex justify-between items-center gap-2 z-50 pointer-events-none">
         <div className="flex min-w-0 items-center gap-2">
           <motion.button
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary sm:hidden text-primary-foreground shadow-md pointer-events-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]"
             aria-label="Open menu"
             onClick={handleMenuClick}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.97 }}
           >
             <Menu className="h-5 w-5" aria-hidden/>
           </motion.button>
           <Link to="/home" aria-label="Return to my home" className={GLASS + ' grid h-11 w-11 shrink-0 place-items-center rounded-full'}><Home className="h-5 w-5" aria-hidden/></Link>
+          {/* The globe has no title row, so its tabs stand up here (on a phone they are in the menu sheet). */}
+          {crumbs.length === 0 && place && <TabRow label={place.label} tabs={tabsOf(place, FINANCE_PAGES)} active={tab} className={GLASS + ' hidden rounded-full sm:flex'} />}
           {crumbs.length > 0 && <button type="button" onClick={back} aria-label="Back" className={GLASS + ' grid h-11 w-11 shrink-0 place-items-center rounded-full'}><ArrowLeft className="h-5 w-5" aria-hidden/></button>}
           {crumbs.length > 0 && <nav aria-label="Breadcrumb" className={GLASS + ' min-w-0 rounded-full px-2'}>
             <ol className="flex min-h-11 items-center text-sm">

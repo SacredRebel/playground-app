@@ -2,22 +2,20 @@
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
-import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 import { AppFrame } from "./components/frame/AppFrame";
 import { PanelFrame } from "./components/frame/PanelFrame";
 import { isPanel } from "./lib/playground/panel";
 import { StaffOnly } from "./components/frame/StaffOnly";
-import { InterfaceThemeProvider } from "./components/theme/InterfaceTheme";
+import { InterfaceThemeProvider, syncBrowserBar } from "./components/theme/InterfaceTheme";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { ModalProvider } from "./contexts/ModalContext";
 import { SettingsProvider } from "./contexts/SettingsContext";
 import { ChatProvider } from "./contexts/ChatContext";
 import { AvatarProvider } from "./contexts/AvatarContext";
 import { IdentityProvider } from "./contexts/IdentityContext";
 import { HumanAvatarProvider } from "./contexts/HumanAvatarContext";
 import { FINANCE_PAGES } from "./lib/flags";
-import { useModal } from "./contexts/ModalContext";
 import { SafetyNet, CrashScreen } from "./components/kit/SafetyNet";
 import { LoadingCards, SceneLoader } from "./components/kit/Status";
 import { ConfirmProvider } from "./components/kit/Confirm";
@@ -57,7 +55,6 @@ const Invest = lazy(() => import('./pages/Invest'));
 const Wallet = lazy(() => import('./pages/Wallet'));
 const Zomes = lazy(() => import('./pages/Zomes'));
 const Projects = lazy(() => import('./pages/Projects'));
-const NodeDetail = lazy(() => import('./pages/NodeDetail'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Style = lazy(() => import('./pages/Style'));
 
@@ -75,7 +72,6 @@ const App = () => {
           <InterfaceThemeProvider>
           <HumanAvatarProvider>
           <ChatProvider>
-            <ModalProvider>
               <TooltipProvider>
                 <Toaster />
                 <ConfirmProvider>
@@ -84,7 +80,6 @@ const App = () => {
                   </BrowserRouter>
                 </ConfirmProvider>
               </TooltipProvider>
-            </ModalProvider>
           </ChatProvider>
         </HumanAvatarProvider>
         </InterfaceThemeProvider>
@@ -100,13 +95,14 @@ const App = () => {
 function NightShell() {
   const { pathname, hash } = useLocation();
   useEffect(() => { document.documentElement.classList.add('night'); }, []);
+  // The globe and the walkable scenes are always dark (Paul's look); every other page follows the light switch.
+  useLayoutEffect(() => { document.documentElement.toggleAttribute('data-pg-scene', pathname === '/' || SCENES.some(([p]) => pathname.startsWith(p))); syncBrowserBar(); }, [pathname]);
   // A new page starts at its top; a #section link scrolls to that section.
   useEffect(() => { const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else document.getElementById('pg-scroll')?.scrollTo(0, 0); }, [pathname, hash]);
   return null;
 }
 
 function AppRoutes() {
-  const { activeId, close } = useModal();
   const { pathname, search } = useLocation();
 
   // A world opened full screen (Walk mode) keeps its own slim bar; every other page sits in the frame.
@@ -159,8 +155,6 @@ function AppRoutes() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       </Suspense>
-      {/* the community card has its own quiet wait, so opening it never covers the globe with the loader */}
-      {activeId && <Suspense fallback={null}><NodeDetail id={activeId} onClose={close} /></Suspense>}
       </SafetyNet>
   );
   // ?panel=1 on /avatar or /wallet: the bare page, for a community world's in-game panel.
@@ -180,8 +174,7 @@ function RouteLoading() {
 }
 
 function NodeCardRoute() {
-  const {id}=useParams(); const navigate=useNavigate();
-  return <><Home />{id&&<Suspense fallback={null}><NodeDetail id={id} onClose={()=>navigate('/',{replace:true})}/></Suspense>}</>;
+  return <Home node={useParams().id} />;
 }
 
 export default App;

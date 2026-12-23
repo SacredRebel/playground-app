@@ -1,10 +1,11 @@
-// The phone in your pocket: one holographic panel over Home and over community worlds.
+// The phone in your pocket: one holographic panel, in the page at Home and over a community's world.
 // It only shows what existing hooks already know; where there is nothing, it says so.
 import {useEffect,type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import {X} from 'lucide-react';
 import {EmptyState} from '../kit/Page';
+import {InPlace} from '../kit/InPlace';
 import {Glyph} from '../theme/Glyph';
 import {useActiveMissions} from '../../hooks/useActiveMissions';
 import {useMyCommunities} from '../../hooks/useCommunityParticipation';
@@ -25,10 +26,11 @@ export type PhoneApp=typeof phoneApps[number]['id'];
 
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
 const card='rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--pg-text)_5%,transparent)] p-4 space-y-1';
+const SURFACE='flex flex-col overflow-hidden border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] bg-[radial-gradient(120%_50%_at_50%_0%,var(--pg-glow),var(--pg-card)_70%)] text-foreground outline-none';
 
 // Over a world, pages open in a new tab so the world keeps running.
 function Go({to,inWorld,children}:{to:string;inWorld:boolean;children:ReactNode}){
- return <Link to={to} target={inWorld?'_blank':undefined} rel={inWorld?'noopener noreferrer':undefined} className={'flex min-h-11 items-center justify-center rounded-full bg-[var(--pg-accent)] px-4 text-sm font-medium text-[var(--pg-on-accent)] '+ring}>{children}{inWorld?' ↗':''}</Link>;
+ return <Link to={to} target={inWorld?'_blank':undefined} rel={inWorld?'noopener noreferrer':undefined} className={'flex min-h-11 items-center justify-center rounded-full bg-[var(--pg-fill)] px-4 text-sm font-medium text-[var(--pg-on-accent)] '+ring}>{children}{inWorld?' ↗':''}</Link>;
 }
 
 function Today({inWorld}:{inWorld:boolean}){
@@ -37,8 +39,8 @@ function Today({inWorld}:{inWorld:boolean}){
  if(!signedIn)return <><EmptyState emoji="☀️" title="Explore at your own pace">Visit worlds without an account. Sign in only when you want to save or participate.</EmptyState><Go to={next.to} inWorld={inWorld}>{next.label}</Go><Go to="/account" inWorld={inWorld}>Sign in</Go></>;
  return <>
   <div className={card}><h3 className="font-semibold">{value.name||'Your Higher Self'}</h3><p className="text-sm text-muted-foreground">{progress?`${progress.rank} · ${progress.verifiedXp} verified XP · contribution streak ${progress.streak} days`:'Progress is not available right now.'}</p></div>
-  <div className={card}><h3 className="font-semibold">🌱 Open missions</h3><p className="text-sm text-muted-foreground">{unavailable?'Mission service unavailable.':active===null?'Loading…':active.length||'None right now.'}</p>{unavailable&&<button type="button" className="min-h-11 underline" onClick={retry}>Retry active missions</button>}</div>
-  <div className={card}><h3 className="font-semibold">🏡 Communities</h3><p className="text-sm text-muted-foreground">{memberships.loading?'Loading…':memberships.error?'Membership status unavailable.':memberships.data.map(m=>m.name).join(', ')||'None joined yet.'}</p></div>
+  <div className={card}><h3 className="font-semibold"><Glyph e="🌱"/> Open missions</h3><p className="text-sm text-muted-foreground">{unavailable?'Mission service unavailable.':active===null?'Loading…':active.length||'None right now.'}</p>{unavailable&&<button type="button" className="min-h-11 underline" onClick={retry}>Retry active missions</button>}</div>
+  <div className={card}><h3 className="font-semibold"><Glyph e="🏡"/> Communities</h3><p className="text-sm text-muted-foreground">{memberships.loading?'Loading…':memberships.error?'Membership status unavailable.':memberships.data.map(m=>m.name).join(', ')||'None joined yet.'}</p></div>
   <div className={card}><p className="text-sm text-muted-foreground">{next.reason}</p><Go to={next.to} inWorld={inWorld}>{next.label}</Go></div>
   <Go to="/higher-self/practice" inWorld={inWorld}>Today's practice and goals</Go>
   <Go to="/progress" inWorld={inWorld}>Evolve — my journey</Go>
@@ -64,10 +66,10 @@ function Projects({inWorld}:{inWorld:boolean}){
 function Communities({inWorld}:{inWorld:boolean}){
  const memberships=useMyCommunities();const {session}=useIdentity();
  return <>
-  <div className={card}><h3 className="font-semibold">🏡 Your communities</h3>{!session?<p className="text-sm text-muted-foreground">Sign in to see the communities you joined. You can explore every community as a guest.</p>
+  <div className={card}><h3 className="font-semibold"><Glyph e="🏡"/> Your communities</h3>{!session?<p className="text-sm text-muted-foreground">Sign in to see the communities you joined. You can explore every community as a guest.</p>
    :memberships.loading?<p role="status" className="text-sm">Loading…</p>:memberships.error?<p role="status" className="text-sm">Membership status unavailable.</p>
    :memberships.data.length?<ul className="space-y-1">{memberships.data.map(m=><li key={m.id}><Link className={'inline-flex min-h-11 items-center underline '+ring} target={inWorld?'_blank':undefined} rel={inWorld?'noopener noreferrer':undefined} to={'/node/'+m.id}>{m.name}</Link></li>)}</ul>:<p className="text-sm text-muted-foreground">None joined yet.</p>}</div>
-  <div className={card}><h3 className="font-semibold">⛰️ Black Mountain · concept</h3><p className="text-sm text-muted-foreground">Ten conceptual residences for the proposed Lemuria headquarters.</p></div>
+  <div className={card}><h3 className="font-semibold"><Glyph e="⛰️"/> Black Mountain · concept</h3><p className="text-sm text-muted-foreground">Ten conceptual residences for the proposed Lemuria headquarters.</p></div>
   <Go to="/explore/black-mountain" inWorld={inWorld}>Inspect the residences</Go>
   <Go to="/explore" inWorld={inWorld}>Explore all communities</Go>
  </>;
@@ -87,7 +89,7 @@ function Character({inWorld}:{inWorld:boolean}){
 
 function Evolve({inWorld}:{inWorld:boolean}){
  const {data,signedIn,error}=useVerifiedProgress();const {value}=useHigherSelf();
- return <><div className={card}><h3 className="font-semibold">✨ {value.name||'Your Higher Self'}</h3><p className="text-sm">Who you are becoming: your goals, practice and learning pathways.</p><Go to="/pathways" inWorld={inWorld}>Learning pathways</Go></div><div className={card}><h3 className="font-semibold">Virtual gameplay</h3><p className="text-sm">Where supported, world achievements are saved on this device. They never award verified XP.</p><Go to="/worlds" inWorld={inWorld}>Explore worlds</Go></div><div className={card}><h3 className="font-semibold">Private personal development</h3><p className="text-sm">Your own goals and practice. No XP or public ranking.</p><Go to="/higher-self/practice" inWorld={inWorld}>Goals and practice</Go></div><div className={card}><h3 className="font-semibold">Independently verified contributions</h3><p role="status" className="text-sm">{data?data.verifiedXp.toLocaleString()+' verified XP · '+data.completedCount+' verified '+(data.completedCount===1?'mission':'missions'):error?'Verified progress unavailable.':signedIn?'Loading verified progress…':'Sign in to see verified progress.'}</p><Go to="/progress" inWorld={inWorld}>Explore all six paths</Go></div></>;
+ return <><div className={card}><h3 className="font-semibold"><Glyph e="✨"/> {value.name||'Your Higher Self'}</h3><p className="text-sm">Who you are becoming: your goals, practice and learning pathways.</p><Go to="/pathways" inWorld={inWorld}>Learning pathways</Go></div><div className={card}><h3 className="font-semibold">Virtual gameplay</h3><p className="text-sm">Where supported, world achievements are saved on this device. They never award verified XP.</p><Go to="/worlds" inWorld={inWorld}>Explore worlds</Go></div><div className={card}><h3 className="font-semibold">Private personal development</h3><p className="text-sm">Your own goals and practice. No XP or public ranking.</p><Go to="/higher-self/practice" inWorld={inWorld}>Goals and practice</Go></div><div className={card}><h3 className="font-semibold">Independently verified contributions</h3><p role="status" className="text-sm">{data?data.verifiedXp.toLocaleString()+' verified XP · '+data.completedCount+' verified '+(data.completedCount===1?'mission':'missions'):error?'Verified progress unavailable.':signedIn?'Loading verified progress…':'Sign in to see verified progress.'}</p><Go to="/progress" inWorld={inWorld}>Explore all six paths</Go></div></>;
 }
 
 function Screen({app,inWorld}:{app:PhoneApp;inWorld:boolean}){
@@ -113,14 +115,20 @@ export function PlaygroundPhone({app,onApp,inWorld=false,worldInputNotice}:{app:
   };
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
  },[app,onApp]);
+ const title=<span className="pg-heading text-lg">Playground phone</span>;
+ const inside=<>
+  {inWorld&&worldInputNotice&&<p role="status" className="px-5 pt-2 text-xs text-muted-foreground">{worldInputNotice}</p>}
+  <nav aria-label="Phone apps" className="grid grid-cols-4 gap-1.5 px-3 py-3">{phoneApps.filter(a=>a.id!=='wallet'||FINANCE_PAGES).map(a=><button type="button" key={a.id} aria-pressed={app===a.id} onClick={()=>onApp(a.id)} className={'flex min-h-16 flex-col items-center justify-center gap-1 rounded-3xl border text-[11px] transition-colors '+ring+(app===a.id?' border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_18%,transparent)]':' border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)]')}><span aria-hidden className="text-2xl text-[var(--pg-accent)]"><Glyph e={a.emoji}/></span>{a.label}</button>)}</nav>
+  <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-6">{app&&<Screen app={app} inWorld={inWorld}/>}</div>
+ </>;
+ // At home the phone opens in the page, beside the room. Over a community's world it stays the in-game phone, over the world.
+ if(!inWorld)return app&&<InPlace label="Playground phone" closeLabel="Close the phone" onClose={()=>onApp(null)} className={SURFACE+' pg-in-side absolute inset-0 z-30 sm:left-auto sm:w-[min(390px,60%)] sm:border-l'}><div className="flex min-h-14 items-center px-5 pr-16 pt-1"><h2>{title}</h2></div>{inside}</InPlace>;
  return <Dialog.Root open={app!==null} onOpenChange={open=>{if(!open)onApp(null)}}>
   <Dialog.Portal>
    <Dialog.Overlay className="fixed inset-0 z-[115] bg-[color-mix(in_srgb,var(--pg-bg)_35%,transparent)]"/>
-   <Dialog.Content aria-describedby={undefined} className="pg-themed fixed inset-0 z-[120] flex flex-col overflow-hidden border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] bg-[radial-gradient(120%_50%_at_50%_0%,var(--pg-glow),color-mix(in_srgb,var(--pg-card)_97%,transparent)_70%)] backdrop-blur-md text-foreground shadow-[0_0_60px_-10px_color-mix(in_srgb,var(--pg-accent)_55%,transparent)] outline-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-6 sm:inset-auto sm:bottom-4 sm:right-4 sm:top-4 sm:w-[390px] sm:rounded-[2.4rem] sm:border">
-    <div className="flex items-center justify-between px-5 pt-3"><Dialog.Title className="text-lg font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>Playground phone</Dialog.Title><Dialog.Close aria-label="Close the phone" className={'grid h-11 w-11 place-items-center rounded-full '+ring}><X className="h-5 w-5" aria-hidden/></Dialog.Close></div>
-    {inWorld&&worldInputNotice&&<p role="status" className="px-5 pt-2 text-xs text-muted-foreground">{worldInputNotice}</p>}
-    <nav aria-label="Phone apps" className="grid grid-cols-4 gap-2 px-4 py-3">{phoneApps.filter(a=>a.id!=='wallet'||FINANCE_PAGES).map(a=><button type="button" key={a.id} aria-pressed={app===a.id} onClick={()=>onApp(a.id)} className={'flex min-h-16 flex-col items-center justify-center rounded-3xl border text-xs transition '+ring+(app===a.id?' border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_18%,transparent)]':' border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)]')}><span aria-hidden className="text-2xl"><Glyph e={a.emoji}/></span>{a.label}</button>)}</nav>
-    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-6">{app&&<Screen app={app} inWorld={inWorld}/>}</div>
+   <Dialog.Content aria-describedby={undefined} className={SURFACE+' pg-themed fixed inset-0 z-[120] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-6 sm:inset-auto sm:bottom-4 sm:right-4 sm:top-4 sm:w-[390px] sm:rounded-[2.4rem] sm:border'}>
+    <div className="flex items-center justify-between px-5 pt-3"><Dialog.Title>{title}</Dialog.Title><Dialog.Close aria-label="Close the phone" className={'grid h-11 w-11 place-items-center rounded-full '+ring}><X className="h-5 w-5" aria-hidden/></Dialog.Close></div>
+    {inside}
    </Dialog.Content>
   </Dialog.Portal>
  </Dialog.Root>;

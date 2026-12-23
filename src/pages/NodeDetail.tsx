@@ -1,8 +1,7 @@
 import {CommunityParticipation} from '../components/community/CommunityParticipation';
 import {Link,useNavigate} from 'react-router-dom';
 import {ExternalLink,Globe2,MapPin,Target} from 'lucide-react';
-import {SheetHeader,SheetTitle,SheetDescription} from '../components/ui/sheet';
-import {FloatingCard} from '../components/kit/FloatingCard';
+import {InPlace,SidePanel} from '../components/kit/InPlace';
 import {Button} from '../components/ui/button';
 import {useNodeCatalog} from '../hooks/useNodes';
 import {usePlayerCard} from '../hooks/usePlayerCard';
@@ -22,7 +21,7 @@ import {REGIONS} from '../components/globe/GlobeFilters';
 import {outlineIds} from '../components/globe/CommunityOutlines';
 
 const EMOJI:Record<string,string>={network:'🌍',property:'🏡',community:'🌱'};
-// Phones get a bottom sheet you can drag; wider screens a card floating above the globe, moved by dragging.
+// Beside the globe: a column on the right edge, on a phone the lower part of the page. `inline`: opened inside a list (Explore).
 function useNarrow(){const q='(max-width: 639px)';const [n,setN]=useState(()=>typeof window!=='undefined'&&window.matchMedia(q).matches);useEffect(()=>{const m=window.matchMedia(q),f=()=>setN(m.matches);m.addEventListener('change',f);return()=>m.removeEventListener('change',f)},[]);return n}
 
 const SOFT='rounded-2xl border border-[color-mix(in_srgb,var(--pg-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--pg-text)_5%,transparent)] p-3';
@@ -30,7 +29,7 @@ const SOFT='rounded-2xl border border-[color-mix(in_srgb,var(--pg-accent)_25%,tr
 
 function Sigil(){return <svg viewBox="0 0 100 100" className="h-14 w-14 shrink-0 text-[var(--pg-accent)]" aria-hidden fill="none" stroke="currentColor"><circle cx="50" cy="50" r="46" strokeWidth="2"/><circle cx="50" cy="50" r="38" strokeWidth="1" opacity=".7"/>{[0,1,2,3,4,5].map(i=><circle key={i} cx={50+12*Math.cos(i*Math.PI/3)} cy={50+12*Math.sin(i*Math.PI/3)} r="12" strokeWidth="1.2"/>)}<circle cx="50" cy="50" r="12" strokeWidth="1.2"/><circle cx="50" cy="50" r="3" fill="currentColor"/></svg>}
 
-export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
+export default function NodeDetail({id,onClose,inline}:{id:string;onClose:()=>void;inline?:boolean}){
  const {nodes,status}=useNodeCatalog();const navigate=useNavigate();const player=usePlayerCard();const narrow=useNarrow();const node=nodes.find(n=>n.id===id);
  const parent=node?.parent?nodes.find(n=>n.id===node.parent):undefined;
  const places=nodes.filter(n=>n.parent===id&&!n.online);
@@ -40,8 +39,9 @@ export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
  const site=node?.officialUrl??node?.website??(node?.url&&!node.url.startsWith('/')?node.url:undefined);
  // Taking part (worlds, the walkable map, missions) is for members once Rule 2 switches on; the lock is off for now.
  const join=<p className={SOFT+' text-sm'}>Join {node?.name??'this community'} to take part in its worlds and missions.</p>;
- return <FloatingCard narrow={narrow} onClose={onClose} className={'border border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[radial-gradient(130%_55%_at_50%_0%,color-mix(in_srgb,var(--pg-glow)_75%,var(--pg-card)),var(--pg-card)_72%)] text-foreground shadow-[0_0_60px_-12px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]'}>
-  <SheetHeader data-drag className="pr-12 pt-3 text-left"><div className="flex items-center gap-3"><span className="relative"><Sigil/>{node&&<span className="absolute inset-0 grid place-items-center text-xl" aria-hidden><Glyph e={EMOJI[node.node_type??'']??'✨'}/></span>}</span><div className="min-w-0"><SheetTitle className="text-2xl font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>{node?.name||'Community'}</SheetTitle><SheetDescription asChild><div className="mt-1">{node?<Chip kind={stageKind(node)}/>:status==='loading'?'Loading community…':'Community not found'}</div></SheetDescription></div></div></SheetHeader>
+ const label=(node?.name||'Community')+' card';
+ const body=<>
+  <header className="flex items-center gap-3 pr-12 text-left"><span className="relative"><Sigil/>{node&&<span className="absolute inset-0 grid place-items-center text-xl" aria-hidden><Glyph e={EMOJI[node.node_type??'']??'✨'}/></span>}</span><div className="min-w-0"><h2 className="pg-heading text-2xl">{node?.name||'Community'}</h2><div className="mt-1 text-sm">{node?<Chip kind={stageKind(node)}/>:status==='loading'?'Loading community…':'Community not found'}</div></div></header>
   {!node&&<div className="mt-5">{status==='loading'?<LoadingCards count={2} label="Loading community…"/>:<ErrorNote title="This community could not be found.">The link may be old. The globe and the other communities still work.</ErrorNote>}</div>}
   {node&&<div className="mt-5 space-y-4">
    {node.stage&&<p className="text-sm font-medium">{node.stage}</p>}
@@ -74,5 +74,7 @@ export default function NodeDetail({id,onClose}:{id:string;onClose:()=>void}){
    {places.length>0&&<section className="space-y-2"><h3 className="font-semibold">Places in {node.name}</h3><ul className="space-y-2">{places.map(p=><li key={p.id}><Link to={'/node/'+p.id} className="block rounded-2xl border border-[color-mix(in_srgb,var(--pg-accent)_25%,transparent)] p-2.5 text-sm hover:bg-accent"><span className="font-medium">{p.name}</span> <span className="text-xs uppercase tracking-wider text-muted-foreground">{p.status}</span><span className="block text-xs text-muted-foreground">{p.stage}</span></Link></li>)}</ul></section>}
    {node.source_url&&<p className="text-sm">{node.source_url.startsWith(PRIVATE_SOURCE)?<span>{node.attribution??'Source: EcoVillage-map by Sacred Rebel, Apache-2.0'}</span>:<a href={node.source_url} target="_blank" rel="noreferrer" className="underline">Public provenance source</a>}{node.attribution&&!node.source_url.startsWith(PRIVATE_SOURCE)&&<span className="block text-xs text-muted-foreground">{node.attribution}</span>}</p>}
   </div>}
- </FloatingCard>
+  </>;
+ return inline?<InPlace label={label} onClose={onClose} className="pg-in-place relative scroll-mt-4 rounded-3xl border border-primary/50 bg-card p-6">{body}</InPlace>
+  :<SidePanel label={label} narrow={narrow} onClose={onClose} className="border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[radial-gradient(130%_55%_at_50%_0%,color-mix(in_srgb,var(--pg-glow)_75%,var(--pg-card)),var(--pg-card)_72%)] text-foreground">{body}</SidePanel>
 }

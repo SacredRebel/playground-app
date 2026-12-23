@@ -1,5 +1,11 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-22 — P1: the Playground shell (Paul's Claude, branch `playground/P1-shell`, not merged)
+
+- **What:** one page list for every menu, tabs only on top, the onboarding's look carried into the pages in light and dark, line icons, and details that open in the page instead of pop-ups. Tables of every address and every pop-up: `docs/plans/P1-SHELL.md`.
+- **For your scripts:** `scripts/phase1-browser.mjs` now answers the in-app confirmation when a layout is replaced. It was not run.
+- **Not touched:** `supabase/`, sign-in, wallet logic, membership and game saves, character models.
+
 ## 2026-12-22 — L65: stabilization candidate `platform/L65-candidate` (→ Paul, Platform). Not merged, nothing applied to hosted
 
 - **Is:** `main` `10cf66a` + `platform/l64-live-rooms` `ba5925c`, for review together with `worlds/L65-candidate`.

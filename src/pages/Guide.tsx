@@ -11,7 +11,7 @@ export function IntentionStrip(){
  return <nav aria-label="Five intentions" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
   {intentions.map(i=><Link key={i.id} to={i.to} className={'group flex min-h-28 flex-col justify-between rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)] bg-card p-4 transition hover:border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)] '+ring}>
    <span aria-hidden className="text-2xl"><Glyph e={i.emoji}/></span>
-   <span><span className="block text-xs uppercase tracking-[.2em] text-primary/80">{i.label}</span><span className="block text-sm">{i.next}</span></span>
+   <span><span className="block text-xs uppercase tracking-[.2em] text-primary">{i.label}</span><span className="block text-sm">{i.next}</span></span>
   </Link>)}
  </nav>;
 }

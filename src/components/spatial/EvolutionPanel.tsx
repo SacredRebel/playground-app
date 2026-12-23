@@ -1,4 +1,5 @@
 import {Link} from 'react-router-dom';
+import {Glyph} from '../theme/Glyph';
 import type {VerifiedProgress} from '../../hooks/useVerifiedProgress';
 import {nextRank,rankFraction,thresholds,cosmetics} from '../../lib/playground/ranks';
 import {evolutionPaths,pathSkills} from '../../lib/playground/evolution';
@@ -10,7 +11,7 @@ export function EvolutionPaths({data}:{data:VerifiedProgress|null}){
   <div className="grid gap-2 sm:grid-cols-2">{evolutionPaths.map(path=>{
    const skills=pathSkills(path,data);
    return <article key={path.id} className="rounded-xl border p-3 space-y-2">
-    <h3 className="font-medium"><span aria-hidden="true">{path.emoji}</span> {path.label}</h3>
+    <h3 className="font-medium"><span aria-hidden="true" className="text-primary"><Glyph e={path.emoji}/></span> {path.label}</h3>
     <p className="text-sm text-muted-foreground">{path.description}</p>
     {skills.length>0&&<ul className="text-xs space-y-1" aria-label="Distinct verified missions by category">{skills.map(s=><li key={s.category}><span className="capitalize">{s.category}</span>: {s.count} verified</li>)}</ul>}
     <Link className="inline-flex min-h-11 items-center underline text-sm" to={path.to}>{path.action}</Link>

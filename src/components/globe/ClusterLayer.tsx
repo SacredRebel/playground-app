@@ -42,8 +42,8 @@ export const NEAR_ALT = 0.6;
 function freeSpace(canvas: HTMLElement, card: boolean) {
   const r = canvas.getBoundingClientRect(), cover = document.querySelector('[data-globe-cover]')?.getBoundingClientRect();
   const f = { left: 8, right: r.width - 8, top: Math.max(8, (cover?.bottom ?? r.top) - r.top + 8), bottom: r.height - 96 };
-  if (card && innerWidth < DOCK.narrowBelow) f.bottom = Math.min(f.bottom, innerHeight * (1 - DOCK.peek / 100) - r.top - 8);
-  else if (card) f.right = Math.min(f.right, innerWidth - DOCK.edge - dockWidth(innerWidth) - 16 - r.left);
+  if (card && innerWidth < DOCK.narrowBelow) f.bottom = Math.min(f.bottom, r.height * (1 - DOCK.peek / 100) - 8);
+  else if (card) f.right = Math.min(f.right, r.width - dockWidth(r.width) - 16);
   // A tiny window (or a card covering almost all of it): fall back to the whole view rather than nothing.
   return f.right - f.left < 120 || f.bottom - f.top < 120 ? { left: 0, right: r.width, top: 0, bottom: r.height } : f;
 }
@@ -163,13 +163,13 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
     let here: string | null = null;
     if (onNear && camera.position.length() - EARTH_RADIUS < NEAR_ALT) {
       // Measured from the middle of the free space, so with a card docked "here" is the place framed beside it.
-      if (!(hereTick.current++ % 20)) { const f = freeSpace(gl.domElement, Boolean(document.querySelector('[data-grip]'))); mid.current = [(f.left + f.right) / 2, (f.top + f.bottom) / 2]; }
+      if (!(hereTick.current++ % 20)) { const f = freeSpace(gl.domElement, Boolean(document.querySelector('[data-side-panel]'))); mid.current = [(f.left + f.right) / 2, (f.top + f.bottom) / 2]; }
       const [mx, my] = mid.current ?? [size.width / 2, size.height / 2];
       let best = (Math.min(size.width, size.height) * 0.22) ** 2;
       for (const p of screen) { const d = (p.x - mx) ** 2 + (p.y - my) ** 2 - p.rank; if (d < best) { best = d; here = p.id; } }
     }
     if (here !== near.current) { near.current = here; onNear?.(here); }
-    const cs = [...clusterByScreen(screen, 130, 30), ...clusterByScreen(ring, 130, 30)], sig = clusterSignature(cs);
+    const cs = [...clusterByScreen(screen, 130, 44), ...clusterByScreen(ring, 130, 44)], sig = clusterSignature(cs);
     clusters.current = cs;
     if (sig !== signature.current) { signature.current = sig; onClusters(cs); }
     // Zoomed in, a label that slides behind the search and filters (marked data-globe-cover) is hidden until it comes clear.

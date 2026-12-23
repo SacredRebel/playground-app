@@ -89,7 +89,7 @@ export function MakeItYours() {
         <p className="text-sm text-muted-foreground">Your Playground, your colours. Pick a mood or shape your own, like dressing your avatar. Everything changes as you go.</p>
       </header>
 
-      <Section title="Moods" hint="Tap one to wear it. Night Gold is home.">
+      <Section title="Moods" hint="Tap one to wear it. Night Gold is home; its sun and moon button switches between the morning sky and the night.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[...presets, ...state.custom].map(p => {
             const on = !draft && theme.id === p.id;

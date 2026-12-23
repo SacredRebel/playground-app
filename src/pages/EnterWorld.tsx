@@ -78,7 +78,7 @@ function World({id,name,url}:{id:string;name:string;url:string}){
  const item='flex min-h-12 min-w-0 flex-col items-center justify-center rounded-2xl text-xs font-medium hover:bg-[color-mix(in_srgb,var(--pg-accent)_14%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
  const label=(emoji:string,text:string)=><><span aria-hidden className="text-lg leading-none"><Glyph e={emoji}/></span>{text}</>;
  const title=/worlds$/i.test(name)?name:name+' Worlds';
- return <main className="fixed inset-0 flex flex-col bg-background text-foreground">
+ return <main className="fixed inset-0 flex flex-col bg-background pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-foreground">
   <h1 className="sr-only">{title} inside Playground</h1>
   <nav aria-label="Playground bar" className={['grid-cols-4','grid-cols-5','grid-cols-6'][Number(FINANCE_PAGES)+Number(Boolean(mapUrl))]+' grid gap-1 border-b border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[radial-gradient(120%_200%_at_50%_0%,var(--pg-glow),var(--pg-card))] p-1 sm:mx-auto sm:mt-2 sm:w-[620px] sm:rounded-3xl sm:border'}>
    <Link to="/home" className={item}>{label('🏠','Home')}</Link>

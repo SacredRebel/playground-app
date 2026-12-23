@@ -26,6 +26,9 @@ interface Globe3DProps {
 const STATUS_COLOR = { verified: '#39846b', concept: '#4c7299', proposal: '#a97d3e', demo: '#777777' } as const;
 const PILL = 'whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)] bg-[color-mix(in_srgb,var(--pg-bg)_80%,transparent)] text-[var(--pg-text)] shadow-[0_0_14px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)] transition-colors hover:bg-[var(--pg-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
 
+// A label looks as slim as before; what answers a tap is 44 px high.
+const TAP = " relative after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']";
+
 // Fit the globe to the narrower side of the view (phones get a farther camera).
 function FitCamera({ turn }: { turn: MutableRefObject<{ rest: number }> }) {
   const { camera, size } = useThree();
@@ -146,23 +149,23 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
             <div key={c.lead} ref={ref} className="absolute left-0 top-0 transition-opacity data-[close]:opacity-80 data-[close]:hover:opacity-100" style={{ transform: 'translate(-999px,-999px)' }}>
               {c.ids.length > 1 ? (
                 <button type="button" aria-label={`${c.ids.length} communities around ${lead.name}. Zoom in`} aria-expanded={expanded === c.lead} onClick={zoomOrList}
-                  className={PILL + ' pointer-events-auto flex items-center gap-2 py-1 pl-1 pr-3 text-xs font-medium'}>
-                  <span className="grid h-7 min-w-7 place-items-center rounded-full bg-[var(--pg-accent)] px-1.5 text-sm font-semibold text-[var(--pg-on-accent)]">{c.ids.length}</span>
+                  className={PILL + TAP + ' pointer-events-auto flex items-center gap-2 py-1 pl-1 pr-3 text-xs font-medium'}>
+                  <span className="grid h-7 min-w-7 place-items-center rounded-full bg-[var(--pg-fill)] px-1.5 text-sm font-semibold text-[var(--pg-on-accent)]">{c.ids.length}</span>
                   <span className={hub ? 'text-sm font-semibold' : ''}>{lead.name}</span>
                 </button>
               ) : (
                 <button type="button" aria-label={label(lead)} onClick={() => globeApi.current?.flyTo(lead.id, { card: true, then: () => onSelect(lead.id) })}
-                  className={PILL + ' pointer-events-auto px-3 py-1 text-xs font-medium'}>
+                  className={PILL + TAP + ' pointer-events-auto px-3 py-1 text-xs font-medium'}>
                   <span className={hub ? 'text-sm font-semibold tracking-wide' : ''}>{lead.name}</span>
                   <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: lead.listed ? 'var(--pg-text)' : STATUS_COLOR[lead.status] }} aria-hidden />
-                  <span className="ml-1 text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,var(--pg-accent)_80%,transparent)]">{lead.listed ? 'listed' : lead.online ? 'online' : lead.status}</span>
+                  <span className="ml-1 text-[11px] uppercase tracking-wider text-[var(--pg-accent)]">{lead.listed ? 'listed' : lead.online ? 'online' : lead.status}</span>
                 </button>
               )}
               {expanded === c.lead && c.ids.length > 1 && (
                 <ul className="pointer-events-auto absolute left-1/2 top-full mt-2 w-max max-w-[80vw] -translate-x-1/2 space-y-1 rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--pg-bg)_92%,transparent)] p-1.5">
                   {members.map(m => (
                     <li key={m.id}><button type="button" aria-label={label(m)} onClick={() => { setExpanded(null); onSelect(m.id); }}
-                      className="w-full rounded-2xl px-3 py-1.5 text-left text-xs text-[var(--pg-text)] hover:bg-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)]">
+                      className="min-h-11 w-full rounded-2xl px-3 py-1.5 text-left text-xs text-[var(--pg-text)] hover:bg-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)]">
                       <span className="font-medium">{m.name}</span> <span className="opacity-70">{m.listed ? 'listed' : m.online ? 'online' : m.status}</span></button></li>
                   ))}
                 </ul>
@@ -179,7 +182,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
           {here && <div className="pg-glass pointer-events-auto flex max-w-full items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5 text-sm shadow-lg">
             <span className="min-w-0 truncate"><span className="text-xs opacity-70">Here: </span><span className="font-semibold">{here.name}</span></span>
             <Chip kind={stageKind(here)} />
-            <button type="button" onClick={() => onSelect(here.id)} className="min-h-11 shrink-0 rounded-full bg-[var(--pg-accent)] px-4 text-sm font-medium text-[var(--pg-on-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]">Open card</button>
+            <button type="button" onClick={() => onSelect(here.id)} className="min-h-11 shrink-0 rounded-full bg-[var(--pg-fill)] px-4 text-sm font-medium text-[var(--pg-on-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]">Open card</button>
           </div>}
         </div>
       )}

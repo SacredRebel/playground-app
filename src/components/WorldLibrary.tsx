@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {Button} from './ui/button';
+import {useConfirm} from './kit/Confirm';
 import {cleanDraft,validateDraft,type Draft} from '../lib/playground/world-builder';
 import {readLibrary,saveLocalWorld,removeLocalWorld,type SavedWorld} from '../lib/playground/world-library';
 import {parseAccountWorld,planWorldSave,type AccountWorld} from '../lib/playground/world-draft-concurrency';
@@ -11,6 +12,7 @@ export function WorldLibrary({draft,onOpen,onWalk,revision=0}:{draft:Draft;onOpe
  return <Library key={(uid??'preview')+':'+revision} uid={uid} draft={draft} onOpen={onOpen} onWalk={onWalk}/>;
 }
 function Library({uid,draft,onOpen,onWalk}:{uid?:string;draft:Draft;onOpen:(d:Draft)=>void;onWalk:(d:Draft)=>void}){
+ const confirm=useConfirm();
  const scope=uid??'preview';
  const [local,setLocal]=useState(()=>readLibrary(scope)),[cloud,setCloud]=useState<AccountWorld[]>([]);
  const [cloudState,setCloudState]=useState<'loading'|'ready'|'recovery'>('loading');
@@ -33,7 +35,7 @@ function Library({uid,draft,onOpen,onWalk}:{uid?:string;draft:Draft;onOpen:(d:Dr
  useEffect(()=>{void loadCloud();return()=>{generation.current++}},[loadCloud]);
  function open(r:SavedWorld,expected:string|null=null){setSelection({id:r.id,expected});onOpen(r.layout);setStatus('Layout opened.')}
  async function deleteCloud(row:AccountWorld){
-  if(!uid||!backend||cloudState!=='ready'||inFlight.current||!window.confirm('Remove this account world draft?'))return;
+  if(!uid||!backend||cloudState!=='ready'||inFlight.current||!await confirm({title:'Remove this account world draft?',body:'It cannot be brought back.',confirm:'Remove',danger:true})||inFlight.current)return;
   inFlight.current=true;setBusy(true);
   try{
    const r=await backend.from('world_drafts').delete().eq('id',row.id).eq('owner_id',uid).eq('updated_at',row.updatedAt).select('id').maybeSingle();

@@ -8,9 +8,9 @@ import {askGuide,basisLabel,guideContext,GUIDE_MODE,isSafeAction,type Basis,type
 
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]';
 const tone:Record<Basis,string>={
- verified:'border-[color-mix(in_srgb,#5fbf8f_55%,transparent)] text-[color-mix(in_srgb,#5fbf8f_75%,var(--pg-text))]',
+ verified:'border-[color-mix(in_srgb,#5fbf8f_55%,transparent)] text-[color-mix(in_srgb,#5fbf8f_40%,var(--pg-text))]',
  concept:'border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)] text-[color-mix(in_srgb,var(--pg-accent)_80%,var(--pg-text))]',
- suggestion:'border-[color-mix(in_srgb,#8fb3e0_55%,transparent)] text-[color-mix(in_srgb,#8fb3e0_80%,var(--pg-text))]',
+ suggestion:'border-[color-mix(in_srgb,#8fb3e0_55%,transparent)] text-[color-mix(in_srgb,#8fb3e0_40%,var(--pg-text))]',
 };
 export function BasisBadge({basis}:{basis:Basis}){
  return <span className={'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide '+tone[basis]}>{basisLabel[basis]}</span>;
@@ -52,7 +52,7 @@ function Conversation({compact,inWorld}:{compact:boolean;inWorld:boolean}){
   <form onSubmit={submit} className="flex gap-2">
    <label className="sr-only" htmlFor="guide-question">Ask the guide</label>
    <input id="guide-question" value={text} maxLength={500} onChange={e=>setText(e.target.value)} placeholder="Ask about Playground, worlds or a pathway" autoComplete="off" className={'min-h-11 min-w-0 flex-1 rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_35%,transparent)] bg-transparent px-4 text-sm '+ring}/>
-   <button type="submit" disabled={!text.trim()} className={'min-h-11 rounded-full bg-[var(--pg-accent)] px-5 text-sm font-medium text-[var(--pg-on-accent)] disabled:opacity-50 '+ring}>Ask</button>
+   <button type="submit" disabled={!text.trim()} className={'min-h-11 rounded-full bg-[var(--pg-fill)] px-5 text-sm font-medium text-[var(--pg-on-accent)] disabled:opacity-50 '+ring}>Ask</button>
   </form>
   {turns.length>0&&<button type="button" onClick={()=>setTurns([])} className={'min-h-11 text-sm underline '+ring}>Clear this conversation</button>}
  </section>;

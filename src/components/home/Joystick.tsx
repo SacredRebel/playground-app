@@ -21,6 +21,6 @@ export function Joystick({onStep}:{onStep:(x:number,z:number,length:number)=>voi
  }
  return <div role="img" aria-label="Walking joystick: drag to walk, or use arrow keys or WASD" onPointerDown={down} onPointerMove={e=>{if(timer.current)move(e)}} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}
   className="relative h-28 w-28 shrink-0 touch-none select-none rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] bg-[color-mix(in_srgb,var(--pg-card)_70%,transparent)] shadow-[0_0_24px_-8px_var(--pg-accent)]">
-  <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-[var(--pg-accent)] opacity-90" style={{transform:`translate(calc(-50% + ${knob[0]*32}px), calc(-50% + ${knob[1]*32}px))`}}/>
+  <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-[var(--pg-fill)] opacity-90" style={{transform:`translate(calc(-50% + ${knob[0]*32}px), calc(-50% + ${knob[1]*32}px))`}}/>
  </div>;
 }

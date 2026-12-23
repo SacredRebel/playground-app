@@ -12,7 +12,7 @@ import {privateProjectsForSession} from '../lib/playground/private-projects';
 import {builderPath,CONCEPT_NOTICE,designIdeaProject,residenceById,residences,type Residence} from '../lib/playground/residences';
 
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]';
-const primary='inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--pg-accent)] px-5 text-sm font-medium text-[var(--pg-on-accent)] disabled:opacity-50 '+ring;
+const primary='inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--pg-fill)] px-5 text-sm font-medium text-[var(--pg-on-accent)] disabled:opacity-50 '+ring;
 const secondary='inline-flex min-h-11 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] px-5 text-sm hover:bg-[color-mix(in_srgb,var(--pg-accent)_12%,transparent)] '+ring;
 const panel='rounded-[2rem] border border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)] bg-card p-5 sm:p-7';
 
@@ -83,13 +83,13 @@ export default function Residences(){
   <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
    <nav aria-label="Residence concepts" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:self-start">
     {residences.map(r=><button key={r.id} type="button" aria-pressed={r.id===selected.id} onClick={()=>choose(r.id)} className={'group min-h-24 rounded-3xl border p-4 text-left transition '+ring+(r.id===selected.id?' border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_14%,var(--pg-card))]':' border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] bg-card hover:border-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)]')}>
-     <span className="text-xs tracking-[.2em] text-primary/80">{r.number}</span>
+     <span className="text-xs tracking-[.2em] text-primary">{r.number}</span>
      <span className="mt-1 block text-lg font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>{r.name}</span>
      <span className="mt-1 block text-sm text-muted-foreground">{r.character}</span>
     </button>)}
    </nav>
    <section ref={inspector} tabIndex={-1} aria-labelledby="residence-title" className={panel+' space-y-5 outline-none lg:sticky lg:top-24 lg:self-start'}>
-    <header className="space-y-1"><p className="text-xs uppercase tracking-[.2em] text-primary/80">Residence {selected.number} · conceptual architecture</p><h2 id="residence-title" className="text-2xl font-semibold sm:text-3xl" style={{fontFamily:'var(--pg-heading-font)'}}>{selected.name}</h2><p className="text-muted-foreground">{selected.character}</p></header>
+    <header className="space-y-1"><p className="text-xs uppercase tracking-[.2em] text-primary">Residence {selected.number} · conceptual architecture</p><h2 id="residence-title" className="text-2xl font-semibold sm:text-3xl" style={{fontFamily:'var(--pg-heading-font)'}}>{selected.name}</h2><p className="text-muted-foreground">{selected.character}</p></header>
     <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
      <ConceptPlan layout={selected.layout} label={selected.name+' concept plan'}/>
      <div className="space-y-4 text-sm">
