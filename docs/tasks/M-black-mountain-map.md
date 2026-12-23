@@ -84,7 +84,10 @@ Load time, frame time, memory and data before and after, on built-in graphics an
 
 - **Signature Estate** (branch `l66/arch-signature-master`): finished, but it has no agreed place.
 - **Crescent Weaving House** (branch `l67/creations-output`): still in review.
-- **Designs with a model but no agreed place:** the estates in the Worlds "Estates" collection and seven new resort buildings.
+- **26 finished models in Lemuria Worlds have no agreed place on this map** (Signature Estate is one of them):
+  - Estates (9): Signature Estate, Aqua Sanctuary, Golden Solar Estate, Regenerative Garden Estate, Sacred Geometry Estate, Crystal Light Residence, Earth Sanctuary, Forest Sanctuary, Mountain Panorama.
+  - Resort (8): Arrival House, Garden Suites, Retreat Villa, International Healing Center, Water Court, Meadow Yoga Pavilion, Still Water Pavilion, Orchard Table.
+  - Drawn buildings (9): packing shed, shared farmworker house, energy enclosure, arrival visitor building, farm stand, trailhead restroom, hay barn, stable, trail station.
 
 ## The 42 places that still need a model
 
