@@ -11,6 +11,7 @@ import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
 import {adapter,PreviewAdapter,isPreview,categories,type MissionSummary,type MissionDetail} from '../lib/playground/adapter';
 import {catalogMission} from '../lib/playground/mission-pipeline';
+import {LoadingCards} from '../components/kit/Status';
 
 export const CARD='block min-w-0 space-y-2 rounded-3xl border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]';
 export const CHIP='rounded-full bg-muted px-2.5 py-0.5 text-xs';
@@ -32,7 +33,7 @@ function MissionPanel({id,version,draft,inPlace=false}:{id:string;version:number
  const [accepting,setAccepting]=useState(false),[mission,setMission]=useState<MissionDetail|null>(null),[error,setError]=useState(''),[acceptError,setAcceptError]=useState(''),[loading,setLoading]=useState(true);
  useEffect(()=>{let active=true;setLoading(true);setError('');setMission(null);selected.getMission({id,version}).then(d=>{if(active)setMission(d)}).catch(e=>{if(active)setError(e.message||'Mission service unavailable')}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[id,version,selected]);
  const browse=!inPlace&&<Link className={QUIET} to="/missions">Browse missions</Link>;
- if(loading)return <p role="status">Loading missions…</p>;
+ if(loading)return <LoadingCards count={2} label="Loading missions…"/>;
  if(error)return <div><p role="alert">{error}</p>{browse}</div>;
  if(!mission)return <p role="status">Mission not found or unavailable. {browse}</p>;
  const prepared=catalogMission({id:mission.id,version:mission.version});
@@ -101,7 +102,7 @@ export default function Missions(){
    </>:<>
     <Input type="search" className={CONTROL} aria-label="Search missions" placeholder="Search missions" value={q} onChange={e=>{setQ(e.target.value);setCursor(null)}}/>
     {wide?filters:<Fold emoji="🔎" title="Filters" summary={on?on+' on':'None on'}>{filters}</Fold>}
-    {loading?<p role="status">Loading missions…</p>:error?<div className="space-y-2"><p role="alert">{error}</p><Button onClick={()=>setRetry(retry+1)}>Try again</Button></div>:<>
+    {loading?<LoadingCards count={2} label="Loading missions…"/>:error?<div className="space-y-2"><p role="alert">{error}</p><Button onClick={()=>setRetry(retry+1)}>Try again</Button></div>:<>
      <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">{items.map(m=>{
       const key=m.id+':'+m.version,isOpen=open===key;
       return <Fragment key={key}>

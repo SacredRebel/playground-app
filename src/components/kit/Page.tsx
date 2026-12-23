@@ -1,16 +1,53 @@
-import type {ReactNode} from 'react';
+import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
+import {Info} from 'lucide-react';
+import {useLocation} from 'react-router-dom';
 import {usePageTitle} from '../frame/AppFrame';
+import {placeOf} from '../../lib/playground/navigation';
 import {Glyph} from '../theme/Glyph';
 
-// The one Playground page, inside the app frame: the page's name goes up into the title row,
-// the one-line purpose and the page's own actions stay here, then its sections fill the width.
-export function PageIntro({eyebrow, title, purpose, emoji, children}: {eyebrow?: string; title: ReactNode; purpose: ReactNode; emoji?: string; children?: ReactNode}) {
+// The one Playground page, inside the app frame. The page's name goes up into the title row (one header for every page);
+// here stays one short line of purpose, and an "i" that opens the small label and the whole purpose in place.
+// The page's own actions sit at the end of that line; then the page's sections fill the width.
+// `note` is the page's honest label (a Note chip: test network, practice only, draft). It always shows, at the start of the line.
+export function PageIntro({eyebrow, title, purpose, emoji, note, children}: {eyebrow?: string; title: ReactNode; purpose: ReactNode; emoji?: string; note?: ReactNode; children?: ReactNode}) {
   usePageTitle(title);
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  const line = useRef<HTMLParagraphElement>(null);
+  const id = useId();
+  // On a tab, the title row shows the place and the tab the page; a title of the page's own is kept here, behind the "i".
+  const {tab} = placeOf(useLocation().pathname);
+  const ownTitle = tab && title !== tab.label ? title : null;
+  // The "i" shows when there is more to read than the one line: the small label, or a purpose cut at the edge.
+  useEffect(() => {
+    const el = line.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => { if (el.clientWidth) setCut(el.scrollWidth > el.clientWidth + 1); };
+    const watch = new ResizeObserver(measure);
+    watch.observe(el); measure();
+    return () => watch.disconnect();
+  }, [purpose]);
+  const more = Boolean(eyebrow || ownTitle) || cut;
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0 max-w-3xl space-y-1">
-        {eyebrow && <p className="text-xs uppercase tracking-[.2em] text-[var(--pg-accent)]">{emoji && <span aria-hidden className="mr-1.5 text-[var(--pg-accent)]"><Glyph e={emoji}/></span>}{eyebrow}</p>}
-        <p className="text-sm text-muted-foreground">{purpose}</p>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      {/* Screen readers (and page checks) still meet the page's own title as a heading. */}
+      {ownTitle && <h2 className="sr-only">{ownTitle}</h2>}
+      <div className="min-w-0 max-w-3xl flex-1 basis-60">
+        <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
+          {note && <div className="max-w-full shrink-0">{note}</div>}
+          <div className="flex min-w-0 flex-1 basis-40 items-center gap-1">
+          <p ref={line} className={'min-w-0 text-sm text-muted-foreground ' + (open ? 'hidden' : 'truncate')}>{purpose}</p>
+          {more && <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={id} aria-label={open ? 'Show less about this page' : 'More about this page'}
+            className={'grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 hover:text-[var(--pg-accent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] ' + (open ? '-ml-2 text-[var(--pg-accent)]' : '')}>
+            <Info className="h-[18px] w-[18px]" aria-hidden/>
+          </button>}
+          </div>
+        </div>
+        <div id={id} hidden={!open} className="pg-in-place space-y-1 pb-1">
+          {eyebrow && <p className="text-xs uppercase tracking-[.2em] text-[var(--pg-accent)]">{emoji && <span aria-hidden className="mr-1.5"><Glyph e={emoji}/></span>}{eyebrow}</p>}
+          {ownTitle && <p aria-hidden className="pg-heading text-base font-semibold text-[var(--pg-text)]">{ownTitle}</p>}
+          <p className="text-sm text-muted-foreground">{purpose}</p>
+        </div>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
@@ -20,7 +57,7 @@ export function PageIntro({eyebrow, title, purpose, emoji, children}: {eyebrow?:
 export function Page({children, ...intro}: {children: ReactNode} & Parameters<typeof PageIntro>[0]) {
   return (
     <main className="min-h-screen bg-background">
-      <div className="space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+      <div className="space-y-4 px-4 pb-5 pt-2 sm:space-y-5 sm:px-6 sm:pt-3 lg:px-8">
         <PageIntro {...intro}/>
         {children}
       </div>

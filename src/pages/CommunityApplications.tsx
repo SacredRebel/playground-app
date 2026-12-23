@@ -8,6 +8,7 @@ import {Section} from '../components/kit/Section';
 import {CONTROL,Field} from '../components/kit/Field';
 import {backend} from '../lib/playground/client';
 import {useIdentity} from '../contexts/IdentityContext';
+import {LoadingCards} from '../components/kit/Status';
 type Application={id:string;applicant:string;name:string;region:string;kind:string;summary:string;status:string};
 const regions=['africa','asia','europe','north-america','south-america','oceania'];
 const kinds=['landowner','community-founder','partner'];
@@ -20,7 +21,7 @@ export default function CommunityApplications(){
     <p role="status">Preview only — private applications are not connected.</p>
     <p className="text-sm text-muted-foreground">Nothing can be sent from this preview. You can still look at the communities.</p>
     <Button asChild><Link to="/communities">Community directory</Link></Button>
-   </>:loading?<p role="status">Checking account…</p>:<>
+   </>:loading?<LoadingCards count={2} label="Checking account…"/>:<>
     <p className="text-sm text-muted-foreground">You need an account to send a proposal.</p>
     <div className="flex flex-wrap gap-2"><Button asChild><Link to="/account">Sign in to apply</Link></Button>{directory}</div>
    </>}
@@ -53,7 +54,7 @@ function ApplicationPanel({uid,admin}:{uid:string;admin:boolean}){
    {submit.error&&<p role="alert">{submit.error.message}</p>}
   </form>
   <Section title={admin?'Private review queue':'My applications'}>
-   {list.isPending?<p role="status">Loading applications…</p>:list.isError?<div className="space-y-2"><p role="alert">Private application service unavailable.</p><Button variant="outline" onClick={()=>void list.refetch()}>Try again</Button></div>:list.data.length===0?<p>No applications yet.</p>:list.data.map(a=><article key={a.id} className="space-y-2 rounded-2xl border p-4">
+   {list.isPending?<LoadingCards count={2} label="Loading applications…"/>:list.isError?<div className="space-y-2"><p role="alert">Private application service unavailable.</p><Button variant="outline" onClick={()=>void list.refetch()}>Try again</Button></div>:list.data.length===0?<p>No applications yet.</p>:list.data.map(a=><article key={a.id} className="space-y-2 rounded-2xl border p-4">
     <h3 className="font-semibold">{a.name}</h3>
     <p className="text-sm">{a.region} · {a.kind} · {a.status.replace(/_/g,' ')}</p>
     <p className="max-w-3xl">{a.summary}</p>

@@ -9,6 +9,7 @@ import {Glyph} from '../components/theme/Glyph';
 import {Button} from '../components/ui/button';
 import {adapter,isPreview,type MissionSummary} from '../lib/playground/adapter';
 import {canEnterContribution,contributionLabel,learningMissions,pathwayMissionCount,pathways,type Pathway} from '../lib/playground/learning-paths';
+import {Note} from '../components/kit/Chip';
 
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]';
 const chip='inline-flex min-h-11 items-center rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] px-4 py-2 text-sm hover:bg-[color-mix(in_srgb,var(--pg-accent)_12%,transparent)] '+ring;
@@ -51,10 +52,9 @@ function PathwayCard({p}:{p:Pathway}){
 export default function Pathways(){
  const {hash}=useLocation();
  const shown=pathways.some(p=>p.id===hash.slice(1))?hash.slice(1):pathways[0].id;
- return <Page eyebrow="Evolve · Learning pathways" emoji="🌿" title="Learn, then regenerate" purpose="Seven pathways from virtual exploration to real, independently reviewed contribution.">
+ return <Page eyebrow="Evolve · Learning pathways" emoji="🌿" title="Learn, then regenerate" purpose="Seven pathways from virtual exploration to real, independently reviewed contribution." note={<Note kind="preview" label="No XP on this page">Nothing on this page awards XP, issues rewards or records an ecological outcome. Verified progress appears in Evolution only after an independent steward review.</Note>}>
   {/* One pathway at a time: the chips choose it (#id); the others render when chosen, so their identical texts are not in the page seven times. */}
   <nav aria-label="Pathways" className="flex flex-wrap gap-2">{pathways.map(p=><Link key={p.id} to={{hash:p.id}} replace aria-current={p.id===shown?'page':undefined} className={chip+(p.id===shown?' bg-[color-mix(in_srgb,var(--pg-accent)_18%,transparent)] font-semibold':'')}><Glyph e={p.emoji}/>&nbsp;{p.label}</Link>)}</nav>
-  <p role="note" className="rounded-2xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] px-4 py-3 text-sm">Nothing on this page awards XP, issues rewards or records an ecological outcome. Verified progress appears in Evolution only after an independent steward review.</p>
   {pathways.filter(p=>p.id===shown).map(p=><PathwayCard key={p.id} p={p}/>)}
  </Page>;
 }

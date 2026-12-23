@@ -1,7 +1,8 @@
 import type {ReactNode} from 'react';
 import {Button} from '../ui/button';
 import {Skeleton} from '../ui/skeleton';
-import {Chip} from './Chip';
+import {Link} from 'react-router-dom';
+import {Note} from './Chip';
 
 // The house's moments of waiting, failing and pretending, one look each (STANDARD.md §4).
 // Empty lists use EmptyState from ./Page.
@@ -22,6 +23,7 @@ export function SeedOfLife({className = 'h-16 w-16'}: {className?: string}) {
 export function LoadingCards({count = 3, label = 'Loading…'}: {count?: number; label?: string}) {
   return (
     <div role="status" aria-label={label} className="space-y-4">
+      <Skeleton className="h-4 w-2/3 max-w-sm rounded-full"/>
       {Array.from({length: count}, (_, i) => <Skeleton key={i} className={'w-full rounded-3xl ' + (i === 0 ? 'h-32' : 'h-24')}/>)}
     </div>
   );
@@ -53,13 +55,24 @@ export function ErrorNote({title, children, onRetry}: {title: string; children?:
   );
 }
 
-// Something is shown as a preview because the real service is not connected yet.
+// Something is shown as a preview because the real service is not connected yet: the preview chip, its words one tap off.
 export function PreviewNote({what, children}: {what: string; children?: ReactNode}) {
   return (
-    <div role="note" className="flex flex-wrap items-center gap-2 rounded-3xl border border-dashed border-primary/50 p-4 text-sm">
-      <Chip kind="preview"/>
-      <span>Preview — {what} is not connected yet.</span>
+    <div className="flex flex-wrap items-start gap-2 text-sm">
+      <Note kind="preview">Preview — {what} is not connected yet.</Note>
       {children}
+    </div>
+  );
+}
+
+// Signed out on a page that is yours once you sign in: what the page will hold, and one way in.
+export function SignedOut({what, children}: {what: string; children?: ReactNode}) {
+  return (
+    <div className="space-y-3 rounded-3xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] p-5 text-center">
+      <p className="text-3xl text-[var(--pg-accent)]" aria-hidden>✦</p>
+      <p className="font-semibold">Sign in to see {what}</p>
+      {children && <div className="text-sm text-muted-foreground">{children}</div>}
+      <Button asChild className="min-h-11"><Link to="/account">Sign in</Link></Button>
     </div>
   );
 }
