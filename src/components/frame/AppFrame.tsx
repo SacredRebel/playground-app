@@ -112,7 +112,7 @@ export function AppFrame({children}:{children:ReactNode}){
       </Link>
      </header>}
      {/* On a phone the tabs have a row of their own; a tab cut by the fade shows there is more. */}
-     {!globe&&place&&tabs.length>0&&<TabRow label={place.label} tabs={tabs} active={tab} className="flex shrink-0 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] py-1 pl-3 pr-10 sm:hidden [mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)]"/>}
+     {!globe&&place&&tabs.length>0&&<TabRow label={place.label} tabs={tabs} active={tab} className="flex shrink-0 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] py-1 pl-3 pr-12 sm:hidden [mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)]"/>}
      <div id="pg-scroll" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{contain:'layout'}}>{children}<PageFooter/></div>
      <nav aria-label="Places" className={'grid shrink-0 auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] sm:hidden '+glass}>
       {[...PLACES.filter(p=>p.id!=='steward'&&shown(p)).map(p=>({...p,to:placeHome(p,FINANCE_PAGES),on:active(p)})),{...HELP,id:'help',to:HELP.path,on:pathname===HELP.path}].map(p=>{const on=p.on;return(

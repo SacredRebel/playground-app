@@ -38,22 +38,24 @@ function Conversation({compact,inWorld}:{compact:boolean;inWorld:boolean}){
   setTurns(t=>[...t.slice(-9),{id:++next.current,question:q,answer:askGuide(q,pathname)}]);setText('');
  };
  const submit=(e:FormEvent)=>{e.preventDefault();ask(text)};
- return <section aria-label="Personal guide" className="space-y-4">
-  <p className="rounded-2xl bg-[color-mix(in_srgb,var(--pg-text)_5%,transparent)] px-4 py-2 text-xs text-muted-foreground"><strong className="font-medium text-foreground">{GUIDE_MODE.label}.</strong> {GUIDE_MODE.detail}</p>
-  {!turns.length&&<div className="space-y-3"><h3 className="text-sm font-medium text-muted-foreground">Here, on this page</h3>{context.entries.slice(0,compact?1:2).map(e=><Entry key={e.id} e={e} inWorld={inWorld}/>)}</div>}
-  <ol className="space-y-4" aria-live="polite">{turns.map(t=><li key={t.id} className="space-y-2">
+ const mode=<p className="rounded-2xl bg-[color-mix(in_srgb,var(--pg-text)_5%,transparent)] px-4 py-2 text-xs text-muted-foreground"><strong className="font-medium text-foreground">{GUIDE_MODE.label}.</strong> {GUIDE_MODE.detail}</p>;
+ const here=!turns.length&&<div className="space-y-3"><h3 className="text-sm font-medium text-muted-foreground">Here, on this page</h3><div className={compact?'space-y-3':'grid gap-3 lg:grid-cols-2'}>{context.entries.slice(0,compact?1:2).map(e=><Entry key={e.id} e={e} inWorld={inWorld}/>)}</div></div>;
+ const answers=<><ol className="space-y-4" aria-live="polite">{turns.map(t=><li key={t.id} className="space-y-2">
    <p className="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)] px-4 py-2 text-sm"><span className="sr-only">You asked: </span>{t.question}</p>
    {t.answer.kind==='boundary'&&<p role="note" className="rounded-2xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)] px-4 py-2 text-sm">{t.answer.reason}</p>}
    {t.answer.kind==='unknown'&&<p className="text-sm text-muted-foreground">I do not have approved information that answers this. Here is what I can help with on this page — or try one of the suggestions below.</p>}
    {t.answer.entries.map(e=><Entry key={e.id} e={e} inWorld={inWorld}/>)}
   </li>)}</ol>
-  <div ref={end}/>
-  <div className="flex flex-wrap gap-2" aria-label="Suggested questions">{context.questions.map(q=><button key={q} type="button" onClick={()=>ask(q)} className={'min-h-11 rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] px-3 text-left text-sm hover:bg-[color-mix(in_srgb,var(--pg-accent)_12%,transparent)] '+ring}>{q}</button>)}</div>
-  <form onSubmit={submit} className="flex gap-2">
+  <div ref={end}/></>;
+ const starters=<div className="flex flex-wrap gap-2" aria-label="Suggested questions">{context.questions.map(q=><button key={q} type="button" onClick={()=>ask(q)} className={'min-h-11 rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] px-3 text-left text-sm hover:bg-[color-mix(in_srgb,var(--pg-accent)_12%,transparent)] '+ring}>{q}</button>)}</div>;
+ const askBox=<form onSubmit={submit} className="flex max-w-3xl gap-2">
    <label className="sr-only" htmlFor="guide-question">Ask the guide</label>
    <input id="guide-question" value={text} maxLength={500} onChange={e=>setText(e.target.value)} placeholder="Ask about Playground, worlds or a pathway" autoComplete="off" className={'min-h-11 min-w-0 flex-1 rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_35%,transparent)] bg-transparent px-4 text-sm '+ring}/>
    <button type="submit" disabled={!text.trim()} className={'min-h-11 rounded-full bg-[var(--pg-fill)] px-5 text-sm font-medium text-[var(--pg-on-accent)] disabled:opacity-50 '+ring}>Ask</button>
-  </form>
+  </form>;
+ // On the page, asking comes first; in the phone the box stays under the conversation, like a chat.
+ return <section aria-label="Personal guide" className="space-y-4">
+  {compact?<>{mode}{here}{answers}{starters}{askBox}</>:<>{askBox}{starters}{mode}{answers}{here}</>}
   {turns.length>0&&<button type="button" onClick={()=>setTurns([])} className={'min-h-11 text-sm underline '+ring}>Clear this conversation</button>}
  </section>;
 }

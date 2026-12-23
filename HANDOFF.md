@@ -1,5 +1,13 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-22 — P2: You and Missions (Paul's Claude, branch `playground/P2-pages`, not merged)
+
+- **What:** one main action per page, long explanations folded, and each thing shown once. A mission opens under its card in the library, and evidence is sent under its own mission. Content list: end of `docs/plans/P1-SHELL.md`.
+- **Names:** "Today" is now "Overview" and "At home" is now "My room". The addresses are the same.
+- **For your scripts:** `scripts/phase1-browser.mjs` now looks for the five places as headings in the phone menu. It was not run.
+- **Not touched:** `supabase/`, sign-in, wallet logic, membership and game saves, character models. Nothing signed-in was seen, because the preview has no backend.
+- **Next:** Wallet (layout only), Studio, Globe pages, then the living globe.
+
 ## 2026-12-22 — P1: the Playground shell (Paul's Claude, branch `playground/P1-shell`, not merged)
 
 - **What:** one page list for every menu, tabs only on top, the onboarding's look carried into the pages in light and dark, line icons, and details that open in the page instead of pop-ups. Tables of every address and every pop-up: `docs/plans/P1-SHELL.md`.

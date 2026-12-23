@@ -75,7 +75,7 @@ export default function MyHome(){
    <header className="pointer-events-none absolute inset-x-4 top-20 sm:top-24">
     <p className="text-xs uppercase tracking-[.2em] text-primary"><span aria-hidden><Glyph e="🏠"/> </span>Playground · My room</p>
     <h2 className="text-3xl font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>{value.name?value.name+"'s room":'Your room'}</h2>
-    <p className="max-w-xs text-sm text-muted-foreground [text-shadow:0_1px_6px_var(--pg-bg),0_0_14px_var(--pg-bg)]">Walk around. Your phone is in your pocket.</p>
+    <p className={'max-w-xs text-sm text-muted-foreground [text-shadow:0_1px_6px_var(--pg-bg),0_0_14px_var(--pg-bg)]'+(picking?' max-sm:hidden':'')}>Walk around. Your phone is in your pocket.</p>
    </header>
    {picking?<div className="absolute inset-x-4 bottom-6 mx-auto max-h-[calc(100dvh-14rem)] max-w-md space-y-3 overflow-y-auto rounded-[2rem] border bg-card p-4">
      <p className="text-center text-xl" style={{fontFamily:'var(--pg-heading-font)'}}>Who will you be?</p>

@@ -8,18 +8,18 @@ import {intentions} from '../lib/playground/intentions';
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]';
 
 export function IntentionStrip(){
- return <nav aria-label="Five intentions" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-  {intentions.map(i=><Link key={i.id} to={i.to} className={'group flex min-h-28 flex-col justify-between rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)] bg-card p-4 transition hover:border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)] '+ring}>
-   <span aria-hidden className="text-2xl"><Glyph e={i.emoji}/></span>
-   <span><span className="block text-xs uppercase tracking-[.2em] text-primary">{i.label}</span><span className="block text-sm">{i.next}</span></span>
+ return <nav aria-label="Five intentions" className="grid grid-cols-2 gap-3 sm:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+  {intentions.map(i=><Link key={i.id} to={i.to} className={'group flex min-h-11 flex-col justify-between gap-1 rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)] bg-card p-4 transition hover:border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)] '+ring}>
+   <span aria-hidden className="text-xl"><Glyph e={i.emoji}/></span>
+   <span><span className="block text-xs uppercase tracking-[.2em] text-[var(--pg-accent)]">{i.label}</span><span className="block text-sm">{i.next}</span></span>
   </Link>)}
  </nav>;
 }
 
 export default function Guide(){
  return <Page eyebrow="Home · Personal guide" emoji="🧭" title="Your personal guide" purpose="Ask about Playground, Lemuria Worlds, the Black Mountain vision or a learning pathway. Every answer shows what it rests on.">
-  <IntentionStrip/>
-  <section className="space-y-2 rounded-3xl border bg-card p-4"><h2 className="font-semibold">Turn an idea into a private project</h2><p className="text-sm text-muted-foreground">Open Projects, create or reopen your project, then use the built-in guide in Add a task to draft and review practical steps. Your goal stays in memory until you explicitly save a task.</p><Link className={'inline-flex min-h-11 items-center rounded-full border px-4 '+ring} to="/projects">Plan a private project</Link></section>
   <div className="rounded-[2rem] border border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] bg-card p-5 sm:p-7"><PersonalGuide/></div>
+  <IntentionStrip/>
+  <section className="space-y-2 rounded-3xl border bg-card p-4"><h2 className="font-semibold">Turn an idea into a private project</h2><p className="max-w-3xl text-sm text-muted-foreground">Open Projects, create or reopen your project, then use the built-in guide in Add a task to draft and review practical steps. Your goal stays in memory until you explicitly save a task.</p><Link className={'inline-flex min-h-11 items-center rounded-full border px-4 '+ring} to="/projects">Plan a private project</Link></section>
  </Page>;
 }

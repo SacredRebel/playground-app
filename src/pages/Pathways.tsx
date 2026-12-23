@@ -6,11 +6,12 @@ import {Link,useLocation} from 'react-router-dom';
 import {BasisBadge} from '../components/guide/PersonalGuide';
 import {Page} from '../components/kit/Page';
 import {Glyph} from '../components/theme/Glyph';
+import {Button} from '../components/ui/button';
 import {adapter,isPreview,type MissionSummary} from '../lib/playground/adapter';
 import {canEnterContribution,contributionLabel,learningMissions,pathwayMissionCount,pathways,type Pathway} from '../lib/playground/learning-paths';
 
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]';
-const chip='inline-flex min-h-11 items-center rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] px-4 text-sm hover:bg-[color-mix(in_srgb,var(--pg-accent)_12%,transparent)] '+ring;
+const chip='inline-flex min-h-11 items-center rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] px-4 py-2 text-sm hover:bg-[color-mix(in_srgb,var(--pg-accent)_12%,transparent)] '+ring;
 
 type Live={kind:'off'}|{kind:'loading'}|{kind:'ready';items:MissionSummary[]}|{kind:'unavailable'};
 
@@ -35,14 +36,14 @@ function PathwayCard({p}:{p:Pathway}){
    <p className="leading-relaxed">{p.overview}</p></header>
   <div className="grid gap-4 lg:grid-cols-3">
    <div className="space-y-2 rounded-3xl bg-[color-mix(in_srgb,var(--pg-text)_4%,transparent)] p-4"><h3 className="font-semibold">1 · Explore virtually</h3><p className="text-xs text-muted-foreground">Virtual and simulated — never verified XP.</p><div className="flex flex-wrap gap-2">{p.virtual.map(v=><Link key={v.to} className={chip} to={v.to}>{v.label}</Link>)}{p.practice&&<Link className={chip} to={p.practice.to}>{p.practice.label}</Link>}</div></div>
-   <div className="space-y-2 rounded-3xl bg-[color-mix(in_srgb,var(--pg-text)_4%,transparent)] p-4"><h3 className="font-semibold">2 · Learn from the library</h3><p className="text-xs text-muted-foreground">{label.text}.</p><ul className="space-y-1">{previews.map(m=><li key={m.id}><Link className={'inline-flex min-h-11 items-center underline-offset-4 hover:underline '+ring} to={'/missions/'+m.id+'?version='+m.version+'&draft=1'}>{m.title}</Link> <span className="text-xs text-muted-foreground">· {m.difficulty} · {m.expectedMinutes} min</span></li>)}</ul></div>
+   <div className="space-y-2 rounded-3xl bg-[color-mix(in_srgb,var(--pg-text)_4%,transparent)] p-4"><h3 className="font-semibold">2 · Learn from the library</h3><p className="text-xs text-muted-foreground">{label.text}.</p><ul className="space-y-1">{previews.map(m=><li key={m.id}><Link className={'flex min-h-11 flex-col justify-center py-1 '+ring} to={'/missions/'+m.id+'?version='+m.version+'&draft=1'}><span className="underline underline-offset-4">{m.title}</span><span className="text-xs text-muted-foreground">{m.difficulty} · {m.expectedMinutes} min</span></Link></li>)}</ul></div>
    <div className="space-y-2 rounded-3xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] p-4"><h3 className="font-semibold">3 · Contribute for real</h3><p className="text-xs text-muted-foreground">Only missions a steward has published. Evidence stays private; an independent steward reviews it before any verified XP.</p>
     {live.kind==='off'?<p className="text-sm">No mission service is connected in this preview, so nothing is open for contribution here.</p>
      :live.kind==='loading'?<p role="status" className="text-sm">Checking published missions…</p>
      :live.kind==='unavailable'?<p role="status" className="text-sm">Published missions could not be loaded. Learning previews remain available.</p>
      :live.items.length?<ul className="space-y-1">{live.items.map(m=><li key={m.id+':'+m.version}><Link className={'inline-flex min-h-11 items-center underline '+ring} to={'/missions/'+m.id+'?version='+m.version}>{m.title}</Link></li>)}</ul>
      :<p className="text-sm">No published missions on this pathway yet.</p>}
-    <Link className={chip} to={'/missions?category='+p.categories[0]}>Browse {p.label.toLowerCase()} missions</Link></div>
+    <Button asChild className="h-auto whitespace-normal text-center"><Link to={'/missions?category='+p.categories[0]}>Browse {p.label.toLowerCase()} missions</Link></Button></div>
   </div>
  </section>;
 }

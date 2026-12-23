@@ -2,6 +2,8 @@ import {useState,useEffect,useRef} from 'react';
 import {Link} from 'react-router-dom';
 import {MePage} from '../components/me/MePage';
 import {Button} from '../components/ui/button';
+import {Card,Fold,Section} from '../components/kit/Section';
+import {Glyph} from '../components/theme/Glyph';
 import {EvolutionPaths} from '../components/spatial/EvolutionPanel';
 import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import {thresholds,cosmetics,nextRank,rankFor,rankFraction} from '../lib/playground/ranks';
@@ -15,7 +17,6 @@ const kinds=[
  {id:'media',emoji:'🎬',colour:'#e88fd0'},{id:'technology',emoji:'🛠️',colour:'#7aa2ff'},{id:'land',emoji:'🌳',colour:'#9dbb55'},{id:'network',emoji:'🕸️',colour:'#4fd1b5'},
 ];
 const rankEmoji=['🌰','🌱','🌿','🏗️','🛡️','👑'];
-const card='space-y-3 rounded-3xl border bg-card p-4';
 const select='mt-1 block min-h-11 rounded-2xl border bg-background px-3 text-sm';
 type Board={entries:{alias:string;xp:number}[];suppressed:boolean};
 
@@ -26,7 +27,7 @@ function Ring({xp,rank}:{xp:number;rank:string}){
    <circle cx="64" cy="64" r={r} fill="none" strokeWidth="9" stroke="color-mix(in srgb, var(--pg-text) 12%, transparent)"/>
    <circle cx="64" cy="64" r={r} fill="none" strokeWidth="9" strokeLinecap="round" stroke="var(--pg-accent)" strokeDasharray={round} strokeDashoffset={round*(1-rankFraction(xp))} style={{filter:'drop-shadow(0 0 6px var(--pg-accent))'}}/>
   </svg>
-  <div className="absolute inset-0 flex flex-col items-center justify-center"><span aria-hidden className="text-4xl">{rankEmoji[level]}</span><span className="text-sm font-semibold">{rank} · {xp.toLocaleString()} verified XP</span></div>
+  <div className="absolute inset-0 flex flex-col items-center justify-center"><span aria-hidden className="text-4xl text-[var(--pg-accent)]"><Glyph e={rankEmoji[level]}/></span><span className="text-sm font-semibold">{rank} · {xp.toLocaleString()} verified XP</span></div>
  </div>
 }
 
@@ -77,38 +78,57 @@ function ProgressForAccount(){
  }
  const shown=data,next=shown?nextRank(shown.verifiedXp):null;
  const most=Math.max(1,...Object.values(shown?.skills??{}));
+ const signedOut=connected&&!loading&&!signedIn;
  return <MePage emoji="🌱" eyebrow="Evolution · Your Higher Self evolution" title="Earned" purpose="Choose your path through play, private practice and independently verified contribution. No purchase required.">
+  <section className="space-y-3">
+   <h2 className="text-xl font-semibold">Independently verified contributions</h2>
+   <p className="max-w-3xl text-sm text-muted-foreground">XP is nontransferable, has no cash value and is not a measure of spiritual worth. Virtual activities and private practice do not count here.</p>
+   {error&&<p role="alert">{error}</p>}
+   {!shown&&<Card className="space-y-3">
+    <p role="status">{!connected?'Verified progress is unavailable in this preview.':loading?'Checking your account…':!signedIn?'Sign in to see your own verified progress. You can still explore without an account.':error?'Your progress could not be loaded.':'Loading your verified progress…'}</p>
+   </Card>}
+   {shown&&<>
+    <Card className="space-y-3 text-center">
+     <Ring xp={shown.verifiedXp} rank={shown.rank}/>
+     <p className="text-sm">{next?`${(next.xp-shown.verifiedXp).toLocaleString()} XP until ${next.rank}`:'All rank milestones reached.'}</p>
+     <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">{([['🔥',shown.streak,'day streak'],['✅',shown.completedCount,'verified missions'],['📅',shown.distinctDays,'active days'],['🏅',shown.badges.length,'badges']] as const).map(([icon,n,label])=><li key={label} className="rounded-2xl border p-3"><span aria-hidden className="text-2xl text-[var(--pg-accent)]"><Glyph e={icon}/></span><span className="block text-2xl font-semibold">{n}</span><span className="text-xs text-muted-foreground">{label}</span></li>)}</ul>
+     <p className="text-xs text-muted-foreground">Streaks count consecutive UTC days ending today or yesterday. Breaks never remove XP.</p>
+    </Card>
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+     <Section emoji="🎨" title="Skills — verified missions by category">
+      <ul className="grid gap-3 sm:grid-cols-2">{kinds.map(k=>{const n=shown.skills[k.id]??0;return <li key={k.id}><div className="flex justify-between text-sm"><span className="capitalize"><span aria-hidden><Glyph e={k.emoji}/></span> {k.id}</span><span>{n} verified</span></div><div className="mt-1 h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{width:(n/most*100)+'%',background:k.colour,boxShadow:'0 0 10px '+k.colour}}/></div></li>})}</ul>
+     </Section>
+     <div className="space-y-4">
+      <Section emoji="🏅" title="Achievements">
+       {shown.badges.length?<ul className="flex flex-wrap gap-2">{shown.badges.map(b=><li key={b} className="rounded-full border border-[var(--pg-accent)] px-4 py-2 text-sm">✦ {b}</li>)}</ul>:<p className="text-sm">No verified achievements yet.</p>}
+      </Section>
+      <Section emoji="🗺️" title="Milestones">
+       <ol className="space-y-2">{thresholds.map((t,i)=>{const reached=shown.verifiedXp>=t.xp;return <li key={t.rank} className={'flex items-center gap-3 rounded-2xl border p-3 '+(reached?'border-[var(--pg-accent)] shadow-[0_0_18px_-8px_var(--pg-accent)]':'text-muted-foreground')}><span aria-hidden className="text-2xl"><Glyph e={rankEmoji[i]}/></span><span className="flex-1 text-sm">{cosmetics[i]}</span><span className="text-xs">{reached?'✓ ':''}{t.xp.toLocaleString()} XP</span></li>})}</ol>
+      </Section>
+     </div>
+    </div>
+   </>}
+   <div className="flex flex-wrap items-center gap-3">
+    {signedOut&&<Button asChild><Link to="/account">Sign in</Link></Button>}
+    <Button asChild variant={signedOut?'outline':'default'}><Link to="/missions">Discover missions</Link></Button>
+    <Link className="inline-flex min-h-11 items-center underline" to="/challenges">Explore teams and challenges</Link>
+   </div>
+  </section>
   <EvolutionPaths data={data}/>
-  <h2 className="text-xl font-semibold">Independently verified contributions</h2>
-  <p className="text-sm text-muted-foreground">XP is nontransferable, has no cash value and is not a measure of spiritual worth. Virtual activities and private practice do not count here.</p>
-  {error&&<p role="alert">{error}</p>}
-  {!shown&&<p role="status" className={card}>{!connected?'Verified progress is unavailable in this preview.':loading?'Checking your account…':!signedIn?<><Link className="inline-flex min-h-11 items-center underline" to="/account">Sign in</Link> to see your own verified progress. You can still explore without an account.</>:error?'Your progress could not be loaded.':'Loading your verified progress…'}</p>}
-  {shown&&<>
-   <section className={card+' text-center'}>
-    <Ring xp={shown.verifiedXp} rank={shown.rank}/>
-    <p className="text-sm">{next?`${(next.xp-shown.verifiedXp).toLocaleString()} XP until ${next.rank}`:'All rank milestones reached.'}</p>
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">{([['🔥',shown.streak,'day streak'],['✅',shown.completedCount,'verified missions'],['📅',shown.distinctDays,'active days'],['🏅',shown.badges.length,'badges']] as const).map(([icon,n,label])=><li key={label} className="rounded-2xl border p-3"><span aria-hidden className="text-2xl">{icon}</span><span className="block text-2xl font-semibold">{n}</span><span className="text-xs text-muted-foreground">{label}</span></li>)}</ul>
-    <p className="text-xs text-muted-foreground">Streaks count consecutive UTC days ending today or yesterday. Breaks never remove XP.</p>
-   </section>
-   <section className={card}><h2 className="text-xl font-semibold">🗺️ Milestones</h2>
-    <ol className="space-y-2">{thresholds.map((t,i)=>{const reached=shown.verifiedXp>=t.xp;return <li key={t.rank} className={'flex items-center gap-3 rounded-2xl border p-3 '+(reached?'border-[var(--pg-accent)] shadow-[0_0_18px_-8px_var(--pg-accent)]':'opacity-60')}><span aria-hidden className="text-2xl">{rankEmoji[i]}</span><span className="flex-1 text-sm">{cosmetics[i]}</span><span className="text-xs">{reached?'✓ ':''}{t.xp.toLocaleString()} XP</span></li>})}</ol>
-   </section>
-   <section className={card}><h2 className="text-xl font-semibold">🎨 Skills — verified missions by category</h2>
-    <ul className="grid gap-3 sm:grid-cols-2">{kinds.map(k=>{const n=shown.skills[k.id]??0;return <li key={k.id}><div className="flex justify-between text-sm"><span className="capitalize"><span aria-hidden>{k.emoji}</span> {k.id}</span><span>{n} verified</span></div><div className="mt-1 h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{width:(n/most*100)+'%',background:k.colour,boxShadow:'0 0 10px '+k.colour}}/></div></li>})}</ul>
-   </section>
-   <section className={card}><h2 className="text-xl font-semibold">🏅 Achievements</h2>
-    {shown.badges.length?<ul className="flex flex-wrap gap-2">{shown.badges.map(b=><li key={b} className="rounded-full border border-[var(--pg-accent)] px-4 py-2 text-sm">✦ {b}</li>)}</ul>:<p className="text-sm">No verified achievements yet.</p>}
-   </section>
-  </>}
-  <section className={card}><h2 className="text-xl font-semibold">Optional contribution leaderboard</h2>
-   <p className="text-sm">Only opted-in contributors, random public aliases, broad regions, and cohorts of at least 10. No private profile names, wallet balances or evidence.</p>
+  <Fold emoji="🧭" title="Play, practice and verified work" summary="Only verified work counts above.">
+   <div className="grid gap-3 md:grid-cols-2">
+    <div className="rounded-2xl border p-3"><h3 className="font-medium">Virtual gameplay</h3><p className="text-sm text-muted-foreground">World-specific practice and exploration. Completion is recorded by each world, not in the verified ledger.</p><Link className="inline-flex min-h-11 items-center text-sm underline" to="/worlds">Open worlds</Link></div>
+    <div className="rounded-2xl border p-3"><h3 className="font-medium">Private personal development</h3><p className="text-sm text-muted-foreground">Your goals and self-reported practice stay separate from verified contributions. Device storage is the default; account sync only where enabled and explicitly requested.</p><Link className="inline-flex min-h-11 items-center text-sm underline" to="/higher-self/practice">Open goals and practice</Link></div>
+   </div>
+  </Fold>
+  <Fold emoji="🏆" title="Optional contribution leaderboard" summary="Opt-in only, under a random alias.">
+   <p className="max-w-3xl text-sm">Only opted-in contributors, random public aliases, broad regions, and cohorts of at least 10. No private profile names, wallet balances or evidence.</p>
    {signedIn&&prefState==='loading'&&<p role="status">Loading your private leaderboard preference…</p>}
    {signedIn&&prefState==='error'&&<Button type="button" variant="outline" onClick={()=>setReload(n=>n+1)}>Retry loading preference</Button>}
-   {signedIn&&prefState==='ready'&&<fieldset disabled={saving} className="space-y-2 min-w-0"><label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={opt} onChange={e=>setOpt(e.target.checked)}/>Include my verified XP under a random alias</label><label className="block text-sm">Broad region<select className={select} value={region} onChange={e=>setRegion(e.target.value)}>{regions.map(r=><option key={r}>{r}</option>)}</select></label><Button type="button" className="min-h-11" onClick={save}>{saving?'Saving…':'Save leaderboard preference'}</Button></fieldset>}
+   {signedIn&&prefState==='ready'&&<fieldset disabled={saving} className="space-y-2 min-w-0"><label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={opt} onChange={e=>setOpt(e.target.checked)}/>Include my verified XP under a random alias</label><label className="block text-sm">Broad region<select className={select} value={region} onChange={e=>setRegion(e.target.value)}>{regions.map(r=><option key={r}>{r}</option>)}</select></label><Button type="button" variant="outline" className="min-h-11" onClick={save}>{saving?'Saving…':'Save leaderboard preference'}</Button></fieldset>}
    <div className="flex flex-wrap gap-3"><label className="text-sm">Region<select className={select} value={filter} onChange={e=>setFilter(e.target.value)}>{regions.map(r=><option key={r}>{r}</option>)}</select></label><label className="text-sm">Category<select className={select} value={category} onChange={e=>setCategory(e.target.value)}>{['all',...kinds.map(k=>k.id)].map(c=><option key={c}>{c}</option>)}</select></label></div>
    {!connected?<p>Preview — no verified leaderboard data.</p>:!board?<p>Leaderboard unavailable or loading.</p>:board.suppressed?<p>Not enough opted-in contributors to display this cohort.</p>:board.entries.map((v,i)=><p key={v.alias}>{i+1}. {v.alias} · {v.xp} XP</p>)}
    <p role="status">{notice}</p>
-  </section>
-  <p className="flex flex-wrap gap-x-5 text-sm"><Link className="inline-flex min-h-11 items-center underline" to="/challenges">Explore teams and challenges</Link><Link className="inline-flex min-h-11 items-center underline" to="/missions">Discover missions</Link></p>
+  </Fold>
  </MePage>
 }

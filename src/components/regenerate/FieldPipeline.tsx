@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Button} from '../ui/button';
+import {CONTROL} from '../kit/Field';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {adapter, isPreview} from '../../lib/playground/adapter';
 import type {MissionState, MissionSummary} from '../../../docs/missions/adapter-contract.v1';
@@ -19,11 +20,11 @@ const siteOptions: {value: string; label: string}[] = [
   {value: 'host', label: 'A host site with written permission'},
 ];
 
-export function FieldPipeline({missionRef}: {missionRef: {id:string;version:number}}) {
+export function FieldPipeline({missionRef,quiet}: {missionRef: {id:string;version:number};quiet?:boolean}) {
   const mission=catalogMission(missionRef);
-  return mission ? <Preparation key={mission.id+':'+mission.version} mission={mission}/> : null;
+  return mission ? <Preparation key={mission.id+':'+mission.version} mission={mission} quiet={quiet}/> : null;
 }
-function Preparation({mission}: {mission:NonNullable<ReturnType<typeof catalogMission>>}) {
+function Preparation({mission,quiet}: {mission:NonNullable<ReturnType<typeof catalogMission>>;quiet?:boolean}) {
   const {session} = useIdentity();
   const [learned,setLearned]=useState(false);
   const [checks, setChecks] = useState<boolean[]>(preparationChecks.map(() => false));
@@ -46,26 +47,24 @@ function Preparation({mission}: {mission:NonNullable<ReturnType<typeof catalogMi
   }, [mission.id, mission.version, session]);
 
   const view = pipeline({learned, preparation: checks, missionStatus: status, instanceState: instance});
-  return <section className="space-y-3 rounded-xl border bg-card p-4" aria-label="Mission preparation">
-    <h3 className="text-lg font-semibold">Prepare for real-world work</h3>
-
+  return <section className="space-y-3" aria-label="Mission preparation">
     <ol className="flex flex-wrap gap-1" aria-label="Mission pipeline">
-      {pipelineSteps.map((s, i) => <li key={s} aria-current={i === view.step ? 'step' : undefined} className={'rounded-md border px-2 py-1 text-xs ' + (i < view.step ? 'bg-emerald-50 text-emerald-900' : i === view.step ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>{i + 1}. {s}</li>)}
+      {pipelineSteps.map((s, i) => <li key={s} aria-current={i === view.step ? 'step' : undefined} className={'rounded-full border px-2.5 py-1 text-xs ' + (i < view.step ? 'bg-emerald-50 text-emerald-900' : i === view.step ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>{i + 1}. {s}</li>)}
     </ol>
     <p role="status" className="rounded-lg bg-muted p-3 text-sm"><strong>{view.title}:</strong> {view.next}</p>
     {!instance && <fieldset className="space-y-2">
       <legend className="text-sm font-medium">Preparation (self-reported)</legend>
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={learned} onChange={e=>setLearned(e.target.checked)}/>I completed preparatory learning.</label>
-      {preparationChecks.map((c, i) => <label key={c} className="flex gap-2 text-sm"><input type="checkbox" checked={checks[i]} onChange={(e) => setChecks((old) => old.map((v, j) => j === i ? e.target.checked : v))}/>{c}</label>)}
+      <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 shrink-0" checked={learned} onChange={e=>setLearned(e.target.checked)}/>I completed preparatory learning.</label>
+      {preparationChecks.map((c, i) => <label key={c} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 shrink-0" checked={checks[i]} onChange={(e) => setChecks((old) => old.map((v, j) => j === i ? e.target.checked : v))}/>{c}</label>)}
       <label className="block text-sm">Where will you work?
-        <select className="mt-1 block w-full rounded border bg-background p-2" value={siteValue} onChange={(e) => setSiteValue(e.target.value)}>
+        <select className={CONTROL+' mt-1'} value={siteValue} onChange={(e) => setSiteValue(e.target.value)}>
           {siteOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </label>
-      <p className={'text-xs ' + (siteResult.allowed ? 'text-muted-foreground' : 'text-red-700')}>{siteResult.reason}</p>
+      <p className={'text-xs ' + (siteResult.allowed ? 'text-muted-foreground' : 'text-destructive')}>{siteResult.reason}</p>
     </fieldset>}
     <div className="flex flex-wrap gap-2">
-      {!instance && <Button disabled={!learned || !checks.every(Boolean) || !siteResult.allowed} onClick={() => {
+      {!instance && <Button variant={quiet?'outline':'default'} disabled={!learned || !checks.every(Boolean) || !siteResult.allowed} onClick={() => {
         try { download('field-preparation-' + mission.id + '.json', fieldPacket(mission, checks, site)); setNotice('Preparation packet saved to this device. It is not evidence or permission.'); }
         catch (e) { setNotice(e instanceof Error ? e.message : 'Could not prepare packet'); }
       }}>Download preparation packet</Button>}

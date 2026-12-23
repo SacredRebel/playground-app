@@ -6,7 +6,11 @@ import type {Tab} from '../../lib/playground/navigation';
 export function TabRow({label, tabs, active, className = 'flex'}: {label: string; tabs: Tab[]; active: Tab | null; className?: string}) {
   const {pathname} = useLocation();
   const row = useRef<HTMLElement>(null);
-  useEffect(() => { row.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({block: 'nearest', inline: 'center'}); }, [pathname]);
+  // Again once the font is in: the tabs change width, and the last one would stay under the fade.
+  useEffect(() => {
+    const show = () => row.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({block: 'nearest', inline: 'center'});
+    show(); void document.fonts?.ready.then(show);
+  }, [pathname]);
   return (
     <nav ref={row} aria-label={label + ' tabs'} className={'min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ' + className}>
       {tabs.map(t => <Link key={t.to} to={t.to} aria-current={t === active ? 'page' : undefined}

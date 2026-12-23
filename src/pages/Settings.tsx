@@ -1,4 +1,4 @@
-import {useEffect,useState, type ReactNode} from 'react';
+import {useEffect,useRef,useState, type ReactNode} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {Page, EmptyState} from '../components/kit/Page';
 import {Section, Row} from '../components/wallet/Section';
@@ -14,6 +14,8 @@ import {useIdentity} from '../contexts/IdentityContext';
 import {FINANCE_PAGES} from '../lib/flags';
 import {availableModels} from '../services/openrouterService';
 import {Button} from '../components/ui/button';
+import {Fold} from '../components/kit/Section';
+import {CONTROL} from '../components/kit/Field';
 import {Input} from '../components/ui/input';
 import {Label} from '../components/ui/label';
 import {Switch} from '../components/ui/switch';
@@ -22,7 +24,7 @@ import {Tabs, TabsContent, TabsList, TabsTrigger} from '../components/ui/tabs';
 
 // Every control here either changes something now or says plainly that it is only saved for later.
 const tabs = [['profile', '👤', 'Profile'], ['look', '🎨', 'Make it yours'], ['globe', '🌍', 'Globe'], ['voice', '🎙️', 'Voice'], ['connections', '🔌', 'Connections'], ['data', '🔐', 'Data and privacy'], ['notifications', '🔔', 'Notifications'], ['zomes', '🧩', 'Zomes']];
-const select = 'h-11 w-full rounded-md border bg-background px-3';
+const select = CONTROL;
 
 function Toggle({id, label, hint, checked, onChange}: {id: string; label: string; hint?: string; checked: boolean; onChange(v: boolean): void}) {
   return (
@@ -60,6 +62,9 @@ export default function Settings() {
   const {theme, setActive, reset} = useInterfaceTheme();
   const {currentAvatar} = useAvatar();
   const {session, profile, loading:identityLoading} = useIdentity();
+  // On phones the section chips scroll sideways: keep the open one in view.
+  const list=useRef<HTMLDivElement>(null);
+  useEffect(()=>{list.current?.querySelector('[data-state=active]')?.scrollIntoView?.({block:'nearest',inline:'nearest'})},[tab]);
   const owner=session?.user.id??null;
   const [confirm,setConfirm]=useState<{owner:string|null;value:string}|null>(null), [armed,setArmed]=useState(false), [note,setNote]=useState(''), [confirmAll,setConfirmAll]=useState(''), [armedAll,setArmedAll]=useState(false);
   const confirmed=confirm!==null&&confirm.owner===owner&&confirm.value==='DELETE';
@@ -101,13 +106,13 @@ export default function Settings() {
 
   return (
     <Page emoji="⚙️" eyebrow="Your settings" title="Settings" purpose="Your profile, how Playground looks, how the globe moves, voice, connections, notifications and your data.">
-      <Tabs value={tab} onValueChange={v => setParams({tab: v}, {replace: true})} orientation="vertical" className="lg:grid lg:grid-cols-[14rem_minmax(0,48rem)] lg:items-start lg:gap-8">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 lg:sticky lg:top-0 lg:flex-col lg:items-stretch lg:rounded-3xl lg:p-2">
-          {tabs.map(([v, emoji, label]) => <TabsTrigger key={v} value={v} className="min-h-11 gap-1 lg:justify-start lg:px-4"><span aria-hidden><Glyph e={emoji}/></span>{label}</TabsTrigger>)}
+      <Tabs value={tab} onValueChange={v => setParams({tab: v}, {replace: true})} orientation="vertical" className="lg:grid lg:grid-cols-[13rem_minmax(0,48rem)] lg:items-start lg:gap-8">
+        <TabsList ref={list} className="flex h-auto w-full min-w-0 justify-start gap-1 overflow-x-auto bg-transparent p-1 lg:sticky lg:top-0 lg:flex-col lg:items-stretch lg:overflow-visible">
+          {tabs.map(([v, emoji, label]) => <TabsTrigger key={v} value={v} className="min-h-11 shrink-0 gap-2 rounded-full border px-4 data-[state=active]:border-[var(--pg-accent)] data-[state=active]:text-[var(--pg-accent)] lg:justify-start lg:border-transparent"><span aria-hidden><Glyph e={emoji}/></span>{label}</TabsTrigger>)}
         </TabsList>
 
         <TabsContent value="profile" className="mt-4 lg:mt-0 space-y-4">
-          <Section emoji="👤" title="Identity" hint="Name and email here are notes kept on this device. Your account profile is on Profile.">
+          <Section emoji="👤" title="Identity" hint={<>Name and email here are notes kept on this device. They do not change your account profile, which is on <Link className="underline" to="/account">Profile</Link>.</>}>
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-2xl">
                 {currentAvatar ? <img src={currentAvatar.url} alt="Your avatar" className="h-full w-full object-cover"/> : <span aria-hidden>{(settings.username[0] ?? '?').toUpperCase()}</span>}
@@ -117,7 +122,7 @@ export default function Settings() {
             <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" value={settings.email} onChange={e => updateSetting('email', e.target.value)}/></div>
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline"><Link to="/avatar">Character</Link></Button>
-              <Button asChild variant="outline"><Link to="/account">Profile</Link></Button>
+              <Button asChild><Link to="/account">Profile</Link></Button>
               <Button asChild variant="outline"><Link to="/progress">Earned</Link></Button>
             </div>
           </Section>
@@ -174,8 +179,10 @@ export default function Settings() {
 
         <TabsContent value="data" className="mt-4 lg:mt-0 space-y-4">
           <Section emoji="📦" title="Export my data" hint={`${kept} items are kept in this browser.${session ? ' Your account profile is included too; other account records are not in this file yet.' : ''}`}>
+            <Fold title="What is in the file" summary="Sign-in tokens and keys are left out.">
             <p className="text-sm text-muted-foreground">Exports known character, theme, world and contribution records for {scopeLabel}, plus shared non-identifying preferences. This is not a complete account archive. Legacy shared avatar records, browser identity notes, credentials, other accounts and unknown records are excluded. Guest records are shared with anyone using guest mode on this browser. Account database records other than your displayed profile are not included.</p>
-            <Button className="min-h-11" variant="outline" disabled={identityLoading} onClick={exportData}>Export my data (JSON)</Button>
+            </Fold>
+            <Button className="min-h-11" disabled={identityLoading} onClick={exportData}>Export my data (JSON)</Button>
           </Section>
           <Section emoji="🗑️" title="Delete" hint="Deleting here cannot be undone.">
             <Button className="min-h-11" variant="outline" onClick={resetAll}>{armedAll ? 'Tap again to reset' : 'Reset settings and avatars'}</Button>

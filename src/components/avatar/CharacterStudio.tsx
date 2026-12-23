@@ -20,6 +20,7 @@ import {rankFor} from '../../lib/playground/ranks';
 import {isPanel,notifyCharacterSaved} from '../../lib/playground/panel';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
+import {Glyph} from '../theme/Glyph';
 import {AvatarStyleControls} from './AvatarStyleControls';
 import {StockPresetControls} from './StockPresetControls';
 
@@ -82,10 +83,10 @@ export function BodyChoice({big}:{big?:boolean}){
 
 function ColourRow({k,value,onPick}:{k:keyof typeof swatches;value:string;onPick:(c:string)=>void}){
  const {label,emoji}=colourLabel[k];
- return <fieldset><legend className="mb-2 text-sm font-medium">{emoji} {label}</legend><div className="flex flex-wrap items-center gap-2">
+ return <fieldset><legend className="mb-2 text-sm font-medium"><Glyph e={emoji}/> {label}</legend><div className="flex flex-wrap items-center gap-2">
   <button type="button" className={pill+(value===naturalColors[k]?on:off)} aria-pressed={value===naturalColors[k]} onClick={()=>onPick(naturalColors[k])}>Natural</button>
   {swatches[k].map(c=><button type="button" key={c} aria-label={label+' '+c} aria-pressed={value===c} className={'h-11 w-11 shrink-0 rounded-full border-2 transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)] '+(value===c?'border-[var(--pg-accent)] shadow-[0_0_14px_var(--pg-accent)]':'border-white/20')} style={{background:c}} onClick={()=>onPick(c)}/>)}
-  <label className={pill+'flex cursor-pointer items-center gap-2 '+off}><span aria-hidden>🎨</span>Any<input aria-label={k+' color'} type="color" className="h-6 !min-h-0 w-6 cursor-pointer border-0 bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-white/30" value={value} onChange={e=>onPick(e.target.value)}/></label>
+  <label className={pill+'flex cursor-pointer items-center gap-2 '+off}><span aria-hidden><Glyph e="🎨"/></span>Any<input aria-label={k+' color'} type="color" className="h-6 !min-h-0 w-6 cursor-pointer border-0 bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-white/30" value={value} onChange={e=>onPick(e.target.value)}/></label>
  </div></fieldset>
 }
 function Group({title,children}:{title:string;children:ReactNode}){return <section className="space-y-3"><h3 className="text-sm font-semibold uppercase tracking-wide text-[var(--pg-accent)]">{title}</h3>{children}</section>}
@@ -118,7 +119,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
  const pick=(k:'skin'|'hair'|'outfit')=>(c:string)=>setValue({...value,[k]:c});
  const panels:Record<CreatorTab,ReactNode>={
   body:<>
-   <Group title="Your human">{picking?<p className={note}>Choose your human on the preview.</p>:<BodyChoice/>}{download}</Group>
+   <Group title="Your human">{picking?<p className={note}>Choose your human on the preview.</p>:<><BodyChoice/>{download}</>}</Group>
    <Group title="Shape"><AvatarStyleControls keys={['build']} value={value.style} onChange={style=>setValue({...value,style})}/>{stockLoaded?<StockPresetControls key={model?.stockId} only={['height','width']}/>:needHuman}</Group>
   </>,
   face:<>
@@ -145,7 +146,6 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
   name:<>
    <label className="block text-sm font-medium">Character name<Input aria-label="Character name" className="mt-1 min-h-11" maxLength={60} value={value.name} onChange={e=>setValue({...value,name:e.target.value})} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void submit()}}}/></label>
    {connected&&signedIn&&<AccountCharacterSync sync={sync} body={body} busy={busy} onNotice={setNotice}/>}
-   {connected&&!signedIn&&<Link className="block min-h-11 underline" to="/account">Sign in to save</Link>}
    <Group title="Reset and settings file"><AvatarStyleControls keys={[]} reset value={value.style} onChange={style=>setValue({...value,style})}/>{stockLoaded?<StockPresetControls key={model?.stockId} only={[]} tools/>:<p className={note}>The stock settings file and its reset show once a human is loaded.</p>}</Group>
   </>,
   portrait:<p className={note}>A flat picture for your profile. It does not change your 3D character.</p>,
@@ -157,7 +157,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
   </div>
 
   <div className="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
-   <div className="sticky top-0 z-10 h-[42dvh] min-h-[300px] overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_50%_35%,var(--pg-glow),var(--pg-card)_60%,var(--pg-bg))] shadow-[0_20px_60px_-20px_color-mix(in_srgb,var(--pg-bg)_80%,transparent)] md:h-[48dvh] lg:relative lg:top-0 lg:h-[calc(100dvh-16rem)] lg:max-h-[720px] lg:min-h-[420px]" data-testid="avatar-stage">
+   <div className={(picking?'min-h-[430px] ':'min-h-[300px] ')+'sticky top-0 z-10 h-[42dvh] overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_50%_35%,var(--pg-glow),var(--pg-card)_60%,var(--pg-bg))] shadow-[0_20px_60px_-20px_color-mix(in_srgb,var(--pg-bg)_80%,transparent)] md:h-[48dvh] lg:relative lg:top-0 lg:h-[calc(100dvh-16rem)] lg:max-h-[720px] lg:min-h-[420px]'} data-testid="avatar-stage">
     <div className="absolute inset-0" aria-label="3D character preview">
      <Canvas dpr={[1,1.5]} camera={{position:[0,1.25,4.6],fov:32}} gl={{antialias:true,alpha:true}}>
       <hemisphereLight args={['#fff1d6','#1e2742',1.35]}/>
@@ -204,6 +204,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
    </div>)}
    <div className="space-y-1 border-t pt-3">
     <Button type="button" onClick={()=>void submit()} className="min-h-11 w-full" disabled={busy||accountLoading||(connected&&!signedIn)}>{busy?'Saving…':'Save character'}</Button>
+    {connected&&!signedIn&&<Link className="flex min-h-11 items-center justify-center underline" to="/account">Sign in to save</Link>}
     <p role="status" className="text-sm">{notice||accountError}</p>
    </div>
   </div>

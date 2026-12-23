@@ -69,7 +69,7 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
                             <span className="text-xl" aria-hidden><Glyph e={item.emoji}/></span>
                             <span className="min-w-0">
                               <span className="block font-medium">{item.label}</span>
-                              <span className="block text-xs text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)]">{intention.has(item.path) ? intention.get(item.path) + ' · ' : ''}{item.detail}</span>
+                              <span className="block text-xs text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)]">{intention.has(item.path) && intention.get(item.path) !== item.label ? intention.get(item.path) + ' · ' : ''}{item.detail}</span>
                             </span>
                           </Link>
                         </li>

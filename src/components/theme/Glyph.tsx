@@ -1,4 +1,4 @@
-import {BookOpen, Bot, Boxes, Building2, CalendarDays, ClipboardList, Compass, Contact, DoorOpen, FilePen, Flag, Gem, Globe, Hammer, Handshake, HeartHandshake, Home, IdCard, Info, Landmark, Leaf, Link2, ListChecks, Map as MapIcon, MapPin, Moon, Mountain, Orbit, Palette, PenLine, PersonStanding, Plus, Puzzle, Rainbow, Search, Settings, Shield, Smartphone, Sparkles, Sprout, Square, Sun, Sunrise, Tag, TrendingUp, Trophy, Type, Award, CircleDot, Hourglass, Lightbulb, LifeBuoy, MessageCircle, User, Wallet, type LucideIcon} from 'lucide-react';
+import {BookOpen, Bot, Boxes, Building2, CalendarDays, ClipboardList, Compass, Contact, DoorOpen, FilePen, Flag, Gem, Globe, Hammer, Handshake, HeartHandshake, Home, IdCard, Info, Landmark, Leaf, Link2, ListChecks, Map as MapIcon, MapPin, Moon, Mountain, Orbit, Palette, PenLine, PersonStanding, Plus, Puzzle, Rainbow, Search, Settings, Shield, Smartphone, Sparkles, Sprout, Square, Sun, Sunrise, Tag, TrendingUp, Trophy, Type, Award, CircleDot, Hourglass, Lightbulb, LifeBuoy, MessageCircle, User, Wallet, BadgeCheck, Bird, Clapperboard, Crown, Droplets, Flame, Network, Nut, Trees, Worm, Zap, Backpack, Bell, Footprints, LockKeyhole, Mic, Plug, Trash2, type LucideIcon} from 'lucide-react';
 import {useInterfaceTheme} from './InterfaceTheme';
 
 // The names pages use for their icons are Paul's original emoji; each is drawn as its line twin, in the colour of the words
@@ -9,7 +9,8 @@ const LINE: Record<string, LucideIcon> = {
   '⛰️': Mountain, '🗺️': MapIcon, '📝': FilePen, '🪐': Orbit, '🧍': PersonStanding, '🏅': Award, '🪪': IdCard, '💎': Gem, '📈': TrendingUp, '🌿': Leaf, '✍️': PenLine,
   '🏷️': Tag, '📚': BookOpen, '🤖': Bot, 'ℹ️': Info, '📍': MapPin, '➕': Plus, '🔎': Search, '🚪': DoorOpen, '🗓️': CalendarDays, '📱': Smartphone, '🤝': Handshake,
   '🌈': Rainbow, '🔤': Type, '🃏': Square, '🔘': CircleDot, '✏️': PenLine, '💬': MessageCircle, '⏳': Hourglass, '💡': Lightbulb, '🏛️': Landmark, '📦': Boxes,
-  '👥': Contact, '🎯': Flag, '📊': ClipboardList, '💚': HeartHandshake,
+  '👥': Contact, '🎯': Flag, '📊': ClipboardList, '💚': HeartHandshake, '🪱': Worm, '💧': Droplets, '🦋': Bird, '⚡': Zap, '🎬': Clapperboard, '🌳': Trees, '🕸️': Network,
+  '🔥': Flame, '✅': BadgeCheck, '📅': CalendarDays, '🌰': Nut, '👑': Crown, '🎒': Backpack, '🚶': Footprints, '🎙️': Mic, '🔌': Plug, '🔐': LockKeyhole, '🔔': Bell, '🗑️': Trash2,
 };
 
 export function Glyph({e, className = 'inline-block h-[1.1em] w-[1.1em] align-[-.15em]'}: {e: string; className?: string}) {
