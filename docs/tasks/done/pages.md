@@ -4,7 +4,7 @@ Repository `SacredRebel/playground-app`, lane P. Written by Claude Duet, 23 Dece
 
 **Today: 35 screens** (a screen is one page component; Explore, Missions and Seasons each serve several addresses).
 **Lane P branches add no page.** P1 to P8 only moved, folded and shortened what was on each page.
-**Proposed: 22 screens**, if the moves marked "Proposed" below go ahead. None of them is done yet; each keeps its old address working by opening the right spot (a tab, a panel or a sheet).
+**Proposed: 21 screens**, if the moves marked "Proposed" below go ahead. None of them is done yet; each keeps its old address working by opening the right spot (a tab, a panel or a sheet).
 
 | Page today | Address | Where it goes | Old address works |
 |---|---|---|---|
