@@ -24,7 +24,7 @@ Lanes P, L, M and W can run at the same time, because each has its own repositor
 
 - **lemuria.life:** each of the 18 pages checked is 8 to 11 screens long, with 400 to 850 visible words. This is the worst scrolling of all.
 - **Playground:** most pages fit in 1 to 3 screens. The long ones are Tools (7.2), Explore (3.9), Today (3.2) and World Builder (3.2, with 77 controls). Many pages show a title, a tab name, a small label and a paragraph before anything useful.
-- **Lemuria Worlds:** Drawn buildings 12.4 screens, World Builder 7.8, Resort 7.7, Regenerate 5.9, Library 5.1, Estates 4.7. The Missions button in the bottom bar opens a page that only says "This page is on Playground". So do My missions, Wallet, Settings, Today and Progress.
+- **Lemuria Worlds:** Drawn buildings 12.4 screens, World Builder 7.8, Resort 7.7, Regenerate 5.9, Library 5.1, Estates 4.7, Masterworks 4.7. The Missions button in the bottom bar opens a page that only says "This page is on Playground". So do My missions, Wallet, Settings, Today and Progress.
 - **The map:** 30 controls and 428 words over the land on a computer. On a phone, both button rows run off the screen and the photo credit covers the last button.
 
 ## The bar for every screen

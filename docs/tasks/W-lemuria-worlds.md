@@ -33,11 +33,17 @@ If a task needs one of those files, write down what you need and go on.
 | `/regenerate` | 5.9 | 673 | 2 |
 | `/worlds/library` | 5.1 | 520 | 2 |
 | `/worlds/estates` | 4.7 | 556 | 2 |
+| `/worlds/masterworks` | 4.7 | 347 | 2 |
 
 - Buildings are one collection in the menu: large picture cards you swipe or filter, name and one line, **Walk in** as the main button. Facts, size and sources open in place.
 - The same yellow notice appears on several of these pages. Show it once as a chip with its full text one tap away.
 - Regenerate becomes a path of stops. World Builder shows the world first and the templates as picture cards.
 - Every building, link and fact stays. List them first.
+- **Masterworks** (Mark's ten places, live since 23 December; code in `app/src/worlds/masterworks/`):
+  - The overview becomes picture cards you swipe, one per place, with its name, one line and **Walk in**.
+  - Inside a place (`?space=<slug>`), the 3D view fills the screen. Now it sits in a frame under a title, and the bottom bar cuts it off. Name, guided tour, sun, sound and VR become small controls over the scene. The description, plan and section open in place.
+  - The label "Concept, not permitted, not built" stays visible.
+  - Keep Mark's models, texts, sound, tour and walking exactly as they are. Only the page around them changes. The ten addresses the map links to must keep working.
 
 ## W3. Rewards you can feel
 - A field journal: worlds visited, places found, buildings walked, animals met. Pieces exist (`journey-marks.ts`, `usePlaceDiscovery.ts`, `concept-journey.ts`, the Explorer journal on `/worlds`). Bring them into one page under You.

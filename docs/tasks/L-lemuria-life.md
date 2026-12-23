@@ -34,7 +34,7 @@ Black Mountain, Communities, Universe, Playground, Technology.
 - Black Mountain opens with the real map picture and one button into the map. The zones become a picture you tap, not a list.
 - Communities: a card row and the map. Models and process are chapters.
 - Playground page: show the app itself with current pictures of the live site and one button in. It is now 10.8 screens about something you could simply open.
-- Add a small "New" row: Skysea, the ten Masterworks (only once `worlds.lemuria.life/worlds/masterworks` really opens), the living globe. There is an unmerged branch, `add/skysea-2026-12-22`; check it before writing the same thing again.
+- Add a small "New" row: Skysea, the ten Masterworks (live at `worlds.lemuria.life/worlds/masterworks`), the living globe. There is an unmerged branch, `add/skysea-2026-12-22`; check it before writing the same thing again.
 
 ## L3. Story pages
 Ancient Wisdom, Impact, Network, Team, Resources, Services, Products.
