@@ -2,6 +2,7 @@ import {useEffect,useRef,useState, type ReactNode} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {Page, EmptyState} from '../components/kit/Page';
 import {Section, Row} from '../components/wallet/Section';
+import {RowGroup, SettingRow} from '../components/kit/Section';
 import {Glyph} from '../components/theme/Glyph';
 import {MakeItYours} from '../components/theme/MakeItYours';
 import {useInterfaceTheme} from '../components/theme/InterfaceTheme';
@@ -117,9 +118,12 @@ export default function Settings() {
               <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-2xl">
                 {currentAvatar ? <img src={currentAvatar.url} alt="Your avatar" className="h-full w-full object-cover"/> : <span aria-hidden>{(settings.username[0] ?? '?').toUpperCase()}</span>}
               </div>
-              <div className="flex-1 space-y-2"><Label htmlFor="username">Display name</Label><Input id="username" value={settings.username} onChange={e => updateSetting('username', e.target.value)}/></div>
+              <p className="text-sm text-muted-foreground">Your public name, if you ever choose to have one, is the display name on <Link className="underline" to="/account">Profile</Link>. These two are only notes for this device.</p>
             </div>
-            <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" value={settings.email} onChange={e => updateSetting('email', e.target.value)}/></div>
+            <RowGroup label="On this device">
+              <SettingRow label="Display name" value={settings.username || 'Not set'}><div className="space-y-2"><Label htmlFor="username">Display name (device note)</Label><Input id="username" value={settings.username} onChange={e => updateSetting('username', e.target.value)}/></div></SettingRow>
+              <SettingRow label="Email" value={settings.email || 'Not set'}><div className="space-y-2"><Label htmlFor="email">Email (device note)</Label><Input id="email" type="email" autoComplete="email" value={settings.email} onChange={e => updateSetting('email', e.target.value)}/></div></SettingRow>
+            </RowGroup>
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline"><Link to="/avatar">Character</Link></Button>
               <Button asChild><Link to="/account">Profile</Link></Button>

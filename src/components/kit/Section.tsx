@@ -55,3 +55,30 @@ export function Fold({id, emoji, title, summary, count, open, children}: {id?: s
 export function PlannedFold({count, children}: {count?: number; children: ReactNode}) {
   return <Fold emoji="🗓️" title="Planned" summary="Not working yet. Shown so you can see what is coming." count={count}>{children}</Fold>;
 }
+
+// Settings like a phone's: grouped rows, the current value on the right, each row opening in place under itself.
+export function RowGroup({label, note, children}: {label: string; note?: ReactNode; children: ReactNode}) {
+  return (
+    <section aria-label={label} className="space-y-1.5">
+      <h3 className="px-4 text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</h3>
+      <ul className="divide-y overflow-hidden rounded-3xl border bg-card">{children}</ul>
+      {note && <p className="px-4 text-xs text-muted-foreground">{note}</p>}
+    </section>
+  );
+}
+
+// One row: a label and its value. With children it opens in place; with `to` it is a link; with neither it only shows.
+export function SettingRow({label, value, children, open}: {label: ReactNode; value?: ReactNode; children?: ReactNode; open?: boolean}) {
+  const line = <><span className="min-w-0 flex-1 font-medium">{label}</span>{value != null && <span className="max-w-[55%] truncate text-right text-sm text-muted-foreground">{value}</span>}</>;
+  if (!children) return <li className="flex min-h-12 items-center gap-3 px-4 py-2">{line}</li>;
+  return (
+    <li>
+      <details open={open || undefined} className="group">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 outline-none transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--pg-text)_4%,transparent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pg-accent)] [&::-webkit-details-marker]:hidden">
+          {line}<ChevronDown aria-hidden className="h-4 w-4 shrink-0 -rotate-90 text-muted-foreground transition-transform duration-150 group-open:rotate-0 motion-reduce:transition-none"/>
+        </summary>
+        <div className="space-y-3 px-4 pb-4">{children}</div>
+      </details>
+    </li>
+  );
+}
