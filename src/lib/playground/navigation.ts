@@ -5,6 +5,7 @@ import {matchPath} from 'react-router-dom';
 // Five places: Globe, You, Wallet, Missions, Studio (+ Steward for staff); Help sits beside them.
 // Every page is a tab of one place, or one of its `more` pages (an older address or a page inside a tab).
 // The routes stay as they are, a tab is a link. `match` lists every route the tab stands for.
+// Each tab's icon is its own inside its place, so on a phone the icon alone says which page it is (johny, 23 Dec).
 // `finance` marks a tab that exists only while the finance pages are switched on (test network only).
 export type Tab={to:string;label:string;emoji:string;detail:string;match?:string[];finance?:boolean};
 export type MenuItem={path:string;label:string;detail:string;emoji:string};
@@ -28,7 +29,7 @@ export const PLACES:Place[]=[
   tab('/higher-self/practice','Higher Self','✨','Your Higher Self, goals and practice',['/higher-self/practice','/higher-self']),
   tab('/progress','Earned','🏅','Verified contributions, XP, skills and badges'),
   tab('/account','Profile','🪪','Name, picture, sign-in and privacy'),
-  tab('/connect','Connect','🔗','Contacts and private messages, when enabled'),
+  tab('/connect','Connect','💬','Contacts and private messages, when enabled'),
   tab('/settings','Settings','⚙️','Look, globe and data')]},
  {id:'wallet',label:'Wallet',emoji:'👛',to:'/my-assets',detail:'Your ID, test balance and assets',tabs:[
   tab('/wallet','Wallet','👛','Test network only',undefined,true),
@@ -38,12 +39,12 @@ export const PLACES:Place[]=[
   tab('/missions','Library','🌱','Find meaningful actions and submit real-world contributions',['/missions','/missions/:id']),
   tab('/my-missions','Mine','📋','Accepted missions, evidence and independent reviews'),
   tab('/challenges','Teams & seasons','🏆','Teams and seasons',['/challenges','/challenges/:id','/team/:id']),
-  tab('/pathways','Pathways','🌿','From learning to real regeneration'),
-  tab('/guide','Guide','🧭','Ask about Playground and its worlds')]},
+  tab('/pathways','Pathways','🚶','From learning to real regeneration'),
+  tab('/guide','Guide','💡','Ask about Playground and its worlds')]},
  {id:'studio',label:'Studio',emoji:'🏗️',to:'/world-builder',detail:'Make worlds and projects',tabs:[
   tab('/world-builder','World','🏗️','Design concept layouts and prepare AI asset prompts'),
   tab('/asset-studio','Asset studio','🎨','Briefs for a world\'s assets'),
-  tab('/projects','Projects','📋','Your project maps'),
+  tab('/projects','Projects','🗺️','Your project maps'),
   tab('/create','Tools','🛠️','Learning and creative tools, planned ones too',['/create','/tools']),
   tab('/zomes','Zomes','🧩','Holochain modules')]},
  {id:'steward',label:'Steward',emoji:'🛡️',to:'/steward-review',detail:'Running Playground',staff:true,tabs:[
