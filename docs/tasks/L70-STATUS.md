@@ -39,9 +39,10 @@ To go back: publish the version before. Nothing was force-pushed, and nothing of
 
 | Branch | What | State |
 |---|---|---|
-| `duet/M1-one-map-screen` | clean game screen for the map | joins cleanly, needs a look in a real browser |
-| `duet/P1` to `P8` | Playground pages | join cleanly one by one; P7 and P8 meet in one line of World Builder |
-| `duet/L1-page-pattern` | lemuria.life page pattern | needs a check |
+| Spatial `map/one-screen` | Claude Duet's clean game screen. Drawing PDFs leave the public site, and stay in the project | tested, waits for Paul's yes |
+| Playground `pg/duet-all` | P1 to P9, 35 screens become 23 | tested, waits for Paul's yes |
+| Worlds `worlds/duet-places` | Missions panel, one Places collection | tested, waits for Paul's yes |
+| Life `life/duet-pages` | shorter pages in five chapters | tested, waits for Paul's yes |
 | `worlds/W2-one-control` | one set of controls in all worlds | not finished |
 
 ## Not merged, on purpose
