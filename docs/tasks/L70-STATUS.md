@@ -28,10 +28,10 @@ Checked 23 December 2026 by the architect. This is the integration ledger. Updat
 
 | Repository | Version | Live |
 |---|---|---|
-| lemuria-worlds | `7b0c467` | yes |
-| black-mountain-spatial | `608efe4` | yes |
-| playground-app | app `5a00991`, documents newer | yes |
-| lemuria-life | `2b688a9` | yes |
+| lemuria-worlds | `e0ca8eb` | yes |
+| black-mountain-spatial | `7f1478f` | yes |
+| playground-app | app `c4baa89`, documents newer | yes |
+| lemuria-life | `066a232` | yes |
 
 To go back: publish the version before. Nothing was force-pushed, and nothing of Mark's was deleted.
 
@@ -39,10 +39,8 @@ To go back: publish the version before. Nothing was force-pushed, and nothing of
 
 | Branch | What | State |
 |---|---|---|
-| Spatial `map/one-screen` | Claude Duet's clean game screen. Drawing PDFs leave the public site, and stay in the project | tested, waits for Paul's yes |
-| Playground `pg/duet-all` | P1 to P9, 35 screens become 23 | tested, waits for Paul's yes |
-| Worlds `worlds/duet-places` | Missions panel, one Places collection | tested, waits for Paul's yes |
-| Life `life/duet-pages` | shorter pages in five chapters | tested, waits for Paul's yes |
+| Worlds `worlds/L70-sacred-residences`, Spatial `l70/sacred-residences` | Mark's side: ten of eleven sacred residences, nine ready for the map | next to take in, needs five registry changes from us |
+| Worlds `duet/W3-field-journal`, `duet/W5-every-button`; Life `duet/L3-story`, `duet/L4-join-contact`, `duet/L-vision-title` | Claude Duet's second round | needs a check |
 | `worlds/W2-one-control` | one set of controls in all worlds | not finished |
 
 ## Not merged, on purpose
@@ -56,6 +54,13 @@ To go back: publish the version before. Nothing was force-pushed, and nothing of
 | `worlds/L66-resort` | One line for GitHub's checks |
 | Temple of the White Buffalo, Indigenous Wisdom Center | Held until there is written cultural permission |
 | Signature Estate 1.2.0 (L69-B) | Announced in issue 33, but no branch with that name was online when checked |
+
+## From Mark's L70-X research, checked
+
+- Agreed: keep the current engine, repair the checks first, finish one journey.
+- The step that changes Detail can still read the old scene, also after our repair in `7b0c467`. His patch 1 may fix it. His patches are not on GitHub yet.
+- The patch for compressed models is not needed: the sites already send them compressed.
+- `assets/parity.v1.json` in Worlds is out of date since the twelve new buildings. It makes `checks (journeys)` red. The architect updates it.
 
 ## Known problems
 

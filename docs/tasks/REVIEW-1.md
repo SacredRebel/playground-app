@@ -2,7 +2,7 @@
 
 By the architect, 23 December 2026. Everything below was opened in a real browser at 375 and 1366 px. Not checked: a real phone, a signed-in account.
 
-**Result: very good. All of it goes in.** The pages are calmer and nothing was lost. Paul gives the last yes for publishing.
+**Result: very good. All of it is live since 23 December.** The pages are calmer and nothing was lost.
 
 ## Accepted
 
@@ -29,7 +29,7 @@ By the architect, 23 December 2026. Everything below was opened in a real browse
 
 ## Next, in this order
 
-Start each one from the new `main`, after the architect says it is published.
+The first round is published. Start each task from the current `main`.
 
 1. **W2, the rest.** The old building lists open Places with the right filter. Update the five browser checks and the Return buttons in the same branch.
 2. **M2 and M3.** Tapping a building on the map opens one small card: picture, name, one line, Walk inside, Facts folded. The Places list on the map and Places in Worlds use the same names.
