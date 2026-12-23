@@ -43,3 +43,7 @@ export function accountPracticeAvailable(url:string|undefined,mode:string,ownerE
 export const localDate=localPracticeDate;
 export const emptyCheckin={completed:false,minutes:0,reflection:''};
 export const cleanMinutes=(value:number)=>Number.isFinite(value)?Math.min(1440,Math.max(0,Math.round(value))):0;
+// The last seven local days, today last, each with whether its practice was completed (device records).
+export function practiceDays(practice:DevicePractice,today=new Date()){
+ return Array.from({length:7},(_,i)=>{const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()-(6-i));const date=localPracticeDate(d);return {date,day:d.toLocaleDateString(undefined,{weekday:'narrow'}),done:Boolean(practice.checkins[date]?.completed)}});
+}

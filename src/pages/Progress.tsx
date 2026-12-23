@@ -20,6 +20,21 @@ const rankEmoji=['🌰','🌱','🌿','🏗️','🛡️','👑'];
 const select='mt-1 block min-h-11 rounded-2xl border bg-background px-3 text-sm';
 type Board={entries:{alias:string;xp:number}[];suppressed:boolean};
 
+// A badge as an object: a medallion that glows when earned; a locked one is an outline that says what it needs.
+function Medal({emoji,title,need,earned}:{emoji:string;title:string;need?:string;earned:boolean}){
+ return <div className="flex flex-col items-center gap-1.5 text-center">
+  <span aria-hidden className={'grid h-16 w-16 place-items-center rounded-full text-2xl transition-[box-shadow,transform] duration-300 '+(earned?'bg-[radial-gradient(circle_at_35%_30%,color-mix(in_srgb,var(--pg-accent)_55%,white),color-mix(in_srgb,var(--pg-accent)_25%,transparent)_70%)] shadow-[0_0_22px_-6px_var(--pg-accent)] ring-1 ring-[var(--pg-accent)]':'border-2 border-dashed border-[color-mix(in_srgb,var(--pg-text)_25%,transparent)] opacity-60 grayscale')}><Glyph e={emoji}/></span>
+  <span className={'text-xs leading-tight '+(earned?'font-semibold':'text-muted-foreground')}>{title}</span>
+  {!earned&&need&&<span className="text-[11px] leading-tight text-muted-foreground">{need}</span>}
+  <span className="sr-only">{earned?'Earned':'Locked'}</span>
+ </div>;
+}
+
+// The rank milestones as a collection: reached ones earned, the rest locked with the verified XP they need. xp null: nothing loaded.
+function Collection({xp}:{xp:number|null}){
+ return <ol className="grid grid-cols-3 gap-3 sm:grid-cols-6">{thresholds.map((t,i)=>{const earned=xp!==null&&xp>=t.xp;return <li key={t.rank}><Medal emoji={rankEmoji[i]} title={cosmetics[i]} earned={earned} need={t.xp.toLocaleString()+' verified XP'}/></li>})}</ol>;
+}
+
 function Ring({xp,rank}:{xp:number;rank:string}){
  const level=thresholds.findIndex(t=>t.rank===rankFor(xp)),r=54,round=2*Math.PI*r;
  return <div className="relative mx-auto h-44 w-44">
@@ -86,6 +101,8 @@ function ProgressForAccount(){
    {error&&<p role="alert">{error}</p>}
    {!shown&&<Card className="space-y-3">
     <p role="status">{!connected?'Verified progress is unavailable in this preview.':loading?'Checking your account…':!signedIn?'Sign in to see your own verified progress. You can still explore without an account.':error?'Your progress could not be loaded.':'Loading your verified progress…'}</p>
+    {/* With no record of yours, the collection still shows what each milestone needs, all locked. */}
+    <Collection xp={null}/>
    </Card>}
    {shown&&<>
     <Card className="space-y-3 text-center">
@@ -100,10 +117,10 @@ function ProgressForAccount(){
      </Section>
      <div className="space-y-4">
       <Section emoji="🏅" title="Achievements">
-       {shown.badges.length?<ul className="flex flex-wrap gap-2">{shown.badges.map(b=><li key={b} className="rounded-full border border-[var(--pg-accent)] px-4 py-2 text-sm">✦ {b}</li>)}</ul>:<p className="text-sm">No verified achievements yet.</p>}
+       {shown.badges.length?<ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">{shown.badges.map(b=><li key={b}><Medal emoji="✦" title={b} earned/></li>)}</ul>:<p className="text-sm">No verified achievements yet.</p>}
       </Section>
       <Section emoji="🗺️" title="Milestones">
-       <ol className="space-y-2">{thresholds.map((t,i)=>{const reached=shown.verifiedXp>=t.xp;return <li key={t.rank} className={'flex items-center gap-3 rounded-2xl border p-3 '+(reached?'border-[var(--pg-accent)] shadow-[0_0_18px_-8px_var(--pg-accent)]':'text-muted-foreground')}><span aria-hidden className="text-2xl"><Glyph e={rankEmoji[i]}/></span><span className="flex-1 text-sm">{cosmetics[i]}</span><span className="text-xs">{reached?'✓ ':''}{t.xp.toLocaleString()} XP</span></li>})}</ol>
+       <Collection xp={shown.verifiedXp}/>
       </Section>
      </div>
     </div>

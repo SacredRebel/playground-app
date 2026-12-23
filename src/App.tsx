@@ -2,12 +2,13 @@
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
-import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation, useNavigationType } from "react-router-dom";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { AppFrame } from "./components/frame/AppFrame";
 import { PanelFrame } from "./components/frame/PanelFrame";
 import { isPanel } from "./lib/playground/panel";
 import { StaffOnly } from "./components/frame/StaffOnly";
+import { MovedTo } from "./components/frame/MovedTo";
 import { InterfaceThemeProvider, syncBrowserBar } from "./components/theme/InterfaceTheme";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { SettingsProvider } from "./contexts/SettingsContext";
@@ -21,29 +22,18 @@ import { LoadingCards, SceneLoader } from "./components/kit/Status";
 import { ConfirmProvider } from "./components/kit/Confirm";
 
 // Pages load on demand: the first screen no longer waits for every page of the app.
-const Connect = lazy(() => import('./pages/Connect'));
-const AssetStudio = lazy(() => import('./pages/AssetStudio'));
 const MemberDashboard = lazy(() => import('./pages/MemberDashboard'));
 const WorldBuilder = lazy(() => import('./pages/WorldBuilder'));
-const MissionEditor = lazy(() => import('./pages/MissionEditor'));
 const Practice = lazy(() => import('./pages/Practice'));
-const Guide = lazy(() => import('./pages/Guide'));
-const Pathways = lazy(() => import('./pages/Pathways'));
 const Residences = lazy(() => import('./pages/Residences'));
-const MyMissions = lazy(() => import('./pages/MyMissions'));
 const StewardReview = lazy(() => import('./pages/StewardReview'));
 const Progress = lazy(() => import('./pages/Progress'));
-const ChallengeAdmin = lazy(() => import('./pages/ChallengeAdmin'));
 const CampaignMissions = lazy(() => import('./pages/CampaignMissions'));
 const WorldChallenges = lazy(() => import('./pages/WorldChallenges'));
-const LandAtlas = lazy(() => import('./pages/LandAtlas'));
 const Explore = lazy(() => import('./pages/Explore'));
-const CommunityAdmin = lazy(() => import('./pages/CommunityAdmin'));
-const CommunityApplications = lazy(() => import('./pages/CommunityApplications'));
 const PublicEmbed = lazy(() => import('./pages/PublicEmbed'));
 const Missions = lazy(() => import('./pages/Missions'));
 const Account = lazy(() => import('./pages/Account'));
-const Privacy = lazy(() => import('./pages/Privacy'));
 const Help = lazy(() => import('./pages/Help'));
 const Home = lazy(() => import('./pages/Home'));
 const MyHome = lazy(() => import('./pages/MyHome'));
@@ -53,7 +43,6 @@ const Avatar = lazy(() => import('./pages/Avatar'));
 const Create = lazy(() => import('./pages/Create'));
 const Invest = lazy(() => import('./pages/Invest'));
 const Wallet = lazy(() => import('./pages/Wallet'));
-const Zomes = lazy(() => import('./pages/Zomes'));
 const Projects = lazy(() => import('./pages/Projects'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Style = lazy(() => import('./pages/Style'));
@@ -93,12 +82,23 @@ const App = () => {
 
 // Every page shares the night/gold shell (its colours follow the person's theme); the class sits on <html> so portals follow.
 function NightShell() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  const navType = useNavigationType();
+  // Where each visited page was scrolled to, so Back (and Forward) return to the same place.
+  const scrolled = useRef(new Map<string, number>());
+  useEffect(() => { const el = document.getElementById('pg-scroll'); if (!el) return; const save = () => scrolled.current.set(key, el.scrollTop); el.addEventListener('scroll', save, { passive: true }); return () => el.removeEventListener('scroll', save); }, [key, pathname]);
   useEffect(() => { document.documentElement.classList.add('night'); }, []);
   // The globe and the walkable scenes are always dark (Paul's look); every other page follows the light switch.
   useLayoutEffect(() => { document.documentElement.toggleAttribute('data-pg-scene', pathname === '/' || SCENES.some(([p]) => pathname.startsWith(p))); syncBrowserBar(); }, [pathname]);
   // A new page starts at its top; a #section link scrolls to that section.
-  useEffect(() => { const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else document.getElementById('pg-scroll')?.scrollTo(0, 0); }, [pathname, hash]);
+  // Back and Forward return to where that page was scrolled to (the page may still be loading, so it tries for a moment).
+  useEffect(() => {
+    const box = document.getElementById('pg-scroll'), y = navType === 'POP' ? scrolled.current.get(key) : undefined;
+    if (box && y) { const until = performance.now() + 1500; const go = () => { box.scrollTop = y; if (Math.abs(box.scrollTop - y) > 2 && performance.now() < until) requestAnimationFrame(go); }; go(); return; }
+    const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else box?.scrollTo(0, 0);
+  // Only a new page or section moves the scroll; a changed filter in the address (same page) does not.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, hash]);
   return null;
 }
 
@@ -116,8 +116,8 @@ function AppRoutes() {
         <Route path="/avatar" element={<Avatar />} />
         {/* Explore merges Explore Worlds, Communities and the Community portal; the old URLs open it with a preset view. */}
         <Route path="/explore/black-mountain" element={<Residences />} />
-        <Route path="/pathways" element={<Pathways />} />
-        <Route path="/guide" element={<Guide />} />
+        <Route path="/pathways" element={<MovedTo to="/missions" hash="pathways" />} />
+        <Route path="/guide" element={<MovedTo to="/help" hash="guide" />} />
         {["/explore", "/worlds", "/communities", "/portal"].map(path => <Route key={path} path={path} element={<Explore />} />)}
         <Route path="/node/:id" element={<NodeCardRoute />} />
         {["/world-portal", "/play", "/activity-studio", "/community-design", "/build-future-earth", "/spatial", "/regenerate", "/worlds/*"].map(path => <Route key={path} path={path} element={<Navigate to="/node/lemuria" replace />} />)}
@@ -126,29 +126,29 @@ function AppRoutes() {
         {FINANCE_PAGES && <Route path="/invest" element={<Invest />} />}
         <Route path="/create" element={<Create />} />
         {FINANCE_PAGES && <Route path="/wallet" element={<Wallet />} />}
-        <Route path="/zomes" element={<Zomes />} />
+        <Route path="/zomes" element={<MovedTo to="/create" hash="zomes" />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/my-assets" element={<Navigate to={FINANCE_PAGES ? { pathname: "/wallet", hash: "#assets" } : "/"} replace />} />
         <Route path="/higher-self" element={<Navigate to="/avatar" replace />} />
         <Route path="/higher-self/practice" element={<Practice />} />
-        <Route path="/mission-editor" element={<StaffOnly><MissionEditor /></StaffOnly>} />
-        <Route path="/my-missions" element={<MyMissions />} />
+        <Route path="/mission-editor" element={<MovedTo to="/steward-review" hash="missions" />} />
+        <Route path="/my-missions" element={<MovedTo to="/missions" hash="mine" />} />
         <Route path="/steward-review" element={<StaffOnly><StewardReview /></StaffOnly>} />
         <Route path="/progress" element={<Progress />} />
-        <Route path="/challenge-admin" element={<StaffOnly><ChallengeAdmin /></StaffOnly>} />
+        <Route path="/challenge-admin" element={<MovedTo to="/steward-review" hash="seasons" />} />
         <Route path="/team/:id" element={<CampaignMissions team />} />
         <Route path="/challenges/:id" element={<CampaignMissions />} />
         <Route path="/challenges" element={<WorldChallenges />} />
-        <Route path="/land-atlas" element={<LandAtlas />} />
-        <Route path="/community-admin" element={<StaffOnly><CommunityAdmin /></StaffOnly>} />
-        <Route path="/community-applications" element={<CommunityApplications />} />
+        <Route path="/land-atlas" element={<MovedTo to="/explore" hash="land-atlas" />} />
+        <Route path="/community-admin" element={<MovedTo to="/steward-review" hash="communities" />} />
+        <Route path="/community-applications" element={<MovedTo to="/explore" hash="propose" />} />
         <Route path="/missions" element={<Missions />} />
         <Route path="/missions/:id" element={<Missions />} />
         <Route path="/dashboard" element={<MemberDashboard />} />
-        <Route path="/connect" element={<Connect />} />
-        <Route path="/asset-studio" element={<AssetStudio />} />
+        <Route path="/connect" element={<MovedTo to="/account" hash="connect" />} />
+        <Route path="/asset-studio" element={<MovedTo to="/world-builder" hash="assets" />} />
         <Route path="/account" element={<Account />} />
-        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/privacy" element={<MovedTo to="/account" hash="privacy" />} />
         <Route path="/help" element={<Help />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/style" element={<Style />} />

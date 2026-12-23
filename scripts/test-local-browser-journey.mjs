@@ -31,9 +31,10 @@ async function openCommunity(page,device){
  await page.getByText('Published community directory',{exact:true}).waitFor({timeout:30000});
  await page.getByRole('textbox',{name:'Search communities'}).fill(name);
  const card=page.getByRole('article').filter({has:page.getByRole('heading',{name,exact:true})});
- await card.getByText(/^verified · /).waitFor();
- await card.getByRole('button',{name:'Open its card',exact:true}).click({timeout:30000});
- const dialog=page.getByRole('dialog');
+ await card.getByText('Verified',{exact:true}).waitFor();
+ // P3: a card has one button, "Open", and its details open in place, under it.
+ await card.getByRole('button',{name:/^Open\b/}).click({timeout:30000});
+ const dialog=page.getByRole('region',{name:name+' card'});
  await dialog.getByRole('heading',{name,exact:true}).waitFor();
  await dialog.getByText('Verified',{exact:true}).waitFor();
 }
@@ -86,6 +87,7 @@ try{
   // Private project workspace, actual disposable Auth and B-10 service, no external requests.
   const projectName='Local private project '+device, editedName=projectName+' revised', cancelledName='Cancelled project '+device;
   await page.goto(app+'/guide');
+  await page.locator('summary',{hasText:'Other ways in'}).click();
   await page.getByRole('link',{name:'Plan a private project',exact:true}).click();
   await page.waitForURL(u=>u.origin===app&&u.pathname==='/projects');
   await page.getByRole('button',{name:'New private project',exact:true}).click();

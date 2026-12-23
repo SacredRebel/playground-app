@@ -1,6 +1,7 @@
 // The one character creator: tabs on the left, the live 3D preview in the middle, the open tab's options on the right.
 // Paul's Character Studio, Mark's stock-human options and the older makers, merged (CHARACTER-OPTIONS.md, 2026-12-13).
 import {Suspense,useEffect,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
+import {SceneSafe} from '../kit/SceneSafe';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {Link} from 'react-router-dom';
@@ -169,7 +170,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
   <div className="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
    <div className={(picking?'relative ':'sticky top-0 z-10 ')+'min-h-[300px] h-[42dvh] overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_50%_35%,var(--pg-glow),var(--pg-card)_60%,var(--pg-bg))] shadow-[0_20px_60px_-20px_color-mix(in_srgb,var(--pg-bg)_80%,transparent)] md:h-[48dvh] lg:relative lg:top-0 '+(picking?'lg:h-[calc(100dvh-29rem)] lg:min-h-[340px]':'lg:h-[calc(100dvh-16rem)] lg:max-h-[720px] lg:min-h-[420px]')} data-testid="avatar-stage">
     <div className="absolute inset-0" aria-label="3D character preview">
-     <Canvas dpr={[1,1.5]} camera={{position:[0,1.25,4.6],fov:32}} gl={{antialias:true,alpha:true}}>
+     <SceneSafe what="Your character preview"><Canvas dpr={[1,1.5]} camera={{position:[0,1.25,4.6],fov:32}} gl={{antialias:true,alpha:true}}>
       <hemisphereLight args={['#fff1d6','#1e2742',1.35]}/>
       <directionalLight position={[2.5,4.5,3]} intensity={2.3} color="#fff3dc"/>
       <directionalLight position={[-3,2.5,-2.5]} intensity={1.4} color="#8fa8ff"/>
@@ -177,7 +178,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
       <Floor still={!ambient} card={theme.card} accent={theme.accent} wide={walking}/>
       {!picking&&<Suspense fallback={null}><Character appearance={value} position={walking?walk.position:undefined} animated={walking} worldAction={walking?'Idle':previewAction} evolution={xp}/></Suspense>}
       {walking?<FollowCamera target={walk.position}/>:<><ViewCamera view={view} revision={revision}/><OrbitControls key={revision} target={[0,.95,0]} enablePan={false} minDistance={1.6} maxDistance={7} minPolarAngle={.6} maxPolarAngle={1.62} enableDamping/></>}
-     </Canvas>
+     </Canvas></SceneSafe>
     </div>
     <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-[color-mix(in_srgb,var(--pg-card)_82%,transparent)] px-3 py-2 text-sm" aria-live="polite">
      <span className="font-[family-name:var(--pg-heading-font)] text-base">{who}</span>
@@ -214,7 +215,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
     {extra[t.id]}
    </div>)}
    <div className="space-y-1 border-t pt-3">
-    <Button type="button" onClick={()=>void submit()} className="min-h-11 w-full" disabled={busy||accountLoading||(connected&&!signedIn)}>{busy?'Saving…':'Save character'}</Button>
+    <Button type="button" onClick={()=>void submit()} className="min-h-11 w-full max-lg:sticky max-lg:bottom-3 max-lg:z-10 max-lg:shadow-lg" disabled={busy||accountLoading||(connected&&!signedIn)}>{busy?'Saving…':'Save character'}</Button>
     {connected&&!signedIn&&<Link className="flex min-h-11 items-center justify-center underline" to="/account">Sign in to save</Link>}
     <p role="status" className="text-sm">{notice||accountError}</p>
    </div>

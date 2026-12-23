@@ -3,7 +3,7 @@ import {useEffect, useState} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {Grid, List} from 'lucide-react';
 import {Page, EmptyState} from '../components/kit/Page';
-import {Fold, Section, Row} from '../components/wallet/Section';
+import {Fold, Row} from '../components/wallet/Section';
 import {HoloIdCard} from '../components/wallet/HoloIdCard';
 import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
@@ -12,6 +12,7 @@ import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {readLibrary} from '../lib/playground/world-library';
 import {getDevnetLamports, formatLamports, isSolanaAddress, getDevnetTokenBalance, walletChallenge, verifyLocalSignature} from '../lib/playground/devnet';
+import {Note} from '../components/kit/Chip';
 
 type Phantom = {isPhantom?: boolean; connect: () => Promise<{publicKey: {toString(): string}}>; signMessage: (message: Uint8Array, display?: string) => Promise<{signature: Uint8Array; publicKey: {toString(): string}}>};
 type Ethereum = {request: (args: {method: string}) => Promise<string[]>};
@@ -28,7 +29,6 @@ const items = {
   files: [['AI Model - GPT Fine-tune', 'AI model · 2.3 GB', '2024-01-15'], ['Project Template Pack', 'Template · 145 MB', '2024-01-10'], ['Custom Voice Model', 'Voice AI · 500 MB', '2024-01-08'], ['3D World Environment', '3D asset · 1.8 GB', '2024-01-05']],
 };
 const itemTabs = [['mine', 'My assets'], ['nfts', 'NFTs'], ['gaming', 'Gaming'], ['files', 'Digital files'], ['create', 'Create']];
-const sections = [['wallets', 'Wallets'], ['tokens', 'Tokens'], ['holdings', 'Holdings'], ['investments', 'Investments'], ['rewards', 'Rewards'], ['assets', 'Items'], ['history', 'History']];
 
 const Money = ({rows}: {rows: string[][]}) => <ul className="space-y-2">{rows.map(([title, detail, value, change]) => <Row key={title + detail} title={title} detail={detail} end={<><span className="block font-semibold">{value}</span><span className="text-xs text-muted-foreground">{change}</span></>}/>)}</ul>;
 
@@ -37,11 +37,13 @@ export default function Wallet() {
   const {hash, key} = useLocation();
   const [address, setAddress] = useState(''), [balance, setBalance] = useState<string | null>(null), [token, setToken] = useState<string | null>(null);
   const [note, setNote] = useState(''), [busy, setBusy] = useState(false), [checked, setChecked] = useState(''), [eth, setEth] = useState('');
+  const [connectOpen, setConnectOpen] = useState(false);
   const [tab, setTab] = useState('mine'), [query, setQuery] = useState(''), [view, setView] = useState<'grid' | 'list'>('grid');
   const mint = import.meta.env.VITE_LEMU_DEVNET_MINT || '';
   const worlds = readLibrary(session?.user.id ?? 'preview');
   // The Assets tab opens its section and brings it into view.
   useEffect(() => {
+    if (hash === '#wallets') { setConnectOpen(true); return; }
     if (hash !== '#assets') return;
     setTab('mine');
     const el = document.getElementById('assets') as HTMLDetailsElement | null;
@@ -95,57 +97,39 @@ export default function Wallet() {
   };
 
   return (
-    <Page emoji="👛" eyebrow="Test network only" title="Wallet" purpose="Solana devnet · test assets only. No real money or transactions. No keys or seed phrases requested.">
-      <nav aria-label="Wallet sections" className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
-        {sections.map(([id, label]) => <Button key={id} asChild variant="outline" className="min-h-11 shrink-0"><a href={'#' + id} onClick={e => { e.preventDefault(); const el = document.getElementById(id); if (el instanceof HTMLDetailsElement) el.open = true; el?.scrollIntoView(); }}>{label}</a></Button>)}
-      </nav>
-
-      {/* Who you are and what you hold on the left; the one thing to do, connecting a test wallet, beside it. */}
+    <Page emoji="👛" eyebrow="Test network only" title="Wallet" purpose="Your ID, test balance and assets." note={<Note kind="test">Solana devnet · test assets only. No real money or transactions. No keys or seed phrases requested.</Note>}>
+      {/* Like a phone's wallet: your ID card on top, one button to connect, then calm rows that open in place. */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
+      <div className="mx-auto w-full max-w-[420px] space-y-3 lg:mx-0">
         <HoloIdCard balance={balance}/>
-        <div className="space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1"><Section id="wallets" emoji="🔑" title="Your wallets" hint="Connect a wallet you control. Playground only reads public addresses.">
-        <div className="flex flex-wrap gap-2">
-          <Button className="h-auto min-h-11 whitespace-normal" onClick={connect} disabled={busy}>Connect Phantom and sign ownership message</Button>
-          <Button className="min-h-11" variant="outline" onClick={connectMetaMask}>Connect MetaMask (address only)</Button>
-        </div>
-        {eth && <div className="flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-2"><span className="break-all text-sm">MetaMask: {eth}</span><Button size="sm" variant="ghost" onClick={() => copy(eth)}>Copy</Button></div>}
-        <form className="space-y-2" onSubmit={e => { e.preventDefault(); void lookup(address.trim()); }}>
-          <label htmlFor="solana-address" className="text-sm">Public Solana address</label>
-          <div className="flex flex-col gap-2 sm:flex-row"><Input id="solana-address" className="min-h-11" value={address} onChange={e => { setAddress(e.target.value); setBalance(null); setToken(null); setNote(''); }}/>
-          <Button className="min-h-11 shrink-0" variant="outline" disabled={busy || !isSolanaAddress(address.trim())}>Read devnet balance</Button></div>
-          {!isSolanaAddress(address.trim()) && <p className="text-xs text-muted-foreground">Paste a public Solana devnet address to read its balance.</p>}
-        </form>
-        {balance !== null && <div className="break-all rounded-2xl border p-4"><p>{balance} devnet SOL</p><p className="text-xs">{checked}</p>{token !== null && <p>Configured test mint: {token}</p>}<Button size="sm" variant="ghost" onClick={() => copy(checked)}>Copy address to receive</Button></div>}
-        <p role="status">{note}</p>
-        <div className="flex flex-wrap gap-2"><Planned>Transfer / swap disabled</Planned><Planned>Send</Planned><Planned>Bridge</Planned></div>
-        <p className="text-sm text-muted-foreground">Transfers, swaps and bridges are disabled: this is a test wallet.</p>
-      </Section>
-        <Section id="rewards" emoji="🎁" title="Rewards" hint="No rewards yet">
-          <p className="flex flex-wrap items-center gap-x-4 text-sm">Token rewards are switched off. <Link className="inline-flex min-h-11 items-center underline" to="/progress">See your verified mission XP</Link></p>
-        </Section></div>
-        <div className="lg:col-start-1 lg:row-start-2">
-        <Section id="tokens" emoji="🪙" title="Tokens" hint="LEMU is the Lemuria community token. It is a test token on devnet, with no money value.">
-        <ul><Row title="LEMU · community token · test" detail={mint ? 'Devnet test mint configured; not a production token.' : 'LEMU test mint not configured.'} end={token ?? 'No balance read'}/></ul>
-      </Section>
-
-        </div>
+        <section id="wallets" aria-label="Your wallets" className="scroll-mt-24 space-y-3">
+          <Button className="min-h-12 w-full rounded-full text-base" aria-expanded={connectOpen} aria-controls="wallet-connect" onClick={() => setConnectOpen(o => !o)}>{connectOpen ? 'Close' : balance !== null || eth ? 'Wallet connected · change' : 'Connect a wallet'}</Button>
+          <div id="wallet-connect" hidden={!connectOpen} className="pg-in-place space-y-3 rounded-3xl border bg-card p-4">
+            <p className="text-sm text-muted-foreground">Connect a wallet you control. Playground only reads public addresses.</p>
+            <div className="grid gap-2">
+              <Button className="h-auto min-h-11 whitespace-normal" variant="outline" onClick={connect} disabled={busy}>Connect Phantom and sign ownership message</Button>
+              <Button className="min-h-11" variant="outline" onClick={connectMetaMask}>Connect MetaMask (address only)</Button>
+            </div>
+            <form className="space-y-2" onSubmit={e => { e.preventDefault(); void lookup(address.trim()); }}>
+              <label htmlFor="solana-address" className="text-sm">Public Solana address</label>
+              <div className="flex flex-col gap-2 sm:flex-row"><Input id="solana-address" className="min-h-11" autoComplete="off" autoCapitalize="none" spellCheck={false} value={address} onChange={e => { setAddress(e.target.value); setBalance(null); setToken(null); setNote(''); }}/>
+              <Button className="min-h-11 shrink-0" variant="outline" disabled={busy || !isSolanaAddress(address.trim())}>Read devnet balance</Button></div>
+              {!isSolanaAddress(address.trim()) && <p className="text-xs text-muted-foreground">Paste a public Solana devnet address to read its balance.</p>}
+            </form>
+            <div className="flex flex-wrap gap-2"><Planned>Transfer / swap disabled</Planned><Planned>Send</Planned><Planned>Bridge</Planned></div>
+            <p className="text-sm text-muted-foreground">Transfers, swaps and bridges are disabled: this is a test wallet.</p>
+          </div>
+          {eth && <div className="flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-2"><span className="break-all text-sm">MetaMask: {eth}</span><Button size="sm" variant="ghost" onClick={() => copy(eth)}>Copy</Button></div>}
+          {balance !== null && <div className="break-all rounded-2xl border p-4"><p>{balance} devnet SOL</p><p className="text-xs">{checked}</p>{token !== null && <p>Configured test mint: {token}</p>}<Button size="sm" variant="ghost" onClick={() => copy(checked)}>Copy address to receive</Button></div>}
+          <p role="status" className="text-sm empty:hidden">{note}</p>
+        </section>
       </div>
 
-      <Fold emoji="📊" title="Portfolio at a glance" summary="Demo data · not yours.">
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[['$93,500', 'Total portfolio'], ['128', 'Total assets'], ['23', 'NFTs owned'], ['12', 'Worlds created']].map(([n, label]) => <div key={label} className="rounded-2xl border p-3"><dd className="text-2xl font-semibold">{n}</dd><dt className="text-xs text-muted-foreground">{label}</dt></div>)}</dl>
-        <ul className="grid gap-2 sm:grid-cols-2">{accounts.map(([name, amount, kind]) => <Row key={name} title={name} detail={kind} end={amount}/>)}</ul>
-        <Money rows={tokens}/>
+      <div className="space-y-3">
+      <Fold id="tokens" emoji="🪙" title="Tokens" summary={'LEMU · community token · test · ' + (token ?? 'No balance read')}>
+        <p className="text-sm text-muted-foreground">LEMU is the Lemuria community token. It is a test token on devnet, with no money value.</p>
+        <ul><Row title="LEMU · community token · test" detail={mint ? 'Devnet test mint configured; not a production token.' : 'LEMU test mint not configured.'} end={token ?? 'No balance read'}/></ul>
       </Fold>
-
-      <Fold id="holdings" emoji="🏡" title="Community holdings and real-world assets" summary="Real holdings will come from each community’s ledger. Nothing is offered for sale; tokenizing property needs legal review first. Demo data · not yours.">
-        <Money rows={holdings}/>
-      </Fold>
-
-      <Fold id="investments" emoji="📈" title="Investments" summary="Demo data · not yours. The trading simulator is here too.">
-        <Money rows={investments}/>
-        <Button asChild variant="outline" className="min-h-11"><Link to="/invest">Open the trading simulator</Link></Button>
-      </Fold>
-
 
       <Fold id="assets" emoji="🎒" title="Items" count={worlds.length} summary="“My assets” is what you made on this device. The other tabs show demo items.">
         <Tabs value={tab} onValueChange={setTab}>
@@ -174,9 +158,31 @@ export default function Wallet() {
         </Tabs>
       </Fold>
 
+      <Fold id="rewards" emoji="🎁" title="Rewards" summary="No rewards yet">
+        <p className="flex flex-wrap items-center gap-x-4 text-sm">Token rewards are switched off. <Link className="inline-flex min-h-11 items-center underline" to="/progress">See your verified mission XP</Link></p>
+      </Fold>
+
       <Fold id="history" emoji="🕰️" title="History" summary="Demo data · not yours.">
         <Money rows={history}/>
       </Fold>
+      <Fold emoji="📊" title="Portfolio at a glance" summary="Demo data · not yours.">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[['$93,500', 'Total portfolio'], ['128', 'Total assets'], ['23', 'NFTs owned'], ['12', 'Worlds created']].map(([n, label]) => <div key={label} className="rounded-2xl border p-3"><dd className="text-2xl font-semibold">{n}</dd><dt className="text-xs text-muted-foreground">{label}</dt></div>)}</dl>
+        <ul className="grid gap-2 sm:grid-cols-2">{accounts.map(([name, amount, kind]) => <Row key={name} title={name} detail={kind} end={amount}/>)}</ul>
+        <Money rows={tokens}/>
+      </Fold>
+
+      <Fold id="holdings" emoji="🏡" title="Community holdings and real-world assets" summary="Real holdings will come from each community’s ledger. Nothing is offered for sale; tokenizing property needs legal review first. Demo data · not yours.">
+        <Money rows={holdings}/>
+      </Fold>
+
+      <Fold id="investments" emoji="📈" title="Investments" summary="Demo data · not yours. The trading simulator is here too.">
+        <Money rows={investments}/>
+        <Button asChild variant="outline" className="min-h-11"><Link to="/invest">Open the trading simulator</Link></Button>
+      </Fold>
+
+
+      </div>
+      </div>
     </Page>
   );
 }

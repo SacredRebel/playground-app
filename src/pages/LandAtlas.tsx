@@ -1,9 +1,12 @@
-import {useState} from 'react';
+import {lazy,Suspense,useState} from 'react';
+import {CommunityCard} from '../components/explore/CommunityCard';
+const NodeDetail=lazy(()=>import('./NodeDetail'));
 import {Link} from 'react-router-dom';
 import {EmptyState,Page} from '../components/kit/Page';
 import {Fold} from '../components/kit/Section';
 import {CONTROL,Field} from '../components/kit/Field';
 import Globe3D from '../components/Globe3D';
+import {SceneSafe} from '../components/kit/SceneSafe';
 import {Button} from '../components/ui/button';
 import {areas,checks,mapsUrl,earthCsv} from '../lib/playground/land-atlas';
 import {useNodeCatalog,type Node} from '../hooks/useNodes';
@@ -12,6 +15,7 @@ const LINK='inline-flex min-h-11 items-center text-sm underline underline-offset
 
 export default function LandAtlas(){
  const {nodes,status}=useNodeCatalog();
+ const [card,setCard]=useState<string|null>(null);
  const [layer,setLayer]=useState<'research'|'communities'>('research'),[selected,setSelected]=useState(areas[0]?.id??'');
  const markers:Node[]=layer==='research'?areas.map(a=>({id:a.id,name:a.name,lat:a.lat,lng:a.lng,status:a.kind==='proposal'?'proposal':'concept',region:a.region})):nodes;
  const area=layer==='research'?areas.find(a=>a.id===selected):undefined;
@@ -29,7 +33,7 @@ export default function LandAtlas(){
     <Field id="atlas-place" label={'Select a '+(layer==='research'?'research area':'community')}>
      <select id="atlas-place" className={CONTROL} value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose a marker</option>{markers.map(n=><option key={n.id} value={n.id}>{n.name} · {n.status}</option>)}</select>
     </Field>
-    <div className="relative h-[min(44vh,420px)] min-h-64 overflow-hidden rounded-3xl border"><Globe3D nodes={markers} onSelect={setSelected}/></div>
+    <div className="relative h-[min(44vh,420px)] min-h-64 overflow-hidden rounded-3xl border"><SceneSafe what="The globe" fallback={<p className="text-sm">Choose a place in the list above instead.</p>}><Globe3D nodes={markers} onSelect={setSelected}/></SceneSafe></div>
     {layer==='communities'&&<p className="text-sm text-muted-foreground">{status==='published'?'Published cards; no live presence implied.':'Labeled preview cards.'}</p>}
    </div>
    <div className="min-w-0 space-y-3 lg:self-start" aria-live="polite">
@@ -44,12 +48,12 @@ export default function LandAtlas(){
      <Button variant="outline" className="h-auto w-full whitespace-normal text-center sm:w-auto" onClick={exportEarth}>Export public research regions for Google Earth (CSV)</Button>
      <Fold title="Due diligence — all checks pending" count={checks.length}>{checks.map(c=><p key={c} className="text-sm">○ {c}</p>)}</Fold>
     </article>}
-    {community&&<article className="space-y-3 rounded-3xl border bg-card p-5">
-     <h2 className="text-xl font-semibold">{community.name}</h2>
-     <p className="text-sm capitalize text-muted-foreground">{community.status} · {community.region}</p>
-     <p>{community.description}</p>
-     <Button asChild className="h-auto whitespace-normal text-center"><Link to="/communities">View community directory</Link></Button>
-    </article>}
+    {/* The same community card as Explore, with its details in place. */}
+    {community&&<div className="space-y-3">
+     <CommunityCard n={community} open={card===community.id} onToggle={()=>setCard(c=>c===community.id?null:community.id)}/>
+     {card===community.id&&<Suspense fallback={null}><NodeDetail inline key={community.id} id={community.id} onClose={()=>setCard(null)}/></Suspense>}
+     <Link className={LINK} to="/communities">View community directory</Link>
+    </div>}
     {!area&&!community&&<EmptyState emoji="🗺️" title={layer==='research'?'No area chosen':'No community chosen'}>Choose a marker on the globe or in the list.</EmptyState>}
     <p className="text-sm text-muted-foreground">Exact acquisition leads belong in a restricted diligence register. Maps are research tools, not evidence of permission or ownership.</p>
    </div>

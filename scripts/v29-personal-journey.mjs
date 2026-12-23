@@ -35,6 +35,7 @@ try{
 
   await step('explore a Black Mountain residence and inspect its concept',async()=>{
    await page.goto(BASE+'/guide');
+   await page.locator('summary',{hasText:'Other ways in'}).click();
    await page.getByRole('navigation',{name:'Five intentions'}).getByRole('link',{name:/Explore/}).click();
    await page.waitForURL(/\/explore\/black-mountain/);
    await page.getByRole('heading',{name:'The founding residences'}).waitFor();

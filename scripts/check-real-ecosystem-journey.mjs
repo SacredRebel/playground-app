@@ -100,7 +100,7 @@ export async function runWorldLeg(page,{body,missionId,missionVersion=1,device})
  const target=new URL(await missionLink.getAttribute('href'),HOST);assert.equal(target.origin,HOST);assert.equal(target.pathname,'/missions/'+missionId);assert.equal(Number(target.searchParams.get('version')||1),missionVersion);
  // Open the actual mission route from the actual host phone; no mock mission response.
  const popupPromise=page.waitForEvent('popup');await missionLink.click();const popup=await popupPromise;
- try{await popup.waitForURL(u=>u.origin===HOST&&u.pathname===target.pathname);await popup.getByRole('heading',{name:'Evidence (private)',exact:true}).waitFor({timeout:30000})}finally{await popup.close()}
+ try{await popup.waitForURL(u=>u.origin===HOST&&u.pathname===target.pathname);await popup.getByRole('heading',{name:'Proof needed (private)',exact:true}).waitFor({timeout:30000})}finally{await popup.close()}
  }else{await phone.getByText('Sign in to see the missions you accepted.',{exact:true}).waitFor();}
  await page.screenshot({path:'artifacts/journey/'+device+'-world-phone-paused.png'});
  await phone.getByRole('button',{name:'Close the phone'}).click();

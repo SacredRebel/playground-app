@@ -16,9 +16,9 @@ try{
    for(const c of contexts)await c.route('**/*',r=>['127.0.0.1','localhost'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
    const [page,other,review]=await Promise.all(contexts.map(c=>c.newPage()));
    await signIn(page,a);await page.goto(app+'/community-applications');await page.getByRole('heading',{name:'Private application',exact:true}).waitFor();
-   const submit=page.getByRole('button',{name:'Submit for review'});assert.ok(await submit.isDisabled());
-   await page.getByLabel('Working project name').fill(name);await page.getByLabel('Broad region').selectOption('north-america');await page.getByLabel('Participation type').selectOption('community-founder');await page.getByLabel('Regenerative vision').fill('Synthetic browser proposal, no personal data or actual land claim.');
-   await page.getByRole('checkbox',{name:/I consent to private application review/}).check();await submit.click();
+   const submit=page.getByRole('button',{name:'Submit for review'});
+   await page.getByRole('button',{name:'Next'}).waitFor();await page.getByLabel('Working project name').fill(name);await page.getByLabel('Broad region').selectOption('north-america');await page.getByLabel('Participation type').selectOption('community-founder');await page.getByRole('button',{name:'Next'}).click();await page.getByLabel('Regenerative vision').fill('Synthetic browser proposal, no personal data or actual land claim.');
+   await page.getByRole('button',{name:'Next'}).click();assert.ok(await submit.isDisabled(),'Submit waits for consent');await page.getByRole('checkbox',{name:/I consent to private application review/}).check();await submit.click();
    await page.getByText('Application received for private review.').waitFor();const own=page.getByRole('article').filter({hasText:name});await own.getByText(/pending/).waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth)<=viewport.width+1);
    await signIn(other,b);await other.goto(app+'/community-applications');await other.getByText('No applications yet.').waitFor();assert.equal(await other.getByText(name,{exact:true}).count(),0);
    await signIn(review,admin);await review.goto(app+'/community-applications');await review.getByRole('heading',{name:'Private review queue'}).waitFor();const item=review.getByRole('article').filter({hasText:name});await item.getByRole('button',{name:'Accept for diligence'}).click();await item.getByText(/accepted for review/).waitFor();
