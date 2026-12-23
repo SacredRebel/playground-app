@@ -8,6 +8,7 @@ import {Input} from '../components/ui/input';
 import {CONTROL} from '../components/kit/Field';
 import {Glyph} from '../components/theme/Glyph';
 import Globe3D from '../components/Globe3D';
+import {SceneSafe} from '../components/kit/SceneSafe';
 import {WorldCards} from '../components/community/WorldCards';
 import {WorldsDirectory} from './Worlds';
 import {PortalJourney} from './CommunityPortal';
@@ -75,7 +76,7 @@ export default function Explore() {
         {view === 'portal' && <PortalJourney />}
         {view === 'list' && <ListView nodes={shown} kind={kind} status={status} opened={opened} clear={clear} />}
         {view === 'map' && <MapView nodes={shown} opened={opened} />}
-        {view === 'globe' && <><div className="relative h-[min(64vh,600px)] min-h-72 overflow-hidden rounded-3xl border"><Globe3D nodes={shown} onSelect={setId} /></div><Detail {...opened}/></>}
+        {view === 'globe' && <><div className="relative h-[min(64vh,600px)] min-h-72 overflow-hidden rounded-3xl border"><SceneSafe what="The globe" fallback={<Button variant="outline" onClick={() => set('view', 'list')}>Show the communities as cards</Button>}><Globe3D nodes={shown} onSelect={setId} /></SceneSafe></div><Detail {...opened}/></>}
       </div>
     </Page>
   );

@@ -2,8 +2,8 @@
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
-import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation, useNavigationType } from "react-router-dom";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { AppFrame } from "./components/frame/AppFrame";
 import { PanelFrame } from "./components/frame/PanelFrame";
 import { isPanel } from "./lib/playground/panel";
@@ -93,12 +93,23 @@ const App = () => {
 
 // Every page shares the night/gold shell (its colours follow the person's theme); the class sits on <html> so portals follow.
 function NightShell() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  const navType = useNavigationType();
+  // Where each visited page was scrolled to, so Back (and Forward) return to the same place.
+  const scrolled = useRef(new Map<string, number>());
+  useEffect(() => { const el = document.getElementById('pg-scroll'); if (!el) return; const save = () => scrolled.current.set(key, el.scrollTop); el.addEventListener('scroll', save, { passive: true }); return () => el.removeEventListener('scroll', save); }, [key, pathname]);
   useEffect(() => { document.documentElement.classList.add('night'); }, []);
   // The globe and the walkable scenes are always dark (Paul's look); every other page follows the light switch.
   useLayoutEffect(() => { document.documentElement.toggleAttribute('data-pg-scene', pathname === '/' || SCENES.some(([p]) => pathname.startsWith(p))); syncBrowserBar(); }, [pathname]);
   // A new page starts at its top; a #section link scrolls to that section.
-  useEffect(() => { const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else document.getElementById('pg-scroll')?.scrollTo(0, 0); }, [pathname, hash]);
+  // Back and Forward return to where that page was scrolled to (the page may still be loading, so it tries for a moment).
+  useEffect(() => {
+    const box = document.getElementById('pg-scroll'), y = navType === 'POP' ? scrolled.current.get(key) : undefined;
+    if (box && y) { const until = performance.now() + 1500; const go = () => { box.scrollTop = y; if (Math.abs(box.scrollTop - y) > 2 && performance.now() < until) requestAnimationFrame(go); }; go(); return; }
+    const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else box?.scrollTo(0, 0);
+  // Only a new page or section moves the scroll; a changed filter in the address (same page) does not.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, hash]);
   return null;
 }
 
