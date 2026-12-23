@@ -28,10 +28,10 @@ Checked 23 December 2026 by the architect. This is the integration ledger. Updat
 
 | Repository | Version | Live |
 |---|---|---|
-| lemuria-worlds | `e0ca8eb` | yes |
-| black-mountain-spatial | `7f1478f` | yes |
+| lemuria-worlds | `5c1a3e4` | yes |
+| black-mountain-spatial | `dcadb6e` | yes |
 | playground-app | app `c4baa89`, documents newer | yes |
-| lemuria-life | `066a232` | yes |
+| lemuria-life | `4761fe1` | yes |
 
 To go back: publish the version before. Nothing was force-pushed, and nothing of Mark's was deleted.
 
@@ -42,8 +42,7 @@ To go back: publish the version before. Nothing was force-pushed, and nothing of
 | Worlds `worlds/L70-sacred-residences`, Spatial `l70/sacred-residences` | Mark's side: ten of eleven sacred residences, nine ready for the map | Claude Duet, [X2](X-marks-new-work.md) |
 | Worlds `worlds/L70-02-render-engine` | Mark's side: new light and materials. Looks much better, slower on Paul's PC | Claude Duet, [X1](X-marks-new-work.md) |
 | `l71-01/resonance-walkable-v02` | Temple of Resonance, simple first version, not placed | Claude Duet, [X4](X-marks-new-work.md) |
-| Spatial `duet/M2-places` to `duet/M6-whole-visit`; Life `duet/L5-investment-presale`, `duet/L6-finish` | Claude Duet's second round | needs a check |
-| Worlds `duet/W3-field-journal`, `duet/W5-every-button`; Life `duet/L3-story`, `duet/L4-join-contact`, `duet/L-vision-title` | Claude Duet's second round | needs a check |
+| Spatial `duet/M6-whole-visit` | Two small changes after the second check: lighter portals | Claude Duet, see [REVIEW-2](REVIEW-2.md) |
 | `worlds/W2-one-control` | one set of controls in all worlds | not finished |
 
 ## Not merged, on purpose
