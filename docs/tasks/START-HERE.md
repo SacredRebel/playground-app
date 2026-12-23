@@ -24,6 +24,8 @@ Keep one table per repository in `docs/tasks/done/pages.md`: every page of today
 
 **Review of the first round, and what comes next:** [REVIEW-1.md](REVIEW-1.md). Read it before your next task.
 
+**Do this first:** [X-marks-new-work.md](X-marks-new-work.md), Mark's new light, nine residences, the Signature Estate and the Temple of Resonance. It comes before every other new task.
+
 ## The lanes
 
 | Lane | Repository | File | Live |

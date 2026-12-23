@@ -39,7 +39,10 @@ To go back: publish the version before. Nothing was force-pushed, and nothing of
 
 | Branch | What | State |
 |---|---|---|
-| Worlds `worlds/L70-sacred-residences`, Spatial `l70/sacred-residences` | Mark's side: ten of eleven sacred residences, nine ready for the map | next to take in, needs five registry changes from us |
+| Worlds `worlds/L70-sacred-residences`, Spatial `l70/sacred-residences` | Mark's side: ten of eleven sacred residences, nine ready for the map | Claude Duet, [X2](X-marks-new-work.md) |
+| Worlds `worlds/L70-02-render-engine` | Mark's side: new light and materials. Looks much better, slower on Paul's PC | Claude Duet, [X1](X-marks-new-work.md) |
+| `l71-01/resonance-walkable-v02` | Temple of Resonance, simple first version, not placed | Claude Duet, [X4](X-marks-new-work.md) |
+| Spatial `duet/M2-places` to `duet/M6-whole-visit`; Life `duet/L5-investment-presale`, `duet/L6-finish` | Claude Duet's second round | needs a check |
 | Worlds `duet/W3-field-journal`, `duet/W5-every-button`; Life `duet/L3-story`, `duet/L4-join-contact`, `duet/L-vision-title` | Claude Duet's second round | needs a check |
 | `worlds/W2-one-control` | one set of controls in all worlds | not finished |
 
@@ -53,14 +56,14 @@ To go back: publish the version before. Nothing was force-pushed, and nothing of
 | `codex/l63-08-production` | Blender tools and checks, nothing to see on the sites. Not reviewed yet. |
 | `worlds/L66-resort` | One line for GitHub's checks |
 | Temple of the White Buffalo, Indigenous Wisdom Center | Held until there is written cultural permission |
-| Signature Estate 1.2.0 (L69-B) | Announced in issue 33, but no branch with that name was online when checked |
+| Signature Estate 1.2.0 (L69-B) | Now online in the private repository. The private branch is never merged. Claude Duet, [X3](X-marks-new-work.md) |
 
 ## From Mark's L70-X research, checked
 
 - Agreed: keep the current engine, repair the checks first, finish one journey.
 - The step that changes Detail can still read the old scene, also after our repair in `7b0c467`. His patch 1 may fix it. His patches are not on GitHub yet.
 - The patch for compressed models is not needed: the sites already send them compressed.
-- `assets/parity.v1.json` in Worlds is out of date since the twelve new buildings. It makes `checks (journeys)` red. The architect updates it.
+- `assets/parity.v1.json` in Worlds is out of date since the twelve new buildings. It makes `checks (journeys)` red. Claude Duet repairs it in [X2](X-marks-new-work.md).
 
 ## Known problems
 
