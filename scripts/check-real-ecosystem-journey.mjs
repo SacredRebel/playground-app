@@ -25,7 +25,7 @@ import assert from 'node:assert/strict';
 import {readFile,realpath,stat,writeFile,unlink,mkdir} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const HOST='https://playground.example', WORLD='https://lemuria-worlds.vercel.app';
+const HOST='https://playground.example', WORLD='https://worlds.lemuria.life';
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.gltf':'model/gltf+json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.woff':'font/woff','.bin':'application/octet-stream','.wasm':'application/wasm','.mp3':'audio/mpeg','.ogg':'audio/ogg','.ktx2':'image/ktx2'};
 const stockRoot='https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/fc1398c2f8ba600c3676a5277684ed4f3e2731d7/assets/avatars/';
 export async function installBuiltOrigins(context){

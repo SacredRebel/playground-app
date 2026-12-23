@@ -7,6 +7,7 @@ export function isPanel(pathname: string, search: string) {
 
 // The only sites told that a character was saved. Never '*'.
 export const PANEL_PARENTS = [
+  'https://worlds.lemuria.life',
   'https://lemuria-worlds.vercel.app',
   'http://localhost:5173', 'http://127.0.0.1:5173',
   'http://localhost:4173', 'http://127.0.0.1:4173',

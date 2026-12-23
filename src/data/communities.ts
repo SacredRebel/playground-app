@@ -4,7 +4,7 @@ import ecovillage from './ecovillage-map.json';
 // Static community registry (UI side), merged over the database nodes until the backend seeds them.
 // Coordinates: the property centres in SacredRebel/EcoVillage-map (properties/*.js), public addresses.
 // Status stays inside the database enum; `stage` is the honest label shown on the card.
-export const LEMURIA_WORLDS_URL = 'https://lemuria-worlds.vercel.app';
+export const LEMURIA_WORLDS_URL = 'https://worlds.lemuria.life';
 export const LEMURIA_SITE_URL = 'https://lemuria.life';
 // The walkable Black Mountain twin, built from SacredRebel/black-mountain-spatial (real ground, concept buildings).
 export const BLACK_MOUNTAIN_MAP_URL = 'https://black-mountain-spatial.vercel.app/twin/';

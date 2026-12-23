@@ -20,7 +20,7 @@ moduleFile('types.mjs',strip(source(pg,'src/character/types.ts')));
 const producer=await import(moduleFile('card.mjs',strip(source(pg,'src/character/card.ts')).replace("'./character-store'","'./character-store.mjs'").replace("'./types'","'./types.mjs'")));
 const consumer=await import(moduleFile('character-entry.mjs',strip(source(world,'app/src/plugs/character-entry.ts'))));
 // Only the registry constant is injected; the acknowledgment functions are unchanged.
-const registry=process.env.PG_WORLDS_URL??'https://lemuria-worlds.vercel.app';
+const registry=process.env.PG_WORLDS_URL??'https://worlds.lemuria.life';
 const protocol=await import(moduleFile('worlds.mjs',strip(source(pg,'src/lib/playground/worlds.ts')).replace("import {LEMURIA_WORLDS_URL} from '../../data/communities';",'const LEMURIA_WORLDS_URL='+JSON.stringify(registry)+';')));
 const {characterCard,encodeCard,withCard}=producer,{characterEntryLook}=consumer;
 const look={skin:'#B57A55',hair:'#33251d',outfit:'#176b5b',style:{eyeColor:'#224466'}};

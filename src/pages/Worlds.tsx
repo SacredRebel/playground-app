@@ -37,7 +37,7 @@ export function WorldsDirectory() {
       image: "🌺",
       ctaText: "Enter Worlds",
       action: "external",
-      url: "https://lemuria-worlds.vercel.app/"
+      url: "https://worlds.lemuria.life/"
     },
     {
       id: 3,
