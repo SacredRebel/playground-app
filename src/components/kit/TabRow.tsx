@@ -47,7 +47,7 @@ export function TabRow({label, tabs, active, className = 'flex', max, compact}: 
           More<ChevronDown aria-hidden className={'h-4 w-4 transition-transform duration-150 motion-reduce:transition-none ' + (more ? 'rotate-180' : '')}/>
         </button>}
       </nav>
-      {rest.length > 0 && <nav id={id} hidden={!more} aria-label={'More ' + label + ' tabs'} className="pg-in-place flex shrink-0 flex-wrap gap-1 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-3 py-1">
+      {rest.length > 0 && <nav id={id} hidden={!more} aria-label={'More ' + label + ' tabs'} className={'pg-in-place shrink-0 flex-wrap gap-1 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-3 py-1 ' + (more ? 'flex' : 'hidden')}>
         {rest.map(t => <Link key={t.to} to={t.to} className={pill + 'gap-1.5 ' + off}><Glyph e={t.emoji} className="h-[1.1em] w-[1.1em] shrink-0"/>{t.label}</Link>)}
       </nav>}
     </>
