@@ -22,14 +22,14 @@ export const PLACES:Place[]=[
   tab('/community-applications','Propose a community','📝','Put a community on the globe')],
   more:[page('/worlds','Worlds','🪐','Explore, showing worlds to walk into'),page('/communities','Communities','🏡','Explore, showing every community card')]},
  {id:'me',label:'You',emoji:'👤',to:'/dashboard',detail:'Your character, profile and progress',tabs:[
-  tab('/dashboard','Today','☀️','Your next step and your missions',['/dashboard','/home']),
+  tab('/dashboard','Overview','☀️','Your next step and your missions'),
+  tab('/home','My room','🏠','At home: your own space and your phone'),
   tab('/avatar','Character','🧍','Create your avatar, choose your path, refine your look'),
   tab('/higher-self/practice','Higher Self','✨','Your Higher Self, goals and practice',['/higher-self/practice','/higher-self']),
   tab('/progress','Earned','🏅','Verified contributions, XP, skills and badges'),
   tab('/account','Profile','🪪','Name, picture, sign-in and privacy'),
   tab('/connect','Connect','🔗','Contacts and private messages, when enabled'),
-  tab('/settings','Settings','⚙️','Look, globe and data')],
-  more:[page('/home','At home','🏠','Your own space and your phone')]},
+  tab('/settings','Settings','⚙️','Look, globe and data')]},
  {id:'wallet',label:'Wallet',emoji:'👛',to:'/my-assets',detail:'Your ID, test balance and assets',tabs:[
   tab('/wallet','Wallet','👛','Test network only',undefined,true),
   tab('/my-assets','Assets','💎','What you hold'),
@@ -63,7 +63,7 @@ export const placeHome=(p:Place,finance:boolean)=>p.id==='wallet'&&finance?'/wal
 export const PAGE_NAMES:Record<string,string>={
  '/explore':'Explore','/worlds':'Worlds','/communities':'Communities','/portal':'Join a community','/land-atlas':'Land atlas',
  '/community-applications':'Propose a community','/missions/:id':'Mission','/challenges/:id':'Season','/team/:id':'Team',
- '/higher-self/practice':'Goals and practice','/home':'At home','/connect':'Messages','/wallet':'Wallet','/invest':'Practice trading',
+ '/higher-self/practice':'Goals and practice','/home':'My room','/connect':'Messages','/wallet':'Wallet','/invest':'Practice trading',
  '/asset-studio':'Asset briefs','/guide':'Personal guide','/pathways':'Learning pathways','/explore/black-mountain':'Black Mountain residences','/zomes':'Zomes','/help':'Help','/privacy':'Privacy','/style':'Style',
 };
 export const isStaff=(role:string|null)=>role==='steward'||role==='admin';
@@ -89,11 +89,11 @@ export const placesFor=(role:string|null)=>PLACES.filter(p=>!p.staff||isStaff(ro
 
 // Mark's five intentions. In the phone's menu each one stands under the name of the place it leads to.
 export const drawerIntentions:{path:string;label:string}[]=[{path:'/home',label:'Home'},{path:'/explore',label:'Explore'},{path:'/missions',label:'Contribute'},{path:'/create',label:'Create'},{path:'/progress',label:'Evolve'}];
-export type MenuGroup={id:PlaceId;label:string|null;items:MenuItem[]};
+export type MenuGroup={id:PlaceId;label:string;emoji:string;items:MenuItem[]};
 // Every page a place holds, by name: its tabs, then its other addresses. The phone's menu and the dashboard's "All of Playground"
 // show it, so every page that ever had a menu entry is one tap away (docs/plans/P1-SHELL.md).
 export function menu(role:string|null,finance:boolean):MenuGroup[]{
- return placesFor(role).filter(p=>finance||p.id!=='wallet').map(p=>({id:p.id,label:p.label,
+ return placesFor(role).filter(p=>finance||p.id!=='wallet').map(p=>({id:p.id,label:p.label,emoji:p.emoji,
   items:[...tabsOf(p,finance).map(t=>page(t.to,t.label,t.emoji,t.detail)),...(p.more??[])]}));
 }
 const ALL=PLACES.flatMap(p=>[...p.tabs.map(t=>page(t.to,t.label,t.emoji,t.detail)),...(p.more??[])]);
@@ -139,7 +139,7 @@ const NEXT:Record<string,Step>={
  '/asset-studio':{to:'/world-builder',label:'Back to your world',emoji:'🏗️'},
  '/projects':{to:'/world-builder',label:'Build a world',emoji:'🏗️'},
  '/zomes':{to:'/projects',label:'Open your projects',emoji:'📋'},
- '/help':{to:'/dashboard',label:'Back to your dashboard',emoji:'☀️'},
+ '/help':{to:'/dashboard',label:'Back to your overview',emoji:'☀️'},
  '/privacy':{to:'/help',label:'Help and safety',emoji:'💛'},
 };
 // The route pattern a path belongs to (null for an unknown page).

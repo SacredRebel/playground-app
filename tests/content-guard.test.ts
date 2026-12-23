@@ -43,7 +43,7 @@ const KEEP:Record<string,string[]>={
  'src/components/kit/Page.tsx':['{eyebrow}'],
  'src/components/frame/AppFrame.tsx':['<PageFooter/>','aria-label="Back"'],
  'src/components/UniversalHeader.tsx':['Breadcrumb','aria-label="Back"'],
- 'src/lib/playground/navigation.ts':["'Higher Self','✨'",'Help and safety',"'/home','At home'","'/zomes','Zomes'","'/worlds','Worlds'","'/asset-studio','Asset studio'","'/invest','Practice trading'"],
+ 'src/lib/playground/navigation.ts':["'Higher Self','✨'",'Help and safety',"'/home','My room'","'🏠','At home: your own space and your phone'","'/zomes','Zomes'","'/worlds','Worlds'","'/asset-studio','Asset studio'","'/invest','Practice trading'"],
 };
 
 describe('content guard: what was on a page stays on it',()=>{

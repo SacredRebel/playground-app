@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Node } from '../../hooks/useNodes';
 import { clusterByScreen, clusterSignature, type Cluster } from '../../lib/playground/globe/cluster';
+import { clampLabel } from '../../lib/playground/globe/labels';
 import { EARTH_RADIUS, hiddenByEarth, nodeVector } from './geo';
 import { ringTint, sacredRingTexture } from './sacredRing';
 import { CLOSE_ALT, closeLift } from './closeImagery';
@@ -66,6 +67,7 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
   useEffect(() => { if (material.current) depthPull(material.current, 0.02); }, []);
   // The relief arrived: lights and labels move up onto the ground (the hills would hide them otherwise).
   const raised = useRef(0);
+  const measured = useRef({ sig: '', half: new Map<string, number>() });
   const signature = useRef(''), clusters = useRef<Cluster[]>([]), near = useRef<string | null>(null);
   const hereTick = useRef(0), mid = useRef<[number, number] | null>(null);
   const flight = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t: number } | null>(null);
@@ -171,6 +173,7 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
     if (here !== near.current) { near.current = here; onNear?.(here); }
     const cs = [...clusterByScreen(screen, 130, 44), ...clusterByScreen(ring, 130, 44)], sig = clusterSignature(cs);
     clusters.current = cs;
+    const ringIds = new Set(ring.map(p => p.id));
     if (sig !== signature.current) { signature.current = sig; onClusters(cs); }
     // Zoomed in, a label that slides behind the search and filters (marked data-globe-cover) is hidden until it comes clear.
     if (alt < NEAR_ALT && band.current.frame++ % 30 === 0) {
@@ -181,7 +184,15 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
       const el = elements.current.get(c.lead);
       if (!el) continue;
       const up = above.has(c.lead);
-      el.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, ${up ? 'calc(-100% - 6px)' : '-50%'})`;
+      // A ring community keeps its whole name on screen: at the edge the label slides along it instead of being cut.
+      let x = c.x;
+      if (ringIds.has(c.lead)) {
+        if (sig !== measured.current.sig) measured.current = { sig, half: new Map() };
+        const half = measured.current.half.get(c.lead) ?? el.offsetWidth / 2;
+        if (half) measured.current.half.set(c.lead, half);
+        x = clampLabel(c.x, half, size.width);
+      }
+      el.style.transform = `translate(${x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, ${up ? 'calc(-100% - 6px)' : '-50%'})`;
       const hide = alt < NEAR_ALT && c.y - (up ? 34 : 16) < band.current.px ? 'hidden' : '';
       if (el.style.visibility !== hide) el.style.visibility = hide;
       const dim = close ? '1' : '';

@@ -103,14 +103,16 @@ export function AppFrame({children}:{children:ReactNode}){
     <div className="flex min-w-0 flex-1 flex-col">
      {!globe&&<header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-4 sm:h-14 sm:px-6 lg:px-8">
       <button type="button" onClick={back} aria-label="Back" title="Back" className={'-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-full '+hover+' '+ring}><ArrowLeft className="h-5 w-5" aria-hidden/></button>
-      <h1 className="min-w-0 max-w-[45%] shrink-0 truncate text-lg font-semibold sm:text-xl" style={heading}>{tab&&(title??name)===tab.label?place.label:title??name}</h1>
-      {place&&tabs.length>0&&<TabRow label={place.label} tabs={tabs} active={tab} className="-my-1 flex-1 py-1 pl-3 pr-8 [mask-image:linear-gradient(to_right,transparent,#000_0.75rem,#000_calc(100%-2.5rem),transparent)]"/>}
-      {(!place||!tabs.length)&&<div className="flex-1"/>}
+      <h1 className="min-w-0 max-w-full truncate text-lg sm:max-w-[45%] sm:shrink-0 font-semibold sm:text-xl" style={heading}>{tab&&(title??name)===tab.label?place.label:title??name}</h1>
+      {place&&tabs.length>0&&<TabRow label={place.label} tabs={tabs} active={tab} className="-my-1 hidden flex-1 py-1 pl-3 pr-8 sm:flex [mask-image:linear-gradient(to_right,transparent,#000_0.75rem,#000_calc(100%-2.5rem),transparent)]"/>}
+      <div className={'flex-1'+(place&&tabs.length?' sm:hidden':'')}/>
       <button type="button" onClick={()=>setMore(true)} aria-haspopup="dialog" aria-label="Menu: every page, help and settings" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full sm:hidden '+hover+' '+ring}><Menu className="h-5 w-5" aria-hidden/></button>
       <Link to="/account" aria-label="My account" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-background sm:hidden '+ring}>
        {profile?.avatar_url?<img referrerPolicy="no-referrer" src={profile.avatar_url} alt="" className="h-6 w-6 rounded-full"/>:<UserRound className="h-5 w-5" aria-hidden/>}
       </Link>
      </header>}
+     {/* On a phone the tabs have a row of their own; a tab cut by the fade shows there is more. */}
+     {!globe&&place&&tabs.length>0&&<TabRow label={place.label} tabs={tabs} active={tab} className="flex shrink-0 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] py-1 pl-3 pr-10 sm:hidden [mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)]"/>}
      <div id="pg-scroll" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{contain:'layout'}}>{children}<PageFooter/></div>
      <nav aria-label="Places" className={'grid shrink-0 auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] sm:hidden '+glass}>
       {[...PLACES.filter(p=>p.id!=='steward'&&shown(p)).map(p=>({...p,to:placeHome(p,FINANCE_PAGES),on:active(p)})),{...HELP,id:'help',to:HELP.path,on:pathname===HELP.path}].map(p=>{const on=p.on;return(

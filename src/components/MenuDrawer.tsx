@@ -20,10 +20,8 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
   const { role } = useIdentity();
   const { still } = useInterfaceTheme();
   const groups = menu(role, FINANCE_PAGES);
-  // One compact entry per intention (Mark's five), with every other destination retained below by place.
-  const primaryPaths = drawerIntentions.map(i => i.path);
-  const primary = drawerIntentions.flatMap(({ path, label }) => groups.flatMap(g => g.items).filter(item => item.path === path).map(item => ({ item, intention: label })));
-  const secondary = groups.map(g => ({ ...g, items: g.items.filter(item => !primaryPaths.includes(item.path)) })).filter(g => g.items.length > 0);
+  // Mark's five intentions name what a page is for: the word stands before that page's line.
+  const intention = new Map(drawerIntentions.map(i => [i.path, i.label]));
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -61,24 +59,9 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
                 </button>
               </div>
               <div className="space-y-4">
-                <nav aria-label="Primary destinations">
-                  <ul className="space-y-0.5">
-                    {primary.map(({ item, intention }) => (
-                      <li key={item.path}>
-                        <Link to={item.path} onClick={onClose} aria-current={pathname === item.path ? 'page' : undefined} className={itemClass + (pathname === item.path ? activeClass : '')}>
-                          <span className="text-xl" aria-hidden><Glyph e={item.emoji}/></span>
-                          <span className="min-w-0">
-                            <span className="block font-medium">{intention ?? item.label}</span>
-                            <span className="block text-xs text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)]">{item.detail}</span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
-                {secondary.map((g, i) => (
-                  <nav key={i} aria-label={g.label ? `${g.label} — more tools` : 'More tools'} className={i ? 'pt-2' : ''}>
-                    {g.label && <p className="px-4 pb-1 text-sm text-[var(--pg-accent)]">{g.label}</p>}
+                {groups.map(g => (
+                  <nav key={g.id} aria-label={g.label + ' pages'}>
+                    <h3 className="flex items-center gap-2 px-4 pb-1 pt-2 text-lg font-semibold text-[var(--pg-accent)]"><span aria-hidden><Glyph e={g.emoji}/></span>{g.label}</h3>
                     <ul className="space-y-0.5">
                       {g.items.map(item => (
                         <li key={item.path}>
@@ -86,7 +69,7 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({ isOpen, onClose }) => {
                             <span className="text-xl" aria-hidden><Glyph e={item.emoji}/></span>
                             <span className="min-w-0">
                               <span className="block font-medium">{item.label}</span>
-                              <span className="block text-xs text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)]">{item.detail}</span>
+                              <span className="block text-xs text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)]">{intention.has(item.path) ? intention.get(item.path) + ' · ' : ''}{item.detail}</span>
                             </span>
                           </Link>
                         </li>

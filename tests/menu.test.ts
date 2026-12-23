@@ -25,8 +25,8 @@ describe('the frame: places, tabs and every address',()=>{
  });
  it('puts each page under the place the plan says',()=>{
   const at=(p:string)=>{const o=placeOf(p);return [o.place?.id,o.tab?.label]};
-  expect(at('/dashboard')).toEqual(['me','Today']);expect(at('/higher-self/practice')).toEqual(['me','Higher Self']);expect(at('/higher-self')).toEqual(['me','Higher Self']);
-  expect(at('/avatar')).toEqual(['me','Character']);expect(at('/home')).toEqual(['me','Today']);
+  expect(at('/dashboard')).toEqual(['me','Overview']);expect(at('/higher-self/practice')).toEqual(['me','Higher Self']);expect(at('/higher-self')).toEqual(['me','Higher Self']);
+  expect(at('/avatar')).toEqual(['me','Character']);expect(at('/home')).toEqual(['me','My room']);
   expect(at('/account')).toEqual(['me','Profile']);expect(at('/progress')).toEqual(['me','Earned']);expect(at('/wallet')).toEqual(['wallet','Wallet']);expect(at('/my-assets')).toEqual(['wallet','Assets']);expect(at('/invest')).toEqual(['wallet','Practice trading']);
   expect(at('/settings')).toEqual(['me','Settings']);expect(at('/missions/abc')).toEqual(['missions','Library']);
   expect(at('/my-missions')).toEqual(['missions','Mine']);expect(at('/guide')).toEqual(['missions','Guide']);expect(at('/pathways')).toEqual(['missions','Pathways']);expect(at('/team/t1')).toEqual(['missions','Teams & seasons']);
