@@ -13,7 +13,7 @@ Checked 23 December 2026 by the architect. This is the integration ledger. Updat
 | 3 | Coordinate through issue 33 | Mark's side posts there. Our status is not posted yet. | Paul says when |
 | 4 | One owner per file | Written in START-HERE.md | |
 | 5 | Accounts, login, saves | The sign-in page opens and offers an email link and Google. Signing in with a real account was **not tested**. | Paul adds the Worlds address in Supabase, then signs in once |
-| 6 | The "undefined x" crash | **Solved.** The test failed, not the game. It read the player's position while the scene was restarting. The test is repaired on `worlds/green-checks`. | Publish |
+| 6 | The "undefined x" crash | **Most likely found.** The game did not crash in our runs on the live site. After a Detail change the scene restarts, and the position is missing for a moment. The test could read it in that moment. The test now waits (`worlds/green-checks`). The full test has not passed again yet, and one older report came from another test. | Publish, then watch GitHub's checks |
 | 7 | One world registry | Partly. Worlds has one building register, and the map takes its buildings from the Worlds models. Life and Playground still keep their own lists. | Task M5 |
 | 8 | Original buildings and interiors | 107 buildings stand on the live map and link to their rooms. | 42 sites need a model, 26 models need a place |
 | 9 | One asset format | GLB, with a near and a far version and a register. A shared, versioned world state does not exist yet. | After the journey works |
