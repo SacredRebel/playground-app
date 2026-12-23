@@ -29,12 +29,12 @@ export default function Create() {
       {/* The one thing here: the four studio tools that work today. Everything still planned is folded below. */}
       <section aria-labelledby="also-studio" className="space-y-3">
       <h2 id="also-studio" className="text-lg font-semibold">Also in Studio</h2>
-      <p className="text-sm text-muted-foreground">These also have their own tabs in the Studio row above.</p>
-      <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <p className="max-w-3xl text-sm text-muted-foreground">These also have their own tabs in the Studio row above.</p>
+      <ul className="grid gap-x-6 rounded-3xl border bg-card px-4 py-2 md:grid-cols-2">
         {makers.map(m => (
-          <li key={m.to}><Link to={m.to} className="flex min-h-11 h-full flex-col gap-2 rounded-3xl border bg-card p-4 sm:gap-3 sm:p-6 transition hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-            <span className="text-3xl sm:text-4xl" aria-hidden><Glyph e={m.emoji}/></span>
-            <span><span className="block font-semibold">{m.name}</span><span className="block text-sm text-muted-foreground">{m.desc}</span></span>
+          <li key={m.to}><Link to={m.to} className="flex min-h-11 items-center gap-3 rounded-2xl px-2 py-1 transition hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span className="text-xl text-[var(--pg-accent)]" aria-hidden><Glyph e={m.emoji}/></span>
+            <span className="min-w-0"><span className="block font-medium">{m.name}</span><span className="block text-xs text-muted-foreground">{m.desc}</span></span>
           </Link></li>
         ))}
       </ul>

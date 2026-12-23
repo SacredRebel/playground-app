@@ -65,7 +65,7 @@ export default function NodeDetail({id,onClose,inline}:{id:string;onClose:()=>vo
     <p className="text-xs text-muted-foreground">These open in a new tab with your character.{worldFor(node.id)&&node.mapUrl?' Inside Enter, the map is the Map button in the Playground bar.':''}</p></div>}
    {id==='lemuria'&&<section className="space-y-2"><h3 className="font-semibold">Lemuria's seven worlds</h3><WorldCards compact/></section>}
    {registry||node.online?<Button asChild variant="outline" className="w-full"><Link onClick={onClose} to="/missions"><Target className="h-4 w-4" aria-hidden/>Missions</Link></Button>
-    :<Button asChild className="w-full"><Link onClick={onClose} to={'/missions?region='+encodeURIComponent(node.region)}>Discover regional missions</Link></Button>}
+    :<Button asChild variant={worldFor(node.id)?'outline':'default'} className="w-full"><Link onClick={onClose} to={'/missions?region='+encodeURIComponent(node.region)}>Discover regional missions</Link></Button>}
    {registry&&<p className="text-xs text-muted-foreground">The missions page does not filter by community yet; it shows the whole draft library.</p>}
    </MembersGate>
    {!node.officialUrl&&node.url?.startsWith('/')&&<Button variant="outline" className="w-full" onClick={()=>{onClose();navigate(node.url!)}}>Enter portal</Button>}

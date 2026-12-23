@@ -1,9 +1,10 @@
-import {BookOpen, Bot, Boxes, Building2, CalendarDays, ClipboardList, Compass, Contact, DoorOpen, FilePen, Flag, Gem, Globe, Hammer, Handshake, HeartHandshake, Home, IdCard, Info, Landmark, Leaf, Link2, ListChecks, Map as MapIcon, MapPin, Moon, Mountain, Orbit, Palette, PenLine, PersonStanding, Plus, Puzzle, Rainbow, Search, Settings, Shield, Smartphone, Sparkles, Sprout, Square, Sun, Sunrise, Tag, TrendingUp, Trophy, Type, Award, CircleDot, Hourglass, Lightbulb, LifeBuoy, MessageCircle, User, Wallet, BadgeCheck, Bird, Clapperboard, Crown, Droplets, Flame, Network, Nut, Trees, Worm, Zap, Backpack, Bell, Footprints, LockKeyhole, Mic, Plug, Trash2, type LucideIcon} from 'lucide-react';
+import {BookOpen, Bot, Boxes, Building2, CalendarDays, ClipboardList, Compass, Contact, DoorOpen, FilePen, Flag, Gem, Globe, Hammer, Handshake, HeartHandshake, Home, IdCard, Info, Landmark, Leaf, Link2, ListChecks, Map as MapIcon, MapPin, Moon, Mountain, Orbit, Palette, PenLine, PersonStanding, Plus, Puzzle, Rainbow, Search, Settings, Shield, Smartphone, Sparkles, Sprout, Square, Sun, Sunrise, Tag, TrendingUp, Trophy, Type, Award, CircleDot, Hourglass, Lightbulb, LifeBuoy, MessageCircle, User, Wallet, BadgeCheck, Bird, Clapperboard, Crown, Droplets, Flame, Network, Nut, Trees, Worm, Zap, Backpack, Bell, Footprints, LockKeyhole, Mic, Plug, Trash2, KeyRound, Coins, Gift, History, Calculator, Scale, BellOff, type LucideIcon} from 'lucide-react';
 import {useInterfaceTheme} from './InterfaceTheme';
 
 // The names pages use for their icons are Paul's original emoji; each is drawn as its line twin, in the colour of the words
 // around it. A person who chose Emoji in Settings still sees the emoji.
 const LINE: Record<string, LucideIcon> = {
+  '🔑': KeyRound, '🪙': Coins, '🎁': Gift, '🕰️': History, '🧮': Calculator, '⚖️': Scale, '🔕': BellOff,
   '👤': User, '🔗': Link2, '🌱': Sprout, '📋': ListChecks, '🌍': Globe, '🌎': Compass, '✨': Sparkles, '🏗️': Building2, '🏡': Home, '🏠': Home, '🛠️': Hammer,
   '⚙️': Settings, '☀️': Sun, '🌙': Moon, '👛': Wallet, '🛡️': Shield, '🧩': Puzzle, '🌅': Sunrise, '🎨': Palette, '🏆': Trophy, '💛': LifeBuoy, '🧭': Compass,
   '⛰️': Mountain, '🗺️': MapIcon, '📝': FilePen, '🪐': Orbit, '🧍': PersonStanding, '🏅': Award, '🪪': IdCard, '💎': Gem, '📈': TrendingUp, '🌿': Leaf, '✍️': PenLine,

@@ -3,6 +3,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts';
 import {Page, EmptyState} from '../components/kit/Page';
+import {Glyph} from '../components/theme/Glyph';
 import {EarlierIdeas} from '../components/kit/EarlierIdeas';
 import {Section, Row} from '../components/wallet/Section';
 import {assets, loadAlerts, saveAlerts, series, lastPrice, triggered, type Alert} from '../components/wallet/simulator';
@@ -35,10 +36,10 @@ export default function Invest() {
   return (
     <Page emoji="📈" eyebrow="Trading simulator · under your wallet · practice only" title="Practice trading" purpose="Made-up prices and a made-up portfolio. No market, exchange, orders or real funds.">
       <p role="note" className="rounded-3xl border border-dashed border-primary/70 p-4">Demo Data · deterministic practice numbers. Nothing here is a real price, holding or trade, and trading stays disabled.</p>
-      {hits.length > 0 && <p role="alert" className="rounded-3xl border bg-card p-4">🔔 Simulated alert: {hits.map(a => `${a.symbol} is ${a.direction} ${money(a.price)}`).join(' · ')}</p>}
+      {hits.length > 0 && <p role="alert" className="rounded-3xl border bg-card p-4"><Glyph e="🔔"/> Simulated alert: {hits.map(a => `${a.symbol} is ${a.direction} ${money(a.price)}`).join(' · ')}</p>}
       <Section emoji="🧮" title="Test budget check" hint="Simulated funded budget: 1,000 base units · reserved: 200 · settled: 300">
-          <label className="block text-sm">Requested base units<Input value={amount} onChange={e => setAmount(e.target.value)}/></label>
-          <Button onClick={() => { try { setNote(canReserve('1000', '200', '300', amount) ? 'Simulation: fits available budget. No funds reserved.' : 'Simulation: exceeds available budget or is zero.'); } catch { setNote('Enter a nonnegative integer amount.'); } }}>Check simulated budget</Button>
+          <label className="block max-w-sm text-sm">Requested base units<Input className="mt-1 min-h-11" inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value)}/></label>
+          <Button className="min-h-11" onClick={() => { try { setNote(canReserve('1000', '200', '300', amount) ? 'Simulation: fits available budget. No funds reserved.' : 'Simulation: exceeds available budget or is zero.'); } catch { setNote('Enter a nonnegative integer amount.'); } }}>Check simulated budget</Button>
           <p role="status">{note}</p>
         </Section>
       <EarlierIdeas>

@@ -1,5 +1,14 @@
 # Handoff: notes to the Platform lane (newest first)
 
+## 2026-12-23 — P2 part 2: Wallet, Studio, Globe pages (Paul's Claude, branch `playground/P2-pages`, not merged)
+
+- **What:** one main action per page; homes and briefs open under their own card. Choosing a character has its own space, with pictures of the real characters. `/my-assets` opens the Items section of the Wallet. Content list: end of `docs/plans/P1-SHELL.md`.
+- **Wallet:** layout only. No change to wallet, sign-in, token or sale logic.
+- **Colour test:** it was slow, not wrong. `ensureContrast` now works out each surface's luminance once; the test takes about half a second.
+- **For you, when linen is switched on:** `stock_body` only allows 'aarav' and 'ananya', so an account cannot save a linen body yet.
+- **Not touched:** `supabase/`, membership, game saves, character models. Signed-in states were read in the code, not seen.
+- **Next:** the living globe.
+
 ## 2026-12-22 — P2: You and Missions (Paul's Claude, branch `playground/P2-pages`, not merged)
 
 - **What:** one main action per page, long explanations folded, and each thing shown once. A mission opens under its card in the library, and evidence is sent under its own mission. Content list: end of `docs/plans/P1-SHELL.md`.

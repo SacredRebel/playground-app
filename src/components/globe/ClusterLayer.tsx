@@ -184,9 +184,9 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
       const el = elements.current.get(c.lead);
       if (!el) continue;
       const up = above.has(c.lead);
-      // A ring community keeps its whole name on screen: at the edge the label slides along it instead of being cut.
+      // A name stays whole on screen: at the edge it slides along it instead of being cut. Zoomed in, a place's name stays on its place.
       let x = c.x;
-      if (ringIds.has(c.lead)) {
+      if (alt >= NEAR_ALT || ringIds.has(c.lead)) {
         if (sig !== measured.current.sig) measured.current = { sig, half: new Map() };
         const half = measured.current.half.get(c.lead) ?? el.offsetWidth / 2;
         if (half) measured.current.half.set(c.lead, half);

@@ -52,7 +52,7 @@ const creatorTabs=[
 ] as const;
 export type CreatorTab=typeof creatorTabs[number]['id'];
 
-// Mark's two linen humans (lemuria-worlds avatar-pack/wardrobe.ts). Their GLB files are not in that repository yet.
+// Mark's two linen humans (lemuria-worlds avatar-pack/wardrobe.ts), live on worlds.lemuria.life/assets/avatars; not switched on here yet.
 const comingHumans=[{id:'linen-feminine',label:'Lemurian linen · feminine'},{id:'linen-masculine',label:'Lemurian linen · masculine'}];
 
 function Floor({still,card,accent,wide}:{still:boolean;card:string;accent:string;wide:boolean}){
@@ -69,15 +69,25 @@ function ViewCamera({view,revision}:{view:View;revision:number}){
  return null;
 }
 
+// Stills of the real models (scripts are not needed to show them; the 4-5 MB body loads only once it is chosen).
+const portrait=(id:string)=>import.meta.env.BASE_URL+'assets/stock-humans/portraits/'+id+'.webp';
+// Before a choice, the two people you can be stand in the scene as pictures.
+export function StandIns(){
+ return <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-[7%] top-[24%] flex justify-center">
+  {stockAvatars.map(a=><img key={a.id} src={portrait(a.id)} alt="" className="-mx-[4%] h-full w-auto object-contain"/>)}
+ </div>
+}
+
 // Four humans: the two stock humans, and Mark's two linen humans shown honestly as coming.
 // The block figure is not a choice any more; it only stands in when a human cannot load.
 export function BodyChoice({big}:{big?:boolean}){
  const {model,loading,importStock}=useKit();
- const card=big?'flex min-h-20 flex-col items-center justify-center gap-1 !rounded-3xl ':'';
+ const card=big?'flex min-h-20 items-center gap-3 !rounded-3xl !p-2 text-left ':'';
+ const face=(id:string)=>big&&<span aria-hidden className="h-16 w-12 shrink-0 overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_50%_35%,var(--pg-glow),var(--pg-card))]"><img src={portrait(id)} alt="" className="h-full w-full origin-[50%_6%] scale-[3] object-cover"/></span>;
  return <div className="grid grid-cols-2 gap-2">
-  {stockAvatars.map((a,i)=><button type="button" key={a.id} className={pill+card+(model?.stockId===a.id?on:off)} aria-pressed={model?.stockId===a.id} disabled={loading} onClick={()=>void importStock(a.id)}>{big&&<span aria-hidden className="text-3xl sm:text-4xl">{i?'👩':'🧔'}</span>}<span>{a.label}</span></button>)}
-  {comingHumans.map(h=><button type="button" key={h.id} className={pill+card+off+' border-dashed'+(big?' disabled:!opacity-100 !bg-[var(--pg-card)] !text-muted-foreground':'')} disabled aria-describedby="linen-coming">{big&&<span aria-hidden className="text-3xl opacity-60 sm:text-4xl">🌿</span>}<span>{h.label}</span><span className="block text-xs text-muted-foreground">Coming</span></button>)}
-  <p id="linen-coming" className={note+' col-span-2'+(big?' rounded-2xl bg-[color-mix(in_srgb,var(--pg-card)_88%,transparent)] px-3 py-1 text-center':'')}>The two linen humans come from Lemuria. Their model files are not published yet.</p>
+  {stockAvatars.map(a=><button type="button" key={a.id} className={pill+card+(model?.stockId===a.id?on:off)} aria-pressed={model?.stockId===a.id} disabled={loading} onClick={()=>void importStock(a.id)}>{face(a.id)}<span>{a.label}</span></button>)}
+  {comingHumans.map(h=><button type="button" key={h.id} className={pill+card+off+' border-dashed'+(big?' disabled:!opacity-100 !bg-[var(--pg-card)] !text-muted-foreground':'')} disabled aria-describedby="linen-coming">{face(h.id)}<span className="min-w-0"><span>{h.label}</span><span className="block text-xs text-muted-foreground">Coming</span></span></button>)}
+  <p id="linen-coming" className={note+' col-span-2'}>The two linen humans come from Lemuria. You can already walk as them in Lemuria Worlds; they are not switched on here yet.</p>
  </div>
 }
 
@@ -119,7 +129,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
  const pick=(k:'skin'|'hair'|'outfit')=>(c:string)=>setValue({...value,[k]:c});
  const panels:Record<CreatorTab,ReactNode>={
   body:<>
-   <Group title="Your human">{picking?<p className={note}>Choose your human on the preview.</p>:<><BodyChoice/>{download}</>}</Group>
+   <Group title="Your human">{picking?<p className={note}>Choose your human under the preview.</p>:<><BodyChoice/>{download}</>}</Group>
    <Group title="Shape"><AvatarStyleControls keys={['build']} value={value.style} onChange={style=>setValue({...value,style})}/>{stockLoaded?<StockPresetControls key={model?.stockId} only={['height','width']}/>:needHuman}</Group>
   </>,
   face:<>
@@ -157,7 +167,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
   </div>
 
   <div className="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
-   <div className={(picking?'min-h-[430px] ':'min-h-[300px] ')+'sticky top-0 z-10 h-[42dvh] overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_50%_35%,var(--pg-glow),var(--pg-card)_60%,var(--pg-bg))] shadow-[0_20px_60px_-20px_color-mix(in_srgb,var(--pg-bg)_80%,transparent)] md:h-[48dvh] lg:relative lg:top-0 lg:h-[calc(100dvh-16rem)] lg:max-h-[720px] lg:min-h-[420px]'} data-testid="avatar-stage">
+   <div className={(picking?'relative ':'sticky top-0 z-10 ')+'min-h-[300px] h-[42dvh] overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_50%_35%,var(--pg-glow),var(--pg-card)_60%,var(--pg-bg))] shadow-[0_20px_60px_-20px_color-mix(in_srgb,var(--pg-bg)_80%,transparent)] md:h-[48dvh] lg:relative lg:top-0 '+(picking?'lg:h-[calc(100dvh-29rem)] lg:min-h-[340px]':'lg:h-[calc(100dvh-16rem)] lg:max-h-[720px] lg:min-h-[420px]')} data-testid="avatar-stage">
     <div className="absolute inset-0" aria-label="3D character preview">
      <Canvas dpr={[1,1.5]} camera={{position:[0,1.25,4.6],fov:32}} gl={{antialias:true,alpha:true}}>
       <hemisphereLight args={['#fff1d6','#1e2742',1.35]}/>
@@ -174,21 +184,22 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
      {pathLabel&&<span className="text-muted-foreground">· {pathLabel}</span>}
      <span className="ml-auto text-[var(--pg-accent)]">{rank} · {xp} XP</span>
     </div>
-    {picking&&<div className="absolute inset-x-0 bottom-0 top-14 flex flex-col gap-3 overflow-y-auto p-4 sm:justify-center">
-     <p className="text-center font-[family-name:var(--pg-heading-font)] text-xl">Who will you be?</p>
-     <BodyChoice big/>
-     <div className="rounded-2xl bg-[color-mix(in_srgb,var(--pg-card)_88%,transparent)] px-3 py-1 text-center">{download}</div>
-    </div>}
+    {picking&&<StandIns/>}
     {!picking&&<>
      <p className="pointer-events-none absolute bottom-3 left-4 max-w-[55%] text-xs text-[color-mix(in_srgb,var(--pg-text)_75%,transparent)]">{walking?'Arrows or WASD':'Drag to turn'}</p>
      {walking&&<div className="absolute bottom-2 right-2 grid grid-cols-3 gap-1" role="group" aria-label="Walking pad">{([['↑','Step forward',0,-1,'col-start-2'],['←','Step left',-1,0,'col-start-1'],['↓','Step back',0,1,''],['→','Step right',1,0,'']] as const).map(([icon,name,x,z,cell])=><button type="button" key={name} aria-label={name} className={pill+'w-11 !px-0 '+cell+' '+off} onClick={()=>walk.step(x,z,.45)}>{icon}</button>)}</div>}
     </>}
     {loading&&<p role="status" className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-sm text-[var(--pg-accent)] motion-safe:animate-pulse">Summoning your character…</p>}
    </div>
+   {picking&&<div className="space-y-3 rounded-3xl border bg-card p-4">
+    <p className="font-[family-name:var(--pg-heading-font)] text-xl">Who will you be?</p>
+    <BodyChoice big/>
+    {download}
+   </div>}
    {!picking&&<div className="space-y-2 rounded-3xl border bg-card p-3">
     <div className="flex flex-wrap items-center gap-2">
      {!walking&&<div className="flex flex-wrap gap-1" role="group" aria-label="Character reference views">{(Object.keys(views) as View[]).map(v=><button type="button" key={v} className={pill+'capitalize '+(view===v?on:off)} aria-pressed={view===v} onClick={()=>{setView(v);setRevision(n=>n+1)}}>{v}</button>)}</div>}
-     <button type="button" className={pill+'ml-auto '+(walking?on:off)} aria-pressed={walking} onClick={()=>{walk.reset();setWalking(w=>!w)}}>🚶 {walking?'Stop walking':'Walk around'}</button>
+     <button type="button" className={pill+'ml-auto '+(walking?on:off)} aria-pressed={walking} onClick={()=>{walk.reset();setWalking(w=>!w)}}><Glyph e="🚶"/> {walking?'Stop walking':'Walk around'}</button>
     </div>
     {clips.length?<div role="group" aria-label="Character movements" className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible">{clips.map(n=><button type="button" key={n} className={pill+'shrink-0 '+(previewAction===n&&!walking?on:off)} aria-pressed={previewAction===n&&!walking} onClick={()=>{setWalking(false);setPreviewAction(n)}}>{n}</button>)}</div>
      :<p className="text-sm text-muted-foreground">Choose a realistic human to try its {higherSelfClipNames.length} movements. The stand-in figure only walks.</p>}

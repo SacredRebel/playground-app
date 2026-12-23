@@ -116,11 +116,11 @@ export function WorldsDirectory() {
         <Input aria-label="Search worlds" placeholder="Search worlds..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-11 pl-10" />
       </div>
 
-      {matches.length === 0 ? <EmptyState emoji="🔎" title="No world matches">Try another word, or clear the search.</EmptyState> : (
+      {matches.length === 0 ? <EmptyState emoji="🔎" title="No world matches">Try another word, or clear the search.<div className="mt-3"><Button variant="outline" onClick={() => setSearchQuery('')}>Clear search</Button></div></EmptyState> : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {ready.map(world => (
             <li key={world.id} className="flex flex-col overflow-hidden rounded-3xl border bg-card">
-              <div className="relative grid aspect-video place-items-center bg-primary/10 text-6xl" aria-hidden>
+              <div className="relative grid h-24 place-items-center bg-primary/10 text-5xl" aria-hidden>
                 <Glyph e={world.image}/>
                 {world.action === "external" && <ExternalLink className="absolute right-3 top-3 text-primary opacity-70" size={16} />}
               </div>
@@ -128,9 +128,9 @@ export function WorldsDirectory() {
                 <h3 className="text-lg font-semibold">{world.name}</h3>
                 <p className="flex-1 text-sm text-muted-foreground">{world.description}</p>
                 {world.action === "external" && world.url
-                  ? <Button asChild className="w-full"><a href={world.url} target="_blank" rel="noreferrer">{world.ctaText}</a></Button>
+                  ? <Button asChild variant="outline" className="w-full"><a href={world.url} target="_blank" rel="noreferrer">{world.ctaText}</a></Button>
                   : world.action === "enter"
-                    ? <Button asChild className="w-full"><Link to="/world-builder">{world.ctaText}</Link></Button>
+                    ? <Button asChild variant="outline" className="w-full"><Link to="/world-builder">{world.ctaText}</Link></Button>
                     : <Planned reason="This world does not open from here yet" className="w-full">{world.ctaText}</Planned>}
               </div>
             </li>
@@ -146,7 +146,7 @@ export function WorldsDirectory() {
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {waiting.map(world => (
             <li key={world.id} className="overflow-hidden rounded-3xl border border-dashed bg-card/60">
-              <div className="grid aspect-video place-items-center bg-muted text-6xl" aria-hidden><Glyph e={world.image}/></div>
+              <div className="grid h-24 place-items-center bg-muted text-5xl" aria-hidden><Glyph e={world.image}/></div>
               <div className="space-y-2 p-4">
                 <h3 className="text-lg font-semibold">{world.name}</h3>
                 <p className="text-sm text-muted-foreground">{world.description}</p>
@@ -156,7 +156,7 @@ export function WorldsDirectory() {
           ))}
           {comingSoonWorlds.map(world => (
             <li key={world.id} className="overflow-hidden rounded-3xl border border-dashed bg-card/60 opacity-70">
-              <div className="grid aspect-video place-items-center bg-muted text-6xl" aria-hidden><Glyph e={world.image}/></div>
+              <div className="grid h-24 place-items-center bg-muted text-5xl" aria-hidden><Glyph e={world.image}/></div>
               <div className="space-y-2 p-4">
                 <h3 className="text-lg font-semibold">{world.name}</h3>
                 <p className="text-sm text-muted-foreground">{world.description}</p>

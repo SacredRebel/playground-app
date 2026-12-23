@@ -281,3 +281,192 @@ Each row is something that was on the page before P2 and where it is now. ✓ me
 | Home / Explore / Contribute / Create / Evolve cards | Below the guide, smaller | ✓ |
 | "Turn an idea into a private project" + "Plan a private project" | Bottom | ✓ |
 | Phone guide (compact) | Original order kept | ✓ |
+
+## P2 part 2: Wallet, Studio, Globe pages and choosing a character, content kept
+
+Each ✓ was checked the same way as above, against `b011736`. Signed-in states were compared in the source only.
+
+#### Wallet /wallet (layout only)
+
+| Was | Now | Kept |
+|---|---|---|
+| "Test network only" line and purpose | First, as before | ✓ |
+| Seven section buttons | One row above the ID card; it scrolls sideways on a phone | ✓ |
+| Holographic ID card | Left, with Tokens under it; first on a phone | ✓ |
+| Your wallets: Phantom, MetaMask, address form, balance, copy, notes | Beside the ID card. Connect Phantom is the one gold button | ✓ |
+| Transfer / swap, Send, Bridge (planned) and the "disabled" line | Same place in Your wallets | ✓ |
+| Tokens (LEMU test token) | Under the ID card | ✓ |
+| Rewards: "No rewards yet", "switched off", link to verified XP | Under Your wallets, as one line | ✓ |
+| Portfolio, holdings, investments, items, history (demo) | Folds, unchanged | ✓ |
+| `/my-assets` | Opens Items, scrolls to it, and keeps the Assets tab chosen | ✓ |
+
+#### Practice trading /invest (layout only)
+
+| Was | Now | Kept |
+|---|---|---|
+| Demo note, simulated alert, test budget check | Same order, line icons | ✓ |
+| Trading simulator: trading, portfolio, analytics, alerts | In "Earlier ideas · archive", unchanged | ✓ |
+| Back to your wallet | Bottom | ✓ |
+
+#### Choosing a character: /avatar and /home
+
+| Was | Now | Kept |
+|---|---|---|
+| "Who will you be?" over the 3D stage | Its own card under the stage; beside the room on a wide screen | ✓ |
+| Empty stage behind the box | Aarav and Ananya stand on it as pictures until one is chosen | ✓ |
+| Emoji faces and leaves | Small pictures of the four real characters | ✓ |
+| Download note | In the choice card | ✓ |
+| Lemurian linen, feminine and masculine, "Coming" | Same, with their real pictures. The note now says they are live in Lemuria Worlds | ✓ |
+| Explore a world as a guest, Evolve | Under the choice in My room | ✓ |
+
+#### Studio: World builder
+
+| Was | Now | Kept |
+|---|---|---|
+| Title card: "Creation studio · concept only", World Builder, purpose | Compact intro; name is in the shell title row | ✓ |
+| Residence concept aside + "Back to the residences" | Same, under the intro | ✓ |
+| "How it works" fold (local-draft statement, four steps, "Go to layout editor") | Same fold, moved to the bottom | ✓ |
+| Preview on foot, Go to save or reopen, object count | Above the stage; Preview on foot is the only gold button | ✓ |
+| Walkthrough (status, Move N/S/W/E, Return to editor) | Same; Return is outline | ✓ |
+| 3D stage | Same logic; on wide screens stretches to the editor's height | ✓ |
+| Export layout JSON, Export concept GLB, Import layout, hints, notice | Under the stage, outline | ✓ |
+| Layout editor: Undo, Redo, snap, help, World name, Asset type, Add, Place, Cancel placement, Selected asset, 4 sliders, Move, Duplicate, Remove, Reset | Beside the stage (below it under 1280 px), all kept | ✓ |
+| Save/reopen fold: 10 templates and My worlds (all buttons and states) | Same fold | ✓ |
+| Design ideas and community review fold | Same fold | ✓ |
+| Import a 3D environment asset card (text, rights tick, file, info, remove, status) | Fold with the same title and a one-line summary | ✓ |
+| AI production prompt fold | Same fold | ✓ |
+
+#### Studio: Asset studio
+
+| Was | Now | Kept |
+|---|---|---|
+| Title card: eyebrow, "Human & world asset studio", purpose | Intro (title row says "Asset briefs") + h2 with the same heading | ✓ |
+| "No generator is called and no face photo is uploaded..." | Visible under the intro | ✓ |
+| 4 brief cards with technical budget | 4 cards with a plain line; budget under "Technical targets" in the opened brief | ✓ |
+| Brief title, prompt, Copy production prompt, notice | Opens in place under its card; Copy is gold | ✓ |
+| Avatar brief open by default | Closed at start; "Start with the human brief" (gold) opens it | ✓ |
+| Acceptance checklist and count | Same, always visible | ✓ |
+| Preview existing licensed human models, Open World Builder | Bottom, outline | ✓ |
+
+#### Studio: Projects
+
+| Was | Now | Kept |
+|---|---|---|
+| Intro | Same | ✓ |
+| Signed out: sentence + Sign in | Same sentence plus one line on what a project is for; Sign in gold | ✓ |
+| Loading and error states | Same; empty list says "No projects yet. Choose New private project to start one." | ✓ |
+| New private project, Reload list, proposal import, list, paging, note | Same; New private project gold | ✓ |
+| Project editor | Same; submit gold, then "Open saved project" gold | ✓ |
+| Project detail: navigation, edit, composers, tasks, journal, verified contribution | Same, kit buttons | ✓ |
+| Earlier ideas: legacy map canvas + Open | Kit fold, same content | ✓ |
+| Legacy canvas window.confirm (discard, delete) | useConfirm | ✓ |
+| Legacy canvas everything else | Same; Save outline until a map is open; 44 px targets and labels added | ✓ |
+
+#### Studio: Tools (/create)
+
+| Was | Now | Kept |
+|---|---|---|
+| Intro | Same | ✓ |
+| Also in Studio: 4 big cards | Compact row list, same links and descriptions | ✓ |
+| Planned fold | Unchanged | ✓ |
+
+#### Studio: Zomes
+
+| Was | Now | Kept |
+|---|---|---|
+| Intro | Same text plus a plain first sentence on what a zome is | ✓ |
+| MindForge card: Open Projects, Ask the built-in guide | Same; Open Projects gold | ✓ |
+| Render card: Open World Builder | Same, outline | ✓ |
+| Earlier ideas: modules, search, 10 zomes, Create Your Own Zome | Same, kit fold | ✓ |
+
+#### Studio: Shared
+
+| Was | Now | Kept |
+|---|---|---|
+| EarlierIdeas custom details (also /invest) | Kit Fold, same props, title and summary | ✓ |
+
+#### Globe: Explore
+
+| Was | Now | Kept |
+|---|---|---|
+| Intro: eyebrow, title, purpose | unchanged | ✓ |
+| View tabs List / Map / Globe / Portal (gold when chosen) | same tabs, one row of 4 on a phone; chosen one is tinted | ✓ |
+| Kind chips All / Place-based / Online / Worlds | one "Show" dropdown beside the search, same four values, same URL ?kind | ✓ |
+| Search communities (placeholder "Search communities…") | same field and accessible name; placeholder shortened to "Search…" | ✓ |
+| "Enter through the community portal" (list view only) | the one gold button, now under the controls in list, map and globe | ✓ |
+| Propose a community or land partnership, Land atlas, Manage community cards (admin) | text links beside the gold button (list, map, globe) | ✓ |
+| Heading "Regenerative communities" / "Communities with worlds" | unchanged | ✓ |
+| Lemuria's seven worlds block (Worlds kind) | unchanged | ✓ |
+| What the labels mean fold | unchanged | ✓ |
+| Card: name, status and place, description | visible | ✓ |
+| Card: "No site access authorized." | visible | ✓ |
+| Card: mission, its worlds, source / attribution, website or portal link, regional missions | fold "More about it" inside the card | ✓ |
+| Card: Open its card / Close its card (opens in place under the card) | unchanged | ✓ |
+| More communities fold, Regional verified mission activity fold, Return to globe | unchanged | ✓ |
+| Empty "No community matches. Try another kind or word." | same words plus button "Show all communities" (clears search and kind) | ✓ |
+| Map, Globe, Online no place list, NASA credit | unchanged | ✓ |
+| Start states of /explore, /communities, /worlds, /portal, ?view, ?kind | unchanged (presetFor not touched) | ✓ |
+
+#### Globe: Virtual worlds (Worlds kind)
+
+| Was | Now | Kept |
+|---|---|---|
+| Nine world cards and their buttons (gold) | same buttons, outlined; picture area lower (h-24) | ✓ |
+| Search worlds, Load More / Show Less, planned and Coming Soon cards | unchanged | ✓ |
+| "No world matches" | plus button "Clear search" | ✓ |
+
+#### Globe: Community portal
+
+| Was | Now | Kept |
+|---|---|---|
+| Header, progress bar, steps 1-4, all links, preview and not-joining notes | unchanged | ✓ |
+| Chosen theme chip gold | tinted | ✓ |
+| "No communities are published yet." | plus link "Propose a community" | ✓ |
+| Join Lemuria (also on the community card): all words, calls, guards | unchanged; Join and dashboard buttons outlined; checkbox row 44 px | ✓ |
+
+#### Globe: Community card (NodeDetail)
+
+| Was | Now | Kept |
+|---|---|---|
+| Everything | unchanged; "Discover regional missions" is outlined when "Enter Lemuria Worlds" is already the gold button | ✓ |
+
+#### Globe: Residences
+
+| Was | Now | Kept |
+|---|---|---|
+| Intro, concept notice (word for word) | unchanged | ✓ |
+| Ten residence cards | unchanged | ✓ |
+| Chosen home below all ten cards on a phone | opens in place under its own card (below 1024 px), with a close button; tapping the card again closes it | ✓ |
+| Oak Court open on arrival | still so on wide screens; below 1024 px nothing is open until tapped, or the address has ?residence= | ✓ |
+| Home: number, name, character, concept plan, traits, systems, plan disclaimer | unchanged | ✓ |
+| Guest text, Open in World Builder, Sign in | unchanged (kit buttons) | ✓ |
+| Signed in: design idea box, Save private design idea, saving / saved / error states, Open Projects | unchanged (kit Field and Button) | ✓ |
+| Walk the land, Learn the ideas, Reopen your designs and their links | unchanged | ✓ |
+
+#### Globe: Land atlas
+
+| Was | Now | Kept |
+|---|---|---|
+| Intro | unchanged | ✓ |
+| Land research / Communities (gold when chosen) | same, chosen one tinted | ✓ |
+| Select + globe | select above the globe, chosen area beside it (wide) or under it | ✓ |
+| Area name and status line | unchanged | ✓ |
+| Research area in Google Maps (link) | the gold button | ✓ |
+| Google Earth link, Land research missions | text links under it | ✓ |
+| Export CSV button | unchanged | ✓ |
+| "Due diligence — all checks pending" + 8 checks | fold with that title and count 8 | ✓ |
+| Community: name, status, description, View community directory | unchanged; the link is now the gold button | ✓ |
+| Preview / published card note, "Exact acquisition leads…" note | unchanged | ✓ |
+| Nothing chosen (blank) | "No area chosen / No community chosen. Choose a marker on the globe or in the list." | ✓ |
+
+#### Globe: Propose a community
+
+| Was | Now | Kept |
+|---|---|---|
+| Heading "Propose a community" + intro | intro is the page purpose; heading is on the state card | ✓ |
+| Community directory link | button (gold only in preview, outlined otherwise) | ✓ |
+| "Preview only — private applications are not connected." | same, plus "Nothing can be sent from this preview. You can still look at the communities." | ✓ |
+| "Checking account…" | unchanged | ✓ |
+| "Sign in to apply" link | gold button, plus "You need an account to send a proposal." | ✓ |
+| Private application form: privacy text, 5 fields, consent, Submit for review, all messages | unchanged; fields use kit Field, name/region/type in one row on wide | ✓ |
+| My applications / Private review queue, Withdraw, Accept for diligence, Decline, admin note | unchanged; Accept is outlined; a load error also has "Try again" (refetch) | ✓ |

@@ -13,6 +13,8 @@ import { githubStorage } from '../services/githubStorage';
 import { useToast } from '../hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Page } from '../components/kit/Page';
+import { Card } from '../components/kit/Section';
+import { useConfirm } from '../components/kit/Confirm';
 import { EarlierIdeas } from '../components/kit/EarlierIdeas';
 
 // v1.1 Projects: mobile-first mind-map canvas.
@@ -36,11 +38,11 @@ export default function Projects() {
   return <Page emoji="📋" eyebrow="Studio · Your projects" title="Projects" purpose="Create and resume your private work.">
       <PrivateProjectWorkspace />
       <EarlierIdeas>
-      <section className="rounded-xl border p-4 space-y-2">
+      <Card className="space-y-2">
         <h2 className="font-semibold">Legacy map canvas</h2>
         <p className="text-sm text-muted-foreground">This separate GitHub-backed canvas is not your private project workspace. Do not enter confidential information here. Existing maps are not imported automatically.</p>
         <Button variant="outline" onClick={() => setLegacy(true)}>Open legacy map canvas</Button>
-      </section>
+      </Card>
       </EarlierIdeas>
   </Page>;
 }
@@ -49,6 +51,7 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
   const { projects, loading, saving, saveProject, createProject, deleteProject, exportProject } = useProjects();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const confirm = useConfirm();
 
   const [current, setCurrent] = useState<Project | null>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, s: 1 });
@@ -366,8 +369,8 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
     if (ok) setDirty(false);
   };
 
-  const openProject = (p: Project) => {
-    if (dirty && !window.confirm('Discard unsaved changes?')) return;
+  const openProject = async (p: Project) => {
+    if (dirty && !await confirm({ title: 'Discard unsaved changes?', confirm: 'Discard', danger: true })) return;
     setCurrent(p);
     setDirty(false);
     setSelectedNode(null);
@@ -415,15 +418,15 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
             {current ? current.name : loading ? 'Loading…' : 'No project'}
             {dirty && <span className="text-primary ml-1">•</span>}
           </button>
-          <Button size="sm" variant="ghost" onClick={() => setShowProjects(true)} title="Projects">
+          <Button size="sm" variant="ghost" className="min-w-11" onClick={() => setShowProjects(true)} title="Projects" aria-label="Projects">
             <FolderOpen className="h-4 w-4" />
           </Button>
           {current && (
-            <Button size="sm" variant="ghost" onClick={() => exportProject(current)} title="Export JSON">
+            <Button size="sm" variant="ghost" className="min-w-11" onClick={() => exportProject(current)} title="Export JSON" aria-label="Export JSON">
               <Download className="h-4 w-4" />
             </Button>
           )}
-          <Button size="sm" onClick={doSave} disabled={!current || saving || !connected} title="Save project">
+          <Button size="sm" className="min-w-11" variant={current ? 'default' : 'outline'} onClick={doSave} disabled={!current || saving || !connected} title="Save project">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             <span className="ml-1 hidden sm:inline">Save</span>
           </Button>
@@ -500,7 +503,8 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
                 {n.description && <div className="text-xs text-muted-foreground truncate">{n.description}</div>}
                 {sel && !connectMode && (
                   <button
-                    className="absolute -top-3 -left-3 bg-primary text-primary-foreground rounded-full p-1.5 shadow"
+                    aria-label="Edit node"
+                    className="absolute -top-5 -left-5 grid h-11 w-11 place-items-center bg-primary text-primary-foreground rounded-full shadow"
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => setEditingNode(n)}
                   >
@@ -571,7 +575,7 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
               <p className="text-sm text-muted-foreground mb-2">Color</p>
               <div className="flex flex-wrap gap-2">
                 {NODE_COLORS.map((c) => (
-                  <button key={c} className="w-9 h-9 rounded-full border-2"
+                  <button key={c} className="w-11 h-11 rounded-full border-2" aria-label={'Colour ' + c}
                     style={{ background: c, borderColor: current.nodes.find((n) => n.id === editingNode.id)?.color === c ? 'hsl(var(--foreground))' : 'transparent' }}
                     onClick={() => mutate((p) => ({ ...p, nodes: p.nodes.map((n) => (n.id === editingNode.id ? { ...n, color: c } : n)) }))} />
                 ))}
@@ -608,7 +612,7 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
               <Input placeholder="New map name" value={newName} onChange={(e) => setNewName(e.target.value)} />
               <Button onClick={doCreate} disabled={!connected}><Plus className="h-4 w-4" /></Button>
             </div>
-            {!connected && <p className="text-xs text-yellow-600 dark:text-yellow-400">Project creation and saving are unavailable until private storage is connected.</p>}
+            {!connected && <p className="text-xs text-muted-foreground">Project creation and saving are unavailable until private storage is connected.</p>}
             {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
             {projects.map((p) => (
               <div key={p.id} className={`flex items-center gap-2 border rounded-xl px-3 py-2 ${current?.id === p.id ? 'border-primary' : ''}`}>
@@ -618,7 +622,7 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
                     {p.nodes.length} nodes · {p.updated_at ? new Date(p.updated_at).toLocaleDateString() : ''}
                   </div>
                 </button>
-                <Button size="icon" variant="ghost" onClick={() => { if (window.confirm(`Delete "${p.name}"?`)) { deleteProject(p.id); if (current?.id === p.id) setCurrent(null); } }}>
+                <Button size="icon" variant="ghost" onClick={async () => { if (await confirm({ title: `Delete "${p.name}"?`, confirm: 'Delete', danger: true })) { deleteProject(p.id); if (current?.id === p.id) setCurrent(null); } }}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

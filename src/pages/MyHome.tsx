@@ -6,7 +6,7 @@ import {Link} from 'react-router-dom';
 import * as THREE from 'three';
 import {Character,useHumanAvatar} from '../character';
 import {FollowCamera,circleBounds,useWalk} from '../character/walk';
-import {BodyChoice} from '../components/avatar/CharacterStudio';
+import {BodyChoice,StandIns} from '../components/avatar/CharacterStudio';
 import {Joystick} from '../components/home/Joystick';
 import {PlaygroundPhone,type PhoneApp} from '../components/phone/PlaygroundPhone';
 import {ringTint,sacredRingTexture} from '../components/globe/sacredRing';
@@ -59,8 +59,8 @@ export default function MyHome(){
  // A phone-sized screen is covered by the phone, so the room stops drawing behind it.
  const covered=phone!==null&&window.matchMedia('(max-width: 639px)').matches;
  const pill='flex min-h-11 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--pg-card)_85%,transparent)] px-4 text-sm font-medium text-[var(--pg-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]';
- return <main className="bg-background">
-  <div data-testid="home-room" className="relative h-[calc(100dvh-10.35rem-env(safe-area-inset-bottom))] min-h-[480px] overflow-hidden sm:h-[calc(100dvh-3.5rem)] bg-[radial-gradient(ellipse_90%_60%_at_50%_42%,color-mix(in_srgb,var(--pg-accent)_16%,var(--pg-glow)),var(--pg-card)_55%,var(--pg-bg))]">
+ return <main className="relative bg-background">
+  <div data-testid="home-room" className={(picking?'h-[44dvh] min-h-[320px] lg:mr-[26rem] lg:h-[calc(100dvh-3.5rem)]':'h-[calc(100dvh-10.35rem-env(safe-area-inset-bottom))] min-h-[480px] sm:h-[calc(100dvh-3.5rem)]')+' relative overflow-hidden bg-[radial-gradient(ellipse_90%_60%_at_50%_42%,color-mix(in_srgb,var(--pg-accent)_16%,var(--pg-glow)),var(--pg-card)_55%,var(--pg-bg))]'}>
    {/* Everything in the room moves over when the phone is out, so the phone covers none of it. */}
    <div className={'absolute inset-0'+(phone?' sm:right-[min(390px,60%)]':'')}>
    <div className="absolute inset-0" aria-label="Your home in 3D">
@@ -72,18 +72,12 @@ export default function MyHome(){
      <FollowCamera target={walk.position} offset={[0,2.3,4.8]} height={.85}/>
     </Canvas>
    </div>
-   <header className="pointer-events-none absolute inset-x-4 top-20 sm:top-24">
+   <header className={'pointer-events-none absolute inset-x-4 '+(picking?'top-4 sm:top-6':'top-20 sm:top-24')}>
     <p className="text-xs uppercase tracking-[.2em] text-primary"><span aria-hidden><Glyph e="🏠"/> </span>Playground · My room</p>
     <h2 className="text-3xl font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>{value.name?value.name+"'s room":'Your room'}</h2>
     <p className={'max-w-xs text-sm text-muted-foreground [text-shadow:0_1px_6px_var(--pg-bg),0_0_14px_var(--pg-bg)]'+(picking?' max-sm:hidden':'')}>Walk around. Your phone is in your pocket.</p>
    </header>
-   {picking?<div className="absolute inset-x-4 bottom-6 mx-auto max-h-[calc(100dvh-14rem)] max-w-md space-y-3 overflow-y-auto rounded-[2rem] border bg-card p-4">
-     <p className="text-center text-xl" style={{fontFamily:'var(--pg-heading-font)'}}>Who will you be?</p>
-     <BodyChoice big/>
-     <p className="text-center text-xs text-muted-foreground">{error?'Your character could not load. You can still explore a world.':'Choose a character now, or explore without setting one up.'}</p>
-     <Link to="/enter/lemuria" className={pill}>Explore a world as a guest</Link>
-     <Link to="/progress" className={pill}>Evolve — choose your path</Link>
-    </div>
+   {picking?<StandIns/>
     :<>
      <div className="absolute bottom-5 left-4"><Joystick onStep={walk.step}/></div>
      <div className="absolute bottom-5 right-4 flex flex-col items-stretch gap-2">
@@ -97,5 +91,13 @@ export default function MyHome(){
    </div>
    <PlaygroundPhone app={phone} onApp={setPhone}/>
   </div>
+  {/* The choice has its own space: under the room on a phone, beside it on a wide screen. */}
+  {picking&&<section aria-label="Choose your character" className="mx-auto max-w-xl space-y-3 p-4 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[26rem] lg:overflow-y-auto lg:p-6">
+   <h3 className="text-xl" style={{fontFamily:'var(--pg-heading-font)'}}>Who will you be?</h3>
+   <BodyChoice big/>
+   <p className="text-xs text-muted-foreground">{error?'Your character could not load. You can still explore a world.':'Choose a character now, or explore without setting one up.'}</p>
+   <Link to="/enter/lemuria" className={pill}>Explore a world as a guest</Link>
+   <Link to="/progress" className={pill}>Evolve — choose your path</Link>
+  </section>}
  </main>;
 }

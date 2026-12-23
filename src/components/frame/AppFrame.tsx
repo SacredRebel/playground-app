@@ -36,7 +36,7 @@ const glass='border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[ra
 const heading={fontFamily:'var(--pg-heading-font)'};
 
 export function AppFrame({children}:{children:ReactNode}){
- const {pathname}=useLocation();
+ const {pathname,hash}=useLocation();
  const navigate=useNavigate();
  const {role,profile}=useIdentity();
  const {data:mine}=useMyCommunities();
@@ -50,7 +50,8 @@ export function AppFrame({children}:{children:ReactNode}){
  const toggle=()=>{if(globe){setGlobeWide(w=>!w);return}setStored(w=>{try{localStorage.setItem(RAIL_KEY,w?'narrow':'wide')}catch{/* private mode */}return !w})};
  useEffect(()=>setMore(false),[pathname]);
 
- const {place,tab,name}=placeOf(pathname);
+ // /my-assets forwards to the Wallet page's own section, so the Assets tab stays the chosen one there.
+ const {place,tab,name}=placeOf(pathname==='/wallet'&&hash==='#assets'?'/my-assets':pathname);
  // Back returns to where you came from; opened directly, it goes to the place's first page (or the globe).
  const back=()=>((window.history.state?.idx??0)>0?navigate(-1):navigate(place&&place.to!==pathname?place.to:'/'));
  const community=mine[0];

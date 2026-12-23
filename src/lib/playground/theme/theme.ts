@@ -53,14 +53,17 @@ export function contrast(a: string, b: string) { const [x, y] = [luminance(a), l
 const mixHex = (a: string, b: string, t: number) => { const [p, q] = [rgb(a), rgb(b)]; return hex(p.map((v, i) => v + (q[i] - v) * t)); };
 // Search both directions; a set of opposing surfaces may have no shared foreground.
 export function ensureContrast(fg: string, bgs: string[], ratio = 4.5) {
-  const score = (c: string) => Math.min(...bgs.map(b => contrast(c, b)));
-  if (score(fg) >= ratio) return fg;
-  let best = fg;
+  // Each surface's luminance is worked out once, not again for each of the up to 200 candidates.
+  const surfaces = bgs.map(luminance);
+  const score = (c: string) => { const l = luminance(c); return Math.min(...surfaces.map(b => (Math.max(l, b) + 0.05) / (Math.min(l, b) + 0.05))); };
+  let best = fg, bestScore = score(fg);
+  if (bestScore >= ratio) return fg;
   for (let step = 1; step <= 100; step++) {
     for (const target of ['#000000', '#ffffff']) {
       const c = mixHex(fg, target, step / 100);
-      if (score(c) >= ratio) return c;
-      if (score(c) > score(best)) best = c;
+      const now = score(c);
+      if (now >= ratio) return c;
+      if (now > bestScore) { best = c; bestScore = now; }
     }
   }
   return best;

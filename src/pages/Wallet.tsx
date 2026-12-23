@@ -34,13 +34,19 @@ const Money = ({rows}: {rows: string[][]}) => <ul className="space-y-2">{rows.ma
 
 export default function Wallet() {
   const {session} = useIdentity();
-  const {hash} = useLocation();
+  const {hash, key} = useLocation();
   const [address, setAddress] = useState(''), [balance, setBalance] = useState<string | null>(null), [token, setToken] = useState<string | null>(null);
   const [note, setNote] = useState(''), [busy, setBusy] = useState(false), [checked, setChecked] = useState(''), [eth, setEth] = useState('');
   const [tab, setTab] = useState('mine'), [query, setQuery] = useState(''), [view, setView] = useState<'grid' | 'list'>('grid');
   const mint = import.meta.env.VITE_LEMU_DEVNET_MINT || '';
   const worlds = readLibrary(session?.user.id ?? 'preview');
-  useEffect(() => { if (hash === '#assets') setTab('mine'); }, [hash]);
+  // The Assets tab opens its section and brings it into view.
+  useEffect(() => {
+    if (hash !== '#assets') return;
+    setTab('mine');
+    const el = document.getElementById('assets') as HTMLDetailsElement | null;
+    if (el) { el.open = true; el.scrollIntoView(); }
+  }, [hash, key]);
 
   async function lookup(a: string) {
     setBusy(true); setBalance(null); setToken(null);
@@ -90,15 +96,14 @@ export default function Wallet() {
 
   return (
     <Page emoji="👛" eyebrow="Test network only" title="Wallet" purpose="Solana devnet · test assets only. No real money or transactions. No keys or seed phrases requested.">
-      <HoloIdCard balance={balance}/>
-
-      <nav aria-label="Wallet sections" className="flex flex-wrap gap-2">
-        {sections.map(([id, label]) => <Button key={id} asChild variant="outline" className="min-h-11"><a href={'#' + id} onClick={e => { e.preventDefault(); const el = document.getElementById(id); if (el instanceof HTMLDetailsElement) el.open = true; el?.scrollIntoView(); }}>{label}</a></Button>)}
+      <nav aria-label="Wallet sections" className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+        {sections.map(([id, label]) => <Button key={id} asChild variant="outline" className="min-h-11 shrink-0"><a href={'#' + id} onClick={e => { e.preventDefault(); const el = document.getElementById(id); if (el instanceof HTMLDetailsElement) el.open = true; el?.scrollIntoView(); }}>{label}</a></Button>)}
       </nav>
 
-      {/* The one thing here: connect or read a test wallet. Tokens and rewards sit beside it; everything else is folded. */}
-      <div className="grid gap-5 lg:grid-cols-3 lg:items-start">
-      <div className="lg:col-span-2"><Section id="wallets" emoji="🔑" title="Your wallets" hint="Connect a wallet you control. Playground only reads public addresses.">
+      {/* Who you are and what you hold on the left; the one thing to do, connecting a test wallet, beside it. */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
+        <HoloIdCard balance={balance}/>
+        <div className="space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1"><Section id="wallets" emoji="🔑" title="Your wallets" hint="Connect a wallet you control. Playground only reads public addresses.">
         <div className="flex flex-wrap gap-2">
           <Button className="h-auto min-h-11 whitespace-normal" onClick={connect} disabled={busy}>Connect Phantom and sign ownership message</Button>
           <Button className="min-h-11" variant="outline" onClick={connectMetaMask}>Connect MetaMask (address only)</Button>
@@ -106,25 +111,24 @@ export default function Wallet() {
         {eth && <div className="flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-2"><span className="break-all text-sm">MetaMask: {eth}</span><Button size="sm" variant="ghost" onClick={() => copy(eth)}>Copy</Button></div>}
         <form className="space-y-2" onSubmit={e => { e.preventDefault(); void lookup(address.trim()); }}>
           <label htmlFor="solana-address" className="text-sm">Public Solana address</label>
-          <Input id="solana-address" value={address} onChange={e => { setAddress(e.target.value); setBalance(null); setToken(null); setNote(''); }}/>
-          <Button disabled={busy || !isSolanaAddress(address.trim())}>Read devnet balance</Button>
+          <div className="flex flex-col gap-2 sm:flex-row"><Input id="solana-address" className="min-h-11" value={address} onChange={e => { setAddress(e.target.value); setBalance(null); setToken(null); setNote(''); }}/>
+          <Button className="min-h-11 shrink-0" variant="outline" disabled={busy || !isSolanaAddress(address.trim())}>Read devnet balance</Button></div>
           {!isSolanaAddress(address.trim()) && <p className="text-xs text-muted-foreground">Paste a public Solana devnet address to read its balance.</p>}
         </form>
         {balance !== null && <div className="break-all rounded-2xl border p-4"><p>{balance} devnet SOL</p><p className="text-xs">{checked}</p>{token !== null && <p>Configured test mint: {token}</p>}<Button size="sm" variant="ghost" onClick={() => copy(checked)}>Copy address to receive</Button></div>}
         <p role="status">{note}</p>
         <div className="flex flex-wrap gap-2"><Planned>Transfer / swap disabled</Planned><Planned>Send</Planned><Planned>Bridge</Planned></div>
         <p className="text-sm text-muted-foreground">Transfers, swaps and bridges are disabled: this is a test wallet.</p>
-      </Section></div>
-      <div className="space-y-5">
-
-      <Section id="tokens" emoji="🪙" title="Tokens" hint="LEMU is the Lemuria community token. It is a test token on devnet, with no money value.">
+      </Section>
+        <Section id="rewards" emoji="🎁" title="Rewards" hint="No rewards yet">
+          <p className="flex flex-wrap items-center gap-x-4 text-sm">Token rewards are switched off. <Link className="inline-flex min-h-11 items-center underline" to="/progress">See your verified mission XP</Link></p>
+        </Section></div>
+        <div className="lg:col-start-1 lg:row-start-2">
+        <Section id="tokens" emoji="🪙" title="Tokens" hint="LEMU is the Lemuria community token. It is a test token on devnet, with no money value.">
         <ul><Row title="LEMU · community token · test" detail={mint ? 'Devnet test mint configured; not a production token.' : 'LEMU test mint not configured.'} end={token ?? 'No balance read'}/></ul>
       </Section>
 
-      <Section id="rewards" emoji="🎁" title="Rewards">
-        <EmptyState emoji="🌱" title="No rewards yet"><p>Token rewards are switched off.</p><Link className="mt-1 inline-block underline" to="/progress">See your verified mission XP</Link></EmptyState>
-      </Section>
-      </div>
+        </div>
       </div>
 
       <Fold emoji="📊" title="Portfolio at a glance" summary="Demo data · not yours.">
