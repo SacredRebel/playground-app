@@ -22,6 +22,8 @@ Keep one table per repository in `docs/tasks/done/pages.md`: every page of today
 
 **Mark's L70 brief:** the 15 missions and where each one stands are in [L70-STATUS.md](L70-STATUS.md).
 
+**Review of the first round, and what comes next:** [REVIEW-1.md](REVIEW-1.md). Read it before your next task.
+
 ## The lanes
 
 | Lane | Repository | File | Live |
