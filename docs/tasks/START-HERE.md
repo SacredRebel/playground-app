@@ -26,7 +26,7 @@ Keep one table per repository in `docs/tasks/done/pages.md`: every page of today
 
 **Do this first:** [X-marks-new-work.md](X-marks-new-work.md), Mark's new light, nine residences, the Signature Estate and the Temple of Resonance. It comes before every other new task.
 
-**Then:** [Q-fast-and-sharp-map.md](Q-fast-and-sharp-map.md), a map that opens fast, looks sharp and shows Mark's buildings from above.
+**Then, in the same run:** [Q-fast-and-sharp-map.md](Q-fast-and-sharp-map.md), a map that opens fast, looks sharp and shows Mark's buildings from above.
 
 ## The lanes
 

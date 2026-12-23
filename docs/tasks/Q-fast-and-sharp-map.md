@@ -1,17 +1,23 @@
 # Lane Q: the map opens fast, looks sharp, and shows Mark's buildings from above
 
-Written 23 December 2026 by the architect, for Claude Duet. Do lane X first (X1, X2). The rules in [START-HERE.md](START-HERE.md) stay: own branches, no push to `main`, no publishing, nothing of Mark's deleted, no new pages.
+Written 23 December 2026 by the architect, for Claude Duet. **Do lane X and this lane in one run**, X first, then Q0 to Q4. Paul gets everything together and publishes once. The rules in [START-HERE.md](START-HERE.md) stay: own branches, no push to `main`, no publishing, nothing of Mark's deleted, no new pages.
 
 Paul's wish: the map loads faster, runs on weak and strong devices, and looks as sharp as the device allows, up to 8K. He also wants Mark's Quanta idea taken further: things that always turn the right picture to the viewer.
 
 ## What was measured (Paul's PC, no graphics card, 1366 × 768, 23 December)
 
 - Loading: the download is 11.6 MB. **The wait is mostly work, not download.** About 2 s went into checking every tree against every driveway point. About 3 s goes into preparing shaders (`onFirstUse`), most of it in one block in `warmWalk()`.
-- The driveway part is fixed on `map/faster-start` (`9155fbb`): first view 2.2 s to 1.0 s, total frozen time 4.4 s to 1.9 s, picture identical. Start from the map `main` that contains it. If it is not there yet, ask Paul.
+- The driveway part is already solved, see Q0: first view 2.2 s to 1.0 s, total frozen time 4.4 s to 1.9 s, picture identical.
 - Drawing from the air: about 27 ms a frame, 1.7 million triangles, 720 draw calls. 70% resolution saved nothing, 50% saved about 6 ms. So on this PC **triangles and draw calls cost more than pixels**. The far hills (`surroundings`) alone are 346,000 triangles.
 - The per-part times were noisy. Measure again before you optimise a part.
 
+## Q0. Faster start (black-mountain-spatial, first commit of `duet/Q1-buildings`)
+
+The change is finished and tested, but not on any branch and not live. Apply it: `git am <path to>/docs/tasks/Q0-faster-start.patch`. It touches one line, `placeTrees()` in `twin/index.html`: each tree only checks the driveways near it. If X2 changed that line, make the same change by hand. Check: 13,103 trees before and after, same picture, all map tests pass.
+
 ## Q1. Mark's buildings from above (black-mountain-spatial, `duet/Q1-buildings`)
+
+Each later map branch (Q2, Q3) starts from the one before, so that the last one contains everything.
 
 The white blocks on the map are **not** far copies of Mark's models. They are massing blocks for his drawings that have no 3D model on the map yet (`concepts.list`, 42 of the 60 sites). 64 cluster homes are plain boxes too.
 
