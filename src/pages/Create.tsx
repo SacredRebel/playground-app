@@ -1,10 +1,11 @@
-import { Link, useLocation } from 'react-router-dom';
-import { Fold } from '../components/kit/Section';
+import { Link } from 'react-router-dom';
 import { Planned } from '../components/kit/Planned';
 import { Badge } from '../components/ui/badge';
 import { Page } from '../components/kit/Page';
 import { Glyph } from '../components/theme/Glyph';
-import ToolsSection, { toolCount } from './Tools';
+import { softwareTools, hardwareTools } from './Tools';
+import { useState } from 'react';
+import { InPlace } from '../components/kit/InPlace';
 
 // v1 honesty pass: nothing on this page had a working handler, and the
 // "connected" states were fake. Everything is now clearly labeled as
@@ -22,65 +23,60 @@ const studioTools = [
   { icon: '📊', name: 'Analytics Dashboard', desc: 'Track performance across platforms' },
 ];
 
+type PlannedItem = {key: string; icon: string; name: string; desc: string; note: string};
+const V2 = 'Integrations arrive with the v2 backend.';
+const groups: {title: string; items: PlannedItem[]}[] = [
+  {title: 'Social Media Platforms', items: [...socialPlatforms.map(n => ({key: n, icon: n[0], name: n, desc: n + ' integration.', note: V2})),
+    {key: 'oomph', icon: 'O', name: 'Oomph Integration', desc: 'Connect to Oomph. Enhance your content creation with AI-powered tools', note: V2}]},
+  {title: 'Content Creation Studio', items: studioTools.map(t => ({key: t.name, icon: t.icon, name: t.name, desc: t.desc, note: 'These arrive with the v2 backend.'}))},
+  {title: 'Software Tools', items: softwareTools.map(t => ({key: t.name, icon: t.icon, name: t.name, desc: t.description, note: 'Coming soon. Tool launches are wired up in a later pass.'}))},
+  {title: 'Hardware Tools', items: hardwareTools.map(t => ({key: t.name, icon: t.icon, name: t.name, desc: t.description, note: 'Coming soon. Tool launches are wired up in a later pass.'}))},
+];
+const tile = 'flex min-h-[84px] w-full flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] ';
+
+// Tools: one page of tiles in two groups. Ready: the studio tools that work today. Planned: everything that is not
+// connected yet; a planned tile opens its own words in place, under its group (no dead buttons, nothing hidden away).
 export default function Create() {
-  const {hash} = useLocation();
+  const [open, setOpen] = useState<string | null>(null);
+  const planned = groups.reduce((n, g) => n + g.items.length, 0);
   return (
     <Page emoji="🛠️" eyebrow="Studio · Create & Connect · Make and link" title="Tools" purpose="Build worlds and plans here. Social and content integrations are planned for the v2 backend; nothing here is connected yet.">
-      {/* The one thing here: the four studio tools that work today. Everything still planned is folded below. */}
-      <section aria-labelledby="also-studio" className="space-y-3">
-      <h2 id="also-studio" className="text-lg font-semibold">Also in Studio</h2>
-      <p className="max-w-3xl text-sm text-muted-foreground">These also have their own tabs in the Studio row above.</p>
-      <ul className="grid gap-x-6 rounded-3xl border bg-card px-4 py-2 md:grid-cols-2">
-        {makers.map(m => (
-          <li key={m.to}><Link to={m.to} className="flex min-h-11 items-center gap-3 rounded-2xl px-2 py-1 transition hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-            <span className="text-xl text-[var(--pg-accent)]" aria-hidden><Glyph e={m.emoji}/></span>
-            <span className="min-w-0"><span className="block font-medium">{m.name}</span><span className="block text-xs text-muted-foreground">{m.desc}</span></span>
-          </Link></li>
-        ))}
-      </ul>
-      </section>
-
-      <Fold id="planned" emoji="🗓️" title="Planned" summary="Social platforms, Oomph, the content studio and the creator tools. None of them are connected yet." count={socialPlatforms.length + 1 + studioTools.length + toolCount} open={hash === '#tools' || hash === '#planned'}>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <section className="space-y-3 rounded-3xl border bg-card p-5">
-          <h2 className="flex items-center gap-2 text-lg font-semibold">Social Media Platforms <Badge variant="secondary">Planned</Badge></h2>
-          <ul className="space-y-2">
-            {socialPlatforms.map(name => (
-              <li key={name} className="flex items-center justify-between gap-3 rounded-2xl border p-3">
-                <span className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary/15 text-sm font-bold text-primary" aria-hidden>{name[0]}</span><span className="font-medium">{name}</span></span>
-                <Planned reason="Integrations arrive with the v2 backend">Coming soon</Planned>
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted-foreground">Integrations arrive with the v2 backend.</p>
-        </section>
-        <section className="space-y-3 rounded-3xl border bg-card p-5 text-center">
-          <h2 className="text-lg font-semibold">Oomph Integration</h2>
-          <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-foreground" aria-hidden>O</div>
-          <h3 className="text-xl font-semibold">Connect to Oomph</h3>
-          <p className="text-muted-foreground">Enhance your content creation with AI-powered tools</p>
-          <div><Planned reason="Integrations arrive with the v2 backend">Coming soon</Planned></div>
-          <p className="text-xs text-muted-foreground">Integrations arrive with the v2 backend.</p>
-        </section>
-      </div>
-
-      <section className="space-y-3 rounded-3xl border bg-card p-5">
-        <h2 className="text-lg font-semibold">Content Creation Studio</h2>
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {studioTools.map(tool => (
-            <li key={tool.name} className="rounded-2xl border p-5 text-center">
-              <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-primary/15 text-xl" aria-hidden><Glyph e={tool.icon}/></span>
-              <h3 className="font-semibold">{tool.name}</h3>
-              <p className="mb-3 text-sm text-muted-foreground">{tool.desc}</p>
-              <Planned reason="Arrives with the v2 backend">Coming soon</Planned>
-            </li>
+      <section aria-labelledby="ready" className="space-y-2">
+        <h2 id="ready" className="flex items-center gap-2 text-lg font-semibold">Ready <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums">{makers.length}</span></h2>
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {makers.map(m => (
+            <li key={m.to}><Link to={m.to} className="flex h-full min-h-24 flex-col gap-1 rounded-3xl border bg-card p-4 outline-none transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]">
+              <span className="text-2xl text-[var(--pg-accent)]" aria-hidden><Glyph e={m.emoji}/></span>
+              <span className="font-semibold">{m.name}</span><span className="text-xs text-muted-foreground">{m.desc}</span>
+            </Link></li>
           ))}
         </ul>
-        <p className="text-xs text-muted-foreground">These arrive with the v2 backend.</p>
+        <p className="text-xs text-muted-foreground">These also have their own tabs in the Studio row above.</p>
       </section>
 
-      <ToolsSection />
-      </Fold>
+      <section id="planned" aria-labelledby="planned-title" className="scroll-mt-24 space-y-4">
+        <div className="flex flex-wrap items-center gap-2"><h2 id="planned-title" className="text-lg font-semibold">Planned</h2><span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums">{planned}</span><Badge variant="secondary">Planned</Badge></div>
+        <p className="text-sm text-muted-foreground">Social platforms, Oomph, the content studio and the creator tools. None of them are connected yet. Tap one to read about it.</p>
+        <span id="tools" className="block scroll-mt-24"/>
+        {groups.map(g => {
+          const chosen = g.items.find(i => i.key === open);
+          return <div key={g.title} className="space-y-2">
+            <h3 className="text-sm font-semibold text-muted-foreground">{g.title}</h3>
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+              {g.items.map(i => <li key={i.key}><button type="button" aria-expanded={open === i.key} onClick={() => setOpen(o => o === i.key ? null : i.key)} className={tile + (open === i.key ? 'border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_10%,transparent)]' : 'border-dashed hover:border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)]')}>
+                <span aria-hidden className="text-xl text-[var(--pg-accent)]">{i.icon.length === 1 && /[A-Z]/.test(i.icon) ? <span className="grid h-7 w-7 place-items-center rounded-full bg-primary/15 text-sm font-bold text-primary">{i.icon}</span> : <Glyph e={i.icon}/>}</span>
+                <span className="text-xs font-medium leading-tight">{i.name}</span>
+              </button></li>)}
+            </ul>
+            {chosen && <InPlace label={chosen.name} onClose={() => setOpen(null)} className="pg-in-place relative space-y-2 rounded-3xl border bg-card p-5">
+              <h4 className="pr-12 font-semibold">{chosen.name}</h4>
+              <p className="text-sm text-muted-foreground">{chosen.desc}</p>
+              <Planned reason="Arrives with the v2 backend">Coming soon</Planned>
+              <p className="text-xs text-muted-foreground">{chosen.note}</p>
+            </InPlace>}
+          </div>;
+        })}
+      </section>
     </Page>
   );
 }
