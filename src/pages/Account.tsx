@@ -11,7 +11,7 @@ import {useIdentity} from '../contexts/IdentityContext';
 import {linkProblem,signInProblem} from '../lib/playground/auth-messages';
 import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
-import {Card,Fold} from '../components/kit/Section';
+import {RowGroup,SettingRow,Card,Fold} from '../components/kit/Section';
 import {CONTROL,Field} from '../components/kit/Field';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {LoadingCards} from '../components/kit/Status';
@@ -36,17 +36,22 @@ export default function Account(){
    <p className="text-xs text-muted-foreground">Google requires the operator’s OAuth configuration.</p>
   </form></Card>{summary}</>
  :<>
-  <Card className="space-y-4">
-   <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><p className="break-words">Signed in as {session.user.email}</p><p className="text-sm text-muted-foreground">Role: {role??'Unavailable'}</p></div><Button asChild variant="outline"><Link to="/dashboard">Open my dashboard</Link></Button></div>
-   {profile?.avatar_url&&<img referrerPolicy="no-referrer" src={profile.avatar_url} className="h-20 w-20 rounded-full" alt="Saved profile avatar"/>}
-   <div className="max-w-md space-y-3">
-    <Field id="display-name" label="Display name"><Input id="display-name" className={CONTROL} value={name} maxLength={80} onChange={e=>setName(e.target.value)}/></Field>
-    <Field id="region" label="Broad region (optional)"><Input id="region" className={CONTROL} value={region} maxLength={80} onChange={e=>setRegion(e.target.value)}/></Field>
-    <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5" checked={optIn} onChange={e=>setOptIn(e.target.checked)}/>Opt in to future public profile discovery</label>
-   </div>
-   <div className="flex flex-wrap gap-x-4 gap-y-2"><Link to="/avatar#portrait" className="inline-flex min-h-11 items-center underline">Choose an avatar in Avatar Studio, then Set as Profile</Link>{profile?.avatar_url&&<Button variant="outline" disabled={busy} onClick={()=>action(()=>saveAvatar(null))}>Remove saved avatar</Button>}</div>
-   <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={()=>action(save)}>Save profile</Button><Button variant="outline" disabled={busy} onClick={()=>action(async()=>{const {error}=await backend.auth.signOut();if(error)throw error})}>Sign out</Button></div>
-  </Card>
+  {/* Like a phone's settings: grouped rows with the current value on the right, each opening in place. */}
+  <div className="max-w-2xl space-y-5">
+   <RowGroup label="Account">
+    <SettingRow label="Signed in as" value={<span className="break-all">{session.user.email}</span>}/>
+    <SettingRow label="Role" value={role??'Unavailable'}/>
+   </RowGroup>
+   <RowGroup label="Your public profile" note={<>Only this display name can ever be public, and only if you turn on public discovery. Your character's name belongs to your character in <Link className="underline" to="/avatar">Character</Link> and is not part of this profile. The name in Settings is a note kept on this device.</>}>
+    <SettingRow label="Display name" value={name.trim()||'Not set'}><Field id="display-name" label="Display name"><Input id="display-name" className={CONTROL} value={name} maxLength={80} autoComplete="nickname" onChange={e=>setName(e.target.value)}/></Field></SettingRow>
+    <SettingRow label="Broad region" value={region.trim()||'Not set'}><Field id="region" label="Broad region (optional)"><Input id="region" className={CONTROL} value={region} maxLength={80} onChange={e=>setRegion(e.target.value)}/></Field></SettingRow>
+    <SettingRow label="Public discovery" value={optIn?'On':'Off'}><label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5" checked={optIn} onChange={e=>setOptIn(e.target.checked)}/>Opt in to future public profile discovery</label></SettingRow>
+    <SettingRow label="Picture" value={profile?.avatar_url?<img referrerPolicy="no-referrer" src={profile.avatar_url} className="ml-auto h-8 w-8 rounded-full" alt="Saved profile avatar"/>:'None'}>
+     <div className="flex flex-wrap gap-x-4 gap-y-2"><Link to="/avatar#portrait" className="inline-flex min-h-11 items-center underline">Choose an avatar in Avatar Studio, then Set as Profile</Link>{profile?.avatar_url&&<Button variant="outline" disabled={busy} onClick={()=>action(()=>saveAvatar(null))}>Remove saved avatar</Button>}</div>
+    </SettingRow>
+   </RowGroup>
+   <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={()=>action(save)}>Save profile</Button><Button variant="outline" disabled={busy} onClick={()=>action(async()=>{const {error}=await backend.auth.signOut();if(error)throw error})}>Sign out</Button><Button asChild variant="ghost"><Link to="/dashboard">Open my dashboard</Link></Button></div>
+  </div>
   {summary}<EvolutionPanel data={progress}/><MyCommunities/>
   <Fold title="Delete account" summary="Cannot be undone.">
    <p className="max-w-3xl text-sm">Permanently removes your Playground account, profile and role and revokes account sessions. Browser-local drafts are separate. Type DELETE to confirm.</p>

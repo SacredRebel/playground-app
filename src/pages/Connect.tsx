@@ -1,3 +1,5 @@
+import {Glyph} from '../components/theme/Glyph';
+import {Chip} from '../components/kit/Chip';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {MessageCircle,Users,Shield,Copy} from 'lucide-react';
@@ -15,7 +17,24 @@ import {Card} from '../components/kit/Section';
 import {useConfirm} from '../components/kit/Confirm';
 import {LoadingCards} from '../components/kit/Status';
 const empty:Snapshot={preferences:{allowRequests:true,showOnline:false,notifyInApp:true},blocks:[],code:'',contacts:[],threads:[],thread:null,messages:[]};
-export default function Connect(){const {session,loading}=useIdentity();const scope=socialSessionScope(session);return <Page eyebrow="Playground · Connect" title="Connect" purpose="Build relationships, share ideas and collaborate on regeneration."><h2 className="sr-only">Connect</h2>{loading?<LoadingCards count={2} label="Checking account…"/>:!session||!scope||!backend||import.meta.env.VITE_CONNECT_BETA!=='true'||import.meta.env.VITE_CONNECT_PROTOCOL_V2!=='true'?<Card className="space-y-3"><h2 className="font-semibold">Private communication beta</h2><p className="max-w-3xl">Private messages between members are not switched on yet. They open once the checked message upgrade is in place and the beta is turned on. Until then, no pretend contacts or messages are shown.</p><p className="max-w-3xl text-sm text-muted-foreground">You can still explore and practice alone. Online participation and voice are not available through this preview.</p><div className="flex flex-wrap gap-2"><Button asChild><Link to="/account">My account</Link></Button><Button asChild variant="outline"><Link to="/explore">Explore worlds</Link></Button><Button asChild variant="outline"><Link to="/higher-self/practice">Solo practice</Link></Button></div></Card>:<Inbox key={scope} owner={session}/>}</Page>}
+// Connect before the beta opens: what is coming, honestly, and what you can do now (three tiles). No pretend contacts.
+function OpeningSoon(){
+ const now:[string,string,string,string][]=[['/account','🪪','My account','Your profile and sign-in'],['/explore','🌎','Explore worlds','Communities and worlds'],['/higher-self/practice','🌅','Solo practice','Your goals and daily check-in']];
+ return <div className="space-y-5">
+  <Card className="space-y-3 text-center">
+   <p aria-hidden className="text-5xl text-[var(--pg-accent)]">💬</p>
+   <h2 className="pg-heading text-2xl font-semibold">Private communication beta</h2>
+   <p><Chip kind="soon">Opening soon</Chip></p>
+   <p className="mx-auto max-w-xl">Private messages between members are not switched on yet. They open once the checked message upgrade is in place and the beta is turned on. Until then, no pretend contacts or messages are shown.</p>
+   <p className="mx-auto max-w-xl text-sm text-muted-foreground">You can still explore and practice alone. Online participation and voice are not available through this preview.</p>
+  </Card>
+  <section aria-labelledby="connect-now" className="space-y-2"><h2 id="connect-now" className="text-sm font-semibold text-muted-foreground">What you can do now</h2>
+   <ul className="grid gap-3 sm:grid-cols-3">{now.map(([to,e,label,detail],i)=><li key={to}><Link to={to} className={'flex min-h-20 items-center gap-3 rounded-3xl border p-4 outline-none transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] '+(i===0?'bg-[color-mix(in_srgb,var(--pg-accent)_10%,var(--pg-card))]':'bg-card')}><span aria-hidden className="text-2xl"><Glyph e={e}/></span><span className="min-w-0"><span className="block font-semibold">{label}</span><span className="block text-xs text-muted-foreground">{detail}</span></span></Link></li>)}</ul>
+  </section>
+ </div>;
+}
+
+export default function Connect(){const {session,loading}=useIdentity();const scope=socialSessionScope(session);return <Page eyebrow="Playground · Connect" title="Connect" purpose="Build relationships, share ideas and collaborate on regeneration."><h2 className="sr-only">Connect</h2>{loading?<LoadingCards count={2} label="Checking account…"/>:!session||!scope||!backend||import.meta.env.VITE_CONNECT_BETA!=='true'||import.meta.env.VITE_CONNECT_PROTOCOL_V2!=='true'?<OpeningSoon/>:<Inbox key={scope} owner={session}/>}</Page>}
 function Inbox({owner}:{owner:SocialSession}){
  const [data,setData]=useState<Snapshot>(empty),[selected,setSelected]=useState<string|null>(null),[notice,setNotice]=useState(''),[code,setCode]=useState(''),[title,setTitle]=useState(''),[text,setText]=useState(''),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[invite,setInvite]=useState(''),[scheduled,setScheduled]=useState(''),[kind,setKind]=useState<'group'|'channel'>('group');
  const [mutedThreads,setMutedThreads]=useState<Set<string>>(()=>new Set());

@@ -214,7 +214,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
     {extra[t.id]}
    </div>)}
    <div className="space-y-1 border-t pt-3">
-    <Button type="button" onClick={()=>void submit()} className="min-h-11 w-full" disabled={busy||accountLoading||(connected&&!signedIn)}>{busy?'Saving…':'Save character'}</Button>
+    <Button type="button" onClick={()=>void submit()} className="min-h-11 w-full max-lg:sticky max-lg:bottom-3 max-lg:z-10 max-lg:shadow-lg" disabled={busy||accountLoading||(connected&&!signedIn)}>{busy?'Saving…':'Save character'}</Button>
     {connected&&!signedIn&&<Link className="flex min-h-11 items-center justify-center underline" to="/account">Sign in to save</Link>}
     <p role="status" className="text-sm">{notice||accountError}</p>
    </div>

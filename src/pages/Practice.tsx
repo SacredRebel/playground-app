@@ -13,7 +13,7 @@ import {useHigherSelf} from '../hooks/useHigherSelf';
 import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {paths} from '../lib/playground/higher-self';
-import {accountPracticeAvailable,blankPractice,cleanCheckin,cleanGoal,localPracticeDate,parseDevicePractice,practiceKey,validPracticeDate,type Goal,type Checkin,type DevicePractice} from '../lib/playground/practice';
+import {accountPracticeAvailable,blankPractice,practiceDays,cleanCheckin,cleanGoal,localPracticeDate,parseDevicePractice,practiceKey,validPracticeDate,type Goal,type Checkin,type DevicePractice} from '../lib/playground/practice';
 import {LoadingCards} from '../components/kit/Status';
 
 // Me · Higher Self: private goals and a daily check-in (B-06). They never earn XP or rewards.
@@ -34,6 +34,14 @@ function readDevice(scope:string){
  try{return parseDevicePractice(localStorage.getItem(practiceKey(scope)))}catch{return blankPractice()}
 }
 function newCheckin(date:string):Checkin{return {practice_date:date,completed:false,minutes:0,reflection:''}}
+// One large check row: a round tick, a title and a short state line. Press feedback at once; calm with reduced motion.
+function CheckRow({done,label,detail,onToggle}:{done:boolean;label:string;detail:string;onToggle():void}){
+ return <button type="button" role="checkbox" aria-checked={done} onClick={onToggle} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border px-4 py-2 text-left outline-none transition-[background-color,transform] duration-150 hover:bg-[color-mix(in_srgb,var(--pg-text)_4%,transparent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] active:scale-[.99] motion-reduce:active:scale-100">
+  <span aria-hidden className={'grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-sm font-bold transition-colors duration-150 '+(done?'border-[var(--pg-accent)] bg-[var(--pg-accent)] text-[var(--pg-on-accent)]':'border-[color-mix(in_srgb,var(--pg-text)_30%,transparent)]')}>{done?'✓':''}</span>
+  <span className="min-w-0"><span className={'block break-words font-medium '+(done?'line-through decoration-[color-mix(in_srgb,var(--pg-text)_40%,transparent)]':'')}>{label}</span><span className="block text-xs text-muted-foreground">{detail}</span></span>
+ </button>;
+}
+
 function Journal({uid}:{uid?:string}){
  const scope=uid??'guest';
  const confirm=useConfirm();
@@ -42,6 +50,7 @@ function Journal({uid}:{uid?:string}){
  const [goal,setGoal]=useState<Goal>(()=>({goal_id:'',title:'',status:'active'}));
  const [checkin,setCheckin]=useState<Checkin>(()=>device.checkins[localPracticeDate()]??newCheckin(localPracticeDate()));
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ const week=practiceDays(device);const todayDone=week[6].done;
  const canSync=Boolean(uid&&backend&&accountPracticeAvailable(runtimeConfig.backend?.url,runtimeConfig.mode,import.meta.env.VITE_ENABLE_PERSONAL_PRACTICE_SYNC==='true'));
  function persist(next:DevicePractice){
   try{localStorage.setItem(practiceKey(scope),JSON.stringify(next));setDevice(next);setNotice('Personal practice saved on this device. Nothing was uploaded.')}catch{setNotice('Device storage unavailable. Nothing was saved.')}
@@ -116,6 +125,15 @@ function Journal({uid}:{uid?:string}){
    <p className="text-sm text-primary">Today's practice · Higher Self</p><h2 id="practice-heading" className="text-lg font-semibold">Personal goals and daily practice</h2>
    <p className="max-w-3xl text-sm text-muted-foreground">Private self-reports, never verified contributions, XP or rewards. Nothing uploads automatically.</p>
   </div>
+  {/* Today first: a few large check rows (today's practice and your active goals) and the week at a glance. Each tick saves on this device. */}
+  <section aria-labelledby="today-heading" className="space-y-3">
+   <h3 id="today-heading" className="font-semibold">Today</h3>
+   <ul className="space-y-2">
+    <li><CheckRow done={todayDone} label="Today's practice" detail={todayDone?'Done. Saved on this device.':'Tick when you have practised today.'} onToggle={()=>{const date=localPracticeDate();const base=device.checkins[date]??newCheckin(date);const next={...base,completed:!base.completed};persist({...device,checkins:{...device.checkins,[date]:next}});if(checkin.practice_date===date)setCheckin(next)}}/></li>
+    {goals.filter(g=>g.status!=='archived').map(g=><li key={g.goal_id}><CheckRow done={g.status==='completed'} label={g.title} detail={g.status==='completed'?'Goal completed':'Goal · active'} onToggle={()=>{const next={...g,status:(g.status==='completed'?'active':'completed') as Goal['status']};showGoal(next);persist({...device,goals:[...device.goals.filter(x=>x.goal_id!==next.goal_id),next]})}}/></li>)}
+   </ul>
+   <ol aria-label="Practice this week" className="grid grid-cols-7 gap-1 text-center">{week.map(d=><li key={d.date} className="space-y-1"><span aria-hidden className={'mx-auto block h-8 w-8 rounded-full border-2 transition-colors duration-150 '+(d.done?'border-[var(--pg-accent)] bg-[var(--pg-accent)]':'border-[color-mix(in_srgb,var(--pg-text)_18%,transparent)]')}/><span className="block text-xs text-muted-foreground">{d.day}</span><span className="sr-only">{d.date}: {d.done?'practice done':'no practice'}</span></li>)}</ol>
+  </section>
   <Fold title="Where your practice is kept" summary="On this device, unless you save it to your account.">
    <p className="max-w-3xl text-sm text-muted-foreground">Device saves stay in this browser profile; avoid sensitive reflections on shared devices.</p>
    {!canSync&&<p className="max-w-3xl text-sm text-muted-foreground">Account practice sync is {uid?'not enabled for this deployment':'available only after sign-in on a supported deployment'}. Device-only practice is available.</p>}
