@@ -15,7 +15,7 @@ There is **one land** and **one map**. It has **one switch: Today | Vision**.
 
 ## What the architect already built
 
-Branch `map/one-map`. If it is not on `main` yet, start from that branch.
+It is on `main` and live since 23 December.
 
 - The switch Today | Vision replaces the four phase buttons. The phases live on under **Numbers**. The map opens on Vision.
 - 107 real buildings stand on the map: the ten Masterworks, the ten founding homes, the village, pods, cabins, sound stages, farm, healing and garden buildings, the lodge, the wellness buildings, the twelve civic, farm and lake buildings, the Octave Hearth House and the Oak Sanctuary.

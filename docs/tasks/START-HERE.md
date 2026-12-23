@@ -20,6 +20,8 @@ Playground and Lemuria are two brands. Playground is calm, light and precise. Le
 
 Keep one table per repository in `docs/tasks/done/pages.md`: every page of today, where it goes, and whether its old address still works. Paul wants to see that number go down.
 
+**Mark's L70 brief:** the 15 missions and where each one stands are in [L70-STATUS.md](L70-STATUS.md).
+
 ## The lanes
 
 | Lane | Repository | File | Live |
@@ -82,6 +84,6 @@ If something blocks you, write it in that file, skip to the next task and carry 
 ## Who is working where
 
 - **Lemuria Worlds movement, camera and keys** belong to another agent on `worlds/W2-one-control`. Do not touch those files. Lane W lists them.
-- **Already built by the architect:** the Today | Vision switch and 107 real buildings on the map (branch `map/one-map` in black-mountain-spatial), and twelve new walkable buildings (branch `worlds/civic-thirteen` in lemuria-worlds). If a branch is not on `main` yet, start from it.
+- **Already built by the architect:** the Today | Vision switch and 107 real buildings on the map (on `main` and live), and twelve new walkable buildings (on `main` and live).
 - **Mark** builds worlds, buildings and animals on his own branches.
 - **The architect** merges, checks and publishes.
