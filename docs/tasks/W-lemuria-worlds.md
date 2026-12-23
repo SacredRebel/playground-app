@@ -24,7 +24,14 @@ If a task needs one of those files, write down what you need and go on.
 - An address that really does not exist gets a friendly "Not found" with a way home, not the Playground text.
 **Done when:** every bottom-bar button and every row in "You" opens something useful without leaving the game.
 
-## W2. The long pages
+## W2. Nine building pages become one collection
+**Why:** Buildings are spread over nine pages (buildings, residences, village, estates, resort, drawn, sacred, masterworks, library). Paul: "not a different page and that every asset is on a different page".
+**Do:**
+- One collection, **Places**, in the Map part of the menu. It uses the same names, districts, pictures and filters as the map's own Places panel (lane M, task M2). Agree on one data file; `assets/structures.v1.json` already lists every building.
+- **Walk in** opens the building full screen. **On the map** flies to it on the land.
+- The nine old addresses, with `?building=`, `?residence=`, `?estate=` and `?space=`, keep working and open the right building in the collection.
+- The rest of the long pages get the same treatment:
+
 | Page | Phone screens now | Words now | Goal |
 |---|---|---|---|
 | `/worlds/drawn` | 12.4 | 1,017 | 2 |
@@ -35,12 +42,12 @@ If a task needs one of those files, write down what you need and go on.
 | `/worlds/estates` | 4.7 | 556 | 2 |
 | `/worlds/masterworks` | 4.7 | 347 | 2 |
 
-- Buildings are one collection in the menu: large picture cards you swipe or filter, name and one line, **Walk in** as the main button. Facts, size and sources open in place.
+- Large picture cards you swipe or filter, name and one line. Facts, size and sources open in place.
 - The same yellow notice appears on several of these pages. Show it once as a chip with its full text one tap away.
 - Regenerate becomes a path of stops. World Builder shows the world first and the templates as picture cards.
 - Every building, link and fact stays. List them first.
 - **Masterworks** (Mark's ten places, live since 23 December; code in `app/src/worlds/masterworks/`):
-  - The overview becomes picture cards you swipe, one per place, with its name, one line and **Walk in**.
+  - The overview becomes a filter in the collection: ten picture cards with name, one line and **Walk in**.
   - Inside a place (`?space=<slug>`), the 3D view fills the screen. Now it sits in a frame under a title, and the bottom bar cuts it off. Name, guided tour, sun, sound and VR become small controls over the scene. The description, plan and section open in place.
   - The label "Concept, not permitted, not built" stays visible.
   - Keep Mark's models, texts, sound, tour and walking exactly as they are. Only the page around them changes. The ten addresses the map links to must keep working.
@@ -51,8 +58,8 @@ If a task needs one of those files, write down what you need and go on.
 - Everything stays on the device, unless Playground already saves it. No XP, token or real-world claim.
 
 ## W4. The other side of the portals
-Start this when lane M has finished M2.
-- Receive the message from the map, check who sends it, close the menu, fade, and open the world at its arrival spot.
+Start this when lane M has finished M3.
+- Receive the message from the map, check who sends it, close the menu, fade, and open the world or the building at its arrival spot.
 - The way back returns to the same portal.
 - One loading moment for all worlds: the world's picture, its name, real progress, and no frozen or empty screen.
 
