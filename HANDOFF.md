@@ -1,5 +1,7 @@
 # Handoff: notes to the Platform lane (newest first)
 
+**Open tasks for all four repositories: [docs/tasks/START-HERE.md](docs/tasks/START-HERE.md) (23 December 2026).**
+
 ## 2026-12-23 — P2 part 3: the living globe and the welcome (Paul's Claude, branch `playground/P2-globe`, not merged)
 
 - **Globe:** same globe, no new library. It arrives gently, turns once in about two and a half minutes, has a wider dusk and a softer glow, and flies a little slower. On phones it never turned before, because its resting distance counted as zoomed in; now it does. It stops drawing in a hidden tab and stands still with reduced motion. A PC that cannot keep up gets fewer pixels on the globe; names stay sharp.
