@@ -20,7 +20,7 @@ Checked 23 December 2026 by the architect. This is the integration ledger. Updat
 | 10 | Compare with Unreal | Not started. Needs a computer with a graphics card; Paul's has none. | Paul and Mark decide who and where |
 | 11 | Shared world pipeline | Partly. The map and Worlds use the same models. | After 7 and 9 |
 | 12 | Multiplayer, voice, text | Built and tested with test accounts, but **switched off**. It needs a database change. | Paul's own yes |
-| 13 | Settings per device | Light, Auto and High exist in Living Earth. Not measured on real phones or headsets. | Real device test |
+| 13 | Settings per device | Low, Automatic and High exist in Living Earth. Not measured on real phones or headsets. | Real device test |
 | 14 | Two real players, whole journey | Not done. | Paul and Mark together, after 5 and 12 |
 | 15 | Release and the 12 gates | Not done. No gate counts as passed because of this list. | Last |
 
