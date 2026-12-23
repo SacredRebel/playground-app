@@ -86,6 +86,7 @@ try{
   // Private project workspace, actual disposable Auth and B-10 service, no external requests.
   const projectName='Local private project '+device, editedName=projectName+' revised', cancelledName='Cancelled project '+device;
   await page.goto(app+'/guide');
+  await page.locator('summary',{hasText:'Other ways in'}).click();
   await page.getByRole('link',{name:'Plan a private project',exact:true}).click();
   await page.waitForURL(u=>u.origin===app&&u.pathname==='/projects');
   await page.getByRole('button',{name:'New private project',exact:true}).click();

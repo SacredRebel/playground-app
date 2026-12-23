@@ -2,6 +2,7 @@
 import {Link} from 'react-router-dom';
 import {PersonalGuide} from '../components/guide/PersonalGuide';
 import {Page} from '../components/kit/Page';
+import {Fold} from '../components/kit/Section';
 import {Glyph} from '../components/theme/Glyph';
 import {intentions} from '../lib/playground/intentions';
 
@@ -18,8 +19,11 @@ export function IntentionStrip(){
 
 export default function Guide(){
  return <Page eyebrow="Home · Personal guide" emoji="🧭" title="Your personal guide" purpose="Ask about Playground, Lemuria Worlds, the Black Mountain vision or a learning pathway. Every answer shows what it rests on.">
-  <div className="rounded-[2rem] border border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] bg-card p-5 sm:p-7"><PersonalGuide/></div>
-  <IntentionStrip/>
-  <section className="space-y-2 rounded-3xl border bg-card p-4"><h2 className="font-semibold">Turn an idea into a private project</h2><p className="max-w-3xl text-sm text-muted-foreground">Open Projects, create or reopen your project, then use the built-in guide in Add a task to draft and review practical steps. Your goal stays in memory until you explicitly save a task.</p><Link className={'inline-flex min-h-11 items-center rounded-full border px-4 '+ring} to="/projects">Plan a private project</Link></section>
+  {/* A clean question page: ask, or tap a suggested question; the answer appears in place with what it rests on. */}
+  <div className="mx-auto w-full max-w-3xl"><PersonalGuide/></div>
+  <Fold emoji="🧭" title="Other ways in" summary="The five intentions, and turning an idea into a private project.">
+   <IntentionStrip/>
+   <section className="space-y-2"><h2 className="font-semibold">Turn an idea into a private project</h2><p className="max-w-3xl text-sm text-muted-foreground">Open Projects, create or reopen your project, then use the built-in guide in Add a task to draft and review practical steps. Your goal stays in memory until you explicitly save a task.</p><Link className={'inline-flex min-h-11 items-center rounded-full border px-4 '+ring} to="/projects">Plan a private project</Link></section>
+  </Fold>
  </Page>;
 }

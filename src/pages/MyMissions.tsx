@@ -14,6 +14,7 @@ import {backend} from '../lib/playground/client';
 import {useIdentity} from '../contexts/IdentityContext';
 import type {MissionInstance} from '../../docs/missions/adapter-contract.v1';
 import {LoadingCards} from '../components/kit/Status';
+import {TRACK,trackStop} from '../lib/playground/mission-look';
 
 type Review={instance_id:string;revision:number;decision:string;reason:string};
 const QUIET='inline-flex min-h-11 items-center text-sm underline underline-offset-4';
@@ -23,6 +24,17 @@ const STATE:Record<string,string>={
  rejected:'Not verified. You can ask for an independent appeal.',appealed:'Appealed. Waiting for another review.',cancelled:'Cancelled.',expired:'Expired.',
 };
 const canSend=(i:MissionInstance)=>['accepted','needs_changes'].includes(i.state);
+
+// Your track for one mission: accepted, doing, proof sent, reviewed. The stop you are at is filled; a mission
+// that left the track (cancelled or expired) shows no stop.
+function Track({state}:{state:string}){
+ const at=trackStop(state);
+ if(at===null)return null;
+ return <ol aria-label="Where this mission stands" className="grid grid-cols-4 gap-1">{TRACK.map((label,n)=>{const done=n<at,here=n===at;return <li key={label} aria-current={here?'step':undefined} className="space-y-1">
+  <span aria-hidden className={'block h-1.5 rounded-full transition-colors duration-300 '+(done||here?'bg-[var(--pg-accent)]':'bg-[color-mix(in_srgb,var(--pg-text)_12%,transparent)]')}/>
+  <span className={'block text-xs '+(here?'font-semibold text-[var(--pg-text)]':'text-muted-foreground')}>{label}{done&&<span className="sr-only"> (done)</span>}</span>
+ </li>})}</ol>;
+}
 
 export default function MyMissions(){
  const {session}=useIdentity();const confirm=useConfirm();
@@ -52,6 +64,7 @@ export default function MyMissions(){
    {!loading&&!failed&&items.length===0&&<Card className="space-y-3"><p className="font-semibold">Your next contribution starts here.</p><p className="text-sm text-muted-foreground">You have not accepted any missions yet.</p><Button asChild><Link to="/missions">Find a mission</Link></Button></Card>}
    {items.map(i=><Card key={i.instanceId} className="space-y-3">
      <h2 className="text-lg font-semibold">{i.mission.id} · v{i.mission.version}</h2>
+     <Track state={i.state}/>
      <p>{STATE[i.state]??i.state} <span className="text-sm text-muted-foreground">Revision {i.revision}.</span></p>
      {i.state==='verified'&&<RewardStatus instanceId={i.instanceId}/>}
      {reviews.filter(r=>r.instance_id===i.instanceId).map(r=><p key={r.revision} className="max-w-prose border-l pl-3 text-sm">Review update: {r.decision} — {r.reason}</p>)}
