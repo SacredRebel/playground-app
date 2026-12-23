@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Node } from '../../hooks/useNodes';
 import { clusterByScreen, clusterSignature, type Cluster } from '../../lib/playground/globe/cluster';
-import { clampLabel } from '../../lib/playground/globe/labels';
+import { clampLabel, placeOnline, type Name } from '../../lib/playground/globe/labels';
 import { EARTH_RADIUS, hiddenByEarth, nodeVector } from './geo';
 import { ringTint, sacredRingTexture } from './sacredRing';
 import { CLOSE_ALT, closeLift } from './closeImagery';
@@ -68,6 +68,7 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
   // The relief arrived: lights and labels move up onto the ground (the hills would hide them otherwise).
   const raised = useRef(0);
   const measured = useRef({ sig: '', half: new Map<string, number>() });
+  const slid = useRef(new Map<string, { by: number; side: -1 | 0 | 1 }>());
   const signature = useRef(''), clusters = useRef<Cluster[]>([]), near = useRef<string | null>(null);
   const hereTick = useRef(0), mid = useRef<[number, number] | null>(null);
   const flight = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t: number } | null>(null);
@@ -183,23 +184,35 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
     const ringIds = new Set(ring.map(p => p.id));
     if (sig !== signature.current) { signature.current = sig; onClusters(cs); }
     // Zoomed in, a label that slides behind the search and filters (marked data-globe-cover) is hidden until it comes clear.
-    if (alt < NEAR_ALT && band.current.frame++ % 30 === 0) {
+    if (band.current.frame++ % 30 === 0) {
       const cover = document.querySelector('[data-globe-cover]'), canvas = gl.domElement.getBoundingClientRect();
       band.current.px = cover ? cover.getBoundingClientRect().bottom - canvas.top : 0;
     }
+    const names: Name[] = []; // cs lists the ground first, so its names are placed before any online label
     for (const c of cs) {
       const el = elements.current.get(c.lead);
       if (!el) continue;
       const up = above.has(c.lead);
       // A name stays whole on screen: at the edge it slides along it instead of being cut. Zoomed in, a place's name stays on its place.
-      let x = c.x;
-      if (alt >= NEAR_ALT || ringIds.has(c.lead)) {
-        if (sig !== measured.current.sig) measured.current = { sig, half: new Map() };
-        const half = measured.current.half.get(c.lead) ?? el.offsetWidth / 2;
-        if (half) measured.current.half.set(c.lead, half);
-        x = clampLabel(c.x, half, size.width);
-      }
-      el.style.transform = `translate(${x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, ${up ? 'calc(-100% - 6px)' : '-50%'})`;
+      let x = c.x, y = c.y;
+      const online = ringIds.has(c.lead);
+      // Measured again now and then: a bubble's text can change after its cluster does.
+      if (sig !== measured.current.sig || band.current.frame % 30 === 1) measured.current = { sig, half: new Map() };
+      const half = measured.current.half.get(c.lead) ?? el.offsetWidth / 2;
+      if (half) measured.current.half.set(c.lead, half);
+      if (alt >= NEAR_ALT || online) x = clampLabel(c.x, half, size.width);
+      if (online) {
+        const was = slid.current.get(c.lead), at = placeOnline({ x, y, half }, names, band.current.px + 16, size.height - 16, was?.side);
+        const want = at.y - c.y;
+        let by = still || !was || at.dot ? want : was.by + (want - was.by) * (1 - Math.exp(-Math.min(delta, 0.1) * 10));
+        // It glides aside, but never across a ground name that has just come round.
+        if (names.some(n => Math.abs(x - n.x) < half + n.half && Math.abs(c.y + by - n.y) < 32)) by = want;
+        slid.current.set(c.lead, { by, side: at.side });
+        y += by;
+        if (at.dot) x = c.x; else names.push({ x, y: at.y, half });
+        if ((el.dataset.dot === '1') !== at.dot) { if (at.dot) el.dataset.dot = '1'; else delete el.dataset.dot; }
+      } else names.push({ x, y: up ? y - 19 : y, half });
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${up ? 'calc(-100% - 6px)' : '-50%'})`;
       const hide = alt < NEAR_ALT && c.y - (up ? 34 : 16) < band.current.px ? 'hidden' : '';
       if (el.style.visibility !== hide) el.style.visibility = hide;
       const dim = close ? '1' : '';

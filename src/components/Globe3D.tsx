@@ -112,7 +112,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
   return (
     <div className="absolute inset-0" style={{ zIndex: 0 }} onPointerDownCapture={focus} onWheelCapture={focus} onTouchStartCapture={focus}>
       {!globeReady && <div className="pointer-events-none absolute inset-0 z-10"><SceneLoader inline what="the globe" /></div>}
-      <Canvas ref={canvas} frameloop={loop} dpr={slow ? 0.75 : [1, settings.renderQuality === 'low' ? 1 : settings.renderQuality === 'medium' ? 1.25 : 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.005, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
+      <Canvas ref={canvas} resize={{ offsetSize: true }} frameloop={loop} dpr={slow ? 0.75 : [1, settings.renderQuality === 'low' ? 1 : settings.renderQuality === 'medium' ? 1.25 : 1.5]} camera={{ position: [0, 3, 9], fov: 45, near: 0.005, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
         <Wake loop={loop} />
         {/* No graphics card: fewer pixels on the globe. The names are page text and stay sharp. */}
         {globeReady && loop === 'always' && !slow && <PerformanceMonitor onDecline={() => setSlow(true)} />}
@@ -168,7 +168,7 @@ const Globe3D: React.FC<Globe3DProps> = ({ onSelect, nodes, api, ownCredit = tru
           // Places at (nearly) the same spot never split by zooming: list them instead.
           const zoomOrList = () => (members.every(m => kmBetween(m, lead) < 1.5) || globeApi.current?.atClosest() ? setExpanded(expanded === c.lead ? null : c.lead) : globeApi.current?.flyTo(c.lead, { fit: c.ids }));
           return (
-            <div key={c.lead} ref={ref} className="absolute left-0 top-0 transition-opacity data-[close]:opacity-80 data-[close]:hover:opacity-100" style={{ transform: 'translate(-999px,-999px)' }}>
+            <div key={c.lead} ref={ref} data-ground={lead.online ? undefined : ''} className="absolute left-0 top-0 transition-opacity data-[close]:opacity-80 data-[close]:hover:opacity-100" style={{ transform: 'translate(-999px,-999px)' }}>
               {c.ids.length > 1 ? (
                 <button type="button" aria-label={`${c.ids.length} communities around ${lead.name}. Zoom in`} aria-expanded={expanded === c.lead} onClick={zoomOrList}
                   className={PILL + TAP + ' pointer-events-auto flex items-center gap-2 py-1 pl-1 pr-3 text-xs font-medium'}>
