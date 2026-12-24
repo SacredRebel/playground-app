@@ -10,7 +10,7 @@ If a task needs one of those files, write down what you need and go on.
 
 **Already there, use it:** `app/src/theme/kit.tsx`, `kit.css`, `tokens.css`, and the menu in `app/src/game/dashboard/`.
 
-**Watch the publish:** a push to `main` here goes live by itself. You only push your own branch.
+**Watch the publish:** a push to `main` here goes live by itself. So push to `main` only a finished, tested step, as described in [NEW-INTERFACE.md](NEW-INTERFACE.md).
 
 ---
 

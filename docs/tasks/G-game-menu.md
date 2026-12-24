@@ -1,8 +1,8 @@
 # G. One game menu for the map and the worlds
 
-23 December 2026, by the architect, for Claude Duet. **Paul has approved the design.** Starts after `duet/release` is finished and reported; it does not stop or change the current run. Work on your own branches (`duet/G-game-menu` in the map and in Worlds), do not push to `main` and do not publish.
+23 December 2026, by the architect, for Claude Duet. **Paul has approved the design.** How and in which order it gets into the game, and into `main`: [NEW-INTERFACE.md](NEW-INTERFACE.md).
 
-The look and the behaviour are in [game-menu/game-menu-4.html](game-menu/game-menu-4.html) (download it, open it in a browser, use the mouse or Q, E, arrows, Enter, Esc; [game-menu/overview-4.jpg](game-menu/overview-4.jpg) shows the pages at a glance). Build that, in the real game. It uses fixed pictures; the game uses the live scene.
+The look and the behaviour are in the folder [game-menu](game-menu/README.md): a picture of every page, the readable source, the exact colours and sizes, and `index.html` to click through. Build that, in the real game. It uses fixed pictures; the game uses the live scene.
 
 ## The idea: the world is the menu
 
@@ -12,9 +12,9 @@ Opening the menu never leaves the land. The scene keeps being drawn and only the
 |---|---|---|
 | The Circle (start, and "Rest" with R while walking) | stands in front of your character | six signs standing in the land around you: Continue and the five parts |
 | Map | rises into the sky; the real map is the picture | Places, Travel, Layers, Study |
-| Journey | stays, the land goes soft | Story, Neighbours, Playground missions, Places found, Done |
+| Journey | stays, the land goes soft | Story, Neighbours, Playground missions, Places found, Learn, Done |
 | Character | turns round to face you | Look, Movements, Companion |
-| Worlds | the five portals side by side | Living Earth, Sanctuary, Seven Worlds, Skysea, Future Earth |
+| Worlds | the portals side by side | Living Earth, Sanctuary, Seven Worlds, Skysea, Future Earth, and at the end "Build your own" |
 | Settings | stays; every change shows at once | Graphics, Camera, Controls, Sound, Comfort, Account |
 
 **Spatial signs.** Paul's favourite reference is a base camp whose menu stands in the world. The signs of the Circle and the five portals stand on an arc, slightly turned, and swing round so that the chosen one faces you. They stand behind the character, not on top. On the map, a place's card rises out of the land on a golden line, with Go there, Ride, Go inside and Details. In the game these are real objects in the scene or are pinned to scene points, so they move correctly with the camera; the text stays sharp and reachable by keyboard and screen reader.
@@ -79,12 +79,12 @@ Before you build, complete this table from the code, so that no function is miss
 5. Mark's work stays: his quests, looks, travel and light get a better place, not a replacement.
 6. The land is a proposal. That line and the Concept labels stay readable.
 7. Playground keeps its calm Apple style. This is for Lemuria only.
-8. Movement files of the worlds belong to `worlds/W2-one-control`. The controls screen reads and changes key bindings through one small shared list; agree on it before touching that code.
+8. Movement files of the worlds belong to `worlds/W2-one-control`. Until that is on `main`, Worlds shows its keys but does not let them be changed; the map can.
 9. The menu opens in under 0.2 s, adds no download before the first view, and follows "less motion".
 
 ## Order
 
-G1 what is on screen while walking, and the start. G2 the menu with Map and Settings. G3 Journey, Character, Worlds. G4 the same menu in the worlds; the old panels go when everything has its new place.
+Steps G0 to G5 are in [NEW-INTERFACE.md](NEW-INTERFACE.md).
 
 Also: the fly-around camera at the Retreat Lodge ends up inside a tree (press C three times). It must keep clear of leaves. "From above" should start closer to the character (about 15 m), so that you can still see who you are.
 

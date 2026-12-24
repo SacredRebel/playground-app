@@ -2,6 +2,8 @@
 
 Written 23 December 2026 by the architect, for Claude Duet. This folder is the one place for tasks across all four repositories.
 
+> **New, 23 December, late evening: read [NEW-INTERFACE.md](NEW-INTERFACE.md) first.** The map and Worlds get a new interface. Nothing is designed in the old one any more, and finished steps go to `main`. Where this page says something else about the interface or about `main`, that file counts.
+
 ## The goal, in Paul's words
 "Playground looks like a top tier app that you can use. It's almost like a Apple app, like super clean Apple style design."
 "I hate when it's so much content and context and you scroll so much down and you have to read so much."
@@ -30,7 +32,7 @@ Keep one table per repository in `docs/tasks/done/pages.md`: every page of today
 
 **Add-on, plan it into the same run:** [FINISH.md](FINISH.md), what is new and how it all comes together in one finished branch per repository.
 
-**After that release:** [G-game-menu.md](G-game-menu.md), one game menu for the map and the worlds, approved by Paul, with a clickable preview. It starts only when `duet/release` is finished.
+**In the same run, right after it:** [NEW-INTERFACE.md](NEW-INTERFACE.md), the new game menu for the map and the worlds, approved by Paul. How it looks: [game-menu/README.md](game-menu/README.md). What it does: [G-game-menu.md](G-game-menu.md).
 
 ## The lanes
 
@@ -67,7 +69,7 @@ Lanes P, L, M and W can run at the same time, because each has its own repositor
 ## Rules that are never broken
 
 - Start from the current `main`. Read `AGENTS.md` and `HANDOFF.md` of the repository first.
-- Work on your own branch, named `duet/<task number>-<short name>`, for example `duet/P1-today`. Never push to `main`, never deploy, never force-push. The architect checks and publishes after Paul says yes.
+- Work on your own branch, named `duet/<task number>-<short name>`, for example `duet/P1-today`. Never deploy, never force-push. In the map and in Worlds a finished, tested step goes to `main` under the conditions in [NEW-INTERFACE.md](NEW-INTERFACE.md); in the other two repositories never push to `main`, the architect checks and publishes after Paul says yes.
 - Never delete or overwrite work from Mark or another agent. Never push to their branches. If two pieces conflict, stop and write it down.
 - Mark's characters, animals, worlds and looks stay exactly as he made them.
 - Money and tokens stay on the test network. Do not touch the sale switch, checkout, wallet signing, database schema or any secret. No new buy link, price or promise of return.

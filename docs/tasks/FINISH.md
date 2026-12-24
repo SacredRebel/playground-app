@@ -4,7 +4,7 @@ Written 23 December 2026 (evening) by the architect, for Claude Duet. **This doe
 
 ## What you deliver
 
-**One finished branch per repository, `duet/release`,** that contains everything and is tested as a whole. The architect then only checks and publishes. You do not push to `main` and do not publish.
+**One finished branch per repository, `duet/release`,** that contains everything and is tested as a whole. Then you land it on `main` in Worlds and in the map, under the conditions in [NEW-INTERFACE.md](NEW-INTERFACE.md), and carry on there with the new interface. The architect publishes the map and checks both.
 
 ## What is new and belongs in it
 

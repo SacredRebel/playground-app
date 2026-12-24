@@ -28,7 +28,7 @@ WHAT MATTERS MOST TO ME
 Clean, short, beautiful, playful. Not a lot of text, not a lot of scrolling, no broken page, no page that throws you out.
 
 THE RULES
-- Work only on your own branches, named duet/<task>-<name>. Do not push to main and do not publish.
+- Work only on your own branches, named duet/<task>-<name>. Push to main only as described in docs/tasks/NEW-INTERFACE.md (map and Worlds), and do not publish.
 - Never delete or overwrite Mark's work or another agent's work. Do not change the shape of his buildings.
 - Do not invent buildings or choose new spots on the land. The task file lists what is waiting for Mark or me.
 - In lemuria-worlds, leave movement, camera and keys alone. Another agent is on that.
