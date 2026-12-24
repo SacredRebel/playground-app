@@ -30,6 +30,8 @@ Keep one table per repository in `docs/tasks/done/pages.md`: every page of today
 
 **Add-on, plan it into the same run:** [FINISH.md](FINISH.md), what is new and how it all comes together in one finished branch per repository.
 
+**After that release:** [G-game-menu.md](G-game-menu.md), one game menu for the map and the worlds, approved by Paul, with a clickable preview. It starts only when `duet/release` is finished.
+
 ## The lanes
 
 | Lane | Repository | File | Live |
