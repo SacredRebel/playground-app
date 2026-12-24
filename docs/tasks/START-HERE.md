@@ -28,6 +28,8 @@ Keep one table per repository in `docs/tasks/done/pages.md`: every page of today
 
 **Then, in the same run:** [Q-fast-and-sharp-map.md](Q-fast-and-sharp-map.md), a map that opens fast, looks sharp and shows Mark's buildings from above.
 
+**Add-on, plan it into the same run:** [FINISH.md](FINISH.md), what is new and how it all comes together in one finished branch per repository.
+
 ## The lanes
 
 | Lane | Repository | File | Live |
