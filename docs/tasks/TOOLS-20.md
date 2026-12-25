@@ -24,12 +24,12 @@
 | 8 | Godot | Test room for walk, slope and horse settings. The numbers go into our web game | Worlds agent | Installed, 4.7.2 | |
 | 9 | TRELLIS.2 | A picture becomes a 3D prop: crystal, lantern, bench. Then lightened in Blender. Runs online | Map agent | Ready | |
 | 10 | Terrain3D | Ground blending tests in Godot (rock, grass, path). Our land itself stays the measured one | Duet | Yes needed (46 MB) | |
-| 11 | Material Maker | Our own seamless ground, stone, wood and clay textures | Duet | Yes needed (110 MB) | |
+| 11 | Material Maker | Our own seamless ground, stone, wood and clay textures | Duet (first one by the architect) | In use: the stone floor of the commons, 41 kB | Worlds `097925f`, `assets/materials/README.md` |
 | 12 | Blockbench | Small low-poly props at web.blockbench.net. Nothing to install | Duet | Ready | |
 | 13 | Jolt Physics | One fair comparison with Rapier: horse, slope, stairs. It replaces Rapier only if it is smoother on a phone | Worlds agent | Yes needed (47 MB on the PC, players get far less) | |
 | 14 | Rapier | Walking, jumping and riding in the Living Earth | Worlds agent | In use | `worlds/living-earth/KitPlay.tsx` |
-| 15 | Effekseer | Portal, crystal, water and quest-reward effects | Architect | Yes needed (3 MB) | |
-| 16 | Recast | People and animals find their way around buildings, water and steep ground | Map agent | Yes needed (2 MB) | |
+| 15 | Effekseer | Portal, crystal, water and quest-reward effects | Architect | In use: golden light when a step is done | Worlds `097925f`, `living-earth/kit/Light.tsx` |
+| 16 | Recast | People and animals find their way around buildings, water and steep ground | Worlds agent for the Living Earth, map agent for the map | In use for the village: 91 test trips, 7.6 km became 7.1 km, a third of the turning | Worlds `097925f`, `living-earth/kit/ways.ts` |
 | 17 | ComfyUI | Pictures for signs, cards and places. The desktop app is installed; without a graphics card it is slow, so small pictures only | Duet | Installed, not tried | |
 | 18 | Pixelorama | Small animated pictures for effects and icons | Duet | Yes needed (42 MB) | |
 | 19 | ACE-Step | One quiet piece of music per world. Runs online | Worlds agent | Online page failed twice on 25 Dec, try again | |
@@ -45,5 +45,14 @@ Today our games have no recorded sound at all: every tone is made by code. Tools
 ## First jobs, after the open work
 - **Map agent:** 3 and 6 on the heaviest building the map really loads (`twin/data/placements.json`): a lighter file beside the original, both measured on a phone-sized screen. Then 9: one crystal or lantern.
 - **Worlds agent:** 8: walk, slope and horse settings, compared with what we have. Then 19: one minute of quiet music for the Living Earth, off until the first tap, with the sound setting that exists.
-- **Duet:** 12: three small props for the village. 11 and 10 as soon as Paul says yes, together with the nature work.
-- **Architect:** 1 on both games before each release. 15 as soon as Paul says yes.
+- **Duet:** 12: three small props for the village. 11 now, 10 as soon as Paul says yes, together with the nature work.
+- **Architect:** 1 on both games before each release. 15: a light for the portals next.
+
+## Where the three new tools are (25 December, Paul said yes)
+On Paul's PC, in `C:/AI-Work/Sacred-Rebel Ai/runtime/workspace/game-tools/`: nothing to download again.
+- **Material Maker** 1.8 in `material-maker/`. It exports without a window: see the three steps in the Worlds repository, `assets/materials/README.md`. Start from one of its examples, change the colours to ours, ship 512-pixel WebP.
+- **Effekseer** for the web, 1.80.8, in `effekseer-webgl/`, with ready samples in `Resources/`. Reuse `kit/Light.tsx`: it draws into the game's own picture and loads in a quiet moment. Three things cost time: the helper object must not have `colorWrite: false`; on High the picture is not yet in screen colours, so the light needs more strength there; check at 390 px that an effect is not wider than the screen.
+- **Recast** 0.44.0 as `@recast-navigation/core` and `generators`. Reuse `kit/ways.ts`: it answers the same four questions as three-pathfinding, so the old one stays as the fallback. For the map, the same file works on the merged building footprints.
+- Files made with them live in `assets/export/worlds/earth-kit/`. The folder `living-earth/` beside it is rebuilt every time and ignored by git.
+
+`097925f` goes live after its test round.
