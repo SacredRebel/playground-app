@@ -1,6 +1,7 @@
 import { ThemeToggle } from './ThemeToggle';
 import { ArrowLeft, Home, Menu, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { SeedOfLife } from './kit/Status';
 import { communityName } from '../data/communities';
 import { useIdentity } from '../contexts/IdentityContext';
 import { useOpenMenu } from './frame/AppFrame';
@@ -55,7 +56,7 @@ export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps
         </div>
         {/* From a tablet up the frame's rail is the menu, so the menu button and the pill are phone-only. */}
         {/* Under 360 px the word would cover the Home button, so the pill keeps only the star there. */}
-        {crumbs.length === 0 && <Link to="/" aria-label="Playground home" className={GLASS + ' inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full px-3 text-sm font-semibold tracking-wide min-[360px]:px-4 sm:hidden'}><span aria-hidden className="min-[360px]:hidden">✦</span><span aria-hidden className="hidden min-[360px]:inline">Playground</span></Link>}
+        {crumbs.length === 0 && <Link to="/" aria-label="Playground home" className={GLASS + ' inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full px-3 text-sm font-semibold tracking-wide min-[360px]:px-4 sm:hidden'}><SeedOfLife className="h-6 w-6 min-[360px]:hidden"/><span aria-hidden className="hidden min-[360px]:inline">Playground</span></Link>}
         <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:hidden">
           {/* On a community's card the row keeps Back, the name and the menu; account and look are in the menu there. */}
           {!node && <><Link to="/account" aria-label="My account" className="grid h-11 w-11 place-items-center rounded-full border bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]">{profile?.avatar_url ? <img referrerPolicy="no-referrer" src={profile.avatar_url} alt="" className="h-6 w-6 rounded-full" /> : <UserRound className="h-6 w-6" aria-hidden/>}</Link>

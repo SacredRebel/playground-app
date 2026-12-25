@@ -1,4 +1,5 @@
 import type {ReactNode} from 'react';
+import {TriangleAlert} from 'lucide-react';
 import {Button} from '../ui/button';
 import {Skeleton} from '../ui/skeleton';
 import {Link} from 'react-router-dom';
@@ -47,7 +48,7 @@ export function ErrorNote({title, children, onRetry}: {title: string; children?:
   return (
     <div role="alert" className="space-y-3 rounded-3xl border border-destructive/60 bg-card p-5">
       <div>
-        <p className="font-semibold"><span aria-hidden className="mr-2">⚠️</span>{title}</p>
+        <p className="font-semibold"><TriangleAlert aria-hidden className="mr-2 inline h-[1.1em] w-[1.1em] align-[-.15em] text-destructive"/>{title}</p>
         {children && <div className="mt-1 text-sm text-muted-foreground">{children}</div>}
       </div>
       {onRetry && <Button variant="outline" onClick={onRetry}>Try again</Button>}
@@ -69,7 +70,7 @@ export function PreviewNote({what, children}: {what: string; children?: ReactNod
 export function SignedOut({what, children}: {what: string; children?: ReactNode}) {
   return (
     <div className="space-y-3 rounded-3xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] p-5 text-center">
-      <p className="text-3xl text-[var(--pg-accent)]" aria-hidden>✦</p>
+      <SeedOfLife className="mx-auto h-12 w-12 text-[var(--pg-accent)]"/>
       <p className="font-semibold">Sign in to see {what}</p>
       {children && <div className="text-sm text-muted-foreground">{children}</div>}
       <Button asChild className="min-h-11"><Link to="/account">Sign in</Link></Button>

@@ -263,3 +263,11 @@ button, [role="button"], [role="tab"], summary { -webkit-user-select: none; user
 :root { accent-color: var(--pg-accent); }
 input[type="file"] { max-width: 100%; min-height: 44px; border-radius: 0; }
 input[type="file"]::file-selector-button { min-height: 44px; margin-right: .75rem; padding: 0 1rem; border: 1px solid hsl(var(--border)); border-radius: 999px; background: hsl(var(--background)); color: hsl(var(--foreground)); font-weight: 500; cursor: pointer; }
+
+/* One feel everywhere: a thing gives under the finger the moment it is pressed, a page and an opened fold arrive softly. */
+#pg-scroll :is(a[class*="rounded-"], button, summary):not([data-globe-names] *):active { scale: .98; transition: scale 90ms ease-out; }
+#pg-scroll > main { animation: pg-in-place 200ms var(--pg-ease); }
+#pg-scroll details[open] > summary ~ * { animation: pg-in-place 200ms var(--pg-ease); }
+#pg-scroll main { font-variant-numeric: tabular-nums; }
+html.night main :is(h1, h2, h3) { text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { #pg-scroll > main, #pg-scroll details[open] > summary ~ * { animation: none; } #pg-scroll :is(a, button, summary):active { scale: none !important; } }

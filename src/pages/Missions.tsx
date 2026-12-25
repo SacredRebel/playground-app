@@ -84,7 +84,7 @@ function MissionCard({m,draft,open,onOpen}:{m:MissionSummary;draft:boolean;open:
   {/* On a phone the facts are one plain line; the wider card shows them as chips. */}
   <span className="text-xs sm:hidden"><span>{m.expectedMinutes} min · <span className="capitalize">{m.difficulty}</span> · {m.xp} {draft?'proposed ':''}XP</span></span>
   <span className="flex flex-wrap items-center gap-1.5 text-xs max-sm:hidden">
-   <span className={CHIP}><span aria-hidden>⏱ </span>{m.expectedMinutes} min</span>
+   <span className={CHIP}><span aria-hidden className="mr-1"><Glyph e="⏱"/></span>{m.expectedMinutes} min</span>
    <span className={CHIP+' capitalize'}><span aria-hidden className="mr-1 tracking-tighter text-[var(--pg-accent)]">{'●'.repeat(dots)}<span className="opacity-30">{'●'.repeat(3-dots)}</span></span>{m.difficulty}</span>
    <span className={CHIP}>Earns {m.xp} {draft?'proposed ':''}XP</span>
    {draft&&<Chip kind="draft">Coming · in review</Chip>}

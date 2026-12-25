@@ -36,7 +36,7 @@ export function MovedHere({id, title, emoji, detail, children}: {id: string; tit
         <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(o => !o)}
           className="flex min-h-14 max-sm:!min-h-14 w-full items-center gap-3 rounded-3xl px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]">
           <span aria-hidden className="text-xl text-[var(--pg-accent)]"><Glyph e={emoji}/></span>
-          <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block truncate text-sm text-muted-foreground max-sm:font-normal max-sm:[font-family:Inter,sans-serif]">{detail}</span></span>
+          <span className="min-w-0 flex-1"><span className="pg-heading block">{title}</span><span className="block truncate text-sm text-muted-foreground font-normal [font-family:Inter,sans-serif]">{detail}</span></span>
           <ChevronDown aria-hidden className={'h-5 w-5 shrink-0 transition-transform duration-150 motion-reduce:transition-none ' + (open ? 'rotate-180' : '')}/>
         </button>
       </h2>

@@ -41,9 +41,9 @@ export function PageIntro({eyebrow, title, purpose, emoji, note, children}: {eye
       {/* Screen readers (and page checks) still meet the page's own title as a heading. */}
       {ownTitle && <h2 className="sr-only">{ownTitle}</h2>}
       <div className="min-w-0 max-w-3xl flex-1 basis-60">
-        <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
-          {note && <div className="max-w-full shrink-0">{note}</div>}
-          <div className={'flex min-w-0 items-center gap-1 ' + (narrow && note ? '' : 'flex-1 basis-40')}>
+        <div className={'flex min-h-11 gap-x-2 gap-y-1 ' + (narrow && note ? 'items-start [&>:first-child]:pt-2.5' : 'flex-wrap items-center')}>
+          {note && <div className={narrow ? 'min-w-0' : 'max-w-full shrink-0'}>{note}</div>}
+          <div className={'flex min-w-0 items-center gap-1 ' + (narrow && note ? 'shrink-0' : 'flex-1 basis-40')}>
           <p ref={line} className={'min-w-0 text-sm text-muted-foreground ' + (open || (narrow && note) ? 'hidden' : 'max-sm:line-clamp-2 max-sm:leading-snug sm:truncate')}>{short}</p>
           {more && <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={id} aria-label={open ? 'Show less about this page' : 'More about this page'}
             className={'grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 hover:text-[var(--pg-accent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] ' + (open ? '-ml-2 text-[var(--pg-accent)]' : '')}>
