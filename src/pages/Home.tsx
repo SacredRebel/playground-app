@@ -65,7 +65,7 @@ export default function Home({ node }: { node?: string }) {
         {shown.length === 0 && (filter !== 'mine' || memberships.signedIn) && <p className="mx-auto mt-2 w-fit pg-glass rounded-full px-3 py-1 text-xs">No communities match yet.</p>}
       </div>
       {/* The place's card opens in the page, beside the globe; its own quiet wait never covers the globe with the loader. */}
-      {card && <Suspense fallback={null}><NodeDetail key={card} id={card} onClose={() => (node ? navigate('/', { replace: true }) : setPicked(null))} /></Suspense>}
+      {card && <Suspense fallback={null}><NodeDetail key={card} id={card} page={Boolean(node)} onClose={() => (node ? navigate('/', { replace: true }) : setPicked(null))} /></Suspense>}
       {intro !== 'done' && <DreamIntro stage={intro} setStage={setIntro} />}
       <div className="pg-clear-panel pointer-events-none fixed bottom-2 left-3 right-3 z-20">
         <ImageryCreditPill className="mb-1" />

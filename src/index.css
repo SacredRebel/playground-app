@@ -245,6 +245,10 @@ button, a, [role="button"], summary { touch-action: manipulation; }
 button, [role="button"], [role="tab"], summary { -webkit-user-select: none; user-select: none; }
 @media (pointer: coarse) { input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea { font-size: 16px !important; } }
 
+/* A 3D view that stands inside a scrolling page: an up or down swipe on it scrolls the page, a sideways drag turns the view,
+   two fingers zoom. (The controls set `touch-action: none` on their canvas, which would hold the thumb.) */
+.pg-scroll-past :is(div, canvas) { touch-action: pan-y !important; }
+
 /* A panel that opens in the page (InPlace, SidePanel). It arrives from its own edge; closing is instant. */
 [role="region"][tabindex="-1"]:focus-visible { outline: none !important; box-shadow: none; }
 .pg-in-side { animation: pg-in-side var(--pg-panel) var(--pg-ease); }

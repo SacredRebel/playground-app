@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { Page } from '../components/kit/Page';
 import { Card } from '../components/kit/Section';
 import { useConfirm } from '../components/kit/Confirm';
+import { useBackClose } from '../hooks/useBackClose';
 import { EarlierIdeas } from '../components/kit/EarlierIdeas';
 
 // v1.1 Projects: mobile-first mind-map canvas.
@@ -34,6 +35,7 @@ type DragInfo =
 
 export default function Projects() {
   const [legacy, setLegacy] = useState(false);
+  useBackClose(legacy, () => setLegacy(false));
   if (legacy) return <LegacyProjects onPrivate={() => setLegacy(false)} />;
   return <Page emoji="📋" eyebrow="Studio · Your projects" title="Projects" purpose="Create and resume your private work.">
       <PrivateProjectWorkspace />
@@ -142,6 +144,9 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
     setSelectedNode((s) => (s === id ? null : id));
     setSelectedConn(null);
   };
+
+  useBackClose(showProjects, () => setShowProjects(false));
+  useBackClose(!!editingNode, () => setEditingNode(null));
 
   // ---------- Pointer handling (mouse + touch unified) ----------
   // Perf architecture: while a gesture is active we write transforms and
@@ -412,7 +417,7 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
       {/* Top bar, under the Playground bar */}
       <div className="fixed top-3 inset-x-0 z-40 px-3">
         <div className="max-w-5xl mx-auto flex items-center gap-2 bg-card/90 backdrop-blur border rounded-2xl px-3 py-1.5 shadow-sm">
-          <h2 className="shrink-0 text-xs uppercase tracking-[.2em] text-primary">Projects</h2>
+          <h2 className="shrink-0 text-xs uppercase tracking-[.2em] text-primary max-sm:sr-only">Projects</h2>
           <Button size="sm" variant="outline" className="min-h-11 shrink-0" onClick={onPrivate}>Private projects</Button>
           <button className="min-h-11 font-semibold truncate flex-1 text-left" onClick={() => setShowProjects(true)}>
             {current ? current.name : loading ? 'Loading…' : 'No project'}
@@ -552,13 +557,14 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
         </div>
       )}
 
+      {/* Both panels open along the bottom of the canvas. On a phone nothing darkens behind them, and Back closes them. */}
       {/* Node editor sheet */}
       {editingNode && current && (
-        <div className="fixed inset-0 z-50 bg-black/40" onClick={() => setEditingNode(null)}>
-          <div className="absolute bottom-0 inset-x-0 bg-card border-t rounded-t-2xl p-4 space-y-4 max-h-[75vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 sm:bg-black/40" onClick={() => setEditingNode(null)}>
+          <div className="absolute bottom-0 inset-x-0 bg-card max-sm:!bg-[var(--pg-card)] border-t rounded-t-2xl p-4 space-y-4 max-h-[75vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="font-semibold">Edit node</h3>
-              <Button size="icon" variant="ghost" onClick={() => setEditingNode(null)}><X className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Close node editor" onClick={() => setEditingNode(null)}><X className="h-4 w-4" /></Button>
             </div>
             <Input
               value={current.nodes.find((n) => n.id === editingNode.id)?.title || ''}
@@ -602,11 +608,11 @@ function LegacyProjects({onPrivate}:{onPrivate:()=>void}) {
 
       {/* Projects panel */}
       {showProjects && (
-        <div className="fixed inset-0 z-50 bg-black/40" onClick={() => setShowProjects(false)}>
-          <div className="absolute bottom-0 inset-x-0 bg-card border-t rounded-t-2xl p-4 space-y-3 max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 sm:bg-black/40" onClick={() => setShowProjects(false)}>
+          <div className="absolute bottom-0 inset-x-0 bg-card max-sm:!bg-[var(--pg-card)] border-t rounded-t-2xl p-4 space-y-3 max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="font-semibold">Your maps</h3>
-              <Button size="icon" variant="ghost" onClick={() => setShowProjects(false)}><X className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Close your maps" onClick={() => setShowProjects(false)}><X className="h-4 w-4" /></Button>
             </div>
             <div className="flex gap-2">
               <Input placeholder="New map name" value={newName} onChange={(e) => setNewName(e.target.value)} />

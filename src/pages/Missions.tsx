@@ -19,7 +19,7 @@ const MyMissions=lazy(()=>import('./MyMissions'));
 const Pathways=lazy(()=>import('./Pathways'));
 import {categoryEmoji,difficultyDots} from '../lib/playground/mission-look';
 
-export const CARD='block min-w-0 space-y-2 rounded-3xl border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]';
+export const CARD='block min-w-0 space-y-2 rounded-3xl border bg-card p-3 sm:p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]';
 export const CHIP='rounded-full bg-muted px-2.5 py-0.5 text-xs';
 const QUIET='inline-flex min-h-11 items-center text-sm underline underline-offset-4';
 const PILL='inline-flex min-h-11 items-center rounded-full border px-4 text-sm ';
@@ -44,9 +44,9 @@ function MissionPanel({id,version,draft,inPlace=false}:{id:string;version:number
  if(!mission)return <p role="status">Mission not found or unavailable. {browse}</p>;
  const prepared=catalogMission({id:mission.id,version:mission.version});
  const where=mission.regionScope?mission.regionScope.replace(/_/g,' ')+(mission.regionCode?' · '+mission.regionCode:''):'';
- return <article className={inPlace?'space-y-4':'space-y-4 rounded-3xl border bg-card p-5'}>
-  <header className={'flex items-start gap-3'+(inPlace?' pr-12':'')}><span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--pg-accent)_16%,transparent)] text-3xl"><Glyph e={categoryEmoji(mission.category)}/></span>
-   <div className="min-w-0 space-y-1.5"><h2 className="text-2xl font-semibold">{mission.title}</h2>
+ return <article className={inPlace?'space-y-4':'space-y-4 rounded-3xl border bg-card p-4 sm:p-5'}>
+  <header className={'flex items-start gap-3'+(inPlace?' pr-12':'')}><span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--pg-accent)_16%,transparent)] text-2xl sm:h-14 sm:w-14 sm:text-3xl"><Glyph e={categoryEmoji(mission.category)}/></span>
+   <div className="min-w-0 space-y-1.5"><h2 className="text-xl font-semibold leading-snug sm:text-2xl">{mission.title}</h2>
    <p className="flex flex-wrap gap-1.5">{draft?<Chip kind="draft">Coming · in review</Chip>:<span className={CHIP+' capitalize'}>{mission.status}</span>}<span className={CHIP}>{mission.expectedMinutes} min</span>{where&&<span className={CHIP+' capitalize'}>{where}</span>}<span className={CHIP+' capitalize'}>{mission.difficulty}</span><span className={CHIP}>Earns {mission.xp} {draft?'proposed ':''}XP</span></p></div></header>
   <div className="grid gap-4 lg:grid-cols-2">
    <div className="max-w-prose space-y-2">
@@ -77,17 +77,19 @@ function MissionPanel({id,version,draft,inPlace=false}:{id:string;version:number
 // A mission on the board, like a quest card: a drawn picture, name, time, difficulty and what it earns. It opens in place.
 function MissionCard({m,draft,open,onOpen}:{m:MissionSummary;draft:boolean;open:boolean;onOpen():void}){
  const dots=difficultyDots(m.difficulty);
- return <Link to={'/missions/'+m.id+'?version='+m.version+(draft?'&draft=1':'')} aria-expanded={open} className={CARD+' flex flex-col !space-y-0 gap-3'+(open?' border-primary':'')}
+ return <Link to={'/missions/'+m.id+'?version='+m.version+(draft?'&draft=1':'')} aria-expanded={open} className={CARD+' flex flex-col !space-y-0 gap-2 sm:gap-3'+(open?' border-primary':'')}
   onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();e.currentTarget.focus();onOpen()}}>
-  <div className="flex items-start gap-3"><span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--pg-accent)_16%,transparent)] text-2xl"><Glyph e={categoryEmoji(m.category)}/></span>
-   <div className="min-w-0"><h2 className="text-base font-semibold leading-snug">{m.title}</h2><span className="text-xs capitalize text-muted-foreground">{m.category}</span></div></div>
-  <span className="flex flex-wrap items-center gap-1.5 text-xs">
+  <div className="flex items-start gap-3"><span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--pg-accent)_16%,transparent)] text-xl sm:h-12 sm:w-12 sm:text-2xl"><Glyph e={categoryEmoji(m.category)}/></span>
+   <div className="min-w-0"><h2 className="text-base font-semibold leading-snug">{m.title}</h2><span className="flex flex-wrap items-center gap-2"><span className="text-xs capitalize text-muted-foreground">{m.category}</span>{draft&&<span className="sm:hidden"><Chip kind="draft">In review</Chip></span>}</span></div></div>
+  {/* On a phone the facts are one plain line; the wider card shows them as chips. */}
+  <span className="text-xs sm:hidden"><span>{m.expectedMinutes} min · <span className="capitalize">{m.difficulty}</span> · {m.xp} {draft?'proposed ':''}XP</span></span>
+  <span className="flex flex-wrap items-center gap-1.5 text-xs max-sm:hidden">
    <span className={CHIP}><span aria-hidden>⏱ </span>{m.expectedMinutes} min</span>
    <span className={CHIP+' capitalize'}><span aria-hidden className="mr-1 tracking-tighter text-[var(--pg-accent)]">{'●'.repeat(dots)}<span className="opacity-30">{'●'.repeat(3-dots)}</span></span>{m.difficulty}</span>
    <span className={CHIP}>Earns {m.xp} {draft?'proposed ':''}XP</span>
    {draft&&<Chip kind="draft">Coming · in review</Chip>}
   </span>
-  <span className="text-xs text-muted-foreground"><span className="capitalize">{m.status}</span> · {(m as {source?:string}).source??(draft?'Playground draft library':'Playground library')}</span>
+  <span className="text-xs text-muted-foreground max-sm:sr-only"><span className="capitalize">{m.status}</span> · {(m as {source?:string}).source??(draft?'Playground draft library':'Playground library')}</span>
  </Link>;
 }
 
@@ -114,12 +116,13 @@ export default function Missions(){
   {choose('Broad region',regionCode,setRegionCode,[['','All regions'],...same(['global','africa','asia','europe','north-america','south-america','oceania'])])}
  </div>;
 
- return <main className="min-h-screen bg-background"><section className="space-y-4 px-4 pb-5 pt-2 sm:px-6 sm:pt-3 lg:px-8">
+ return <main className="min-h-screen bg-background"><section className="space-y-4 px-4 pb-5 pt-2 max-sm:flex max-sm:flex-col max-sm:gap-3 max-sm:space-y-0 sm:px-6 sm:pt-3 lg:px-8">
   <PageIntro emoji="🌱" eyebrow={'Contribute · Evolve · '+(id?'Mission details':'Regenerative missions')} title={id?'Mission':'Library'} purpose="Real-world tasks from your communities and Playground campaigns. A steward checks your evidence before any XP counts."
    note={<Note kind={draft?'draft':'preview'} label={draft?'Draft library · not open':'XP only · no tokens'}>{draft?'Draft mission library — not active offers; no XP or tokens can be claimed.':'Published mission library — XP is nontransferable and never converts automatically to tokens.'}</Note>}>
    <Link className={QUIET} to="/my-missions">My missions</Link>
   </PageIntro>
-  {!id&&<div className="space-y-3"><MovedHere id="mine" title="My missions" emoji="📋" detail="What you accepted and sent, and what the stewards decided"><MyMissions/></MovedHere><MovedHere id="pathways" title="Learning pathways" emoji="🚶" detail="From learning to real regeneration, in three stops"><Pathways/></MovedHere></div>}
+  {/* On a phone the missions come first; these two panels follow them (My missions is also the link at the top). */}
+  {!id&&<div className="space-y-3 max-sm:order-last"><MovedHere id="mine" title="My missions" emoji="📋" detail="What you accepted and sent, and what the stewards decided"><MyMissions/></MovedHere><MovedHere id="pathways" title="Learning pathways" emoji="🚶" detail="From learning to real regeneration, in three stops"><Pathways/></MovedHere></div>}
   {!isPreview&&<div className="flex flex-wrap items-center gap-2">
    <button type="button" aria-pressed={!draft} className={PILL+(draft?'':ON)} onClick={()=>{setDraft(false);setCursor(null)}}>Published missions</button>
    <button type="button" aria-pressed={draft} className={PILL+(draft?ON:'')} onClick={()=>{setDraft(true);setCursor(null)}}>Draft library</button>
@@ -132,11 +135,11 @@ export default function Missions(){
     <Input type="search" className={CONTROL} aria-label="Search missions" placeholder="Search missions" value={q} onChange={e=>{setQ(e.target.value);setCursor(null)}}/>
     {wide?filters:<Fold emoji="🔎" title="Filters" summary={on?on+' on':'None on'}>{filters}</Fold>}
     {loading?<LoadingCards count={2} label="Loading missions…"/>:error?<div className="space-y-2"><p role="alert">{error}</p><Button onClick={()=>setRetry(retry+1)}>Try again</Button></div>:<>
-     <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">{items.map(m=>{
+     <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2 sm:gap-3">{items.map(m=>{
       const key=m.id+':'+m.version,isOpen=open===key;
       return <Fragment key={key}>
        <MissionCard m={m} draft={draft} open={isOpen} onOpen={()=>setOpen(isOpen?null:key)}/>
-       {isOpen&&<InPlace label={m.title} closeLabel="Close mission details" onClose={()=>setOpen(null)} className="relative col-span-full min-w-0 scroll-mt-24 rounded-3xl border border-primary bg-card p-5">
+       {isOpen&&<InPlace label={m.title} closeLabel="Close mission details" onClose={()=>setOpen(null)} className="relative col-span-full min-w-0 scroll-mt-24 rounded-3xl border border-primary bg-card p-4 sm:p-5">
          <MissionPanel id={m.id} version={m.version} draft={draft} inPlace/>
         </InPlace>}
       </Fragment>})}</div>
@@ -144,9 +147,9 @@ export default function Missions(){
      {/* Nothing published yet: the drafts show as "Coming, in review", clearly marked and not joinable, so the board is never empty. */}
      {!items.length&&!draft&&coming.length>0&&<section aria-labelledby="coming" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2"><h2 id="coming" className="text-lg font-semibold">Coming, in review</h2><Note kind="draft" label="Not open yet">No published missions yet. These drafts are being reviewed by stewards. You can read them, but not accept them, and they earn nothing yet.</Note></div>
-      <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">{coming.map(m=>{const key='coming:'+m.id+':'+m.version,isOpen=open===key;return <Fragment key={key}>
+      <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2 sm:gap-3">{coming.map(m=>{const key='coming:'+m.id+':'+m.version,isOpen=open===key;return <Fragment key={key}>
        <MissionCard m={m} draft open={isOpen} onOpen={()=>setOpen(isOpen?null:key)}/>
-       {isOpen&&<InPlace label={m.title} closeLabel="Close mission details" onClose={()=>setOpen(null)} className="relative col-span-full min-w-0 scroll-mt-24 rounded-3xl border border-primary bg-card p-5"><MissionPanel id={m.id} version={m.version} draft inPlace/></InPlace>}
+       {isOpen&&<InPlace label={m.title} closeLabel="Close mission details" onClose={()=>setOpen(null)} className="relative col-span-full min-w-0 scroll-mt-24 rounded-3xl border border-primary bg-card p-4 sm:p-5"><MissionPanel id={m.id} version={m.version} draft inPlace/></InPlace>}
       </Fragment>})}</div>
       <Button variant="outline" onClick={()=>{setDraft(true);setCursor(null)}}>Browse the draft library</Button>
      </section>}

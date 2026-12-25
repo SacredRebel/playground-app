@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react';
+import { useNarrow } from '../../hooks/useNarrow';
 import { Search } from 'lucide-react';
 import type { Node } from '../../hooks/useNodes';
 
@@ -25,6 +26,7 @@ interface Props {
 export function GlobeFilters({ nodes, filter, region, mine, signedIn, onFilter, onRegion, onPick }: Props) {
   const [q, setQ] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(0);
   const listId = useId();
+  const narrow = useNarrow();
   const results = useMemo(() => {
     const t = q.trim().toLowerCase();
     return t ? nodes.filter(n => n.name.toLowerCase().includes(t) || n.region.replace('-', ' ').includes(t)).slice(0, 8) : [];
@@ -39,7 +41,7 @@ export function GlobeFilters({ nodes, filter, region, mine, signedIn, onFilter, 
           <Search className="pointer-events-none absolute z-10 left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pg-accent)]" aria-hidden />
           <input type="search" role="combobox" aria-label="Search communities" aria-expanded={open && results.length > 0} aria-controls={listId} aria-autocomplete="list"
             aria-activedescendant={open && results[active] ? `${listId}-${active}` : undefined}
-            value={q} placeholder="Find a community or region"
+            value={q} placeholder={narrow ? 'Find a community' : 'Find a community or region'}
             onChange={e => { setQ(e.target.value); setOpen(true); setActive(0); }}
             onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
             onKeyDown={e => {
@@ -63,7 +65,7 @@ export function GlobeFilters({ nodes, filter, region, mine, signedIn, onFilter, 
           )}
         </div>
         <select aria-label="Region" value={region} onChange={e => onRegion(e.target.value)}
-          className={GLASS + ' h-11 rounded-full px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]'}>
+          className={GLASS + ' h-11 max-sm:w-[8.5rem] rounded-full px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]'}>
           {REGIONS.map(([v, l]) => <option key={v} value={v} className="bg-[var(--pg-card)]">{l}</option>)}
         </select>
       </div>

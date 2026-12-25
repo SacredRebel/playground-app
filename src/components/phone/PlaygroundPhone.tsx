@@ -6,6 +6,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {X} from 'lucide-react';
 import {EmptyState} from '../kit/Page';
 import {InPlace} from '../kit/InPlace';
+import {useBackClose} from '../../hooks/useBackClose';
 import {Glyph} from '../theme/Glyph';
 import {useActiveMissions} from '../../hooks/useActiveMissions';
 import {useMyCommunities} from '../../hooks/useCommunityParticipation';
@@ -115,6 +116,7 @@ export function PlaygroundPhone({app,onApp,inWorld=false,worldInputNotice}:{app:
   };
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
  },[app,onApp]);
+ useBackClose(inWorld&&app!==null,()=>onApp(null)); // at home InPlace does this
  const title=<span className="pg-heading text-lg">Playground phone</span>;
  const inside=<>
   {inWorld&&worldInputNotice&&<p role="status" className="px-5 pt-2 text-xs text-muted-foreground">{worldInputNotice}</p>}

@@ -2,8 +2,8 @@ name: Playground phase gate
 on:
   pull_request:
   push:
-    # A candidate waiting for Paul runs the same gate on push; nothing deploys from it.
-    branches: [main, 'platform/L65-candidate']
+    # A candidate waiting for Paul, and a finished duet/ branch, run the same gate on push; nothing deploys from it.
+    branches: [main, 'platform/L65-candidate', 'duet/P*']
 permissions:
   contents: read
 jobs:

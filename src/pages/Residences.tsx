@@ -15,7 +15,7 @@ import {privateProjectsForSession} from '../lib/playground/private-projects';
 import {builderPath,CONCEPT_NOTICE,designIdeaProject,residenceById,residences,type Residence} from '../lib/playground/residences';
 
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-accent)]';
-const panel='rounded-[2rem] border border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)] bg-card p-5 sm:p-7';
+const panel='rounded-[2rem] border border-[color-mix(in_srgb,var(--pg-accent)_22%,transparent)] bg-card p-4 sm:p-7';
 
 type SaveState={kind:'idle'}|{kind:'saving'}|{kind:'saved';title:string}|{kind:'error';message:string};
 const failure:Record<string,string>={
@@ -112,14 +112,14 @@ export default function Residences(){
  return <Page eyebrow="Explore · Black Mountain" emoji="⛰️" title="The founding residences" purpose="Ten conceptual homes for the Black Mountain vision. Inspect one, keep a private idea, and shape it in World Builder.">
   <p role="note" className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] px-4 py-3 text-sm"><BasisBadge basis="concept"/>{CONCEPT_NOTICE}</p>
   <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-   <nav aria-label="Residence concepts" className="grid grid-flow-row-dense grid-cols-1 gap-3 sm:grid-cols-2 lg:self-start">
+   <nav aria-label="Residence concepts" className="grid grid-flow-row-dense grid-cols-2 gap-2 sm:gap-3 lg:self-start">
     {residences.map(r=>{const on=r.id===selected.id&&(wide||open);return <Fragment key={r.id}>
-     <button type="button" aria-pressed={on} onClick={()=>choose(r.id)} className={'group min-h-24 rounded-3xl border p-4 text-left transition '+ring+(on?' border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_14%,var(--pg-card))]':' border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] bg-card hover:border-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)]')}>
+     <button type="button" aria-pressed={on} onClick={()=>choose(r.id)} className={'group min-h-24 rounded-3xl border p-3 text-left transition sm:p-4 '+ring+(on?' border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_14%,var(--pg-card))]':' border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] bg-card hover:border-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)]')}>
       <span className="text-xs tracking-[.2em] text-primary">{r.number}</span>
-      <span className="mt-1 block text-lg font-semibold" style={{fontFamily:'var(--pg-heading-font)'}}>{r.name}</span>
-      <span className="mt-1 block text-sm text-muted-foreground">{r.character}</span>
+      <span className="block text-base font-semibold leading-snug sm:mt-1 sm:text-lg" style={{fontFamily:'var(--pg-heading-font)'}}>{r.name}</span>
+      <span className="mt-1 text-sm leading-snug text-muted-foreground max-sm:line-clamp-3 sm:block sm:leading-5">{r.character}</span>
      </button>
-     {on&&!wide&&<InPlace key={r.id} label={r.name} closeLabel="Close this residence" onClose={()=>setOpen(false)} className={panel+' relative col-span-full min-w-0 scroll-mt-4 space-y-4'}><Home residence={r}/></InPlace>}
+     {on&&!wide&&<InPlace key={r.id} label={r.name} closeLabel="Close this residence" onClose={()=>setOpen(false)} back={chosen.current} className={panel+' relative col-span-full min-w-0 scroll-mt-4 space-y-4'}><Home residence={r}/></InPlace>}
     </Fragment>})}
    </nav>
    {wide&&<section ref={inspector} tabIndex={-1} aria-labelledby="residence-title" className={panel+' space-y-4 outline-none lg:sticky lg:top-24 lg:self-start'}><Home residence={selected}/></section>}

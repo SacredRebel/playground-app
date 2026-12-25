@@ -15,14 +15,15 @@ export function MapTile({n, className = 'h-28'}: {n: Node; className?: string}) 
 }
 
 // A community card: map tile, name, one line, status chip, one button. Its details open in place, under it.
+// On a phone it lies flat, picture on the left, and the whole card is the button.
 export function CommunityCard({n, open, onToggle}: {n: Node; open: boolean; onToggle(): void}) {
-  return <article className={'flex flex-col overflow-hidden rounded-3xl border bg-card transition-colors duration-150 ' + (open ? 'border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)]' : '')}>
-    <MapTile n={n}/>
-    <div className="flex flex-1 flex-col gap-2 p-4">
-      <div className="flex items-start justify-between gap-2"><h3 className="min-w-0 text-lg font-semibold leading-snug">{n.name}</h3><Chip kind={stageKind(n)}/></div>
-      <p className="line-clamp-1 text-sm text-muted-foreground">{n.description || (n.online ? 'Online community' : 'A place on the globe')}</p>
-      <p className="text-xs capitalize text-muted-foreground">{n.online ? 'Online · no place' : n.region}</p>
-      <Button variant="outline" className="mt-auto w-fit min-h-11" aria-expanded={open} onClick={onToggle}>{open ? 'Close' : 'Open'}<span className="sr-only"> {n.name}</span></Button>
+  return <article className={'relative flex overflow-hidden rounded-3xl border bg-card transition-colors duration-150 sm:flex-col ' + (open ? 'border-[color-mix(in_srgb,var(--pg-accent)_60%,transparent)]' : '')}>
+    <MapTile n={n} className="w-20 shrink-0 sm:h-28 sm:w-auto"/>
+    <div className="min-w-0 flex-1 max-sm:py-2.5 max-sm:pl-3 max-sm:pr-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-2 sm:flex sm:flex-col sm:gap-2 sm:p-4">
+      <div className="flex items-start justify-between gap-2 max-sm:flex-col max-sm:gap-1"><h3 className="min-w-0 text-base font-semibold leading-snug sm:text-lg sm:leading-snug">{n.name}</h3><Chip kind={stageKind(n)}/></div>
+      <p className="line-clamp-1 text-sm text-muted-foreground max-sm:col-start-1 max-sm:mt-1">{n.description || (n.online ? 'Online community' : 'A place on the globe')}</p>
+      <p className="text-xs capitalize text-muted-foreground max-sm:sr-only">{n.online ? 'Online · no place' : n.region}</p>
+      <Button variant="outline" className="mt-auto w-fit min-h-11 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:mt-0 max-sm:px-3 max-sm:after:absolute max-sm:after:inset-0 max-sm:after:content-['']" aria-expanded={open} onClick={onToggle}>{open ? 'Close' : 'Open'}<span className="sr-only"> {n.name}</span></Button>
     </div>
   </article>;
 }

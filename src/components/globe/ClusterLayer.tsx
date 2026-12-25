@@ -43,7 +43,7 @@ export const NEAR_ALT = 0.6;
 function freeSpace(canvas: HTMLElement, card: boolean) {
   const r = canvas.getBoundingClientRect(), cover = document.querySelector('[data-globe-cover]')?.getBoundingClientRect();
   const f = { left: 8, right: r.width - 8, top: Math.max(8, (cover?.bottom ?? r.top) - r.top + 8), bottom: r.height - 96 };
-  if (card && innerWidth < DOCK.narrowBelow) f.bottom = Math.min(f.bottom, r.height * (1 - DOCK.peek / 100) - 8);
+  if (card && innerWidth < DOCK.narrowBelow) f.bottom = Math.min(f.bottom, r.height - Math.max(DOCK.peekMin, r.height * DOCK.peek / 100) - 8);
   else if (card) f.right = Math.min(f.right, r.width - dockWidth(r.width) - 16);
   // A tiny window (or a card covering almost all of it): fall back to the whole view rather than nothing.
   return f.right - f.left < 120 || f.bottom - f.top < 120 ? { left: 0, right: r.width, top: 0, bottom: r.height } : f;

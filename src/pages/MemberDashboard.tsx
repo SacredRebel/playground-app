@@ -56,7 +56,7 @@ function Ring({done,of,label}:{done:number;of:number;label:string}){
 
 // One live tile: an icon, what it is, and its real state in a few words.
 function Tile({to,emoji,title,value}:{to:string;emoji:string;title:string;value:ReactNode}){
- return <Link to={to} className="group flex min-h-[88px] flex-col justify-between gap-2 rounded-3xl border bg-card p-4 outline-none transition-[border-color,transform] duration-150 hover:border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] active:scale-[.98] motion-reduce:active:scale-100">
+ return <Link to={to} className="group flex min-h-[72px] flex-col justify-between gap-1.5 rounded-3xl border bg-card p-3 sm:min-h-[88px] sm:gap-2 sm:p-4 outline-none transition-[border-color,transform] duration-150 hover:border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] active:scale-[.98] motion-reduce:active:scale-100">
   <span className="flex items-center justify-between gap-2"><span aria-hidden className="text-2xl text-[var(--pg-accent)]"><Glyph e={emoji}/></span><ArrowRight aria-hidden className="h-4 w-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"/></span>
   <span className="min-w-0"><span className="block font-semibold">{title}</span><span className="block truncate text-sm text-muted-foreground">{value}</span></span>
  </Link>;
@@ -69,7 +69,7 @@ function AllOfPlayground({role,onClose}:{role:string|null;onClose():void}){
  const groups=useMemo(()=>menu(role,FINANCE_PAGES).map(g=>({...g,items:g.items.filter(i=>!t||(i.label+' '+i.detail+' '+g.label).toLowerCase().includes(t))})).filter(g=>g.items.length),[t,role]);
  const quick=quickLinks(FINANCE_PAGES).filter(i=>!t||(i.label+' '+i.detail).toLowerCase().includes(t));
  const icon='flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center outline-none transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--pg-text)_6%,transparent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]';
- return <InPlace label="All of Playground" onClose={onClose} closeLabel="Close All of Playground" className="pg-in-place relative space-y-4 rounded-3xl border bg-card p-5">
+ return <InPlace label="All of Playground" onClose={onClose} closeLabel="Close All of Playground" className="pg-in-place relative space-y-4 rounded-3xl border bg-card p-4 sm:p-5">
   <h2 className="pr-12 text-lg font-semibold">All of Playground</h2>
   <label className="relative block max-w-md"><span className="sr-only">Search every page</span><Search aria-hidden className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input type="search" enterKeyHint="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search every page" className="h-11 pl-9"/></label>
   {quick.length>0&&<nav aria-label="Quick links"><h3 className="mb-1 text-sm font-semibold text-muted-foreground">Quick links</h3><div className="flex flex-wrap gap-2">{quick.map(i=><Button key={i.path} asChild variant="outline" size="sm" className="min-h-11"><Link to={i.path}><span aria-hidden><Glyph e={i.emoji}/></span>{i.label}</Link></Button>)}</div></nav>}
@@ -96,11 +96,11 @@ function Workspace({guest}:{guest:boolean}){
  return <>
   {/* You first: who you are, the week and what unlocks next. */}
   <Card className="space-y-4" aria-labelledby="hs-card">
-   <div className="flex items-center gap-4"><Link to="/avatar" aria-label="My character" className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]"><Figure skin={value.skin} hair={value.hair} outfit={value.outfit}/></Link><div className="min-w-0">
-    <h2 id="hs-card" className="text-xl font-semibold">{session?(profile?.display_name?'Welcome, '+profile.display_name:'Welcome to Playground'):guestName?'Welcome, '+guestName:'Explore your future workspace'}</h2>
+   <div className="flex flex-wrap items-center gap-x-4 sm:flex-nowrap"><Link to="/avatar" aria-label="My character" className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]"><Figure skin={value.skin} hair={value.hair} outfit={value.outfit}/></Link><div className="min-w-0 max-sm:contents">
+    <div className="min-w-0 max-sm:flex-1"><h2 id="hs-card" className="text-lg font-semibold leading-snug sm:text-xl">{session?(profile?.display_name?'Welcome, '+profile.display_name:'Welcome to Playground'):guestName?'Welcome, '+guestName:'Explore your future workspace'}</h2>
     <p>{loading?'Loading Higher Self…':error?'Higher Self unavailable':value.name?'Higher Self: '+value.name:'Create your Higher Self to begin.'}</p>
-    {value.name&&!loading&&!error&&<p className="text-sm text-muted-foreground">Contribution path: {path?.label}</p>}
-    <p className="flex flex-wrap gap-x-4 text-sm"><Link className={TAP} to="/avatar">My character</Link><Link className={TAP} to="/account">Set up my profile</Link><Link className={TAP} to="/progress">Evolve</Link></p>
+    {value.name&&!loading&&!error&&<p className="text-sm text-muted-foreground">Contribution path: {path?.label}</p>}</div>
+    <p className="flex flex-wrap gap-x-4 text-sm max-sm:basis-full"><Link className={TAP} to="/avatar">My character</Link><Link className={TAP} to="/account">Set up my profile</Link><Link className={TAP} to="/progress">Evolve</Link></p>
    </div></div>
    <div className="flex items-center gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--pg-text)_4%,transparent)] p-3" role="group" aria-label="This week">
     <Ring done={week.count} of={7} label={week.count+' of the last 7 days with practice done'}/>
@@ -112,8 +112,8 @@ function Workspace({guest}:{guest:boolean}){
    {session&&<p className="text-xs text-muted-foreground">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}
   </Card>
   {/* The one next step: the only gold button. */}
-  <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" role="group" aria-labelledby="next-step"><div className="min-w-0 max-w-3xl"><p className="text-sm text-primary"><Glyph e="☀️"/> One next step</p><h2 id="next-step" className="mt-1 text-2xl font-semibold">{next.label}</h2><p className="mt-1 text-sm text-muted-foreground">{next.reason}</p></div><div className="flex shrink-0 flex-wrap gap-2"><Button asChild size="lg"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button>{guest&&next.to!=='/enter/lemuria'&&<Button asChild variant="outline"><Link to="/enter/lemuria">Explore a world as a guest</Link></Button>}</div></Card>
-  <nav aria-label="Your places" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+  <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" role="group" aria-labelledby="next-step"><div className="min-w-0 max-w-3xl"><p className="text-sm text-primary"><Glyph e="☀️"/> One next step</p><h2 id="next-step" className="mt-1 text-xl font-semibold sm:text-2xl">{next.label}</h2><p className="mt-1 text-sm text-muted-foreground">{next.reason}</p></div><div className="flex shrink-0 flex-wrap gap-2"><Button asChild size="lg"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button>{guest&&next.to!=='/enter/lemuria'&&<Button asChild variant="outline"><Link to="/enter/lemuria">Explore a world as a guest</Link></Button>}</div></Card>
+  <nav aria-label="Your places" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
    <Tile to={active?.length?'/my-missions':'/missions'} emoji="🌱" title="Mission" value={mission}/>
    <Tile to="/higher-self/practice" emoji="🌅" title="Practice" value={week.today?'Done today':'Not yet today'}/>
    <Tile to="/home" emoji="🏠" title="World" value="My room"/>

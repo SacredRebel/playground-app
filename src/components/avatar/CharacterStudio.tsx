@@ -168,7 +168,7 @@ export function CharacterStudio({extra={},initialTab='body'}:{extra?:Partial<Rec
   </div>
 
   <div className="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
-   <div className={(picking?'relative ':'sticky top-0 z-10 ')+'min-h-[300px] h-[42dvh] overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_50%_35%,var(--pg-glow),var(--pg-card)_60%,var(--pg-bg))] shadow-[0_20px_60px_-20px_color-mix(in_srgb,var(--pg-bg)_80%,transparent)] md:h-[48dvh] lg:relative lg:top-0 '+(picking?'lg:h-[calc(100dvh-29rem)] lg:min-h-[340px]':'lg:h-[calc(100dvh-16rem)] lg:max-h-[720px] lg:min-h-[420px]')} data-testid="avatar-stage">
+   <div className={(picking?'relative ':'sticky top-0 z-10 ')+'pg-scroll-past min-h-[300px] max-sm:min-h-[240px] max-sm:h-[36dvh] h-[42dvh] overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--pg-accent)_30%,transparent)] bg-[radial-gradient(ellipse_at_50%_35%,var(--pg-glow),var(--pg-card)_60%,var(--pg-bg))] shadow-[0_20px_60px_-20px_color-mix(in_srgb,var(--pg-bg)_80%,transparent)] md:h-[48dvh] lg:relative lg:top-0 '+(picking?'lg:h-[calc(100dvh-29rem)] lg:min-h-[340px]':'lg:h-[calc(100dvh-16rem)] lg:max-h-[720px] lg:min-h-[420px]')} data-testid="avatar-stage">
     <div className="absolute inset-0" aria-label="3D character preview">
      <SceneSafe what="Your character preview"><Canvas dpr={[1,1.5]} camera={{position:[0,1.25,4.6],fov:32}} gl={{antialias:true,alpha:true}}>
       <hemisphereLight args={['#fff1d6','#1e2742',1.35]}/>
