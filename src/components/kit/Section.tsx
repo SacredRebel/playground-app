@@ -5,7 +5,7 @@ import {Note} from './Chip';
 
 // The plain round card every block on a page stands on.
 export function Card({className = '', children, ...rest}: HTMLAttributes<HTMLElement>) {
-  return <section className={'min-w-0 rounded-3xl border bg-card p-5 ' + className} {...rest}>{children}</section>;
+  return <section className={'min-w-0 rounded-3xl border bg-card p-4 sm:p-5 ' + className} {...rest}>{children}</section>;
 }
 
 // The house section: a card with an optional icon, title, hint and "demo" chip.
@@ -36,17 +36,17 @@ export function Row({title, detail, end}: {title: ReactNode; detail?: ReactNode;
 }
 
 // A section that starts closed: its title, one line saying what is inside and how many, then the content.
-// Used so a long page opens on its main thing, never a wall.
+// Used so a long page opens on its main thing, never a wall. On a phone a long line is cut at two rows until the fold is open.
 export function Fold({id, emoji, title, summary, count, open, children}: {id?: string; emoji?: string; title: string; summary?: ReactNode; count?: number; open?: boolean; children: ReactNode}) {
   return (
     <details id={id} open={open || undefined} className="group min-w-0 scroll-mt-24 rounded-3xl border bg-card">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-3xl px-5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-3xl px-4 py-2 sm:px-5 sm:py-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] [&::-webkit-details-marker]:hidden">
         {emoji && <span aria-hidden className="text-xl text-[var(--pg-accent)]"><Glyph e={emoji}/></span>}
-        <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span>{summary && <span className="block text-sm text-muted-foreground">{summary}</span>}</span>
+        <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span>{summary && <span className="block text-sm text-muted-foreground max-sm:line-clamp-2 max-sm:leading-snug max-sm:group-open:line-clamp-none">{summary}</span>}</span>
         {count != null && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium tabular-nums">{count}</span>}
         <span aria-hidden className="text-lg text-muted-foreground transition-transform duration-200 group-open:rotate-180"><ChevronDown className="h-5 w-5"/></span>
       </summary>
-      <div className="min-w-0 space-y-4 px-5 pb-5">{children}</div>
+      <div className="min-w-0 space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
     </details>
   );
 }

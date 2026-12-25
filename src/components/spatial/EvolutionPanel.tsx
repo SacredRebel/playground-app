@@ -6,8 +6,8 @@ import {nextRank,rankFraction,thresholds,cosmetics} from '../../lib/playground/r
 import {evolutionPaths,pathSkills} from '../../lib/playground/evolution';
 
 export function EvolutionPaths({data}:{data:VerifiedProgress|null}){
- return <Card className="space-y-2" aria-label="Your evolution paths">
-  <h2 className="text-lg font-semibold">Choose your evolution path</h2>
+ return <Card className="space-y-2 max-sm:border-0 max-sm:bg-none max-sm:!bg-transparent max-sm:p-0 max-sm:!shadow-none" aria-label="Your evolution paths">
+  <h2 className="text-lg font-semibold max-sm:sr-only">Choose your evolution path</h2>
   <p className="text-sm text-muted-foreground">Choose any path, at your own pace. These are options, not a score of your worth.</p>
   <ul className="divide-y">{evolutionPaths.map(path=>{
    const skills=pathSkills(path,data);

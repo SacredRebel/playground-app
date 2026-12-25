@@ -5,6 +5,7 @@ import {usePageTitle} from '../frame/AppFrame';
 import {placeOf} from '../../lib/playground/navigation';
 import {Glyph} from '../theme/Glyph';
 import {useEmbedded} from './Moved';
+import {useNarrow} from '../../hooks/useNarrow';
 
 // The one Playground page, inside the app frame. The page's name goes up into the title row (one header for every page);
 // here stays one short line of purpose, and an "i" that opens the small label and the whole purpose in place.
@@ -29,7 +30,11 @@ export function PageIntro({eyebrow, title, purpose, emoji, note, children}: {eye
     watch.observe(el); measure();
     return () => watch.disconnect();
   }, [purpose]);
-  const more = Boolean(eyebrow || ownTitle) || cut;
+  // On a phone the line under the tabs is one whole sentence, never one cut in the middle; with a note it is only the note.
+  // The rest is behind the "i".
+  const narrow = useNarrow();
+  const short = narrow && typeof purpose === 'string' ? purpose.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? purpose : purpose;
+  const more = Boolean(eyebrow || ownTitle) || cut || short !== purpose || Boolean(narrow && note);
   if (embedded) return children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -38,8 +43,8 @@ export function PageIntro({eyebrow, title, purpose, emoji, note, children}: {eye
       <div className="min-w-0 max-w-3xl flex-1 basis-60">
         <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
           {note && <div className="max-w-full shrink-0">{note}</div>}
-          <div className="flex min-w-0 flex-1 basis-40 items-center gap-1">
-          <p ref={line} className={'min-w-0 text-sm text-muted-foreground ' + (open ? 'hidden' : 'truncate')}>{purpose}</p>
+          <div className={'flex min-w-0 items-center gap-1 ' + (narrow && note ? '' : 'flex-1 basis-40')}>
+          <p ref={line} className={'min-w-0 text-sm text-muted-foreground ' + (open || (narrow && note) ? 'hidden' : 'max-sm:line-clamp-2 max-sm:leading-snug sm:truncate')}>{short}</p>
           {more && <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={id} aria-label={open ? 'Show less about this page' : 'More about this page'}
             className={'grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 hover:text-[var(--pg-accent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] ' + (open ? '-ml-2 text-[var(--pg-accent)]' : '')}>
             <Info className="h-[18px] w-[18px]" aria-hidden/>

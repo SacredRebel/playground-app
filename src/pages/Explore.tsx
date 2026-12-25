@@ -17,6 +17,7 @@ import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {isKind, type Kind} from '../data/communities';
 import {MovedHere} from '../components/kit/Moved';
+import {useNarrow} from '../hooks/useNarrow';
 const LandAtlas = lazy(() => import('./LandAtlas'));
 const CommunityApplications = lazy(() => import('./CommunityApplications'));
 import {mapPoint, presetFor, type View} from '../lib/playground/explore';
@@ -83,7 +84,7 @@ export default function Explore() {
         {view === 'portal' && <PortalJourney />}
         {view === 'list' && <ListView nodes={shown} kind={kind} status={status} opened={opened} clear={clear} />}
         {view === 'map' && <MapView nodes={shown} opened={opened} />}
-        {view === 'globe' && <><div className="relative h-[min(64vh,600px)] min-h-72 overflow-hidden rounded-3xl border"><SceneSafe what="The globe" fallback={<Button variant="outline" onClick={() => set('view', 'list')}>Show the communities as cards</Button>}><Globe3D nodes={shown} onSelect={setId} /></SceneSafe></div><Detail {...opened}/></>}
+        {view === 'globe' && <><div className="pg-scroll-past relative h-[min(64vh,600px)] min-h-72 max-sm:h-[52dvh] overflow-hidden rounded-3xl border"><SceneSafe what="The globe" fallback={<Button variant="outline" onClick={() => set('view', 'list')}>Show the communities as cards</Button>}><Globe3D nodes={shown} onSelect={setId} /></SceneSafe></div><Detail {...opened}/></>}
       </div>
       {/* Pages that moved into Explore; their old addresses open them here. */}
       <div className="space-y-3">
@@ -94,22 +95,28 @@ export default function Explore() {
   );
 }
 
+// What each label means. On a phone it stands under the cards, so the cards come first.
+function Labels({status}: {status: string}) {
+  return <Fold emoji="🏷️" title="What the labels mean" summary={status === 'published' ? 'Published community directory' : status === 'loading' ? 'Loading directory…' : 'Concept and demo preview — not verified operating communities'}>
+    <div className="space-y-2 text-sm">
+      <p>Verified = reviewed public provenance and consent. Concept = digital or design idea. Proposal = planned place, not operating. Demo = illustrative. Regional pins never represent a person's location. Online communities have no place: they float above the globe.</p>
+    </div></Fold>;
+}
+
 function ListView({nodes, kind, status, opened, clear}: {nodes: Node[]; kind: Kind; status: string; opened: Opened; clear(): void}) {
+  const narrow = useNarrow();
   const [regions, setRegions] = useState<{region: string; verifiedCount: number}[]>([]);
   useEffect(() => { let active = true; if (backend) backend.rpc('game_world').then(({data, error}) => { if (active && !error) setRegions(data.regionalImpact ?? []); }); return () => { active = false; }; }, []);
   // The open card takes a full row right under its own card; the cards after it fill the row above (grid-flow-dense).
-  const cards = (list: Node[]) => <div className="grid grid-flow-row-dense gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map(n => <Fragment key={n.id}><CommunityCard n={n} open={opened.id === n.id} onToggle={() => opened.toggle(n.id)} />{opened.id === n.id && <div className="col-span-full"><Detail {...opened}/></div>}</Fragment>)}</div>;
+  const cards = (list: Node[]) => <div className="grid grid-flow-row-dense gap-2 sm:gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map(n => <Fragment key={n.id}><CommunityCard n={n} open={opened.id === n.id} onToggle={() => opened.toggle(n.id)} />{opened.id === n.id && <div className="col-span-full"><Detail {...opened}/></div>}</Fragment>)}</div>;
   return <>
-    {kind === 'worlds' && <section aria-labelledby="lemuria-worlds" className="space-y-3 rounded-[2rem] border bg-card/60 p-5 sm:p-7">
-      <div><h2 id="lemuria-worlds" className="text-2xl font-semibold">Lemuria's seven worlds</h2><p className="text-sm text-muted-foreground">Concept worlds you can walk in 3D. Each opens in a new tab.</p></div>
+    {kind === 'worlds' && <section aria-labelledby="lemuria-worlds" className="space-y-3 rounded-[2rem] border bg-card/60 p-4 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 sm:p-7">
+      <div><h2 id="lemuria-worlds" className="text-lg font-semibold sm:text-2xl">Lemuria's seven worlds</h2><p className="text-sm text-muted-foreground">Concept worlds you can walk in 3D. Each opens in a new tab.</p></div>
       <WorldCards />
     </section>}
-    <section aria-labelledby="community-list" className="space-y-4">
-      <h2 id="community-list" className="text-2xl font-semibold">{kind === 'worlds' ? 'Communities with worlds' : 'Regenerative communities'}</h2>
-      <Fold emoji="🏷️" title="What the labels mean" summary={status === 'published' ? 'Published community directory' : status === 'loading' ? 'Loading directory…' : 'Concept and demo preview — not verified operating communities'}>
-      <div className="space-y-2 text-sm">
-        <p>Verified = reviewed public provenance and consent. Concept = digital or design idea. Proposal = planned place, not operating. Demo = illustrative. Regional pins never represent a person's location. Online communities have no place: they float above the globe.</p>
-      </div></Fold>
+    <section aria-labelledby="community-list" className="space-y-3 sm:space-y-4">
+      <h2 id="community-list" className="text-lg font-semibold sm:text-2xl">{kind === 'worlds' ? 'Communities with worlds' : 'Regenerative communities'}</h2>
+      {!narrow && <Labels status={status}/>}
       {nodes.length === 0 ? <EmptyState emoji="🔎" title="No community matches">Try another kind or word.<div className="mt-3"><Button variant="outline" onClick={clear}>Show all communities</Button></div></EmptyState> : (
         <>
         {cards(nodes.slice(0, 6))}
@@ -117,6 +124,7 @@ function ListView({nodes, kind, status, opened, clear}: {nodes: Node[]; kind: Ki
           {cards(nodes.slice(6))}
         </Fold>}
       </>)}
+      {narrow && <Labels status={status}/>}
     </section>
     {kind === 'worlds' && <WorldsDirectory />}
     <Fold emoji="📍" title="Regional verified mission activity" summary="Verified contributions by region, once ten people in a region have opted in." count={regions.length}>

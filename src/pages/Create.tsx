@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Planned } from '../components/kit/Planned';
 import { Badge } from '../components/ui/badge';
 import { Page } from '../components/kit/Page';
@@ -8,6 +8,7 @@ import { lazy, useState } from 'react';
 import {MovedHere} from '../components/kit/Moved';
 const Zomes = lazy(() => import('./Zomes'));
 import { InPlace } from '../components/kit/InPlace';
+import { PhoneFold } from '../components/kit/PhoneFold';
 
 // v1 honesty pass: nothing on this page had a working handler, and the
 // "connected" states were fake. Everything is now clearly labeled as
@@ -40,14 +41,15 @@ const tile = 'flex min-h-[84px] w-full flex-col items-center justify-center gap-
 // connected yet; a planned tile opens its own words in place, under its group (no dead buttons, nothing hidden away).
 export default function Create() {
   const [open, setOpen] = useState<string | null>(null);
+  const { hash } = useLocation();
   const planned = groups.reduce((n, g) => n + g.items.length, 0);
   return (
     <Page emoji="🛠️" eyebrow="Studio · Create & Connect · Make and link" title="Tools" purpose="Build worlds and plans here. Social and content integrations are planned for the v2 backend; nothing here is connected yet.">
       <section aria-labelledby="ready" className="space-y-2">
         <h2 id="ready" className="flex items-center gap-2 text-lg font-semibold">Ready <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums">{makers.length}</span></h2>
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
           {makers.map(m => (
-            <li key={m.to}><Link to={m.to} className="flex h-full min-h-24 flex-col gap-1 rounded-3xl border bg-card p-4 outline-none transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]">
+            <li key={m.to}><Link to={m.to} className="flex h-full min-h-24 flex-col gap-1 rounded-3xl border bg-card p-3 outline-none transition-colors duration-150 sm:p-4 hover:border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]">
               <span className="text-2xl text-[var(--pg-accent)]" aria-hidden><Glyph e={m.emoji}/></span>
               <span className="font-semibold">{m.name}</span><span className="text-xs text-muted-foreground">{m.desc}</span>
             </Link></li>
@@ -60,6 +62,7 @@ export default function Create() {
         <div className="flex flex-wrap items-center gap-2"><h2 id="planned-title" className="text-lg font-semibold">Planned</h2><span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums">{planned}</span><Badge variant="secondary">Planned</Badge></div>
         <p className="text-sm text-muted-foreground">Social platforms, Oomph, the content studio and the creator tools. None of them are connected yet. Tap one to read about it.</p>
         <span id="tools" className="block scroll-mt-24"/>
+        <PhoneFold emoji="🗓️" title={"All " + planned + " planned tools"} summary="Social media, content, software and hardware." open={hash === '#tools' || hash === '#planned'}>
         {groups.map(g => {
           const chosen = g.items.find(i => i.key === open);
           return <div key={g.title} className="space-y-2">
@@ -78,6 +81,7 @@ export default function Create() {
             </InPlace>}
           </div>;
         })}
+        </PhoneFold>
       </section>
       <MovedHere id="zomes" title="Holochain modules" emoji="🧩" detail="Small add-ons for one community, built on Holochain"><Zomes/></MovedHere>
     </Page>

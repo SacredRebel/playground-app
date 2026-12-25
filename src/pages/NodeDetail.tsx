@@ -9,7 +9,8 @@ import {withCard} from '../character/card';
 import {PRIVATE_SOURCE,worldsOf,worldEnterPath} from '../data/communities';
 import {LemuriaJoin} from '../components/community/LemuriaJoin';
 import {LEMURIA_ID} from '../lib/playground/lemuria-membership';
-import {useEffect,useId,useState} from 'react';
+import {useId,useState} from 'react';
+import {useNarrow} from '../hooks/useNarrow';
 import {Glyph} from '../components/theme/Glyph';
 import {worldFor} from '../lib/playground/worlds';
 import {WorldCards} from '../components/community/WorldCards';
@@ -22,15 +23,15 @@ import {outlineIds} from '../components/globe/CommunityOutlines';
 
 const EMOJI:Record<string,string>={network:'🌍',property:'🏡',community:'🌱'};
 // Beside the globe: a column on the right edge, on a phone the lower part of the page. `inline`: opened inside a list (Explore).
-function useNarrow(){const q='(max-width: 639px)';const [n,setN]=useState(()=>typeof window!=='undefined'&&window.matchMedia(q).matches);useEffect(()=>{const m=window.matchMedia(q),f=()=>setN(m.matches);m.addEventListener('change',f);return()=>m.removeEventListener('change',f)},[]);return n}
+// `page`: the card is the page itself (/node/:id), so the phone's Back leaves it like any page.
 
 type Tab='about'|'places'|'missions'|'join';
 const SOFT='rounded-2xl border border-[color-mix(in_srgb,var(--pg-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--pg-text)_5%,transparent)] p-3';
 // Private until Paul decides: show this source as text, never as a link that 404s.
 
-function Sigil(){return <svg viewBox="0 0 100 100" className="h-14 w-14 shrink-0 text-[var(--pg-accent)]" aria-hidden fill="none" stroke="currentColor"><circle cx="50" cy="50" r="46" strokeWidth="2"/><circle cx="50" cy="50" r="38" strokeWidth="1" opacity=".7"/>{[0,1,2,3,4,5].map(i=><circle key={i} cx={50+12*Math.cos(i*Math.PI/3)} cy={50+12*Math.sin(i*Math.PI/3)} r="12" strokeWidth="1.2"/>)}<circle cx="50" cy="50" r="12" strokeWidth="1.2"/><circle cx="50" cy="50" r="3" fill="currentColor"/></svg>}
+function Sigil(){return <svg viewBox="0 0 100 100" className="h-11 w-11 shrink-0 text-[var(--pg-accent)] sm:h-14 sm:w-14" aria-hidden fill="none" stroke="currentColor"><circle cx="50" cy="50" r="46" strokeWidth="2"/><circle cx="50" cy="50" r="38" strokeWidth="1" opacity=".7"/>{[0,1,2,3,4,5].map(i=><circle key={i} cx={50+12*Math.cos(i*Math.PI/3)} cy={50+12*Math.sin(i*Math.PI/3)} r="12" strokeWidth="1.2"/>)}<circle cx="50" cy="50" r="12" strokeWidth="1.2"/><circle cx="50" cy="50" r="3" fill="currentColor"/></svg>}
 
-export default function NodeDetail({id,onClose,inline}:{id:string;onClose:()=>void;inline?:boolean}){
+export default function NodeDetail({id,onClose,inline,page}:{id:string;onClose:()=>void;inline?:boolean;page?:boolean}){
  const {nodes,status}=useNodeCatalog();const navigate=useNavigate();const player=usePlayerCard();const narrow=useNarrow();const node=nodes.find(n=>n.id===id);
  const parent=node?.parent?nodes.find(n=>n.id===node.parent):undefined;
  const places=nodes.filter(n=>n.parent===id&&!n.online);
@@ -44,19 +45,22 @@ export default function NodeDetail({id,onClose,inline}:{id:string;onClose:()=>vo
  // #join (a link from Lemuria and the sign-in return) opens the Join tab.
  const [tab,setTab]=useState<Tab>(()=>typeof window!=='undefined'&&window.location.hash==='#join'?'join':'about');
  const tabId=useId();
+ // On a phone the card first shows only its head; choosing a tab opens it full, so what was chosen is in view.
+ const [grow,setGrow]=useState(0);
+ const choose=(t:Tab)=>{setTab(t);setGrow(n=>n+1)};
  const has={places:Boolean(parent||places.length||worldsOf(id).length||node?.mapUrl||node?.worldsUrl||!node?.online)};
  const tabs:[Tab,string][]=[['about','About'],...(has.places?[['places','Places'] as [Tab,string]]:[]),['missions','Missions'],['join','Join']];
  const shown:Tab=tabs.some(t=>t[0]===tab)?tab:'about';
  const enter=node&&worldFor(node.id)?<MembersGate member={member} joinPrompt={null}><Button asChild className="w-full"><Link onClick={onClose} to="/enter/lemuria"><span aria-hidden><Glyph e="🌎"/></span>Enter Lemuria Worlds</Link></Button></MembersGate>:null;
  const body=<>
-  <header className="flex items-center gap-3 pr-12 text-left"><span className="relative"><Sigil/>{node&&<span className="absolute inset-0 grid place-items-center text-xl" aria-hidden><Glyph e={EMOJI[node.node_type??'']??'✨'}/></span>}</span><div className="min-w-0"><h2 className="pg-heading text-2xl">{node?.name||'Community'}</h2><div className="mt-1 text-sm">{node?<Chip kind={stageKind(node)}/>:status==='loading'?'Loading community…':'Community not found'}</div></div></header>
+  <header className="flex items-center gap-3 pr-12 text-left"><span className="relative"><Sigil/>{node&&<span className="absolute inset-0 grid place-items-center text-xl" aria-hidden><Glyph e={EMOJI[node.node_type??'']??'✨'}/></span>}</span><div className="min-w-0"><h2 className="pg-heading text-xl leading-tight sm:text-2xl">{node?.name||'Community'}</h2><div className="mt-0.5 text-sm sm:mt-1">{node?<Chip kind={stageKind(node)}/>:status==='loading'?'Loading community…':'Community not found'}</div></div></header>
   {!node&&<div className="mt-5">{status==='loading'?<LoadingCards count={2} label="Loading community…"/>:<ErrorNote title="This community could not be found.">The link may be old. The globe and the other communities still work.</ErrorNote>}</div>}
-  {node&&<div className="mt-4 space-y-4">
+  {node&&<div className="mt-3 space-y-3 sm:mt-4 sm:space-y-4">
    {mine&&<p data-member className={SOFT+' text-sm font-medium'}>You are a member of {mine.name}.</p>}
    {enter}
    {/* The card's four tabs: the story, where it is, what to do, and how to join. */}
    <div role="tablist" aria-label={node.name+' card'} className="grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-[color-mix(in_srgb,var(--pg-text)_6%,transparent)] p-1">
-    {tabs.map(([t,l])=><button key={t} type="button" role="tab" id={tabId+t} aria-selected={shown===t} aria-controls={tabId+t+'-panel'} onClick={()=>setTab(t)} className={'min-h-11 rounded-full px-2 text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] '+(shown===t?'bg-[var(--pg-card)] shadow-sm':'text-muted-foreground hover:text-[var(--pg-text)]')}>{l}</button>)}
+    {tabs.map(([t,l])=><button key={t} type="button" role="tab" id={tabId+t} aria-selected={shown===t} aria-controls={tabId+t+'-panel'} onClick={()=>choose(t)} className={'min-h-11 rounded-full px-2 text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] '+(shown===t?'bg-[var(--pg-card)] shadow-sm':'text-muted-foreground hover:text-[var(--pg-text)]')}>{l}</button>)}
    </div>
    <div role="tabpanel" id={tabId+shown+'-panel'} aria-labelledby={tabId+shown} className="space-y-4">
    {shown==='about'&&<>
@@ -100,6 +104,6 @@ export default function NodeDetail({id,onClose,inline}:{id:string;onClose:()=>vo
    </div>
   </div>}
   </>;
- return inline?<InPlace label={label} onClose={onClose} className="pg-in-place relative scroll-mt-4 rounded-3xl border border-primary/50 bg-card p-6">{body}</InPlace>
-  :<SidePanel label={label} narrow={narrow} onClose={onClose} className="border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[radial-gradient(130%_55%_at_50%_0%,color-mix(in_srgb,var(--pg-glow)_75%,var(--pg-card)),var(--pg-card)_72%)] text-foreground">{body}</SidePanel>
+ return inline?<InPlace label={label} onClose={onClose} className="pg-in-place relative scroll-mt-4 rounded-3xl border border-primary/50 bg-card p-4 sm:p-6">{body}</InPlace>
+  :<SidePanel label={label} narrow={narrow} onClose={onClose} back={!page} grow={grow} className="border-[color-mix(in_srgb,var(--pg-accent)_40%,transparent)] bg-[radial-gradient(130%_55%_at_50%_0%,color-mix(in_srgb,var(--pg-glow)_75%,var(--pg-card)),var(--pg-card)_72%)] text-foreground">{body}</SidePanel>
 }

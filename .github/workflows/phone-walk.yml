@@ -1,0 +1,46 @@
+name: Phone walk (scratch)
+on:
+  push:
+    branches: ['duet/P11-lab']
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON('[{"tag":"after","part":"pages","w":375,"h":812,"n":1,"only":"explore,worlds,communities,portal,atlas,propose,residences,today,room"},{"tag":"after","part":"pages","w":375,"h":812,"n":2,"only":"character,practice,earned,profile,connect,privacy,settings,wallet,assets"},{"tag":"after","part":"pages","w":375,"h":812,"n":3,"only":"trading,missions,mission,mymissions,pathways,challenges,builder,assetbriefs,projects"},{"tag":"after","part":"pages","w":375,"h":812,"n":4,"only":"tools,zomes,help,guide,steward,notfound,globe,node,enter"},{"tag":"after","part":"pages","w":1366,"h":900,"n":1,"only":"explore,worlds,communities,portal,atlas,propose,residences,today,room"},{"tag":"after","part":"pages","w":1366,"h":900,"n":3,"only":"trading,missions,mission,mymissions,pathways,challenges,builder,assetbriefs,projects"}]') }}
+    name: ${{ matrix.tag }}-${{ matrix.part }}-${{ matrix.w }}-${{ matrix.n }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Build this branch the way the live site is built (its public address and public key, read from the live page)
+        if: matrix.tag == 'after'
+        run: |
+          node lab-env.mjs https://playground-app-main.vercel.app >> .env.production.local
+          npm run build
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/p.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+      - if: matrix.part == 'gate'
+        run: |
+          npm run build
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/p.log 2>&1 &
+          for i in {1..40}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          TEST_STOCK_AVATARS=1 node scripts/gate-all.mjs
+      - if: matrix.part != 'gate'
+        run: node scripts/phone-walk.mjs
+        env:
+          BASE: ${{ matrix.tag == 'after' && 'http://127.0.0.1:4173' || 'https://playground-app-main.vercel.app' }}
+          TAG: ${{ matrix.tag }}
+          PART: ${{ matrix.part }}
+          W: ${{ matrix.w }}
+          H: ${{ matrix.h }}
+          ONLY: ${{ matrix.only }}
+          N: ${{ matrix.n }}
+          OPEN: ${{ matrix.open }}

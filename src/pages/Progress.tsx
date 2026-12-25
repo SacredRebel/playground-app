@@ -4,6 +4,7 @@ import {MePage} from '../components/me/MePage';
 import {Button} from '../components/ui/button';
 import {Card,Fold,Section} from '../components/kit/Section';
 import {Glyph} from '../components/theme/Glyph';
+import {PhoneFold} from '../components/kit/PhoneFold';
 import {EvolutionPaths} from '../components/spatial/EvolutionPanel';
 import {useVerifiedProgress} from '../hooks/useVerifiedProgress';
 import {thresholds,cosmetics,nextRank,rankFor,rankFraction} from '../lib/playground/ranks';
@@ -131,7 +132,7 @@ function ProgressForAccount(){
     <Link className="inline-flex min-h-11 items-center underline" to="/challenges">Explore teams and challenges</Link>
    </div>
   </section>
-  <EvolutionPaths data={data}/>
+  <PhoneFold emoji="✨" title="Choose your evolution path" summary="Learning, making, caring for land and more, at your own pace."><EvolutionPaths data={data}/></PhoneFold>
   <Fold emoji="🧭" title="Play, practice and verified work" summary="Only verified work counts above.">
    <div className="grid gap-3 md:grid-cols-2">
     <div className="rounded-2xl border p-3"><h3 className="font-medium">Virtual gameplay</h3><p className="text-sm text-muted-foreground">World-specific practice and exploration. Completion is recorded by each world, not in the verified ledger.</p><Link className="inline-flex min-h-11 items-center text-sm underline" to="/worlds">Open worlds</Link></div>

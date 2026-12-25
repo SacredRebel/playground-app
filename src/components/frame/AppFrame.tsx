@@ -1,11 +1,11 @@
-import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
+import {createContext,useCallback,useContext,useEffect,useState,type ReactNode} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {ArrowLeft,ChevronsLeft,ChevronsRight,Menu,UserRound} from 'lucide-react';
 import {PageFooter} from '../kit/PageFooter';
 import {TabRow} from '../kit/TabRow';
 import {Glyph} from '../theme/Glyph';
 import {ThemeToggle} from '../ThemeToggle';
-import MenuDrawer from '../MenuDrawer';
+import {PhoneMenu} from './PhoneMenu';
 import {useIdentity} from '../../contexts/IdentityContext';
 import {useMyCommunities} from '../../hooks/useCommunityParticipation';
 import {communityHome} from '../../lib/playground/lemuria-membership';
@@ -19,6 +19,9 @@ import {FINANCE_PAGES} from '../../lib/flags';
 // fixed layers (the globe, its filters) are placed in, so they never slide under the rail.
 
 const TitleCtx=createContext<(t:ReactNode)=>void>(()=>{});
+// The phone's menu button: always the last button on the top right, on a page and on the globe.
+const MenuCtx=createContext<()=>void>(()=>{});
+export const useOpenMenu=()=>useContext(MenuCtx);
 // A page names itself in the title row (PageIntro does this for kit pages). On a tab of a place the tabs and their icons
 // already say which page it is, and the side menu or bottom bar says the place: on phone and tablet the title row then
 // names nothing aloud (it stays for screen readers); on desktop it shows the place, where there is room beside the tabs.
@@ -52,6 +55,8 @@ export function AppFrame({children}:{children:ReactNode}){
  const wide=globe?globeWide:stored;
  const toggle=()=>{if(globe){setGlobeWide(w=>!w);return}setStored(w=>{try{localStorage.setItem(RAIL_KEY,w?'narrow':'wide')}catch{/* private mode */}return !w})};
  useEffect(()=>setMore(false),[pathname]);
+ const openMenu=useCallback(()=>setMore(true),[]),closeMenu=useCallback(()=>setMore(false),[]);
+ const behind=more?{inert:''}:{};
 
  // /my-assets forwards to the Wallet page's own section, so the Assets tab stays the chosen one there.
  const {place,tab,name}=placeOf(pathname==='/wallet'&&hash==='#assets'?'/my-assets':pathname);
@@ -67,9 +72,9 @@ export function AppFrame({children}:{children:ReactNode}){
  const entries=placesFor(role).filter(shown).flatMap(p=>p.id==='world'&&communityPath?[p,{...p,id:'community' as const,label:'My community',emoji:'🏡',to:communityPath,detail:community.name,tabs:[]}]:[p]);
 
  return (
-  <TitleCtx.Provider value={setTitle}>
+  <TitleCtx.Provider value={setTitle}><MenuCtx.Provider value={openMenu}>
    <div className="pg-sky flex h-dvh w-full overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]">
-    <aside aria-label="Playground" className={'relative z-20 hidden shrink-0 flex-col border-r sm:flex motion-safe:transition-[width] '+glass+(wide?' w-[72px] lg:w-[232px]':' w-[72px]')}>
+    <aside aria-label="Playground" className={'relative z-20 hidden shrink-0 flex-col border-r sm:flex [@media(max-height:500px)]:overflow-y-auto [@media(max-height:500px)]:overflow-x-hidden motion-safe:transition-[width] '+glass+(wide?' w-[72px] lg:w-[232px]':' w-[72px]')}>
      <div className="flex h-16 items-center px-3">
       <Link to="/" className={'group relative flex min-h-11 items-center gap-2.5 rounded-full pr-2 text-[var(--pg-accent)] '+ring} style={heading} aria-label="Playground, the globe">
        <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,color-mix(in_srgb,var(--pg-accent)_45%,transparent),color-mix(in_srgb,var(--pg-accent)_12%,transparent)_70%)] text-lg ring-1 ring-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)]">✦</span>
@@ -105,28 +110,31 @@ export function AppFrame({children}:{children:ReactNode}){
     </aside>
 
     <div className="flex min-w-0 flex-1 flex-col">
-     {!globe&&<header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-4 sm:h-14 sm:px-6 lg:px-8">
+    <div className="relative flex min-h-0 flex-1 flex-col">
+     {!globe&&<header {...behind} className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-4 sm:h-14 sm:px-6 lg:px-8">
       <button type="button" onClick={back} aria-label="Back" title="Back" className={'-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-full '+hover+' '+ring}><ArrowLeft className="h-5 w-5" aria-hidden/></button>
-      <h1 className={tab?'sr-only lg:not-sr-only lg:min-w-0 lg:max-w-[30%] lg:shrink-0 lg:truncate lg:text-xl lg:font-semibold':'min-w-0 max-w-full truncate text-lg sm:max-w-[45%] sm:shrink-0 font-semibold sm:text-xl'} style={heading}>{tab?place.label:title??name}</h1>
+      <h1 className={tab?'sr-only lg:not-sr-only lg:min-w-0 lg:max-w-[30%] lg:shrink-0 lg:truncate lg:text-xl lg:font-semibold':'min-w-0 max-w-full font-semibold max-sm:line-clamp-2 max-sm:text-base max-sm:leading-tight sm:max-w-[45%] sm:shrink-0 sm:truncate sm:text-xl'} style={heading}>{tab?place.label:title??name}</h1>
       {place&&tabs.length>0&&<TabRow label={place.label} tabs={tabs} active={tab} className="-my-1 hidden flex-1 py-1 pr-8 sm:flex lg:pl-3"/>}
       <div className={'flex-1'+(place&&tabs.length?' sm:hidden':'')}/>
-      <button type="button" onClick={()=>setMore(true)} aria-haspopup="dialog" aria-label="Menu: every page, help and settings" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full sm:hidden '+hover+' '+ring}><Menu className="h-5 w-5" aria-hidden/></button>
       <Link to="/account" aria-label="My account" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-background sm:hidden '+ring}>
        {profile?.avatar_url?<img referrerPolicy="no-referrer" src={profile.avatar_url} alt="" className="h-6 w-6 rounded-full"/>:<UserRound className="h-5 w-5" aria-hidden/>}
       </Link>
+      <button type="button" onClick={openMenu} aria-expanded={more} aria-label="Open menu" className={'-ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--pg-fill)] text-[var(--pg-on-accent)] sm:hidden '+ring}><Menu className="h-5 w-5" aria-hidden/></button>
      </header>}
      {/* On a phone the tabs have a row of their own: five places at most, the last one "More" when a place has more tabs. */}
-     {!globe&&place&&tabs.length>0&&<div className="flex shrink-0 flex-col sm:hidden"><TabRow label={place.label} tabs={tabs} active={tab} max={5} compact className="flex shrink-0 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-3 py-1"/></div>}
-     <div id="pg-scroll" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{contain:'layout'}}>{children}<PageFooter/></div>
+     {!globe&&place&&tabs.length>0&&<div {...behind} className="flex shrink-0 flex-col sm:hidden"><TabRow label={place.label} tabs={tabs} active={tab} max={5} compact className="flex shrink-0 border-b border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] px-3 py-1"/></div>}
+     <div id="pg-scroll" {...behind} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{contain:'layout'}}>{children}<PageFooter/></div>
+     {/* The phone's menu fills this space, over the title row and the page or globe; the bottom bar stays in reach. */}
+     {more&&<PhoneMenu onClose={closeMenu}/>}
+    </div>
      <nav aria-label="Places" className={'grid shrink-0 auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] sm:hidden '+glass}>
       {[...PLACES.filter(p=>p.id!=='steward'&&shown(p)).map(p=>({...p,to:placeHome(p,FINANCE_PAGES),on:active(p)})),{...HELP,id:'help',to:HELP.path,on:pathname===HELP.path}].map(p=>{const on=p.on;return(
-       <Link key={p.id} to={p.to} aria-current={on?'page':undefined} className={'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs '+ring+(on?' text-[var(--pg-accent)]':' text-[var(--pg-text)]')}>
+       <Link key={p.id} to={p.to} onClick={e=>{if(more&&p.to===pathname)e.preventDefault();closeMenu()}} aria-current={on?'page':undefined} className={'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs '+ring+(on?' text-[var(--pg-accent)]':' text-[var(--pg-text)]')}>
         <span className="text-xl" aria-hidden><Glyph e={p.emoji}/></span>{p.label}
        </Link>)})}
      </nav>
     </div>
    </div>
-   <MenuDrawer isOpen={more} onClose={()=>setMore(false)}/>
-  </TitleCtx.Provider>
+  </MenuCtx.Provider></TitleCtx.Provider>
  );
 }

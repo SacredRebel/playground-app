@@ -29,7 +29,7 @@ export function Note({kind, label, children, className = ''}: {kind: ChipKind; l
         className={'relative inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs outline-none transition-colors duration-150 after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[""] hover:bg-[color-mix(in_srgb,var(--pg-accent)_10%,transparent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] ' + look(kind)}>
         {label ?? LABEL[kind]}<ChevronDown aria-hidden className={'h-3 w-3 transition-transform duration-150 motion-reduce:transition-none ' + (open ? 'rotate-180' : '')}/>
       </button>
-      <span id={id} role="note" hidden={!open} className="pg-in-place mt-2 block max-w-prose rounded-2xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] px-3 py-2 text-sm text-[var(--pg-text)]">{children}</span>
+      <span id={id} role="note" hidden={!open} className={(open ? 'block' : 'hidden') + ' pg-in-place mt-2 max-w-prose rounded-2xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] px-3 py-2 text-sm text-[var(--pg-text)]'}>{children}</span>
     </span>
   );
 }
