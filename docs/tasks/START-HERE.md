@@ -2,6 +2,8 @@
 
 Written 23 December 2026 by the architect, for Claude Duet. This folder is the one place for tasks across all four repositories.
 
+> **The 20 game tools: [TOOLS-20.md](TOOLS-20.md).** Who uses which, for what, and the proof it was used.
+
 > **Newest, 25 December: read [UPDATE-1225.md](UPDATE-1225.md) first.** It says what is live, who works where and what your next tasks are. Where anything here says something else, that file counts.
 
 > **New, 23 December, late evening: read [NEW-INTERFACE.md](NEW-INTERFACE.md) first.** The map and Worlds get a new interface. Nothing is designed in the old one any more, and finished steps go to `main`. Where this page says something else about the interface or about `main`, that file counts.
