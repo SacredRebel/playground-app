@@ -4,6 +4,7 @@ import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {createClient} from '@supabase/supabase-js';
 import {signInLink} from './fixtures/local-mail.mjs';
+import {waitAccountValue} from './fixtures/account-row.mjs';
 const url=process.env.API_URL,app='http://127.0.0.1:8080';assert.equal(url,'http://127.0.0.1:54321');
 const service=createClient(url,process.env.SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const ok=r=>{assert.equal(r.error,null,r.error?.message);return r.data};
@@ -43,10 +44,10 @@ try{
   await signOut();
   try{await page.goto(first.href,{waitUntil:'domcontentloaded'})}catch{throw Error('Used-link navigation failed')}
   await page.getByText(/^That sign-in link has expired or was already used\./).waitFor();await shot('03-used-link');
-  await page.goto(app+'/account');await viaEmail(other);await page.getByText('Signed in as '+other,{exact:true}).waitFor({timeout:30000});
+  await page.goto(app+'/account');await viaEmail(other);await waitAccountValue(page,'Signed in as',other);
   await page.getByText('You have not joined a verified community yet.',{exact:true}).waitFor();await shot('04-other-account');
   await signOut();
-  await viaEmail(email);await page.getByText('Signed in as '+email,{exact:true}).waitFor({timeout:30000});
+  await viaEmail(email);await waitAccountValue(page,'Signed in as',email);
   await page.goto(app+'/node/lemuria#join');await joinBox.getByText(/^Joined · on your Playground account\./).waitFor();await shot('05-member-after-login');
   await joinBox.getByRole('button',{name:'Leave Lemuria',exact:true}).click();await joinBox.getByRole('button',{name:'Join Lemuria',exact:true}).waitFor();
   assert.deepEqual(await rows(id),[]);assert.deepEqual(errors,[]);
