@@ -1,0 +1,34 @@
+name: Pages lab (scratch)
+on:
+  push:
+    branches: ['duet/lab-P12']
+permissions:
+  contents: read
+concurrency: {group: lab-P12, cancel-in-progress: true}
+jobs:
+  walk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {w: 390, h: 844, only: "overview,missions,mission,wallet,assets,settings,profile"}
+          - {w: 390, h: 844, only: "residences,tools,fromtools,room,character,today,globe,zomes"}
+          - {w: 1366, h: 900, only: "overview,missions,mission,wallet,assets,settings,profile"}
+          - {w: 1366, h: 900, only: "residences,tools,fromtools,room,character,zomes"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Build the way the live site is built (public address and public key, read from the live page)
+        run: |
+          node lab-env.mjs https://playground-app-main.vercel.app >> .env.production.local
+          npm run build
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/p.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+      - run: node scripts/phone-walk.mjs
+        env: {BASE: "http://127.0.0.1:4173", TAG: "s${{ matrix.w }}", PART: pages, W: "${{ matrix.w }}", H: "${{ matrix.h }}", ONLY: "${{ matrix.only }}", OPEN: "1"}
