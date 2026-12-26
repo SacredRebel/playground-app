@@ -1,6 +1,6 @@
 {
   "project_ref": "prxxjicrzhfosqggqtup",
-  "note": "Reviewed order for the hosted project. Not an authorization. world_drafts and integrator_social are already installed there under other version numbers and must not be replayed. As of 2026-12-22 everything here except lemuria_live is installed; lemuria_live is offered for review and not approved.",
+  "note": "Reviewed order for the hosted project. Not an authorization. world_drafts and integrator_social are already installed there under other version numbers and must not be replayed. As of 2026-12-22 everything here except lemuria_live and its Sky Sea normalization candidate is installed; both are offered for review and not approved.",
   "installed": [
     "20261201180501_identity", "20261201182705_higher_self", "20261201183432_missions", "20261201184749_contribution",
     "20261201185026_progression", "20261201190557_nodes", "20261201190735_public_bridge", "20261201205906_reward_qa",
@@ -15,6 +15,6 @@
     "20261205213820_community_ledger", "20261206054440_portable_character", "20261206173232_private_projects",
     "20261206174906_social_world_b11_forward", "20261206182108_community_events", "20261206205511_zome_consents",
     "20261222010000_lemuria_online", "20261222020000_lemuria_game_saves",
-    "20261222030000_lemuria_live"
+    "20261222030000_lemuria_live", "20261226050000_lemuria_live_skysea_scene"
   ]
 }

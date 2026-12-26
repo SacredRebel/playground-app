@@ -42,6 +42,12 @@ try{
  for(const n of plan.forward.filter(n=>!n.endsWith('social_baseline_reconcile')))psql(naive,file(n));
  assert.throws(()=>poll(naive),e=>/session_id does not exist/.test(String(e.stderr)),'unreconciled path must reproduce the defect');
  for(const n of plan.forward)psql(hosted,file(n));
+ const sceneChecks=readFileSync('supabase/tests/lemuria-live-skysea-scene.sql','utf8');
+ for(const db of [fresh,hosted]){
+  assert.equal(psql(db,'select open from playground_private.live_switch'),'f','live switch stays closed');
+  psql(db,sceneChecks);
+ }
+ console.log('PASS Sky Sea scene normalization on fresh and forward-path disposable databases');
  const print=readFileSync('supabase/schema-fingerprint.sql','utf8');
  const a=psql(fresh,print).split('\n'),b=psql(hosted,print).split('\n');
  assert.ok(a.length>300,'fingerprint is not empty');

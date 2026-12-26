@@ -14,7 +14,7 @@ on:
       - 'src/lib/playground/game-save.ts'
   push:
     # A candidate waiting for Paul runs the same gate on push; nothing deploys from it.
-    branches: [main, 'platform/L65-candidate']
+    branches: [main, 'platform/L65-candidate', 'platform/l78-06-disposable-multiplayer-gate']
 permissions:
   contents: read
 jobs:
@@ -131,8 +131,14 @@ jobs:
           test ! -L supabase/migrations/20261206205511_zome_consents.sql
           cmp supabase/migrations/20261206205511_zome_consents.sql supabase/schema-drafts/zome-consents.sql
           node scripts/test-local-staged-backend-migration.mjs b13 stage "${{ matrix.practice }}"
+          SCENE=supabase/migrations/20261226050000_lemuria_live_skysea_scene.sql
+          test -f "$SCENE"
+          if test "${{ matrix.practice }}" = upgrade; then mv "$SCENE" /tmp/lemuria-live-skysea-scene.sql; fi
           supabase start >/tmp/playground-supabase-start.log 2>&1 || { tail -30 /tmp/playground-supabase-start.log | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_secret_[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
           echo "Disposable Supabase started"
+          SCENE_INSTALLED=$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='20261226050000'")
+          if test "${{ matrix.practice }}" = upgrade; then test "$SCENE_INSTALLED" = 0; else test "$SCENE_INSTALLED" = 1; fi
+          echo "Sky Sea scene initial installed count: $SCENE_INSTALLED"
           # Prove the initial migration history, rather than inferring it from later tests.
           B09_INSTALLED=$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='20261206054440'")
           if test "${{ matrix.practice }}" = upgrade; then test "$B09_INSTALLED" = 0; else test "$B09_INSTALLED" = 1; fi
@@ -239,6 +245,14 @@ jobs:
           source /tmp/playground-local.env
           set +a
           test "$API_URL" = "http://127.0.0.1:54321"
+          if test "${{ matrix.practice }}" = upgrade; then
+            mv /tmp/lemuria-live-skysea-scene.sql supabase/migrations/20261226050000_lemuria_live_skysea_scene.sql
+            supabase migration up --local --include-all
+          fi
+          test "$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select count(*) from supabase_migrations.schema_migrations where version='20261226050000'")" = 1
+          test "$(docker exec supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc "select open from playground_private.live_switch")" = f
+          docker exec -i supabase_db_playground-app psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/lemuria-live-skysea-scene.sql
+          echo "PASS Sky Sea normalization SQL, live switch closed"
           node --test scripts/test-v11-release-inventory.mjs scripts/test-hosted-migration-inventory.mjs
           node scripts/test-local-v10-release-gate.mjs "${{ matrix.practice }}"
           node scripts/test-local-hosted-forward.mjs
@@ -251,6 +265,7 @@ jobs:
           test "$API_URL" = "http://127.0.0.1:54321"
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
+          node scripts/fixtures/account-row-check.mjs
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" VITE_APP_ENV=development npm run dev -- --host 127.0.0.1 --port 8080 >/tmp/playground-local-app.log 2>&1 &
           for i in {1..45}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
           node scripts/test-local-lemuria-browser.mjs
