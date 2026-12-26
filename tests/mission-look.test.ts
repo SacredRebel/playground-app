@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
-import {categoryEmoji, difficultyDots, trackStop, TRACK} from '../src/lib/playground/mission-look';
+import {byCategory, CATEGORY_LOOK, categoryEmoji, categoryLook, difficultyDots, trackStop, TRACK} from '../src/lib/playground/mission-look';
+import seed from '../docs/missions/mission-seed.v3.json';
 import {categories} from '../src/lib/playground/adapter';
 
 describe('mission board and track', () => {
@@ -18,5 +19,18 @@ describe('mission board and track', () => {
     expect(trackStop('rejected')).toBe(3);
     expect(trackStop('cancelled')).toBeNull();
     expect(trackStop('expired')).toBeNull();
+  });
+});
+
+describe('mission groups', () => {
+  it('names and colours every library group, no two alike', () => {
+    const labels = new Map(seed.missions.map(m => [m.category, m.categoryLabel]));
+    for (const c of categories) expect(CATEGORY_LOOK[c].label).toBe(labels.get(c));
+    expect(new Set(Object.values(CATEGORY_LOOK).map(l => l.colour)).size).toBe(categories.length);
+  });
+  it('keeps every card, in the library order', () => {
+    const list = [{id: 1, category: 'soil'}, {id: 2, category: 'water'}, {id: 3, category: 'soil'}];
+    expect(byCategory(list)).toEqual([{category: 'soil', items: [list[0], list[2]]}, {category: 'water', items: [list[1]]}]);
+    expect(categoryLook('something-new').label).toBe('something-new');
   });
 });

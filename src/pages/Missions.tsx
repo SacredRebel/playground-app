@@ -17,7 +17,7 @@ import {Glyph} from '../components/theme/Glyph';
 import {MovedHere} from '../components/kit/Moved';
 const MyMissions=lazy(()=>import('./MyMissions'));
 const Pathways=lazy(()=>import('./Pathways'));
-import {categoryEmoji,difficultyDots} from '../lib/playground/mission-look';
+import {byCategory,categoryEmoji,categoryLook,difficultyDots} from '../lib/playground/mission-look';
 
 export const CARD='block min-w-0 space-y-2 rounded-3xl border bg-card p-3 sm:p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]';
 export const CHIP='rounded-full bg-muted px-2.5 py-0.5 text-xs';
@@ -74,23 +74,52 @@ function MissionPanel({id,version,draft,inPlace=false}:{id:string;version:number
  </article>;
 }
 
-// A mission on the board, like a quest card: a drawn picture, name, time, difficulty and what it earns. It opens in place.
-function MissionCard({m,draft,open,onOpen}:{m:MissionSummary;draft:boolean;open:boolean;onOpen():void}){
- const dots=difficultyDots(m.difficulty);
- return <Link to={'/missions/'+m.id+'?version='+m.version+(draft?'&draft=1':'')} aria-expanded={open} className={CARD+' flex flex-col !space-y-0 gap-2 sm:gap-3'+(open?' border-primary':'')}
+// A mission on the board, like a quest card: its group's colour and drawing, name, time, difficulty and what it earns. It opens in place.
+// What every card of a list shares (a draft, in review, from which library) stands once above the list; the card keeps one small word.
+function MissionCard({m,draft,open,onOpen,level:H}:{m:MissionSummary;draft:boolean;open:boolean;onOpen():void;level:'h3'|'h4'}){
+ const dots=difficultyDots(m.difficulty),{colour}=categoryLook(m.category);
+ return <Link to={'/missions/'+m.id+'?version='+m.version+(draft?'&draft=1':'')} aria-expanded={open} style={{backgroundImage:`linear-gradient(120deg, color-mix(in srgb, ${colour} 16%, transparent), transparent 60%)`}} className={CARD+' flex flex-col !space-y-0 gap-2 sm:gap-3'+(open?' border-primary':'')}
   onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();e.currentTarget.focus();onOpen()}}>
-  <div className="flex items-start gap-3"><span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--pg-accent)_16%,transparent)] text-xl sm:h-12 sm:w-12 sm:text-2xl"><Glyph e={categoryEmoji(m.category)}/></span>
-   <div className="min-w-0"><h2 className="text-base font-semibold leading-snug">{m.title}</h2><span className="flex flex-wrap items-center gap-2"><span className="text-xs capitalize text-muted-foreground">{m.category}</span>{draft&&<span className="sm:hidden"><Chip kind="draft">In review</Chip></span>}</span></div></div>
+  <div className="flex flex-1 items-start gap-3"><span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-xl text-[var(--pg-text)] sm:h-12 sm:w-12 sm:text-2xl" style={{background:`color-mix(in srgb, ${colour} 38%, var(--pg-card))`}}><Glyph e={categoryEmoji(m.category)}/></span>
+   <div className="min-w-0 self-center"><H className="text-base font-semibold leading-snug">{m.title}</H><span className="sr-only">{m.category}</span></div></div>
   {/* On a phone the facts are one plain line; the wider card shows them as chips. */}
-  <span className="text-xs sm:hidden"><span>{m.expectedMinutes} min · <span className="capitalize">{m.difficulty}</span> · {m.xp} {draft?'proposed ':''}XP</span></span>
+  <span className="text-xs sm:hidden"><span>{m.expectedMinutes} min · <span className="capitalize">{m.difficulty}</span> · {m.xp} {draft?'proposed ':''}XP</span> <span className="capitalize text-muted-foreground">· {m.status}</span></span>
   <span className="flex flex-wrap items-center gap-1.5 text-xs max-sm:hidden">
    <span className={CHIP}><span aria-hidden className="mr-1"><Glyph e="⏱"/></span>{m.expectedMinutes} min</span>
    <span className={CHIP+' capitalize'}><span aria-hidden className="mr-1 tracking-tighter text-[var(--pg-accent)]">{'●'.repeat(dots)}<span className="opacity-30">{'●'.repeat(3-dots)}</span></span>{m.difficulty}</span>
    <span className={CHIP}>Earns {m.xp} {draft?'proposed ':''}XP</span>
-   {draft&&<Chip kind="draft">Coming · in review</Chip>}
+   <span className="ml-auto capitalize text-muted-foreground">{m.status}</span>
   </span>
-  <span className="text-xs text-muted-foreground max-sm:sr-only"><span className="capitalize">{m.status}</span> · {(m as {source?:string}).source??(draft?'Playground draft library':'Playground library')}</span>
  </Link>;
+}
+
+// Where a list comes from, said once: the state its cards share and the library they stand in.
+const libraryLine=(items:MissionSummary[],draft:boolean)=>[...new Set(items.map(m=>(m as {source?:string}).source??(draft?'Playground draft library':'Playground library')))].join(' · ');
+
+// One group of the board: a drawn strip in the group's colour, then its cards.
+function MissionBoard({items,draft,open,onOpen,level='h2',prefix=''}:{items:MissionSummary[];draft:boolean;open:string|null;onOpen(key:string|null):void;level?:'h2'|'h3';prefix?:string}){
+ const Head=level;
+ return <div className="space-y-5 sm:space-y-6">{byCategory(items).map(g=>{const look=categoryLook(g.category),id=(prefix||'board')+'-'+g.category;return <section key={g.category} aria-labelledby={id} className="space-y-2 sm:space-y-3">
+  <div className="relative flex min-h-16 items-center gap-3 overflow-hidden rounded-3xl px-4 py-3 sm:min-h-20 sm:px-5" style={{background:`linear-gradient(100deg, color-mix(in srgb, ${look.colour} 34%, var(--pg-card)), color-mix(in srgb, ${look.colour} 12%, var(--pg-card)))`}}>
+   <GroupDrawing emoji={categoryEmoji(g.category)} colour={look.colour}/>
+   <Head id={id} className="relative text-lg font-semibold sm:text-xl">{look.label}</Head>
+  </div>
+  <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2 sm:gap-3">{g.items.map(m=>{const key=prefix+m.id+':'+m.version,isOpen=open===key;return <Fragment key={key}>
+   <MissionCard m={m} draft={draft} open={isOpen} onOpen={()=>onOpen(isOpen?null:key)} level={level==='h2'?'h3':'h4'}/>
+   {isOpen&&<InPlace label={m.title} closeLabel="Close mission details" onClose={()=>onOpen(null)} className="relative col-span-full min-w-0 scroll-mt-24 rounded-3xl border border-primary bg-card p-4 sm:p-5"><MissionPanel id={m.id} version={m.version} draft={draft} inPlace/></InPlace>}
+  </Fragment>})}</div>
+ </section>})}</div>;
+}
+// The strip's picture: soft hills in the group's colour with its sign standing on them, on the far side from the words.
+function GroupDrawing({emoji,colour}:{emoji:string;colour:string}){
+ return <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-3/5 max-w-md">
+  <svg viewBox="0 0 400 80" preserveAspectRatio="xMaxYMax slice" className="absolute inset-0 h-full w-full" fill="none">
+   {[['M0 80C70 52 130 74 200 50S330 22 400 40V80Z',.16],['M60 80C140 60 190 78 260 60S360 40 400 54V80Z',.24],['M150 80C220 70 270 80 320 68S380 62 400 66V80Z',.34]].map(([d,o])=><path key={d} d={d as string} fill={colour} fillOpacity={o}/>)}
+   <path d="M0 78C70 50 130 72 200 48S330 20 400 38" stroke={colour} strokeOpacity=".55" strokeWidth="1"/>
+  </svg>
+  <span className="absolute bottom-1 right-6 text-5xl text-[var(--pg-text)] opacity-70 sm:right-10 sm:text-6xl"><Glyph e={emoji}/></span>
+  <span className="absolute bottom-2 right-24 text-2xl text-[var(--pg-text)] opacity-35 sm:right-32"><Glyph e={emoji}/></span>
+ </span>;
 }
 
 export default function Missions(){
@@ -135,22 +164,13 @@ export default function Missions(){
     <Input type="search" className={CONTROL} aria-label="Search missions" placeholder="Search missions" value={q} onChange={e=>{setQ(e.target.value);setCursor(null)}}/>
     {wide?filters:<Fold emoji="🔎" title="Filters" summary={on?on+' on':'None on'}>{filters}</Fold>}
     {loading?<LoadingCards count={2} label="Loading missions…"/>:error?<div className="space-y-2"><p role="alert">{error}</p><Button onClick={()=>setRetry(retry+1)}>Try again</Button></div>:<>
-     <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2 sm:gap-3">{items.map(m=>{
-      const key=m.id+':'+m.version,isOpen=open===key;
-      return <Fragment key={key}>
-       <MissionCard m={m} draft={draft} open={isOpen} onOpen={()=>setOpen(isOpen?null:key)}/>
-       {isOpen&&<InPlace label={m.title} closeLabel="Close mission details" onClose={()=>setOpen(null)} className="relative col-span-full min-w-0 scroll-mt-24 rounded-3xl border border-primary bg-card p-4 sm:p-5">
-         <MissionPanel id={m.id} version={m.version} draft={draft} inPlace/>
-        </InPlace>}
-      </Fragment>})}</div>
+     {items.length>0&&<><p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{draft&&<Chip kind="draft">Coming · in review</Chip>}<span>{libraryLine(items,draft)}</span></p>
+     <MissionBoard items={items} draft={draft} open={open} onOpen={setOpen}/></>}
      {!items.length&&(draft||!coming.length)&&<EmptyState emoji="🌱" title={draft?'No draft missions match':'No published missions yet'}>No matching missions. Try changing the filters or explore the draft library.{!draft&&!isPreview&&<div className="mt-3"><Button onClick={()=>{setDraft(true);setCursor(null)}}>Browse the draft library</Button></div>}</EmptyState>}
      {/* Nothing published yet: the drafts show as "Coming, in review", clearly marked and not joinable, so the board is never empty. */}
      {!items.length&&!draft&&coming.length>0&&<section aria-labelledby="coming" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2"><h2 id="coming" className="text-lg font-semibold">Coming, in review</h2><Note kind="draft" label="Not open yet">No published missions yet. These drafts are being reviewed by stewards. You can read them, but not accept them, and they earn nothing yet.</Note></div>
-      <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2 sm:gap-3">{coming.map(m=>{const key='coming:'+m.id+':'+m.version,isOpen=open===key;return <Fragment key={key}>
-       <MissionCard m={m} draft open={isOpen} onOpen={()=>setOpen(isOpen?null:key)}/>
-       {isOpen&&<InPlace label={m.title} closeLabel="Close mission details" onClose={()=>setOpen(null)} className="relative col-span-full min-w-0 scroll-mt-24 rounded-3xl border border-primary bg-card p-4 sm:p-5"><MissionPanel id={m.id} version={m.version} draft inPlace/></InPlace>}
-      </Fragment>})}</div>
+      <div className="flex flex-wrap items-center gap-2"><h2 id="coming" className="text-lg font-semibold">Coming, in review</h2><Note kind="draft" label="Not open yet">No published missions yet. These drafts are being reviewed by stewards. You can read them, but not accept them, and they earn nothing yet.</Note><span className="text-sm text-muted-foreground">{libraryLine(coming,true)}</span></div>
+      <MissionBoard items={coming} draft open={open} onOpen={setOpen} level="h3" prefix="coming:"/>
       <Button variant="outline" onClick={()=>{setDraft(true);setCursor(null)}}>Browse the draft library</Button>
      </section>}
      {(cursor||next)&&<div className="flex gap-2">{cursor&&<Button variant="outline" onClick={()=>setCursor(null)}>First page</Button>}{next&&<Button variant={open?'outline':'default'} onClick={()=>setCursor(next)}>Next page</Button>}</div>}

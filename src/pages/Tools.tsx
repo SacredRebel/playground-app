@@ -1,7 +1,7 @@
 import { Button } from '../components/ui/button';
 import { Glyph } from '../components/theme/Glyph';
 
-// Creator tools, folded into Create & Connect (/create#tools). /tools still opens it.
+// Creator tools, folded into Create & Connect (/create#tools). /tools opens that page at its top.
 // Nothing launches yet: every tool says so.
 export const softwareTools = [
     {

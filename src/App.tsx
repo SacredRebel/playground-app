@@ -122,7 +122,8 @@ function AppRoutes() {
         <Route path="/node/:id" element={<NodeCardRoute />} />
         {["/world-portal", "/play", "/activity-studio", "/community-design", "/build-future-earth", "/spatial", "/regenerate", "/worlds/*"].map(path => <Route key={path} path={path} element={<Navigate to="/node/lemuria" replace />} />)}
         <Route path="/world-builder" element={<WorldBuilder />} />
-        <Route path="/tools" element={<Navigate to={{ pathname: "/create", hash: "#tools" }} replace />} />
+        {/* Opens at the top of the page: the planned tools come right after the ones that work. */}
+        <Route path="/tools" element={<Navigate to="/create" replace />} />
         {FINANCE_PAGES && <Route path="/invest" element={<Invest />} />}
         <Route path="/create" element={<Create />} />
         {FINANCE_PAGES && <Route path="/wallet" element={<Wallet />} />}

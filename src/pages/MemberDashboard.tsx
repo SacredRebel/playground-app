@@ -30,6 +30,7 @@ import {NAME_KEY} from '../components/onboarding/DreamIntro';
 const guestNameNow=()=>{try{return localStorage.getItem(NAME_KEY)}catch{return null}};
 const devicePractice=(scope:string)=>{try{return parseDevicePractice(localStorage.getItem(practiceKey(scope)))}catch{return parseDevicePractice(null)}};
 const TAP='inline-flex min-h-11 items-center underline';
+const QUIET='inline-flex min-h-11 items-center text-muted-foreground underline decoration-[color-mix(in_srgb,var(--pg-text)_25%,transparent)] transition-colors duration-150 hover:text-[var(--pg-text)]';
 const ALONE='flex min-h-11 w-fit items-center underline';
 const SOFT_BOX='space-y-1 rounded-3xl bg-[color-mix(in_srgb,var(--pg-text)_5%,transparent)] p-4';
 
@@ -47,7 +48,7 @@ export default function MemberDashboard(){
 // A progress ring: the filled share of the week, the number in the middle.
 function Ring({done,of,label}:{done:number;of:number;label:string}){
  const r=24,c=2*Math.PI*r;
- return <svg viewBox="0 0 60 60" className="h-14 w-14 shrink-0" role="img" aria-label={label}>
+ return <svg viewBox="0 0 60 60" className="h-14 w-14 shrink-0 lg:h-24 lg:w-24" role="img" aria-label={label}>
   <circle cx="30" cy="30" r={r} fill="none" strokeWidth="6" className="stroke-[color-mix(in_srgb,var(--pg-text)_10%,transparent)]"/>
   <circle cx="30" cy="30" r={r} fill="none" strokeWidth="6" strokeLinecap="round" stroke="var(--pg-accent)" strokeDasharray={c} strokeDashoffset={c*(1-done/of)} transform="rotate(-90 30 30)" className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-300"/>
   <text x="30" y="35" textAnchor="middle" className="fill-[var(--pg-text)] text-[15px] font-semibold">{done}</text>
@@ -94,25 +95,30 @@ function Workspace({guest}:{guest:boolean}){
  const community=memberships.loading?'Loading…':memberships.error?'Unavailable right now':first?first.name+(memberships.data.length>1?' +'+(memberships.data.length-1):''):'Find yours';
  const earned=progress?progress.verifiedXp.toLocaleString()+' XP · '+progress.rank:session?'No verified XP yet':'Sign in to earn';
  return <>
-  {/* You first: who you are, the week and what unlocks next. */}
-  <Card className="space-y-4" aria-labelledby="hs-card">
-   <div className="flex flex-wrap items-center gap-x-4 sm:flex-nowrap"><Link to="/avatar" aria-label="My character" className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]"><Figure skin={value.skin} hair={value.hair} outfit={value.outfit}/></Link><div className="min-w-0 max-sm:contents">
-    <div className="min-w-0 max-sm:flex-1"><h2 id="hs-card" className="text-lg font-semibold leading-snug sm:text-xl">{session?(profile?.display_name?'Welcome, '+profile.display_name:'Welcome to Playground'):guestName?'Welcome, '+guestName:'Explore your future workspace'}</h2>
-    <p>{loading?'Loading Higher Self…':error?'Higher Self unavailable':value.name?'Higher Self: '+value.name:'Create your Higher Self to begin.'}</p>
-    {value.name&&!loading&&!error&&<p className="text-sm text-muted-foreground">Contribution path: {path?.label}</p>}</div>
-    <p className="flex flex-wrap gap-x-4 text-sm max-sm:basis-full"><Link className={TAP} to="/avatar">My character</Link><Link className={TAP} to="/account">Set up my profile</Link><Link className={TAP} to="/progress">Evolve</Link></p>
-   </div></div>
-   <div className="flex items-center gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--pg-text)_4%,transparent)] p-3" role="group" aria-label="This week">
-    <Ring done={week.count} of={7} label={week.count+' of the last 7 days with practice done'}/>
-    <div className="min-w-0 text-sm">
-     <p className="font-semibold">{week.count} of 7 practice days{week.today?' · done today':''}</p>
-     <p className="text-muted-foreground">{unlock?(unlock.known?unlock.xpToGo.toLocaleString()+' verified XP until '+unlock.look:'Next unlock: '+unlock.look+' at '+unlock.atXp+' verified XP'):'All contribution rank milestones reached.'}</p>
-    </div>
+  {/* You first, one thing at a time: a clear first line, the one next step with the only gold button, then three quiet links. */}
+  <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+  <Card className="flex flex-col justify-between gap-4" aria-labelledby="hs-card">
+   <div className="flex items-center gap-4">
+    <Link to="/avatar" aria-label="My character" className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)]"><Figure skin={value.skin} hair={value.hair} outfit={value.outfit}/></Link>
+    <div className="min-w-0 space-y-1.5"><h2 id="hs-card" className="text-2xl font-semibold leading-tight sm:text-3xl">{session?(profile?.display_name?'Welcome, '+profile.display_name:'Welcome to Playground'):guestName?'Welcome, '+guestName:'Explore your future workspace'}</h2>
+     <p className="text-sm leading-snug text-muted-foreground"><span className="text-primary"><Glyph e="☀️"/> One next step</span> · {next.reason}</p></div>
    </div>
-   {session&&<p className="text-xs text-muted-foreground">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}
+   <div className="flex flex-wrap gap-2"><Button asChild size="lg" className="max-sm:w-full"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button>{guest&&next.to!=='/enter/lemuria'&&<Button asChild variant="outline"><Link to="/enter/lemuria">Explore a world as a guest</Link></Button>}</div>
+   <div className="border-t border-[color-mix(in_srgb,var(--pg-text)_10%,transparent)] pt-2 text-sm text-muted-foreground">
+    <p>{loading?'Loading Higher Self…':error?'Higher Self unavailable':value.name?'Higher Self: '+value.name:'Create your Higher Self to begin.'}{value.name&&!loading&&!error&&<> · Contribution path: {path?.label}</>}</p>
+    <p className="flex flex-wrap gap-x-5"><Link className={QUIET} to="/avatar">My character</Link><Link className={QUIET} to="/account">Set up my profile</Link><Link className={QUIET} to="/progress">Evolve</Link></p>
+    {session&&<p className="text-xs">Account permissions: {role??'Unavailable'}. Your chosen contribution path does not grant administrative access.</p>}
+   </div>
   </Card>
-  {/* The one next step: the only gold button. */}
-  <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" role="group" aria-labelledby="next-step"><div className="min-w-0 max-w-3xl"><p className="text-sm text-primary"><Glyph e="☀️"/> One next step</p><h2 id="next-step" className="mt-1 text-xl font-semibold sm:text-2xl">{next.label}</h2><p className="mt-1 text-sm text-muted-foreground">{next.reason}</p></div><div className="flex shrink-0 flex-wrap gap-2"><Button asChild size="lg"><Link to={next.to}>{next.label}<ArrowRight className="h-4 w-4" aria-hidden/></Link></Button>{guest&&next.to!=='/enter/lemuria'&&<Button asChild variant="outline"><Link to="/enter/lemuria">Explore a world as a guest</Link></Button>}</div></Card>
+  {/* The week, and what unlocks next. */}
+  <Card className="flex items-center gap-4 lg:flex-col lg:justify-center lg:text-center" role="group" aria-label="This week">
+   <Ring done={week.count} of={7} label={week.count+' of the last 7 days with practice done'}/>
+   <div className="min-w-0 text-sm">
+    <p className="font-semibold">{week.count} of 7 practice days{week.today?' · done today':''}</p>
+    <p className="text-muted-foreground">{unlock?(unlock.known?unlock.xpToGo.toLocaleString()+' verified XP until '+unlock.look:'Next unlock: '+unlock.look+' at '+unlock.atXp+' verified XP'):'All contribution rank milestones reached.'}</p>
+   </div>
+  </Card>
+  </div>
   <nav aria-label="Your places" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
    <Tile to={active?.length?'/my-missions':'/missions'} emoji="🌱" title="Mission" value={mission}/>
    <Tile to="/higher-self/practice" emoji="🌅" title="Practice" value={week.today?'Done today':'Not yet today'}/>
