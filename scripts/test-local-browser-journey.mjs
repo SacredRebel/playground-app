@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {createClient} from '@supabase/supabase-js';
+import {waitAccountValue} from './fixtures/account-row.mjs';
 const url=process.env.API_URL,app=process.env.PLAYGROUND_TEST_APP_URL||'http://127.0.0.1:8080';assert.match(app,/^http:\/\/127\.0\.0\.1:[0-9]+$/);assert.equal(url,'http://127.0.0.1:54321');
 const options={auth:{persistSession:false,autoRefreshToken:false}};
 const service=createClient(url,process.env.SERVICE_ROLE_KEY,options);
@@ -19,8 +20,8 @@ async function signIn(page,user){
  const l=check(await service.auth.admin.generateLink({type:'magiclink',email:user.email,options:{redirectTo:app+'/account'}}));
  const link=new URL(l.properties.action_link);assert.ok(['127.0.0.1','localhost'].includes(link.hostname));assert.equal(link.port,'54321');
  // Never print the magic link/token or attach browser traces.
- try{await page.goto(link.href,{waitUntil:'domcontentloaded'});await page.getByText('Signed in as '+user.email,{exact:true}).waitFor({timeout:30000})}catch{throw Error('Local browser magic-link sign-in failed')}
- await page.getByText(/Role: (participant|steward)/).waitFor();
+ try{await page.goto(link.href,{waitUntil:'domcontentloaded'});await waitAccountValue(page,'Signed in as',user.email)}catch{throw Error('Local browser magic-link sign-in failed')}
+ await waitAccountValue(page,'Role', /^(participant|steward)$/);
  assert.equal(check(await service.from('profiles').select('id,public_opt_in').eq('id',user.id).single()).public_opt_in,false);
 }
 // U-07 clusters globe markers, so a synthetic regional pin need not be a standalone button.
