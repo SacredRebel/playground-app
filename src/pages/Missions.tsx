@@ -81,7 +81,7 @@ function MissionCard({m,draft,open,onOpen,level:H}:{m:MissionSummary;draft:boole
  return <Link to={'/missions/'+m.id+'?version='+m.version+(draft?'&draft=1':'')} aria-expanded={open} style={{backgroundImage:`linear-gradient(120deg, color-mix(in srgb, ${colour} 16%, transparent), transparent 60%)`}} className={CARD+' flex flex-col !space-y-0 gap-2 sm:gap-3'+(open?' border-primary':'')}
   onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();e.currentTarget.focus();onOpen()}}>
   <div className="flex flex-1 items-start gap-3"><span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-xl text-[var(--pg-text)] sm:h-12 sm:w-12 sm:text-2xl" style={{background:`color-mix(in srgb, ${colour} 38%, var(--pg-card))`}}><Glyph e={categoryEmoji(m.category)}/></span>
-   <div className="min-w-0 self-center"><H className="text-base font-semibold leading-snug">{m.title}</H><span className="sr-only">{m.category}</span></div></div>
+   <div className="min-w-0 self-center"><H className="pg-heading text-base leading-snug">{m.title}</H><span className="sr-only">{m.category}</span></div></div>
   {/* On a phone the facts are one plain line; the wider card shows them as chips. */}
   <span className="text-xs sm:hidden"><span>{m.expectedMinutes} min · <span className="capitalize">{m.difficulty}</span> · {m.xp} {draft?'proposed ':''}XP</span> <span className="capitalize text-muted-foreground">· {m.status}</span></span>
   <span className="flex flex-wrap items-center gap-1.5 text-xs max-sm:hidden">
@@ -102,7 +102,7 @@ function MissionBoard({items,draft,open,onOpen,level='h2',prefix=''}:{items:Miss
  return <div className="space-y-5 sm:space-y-6">{byCategory(items).map(g=>{const look=categoryLook(g.category),id=(prefix||'board')+'-'+g.category;return <section key={g.category} aria-labelledby={id} className="space-y-2 sm:space-y-3">
   <div className="relative flex min-h-16 items-center gap-3 overflow-hidden rounded-3xl px-4 py-3 sm:min-h-20 sm:px-5" style={{background:`linear-gradient(100deg, color-mix(in srgb, ${look.colour} 34%, var(--pg-card)), color-mix(in srgb, ${look.colour} 12%, var(--pg-card)))`}}>
    <GroupDrawing emoji={categoryEmoji(g.category)} colour={look.colour}/>
-   <Head id={id} className="relative text-lg font-semibold sm:text-xl">{look.label}</Head>
+   <Head id={id} className="pg-heading relative text-lg sm:text-xl">{look.label}</Head>
   </div>
   <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2 sm:gap-3">{g.items.map(m=>{const key=prefix+m.id+':'+m.version,isOpen=open===key;return <Fragment key={key}>
    <MissionCard m={m} draft={draft} open={isOpen} onOpen={()=>onOpen(isOpen?null:key)} level={level==='h2'?'h3':'h4'}/>
@@ -112,12 +112,12 @@ function MissionBoard({items,draft,open,onOpen,level='h2',prefix=''}:{items:Miss
 }
 // The strip's picture: soft hills in the group's colour with its sign standing on them, on the far side from the words.
 function GroupDrawing({emoji,colour}:{emoji:string;colour:string}){
- return <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-3/5 max-w-md">
-  <svg viewBox="0 0 400 80" preserveAspectRatio="xMaxYMax slice" className="absolute inset-0 h-full w-full" fill="none">
+ return <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-3/4 max-w-xl">
+  <svg viewBox="0 0 400 80" preserveAspectRatio="xMaxYMax slice" className="absolute inset-0 h-full w-full [mask-image:linear-gradient(90deg,transparent,#000_45%)]" fill="none">
    {[['M0 80C70 52 130 74 200 50S330 22 400 40V80Z',.16],['M60 80C140 60 190 78 260 60S360 40 400 54V80Z',.24],['M150 80C220 70 270 80 320 68S380 62 400 66V80Z',.34]].map(([d,o])=><path key={d} d={d as string} fill={colour} fillOpacity={o}/>)}
    <path d="M0 78C70 50 130 72 200 48S330 20 400 38" stroke={colour} strokeOpacity=".55" strokeWidth="1"/>
   </svg>
-  <span className="absolute bottom-1 right-6 text-5xl text-[var(--pg-text)] opacity-70 sm:right-10 sm:text-6xl"><Glyph e={emoji}/></span>
+  <span className="absolute bottom-1 right-6 text-5xl text-[var(--pg-text)] opacity-60 sm:right-10 sm:text-6xl"><Glyph e={emoji}/></span>
   <span className="absolute bottom-2 right-24 text-2xl text-[var(--pg-text)] opacity-35 sm:right-32"><Glyph e={emoji}/></span>
  </span>;
 }

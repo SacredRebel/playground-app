@@ -30,7 +30,7 @@ import {NAME_KEY} from '../components/onboarding/DreamIntro';
 const guestNameNow=()=>{try{return localStorage.getItem(NAME_KEY)}catch{return null}};
 const devicePractice=(scope:string)=>{try{return parseDevicePractice(localStorage.getItem(practiceKey(scope)))}catch{return parseDevicePractice(null)}};
 const TAP='inline-flex min-h-11 items-center underline';
-const QUIET='inline-flex min-h-11 items-center text-muted-foreground underline decoration-[color-mix(in_srgb,var(--pg-text)_25%,transparent)] transition-colors duration-150 hover:text-[var(--pg-text)]';
+const QUIET='inline-flex min-h-11 min-w-11 items-center text-muted-foreground underline decoration-[color-mix(in_srgb,var(--pg-text)_25%,transparent)] transition-colors duration-150 hover:text-[var(--pg-text)]';
 const ALONE='flex min-h-11 w-fit items-center underline';
 const SOFT_BOX='space-y-1 rounded-3xl bg-[color-mix(in_srgb,var(--pg-text)_5%,transparent)] p-4';
 
