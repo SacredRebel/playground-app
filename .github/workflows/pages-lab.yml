@@ -4,7 +4,7 @@ on:
     branches: ['duet/lab-P12']
 permissions:
   contents: read
-concurrency: {group: lab-P12-after, cancel-in-progress: true}
+concurrency: {group: lab-P12-after2, cancel-in-progress: true}
 jobs:
   walk:
     runs-on: ubuntu-24.04
