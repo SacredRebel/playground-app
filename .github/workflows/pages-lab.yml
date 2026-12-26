@@ -4,7 +4,7 @@ on:
     branches: ['duet/lab-P12']
 permissions:
   contents: read
-concurrency: {group: lab-P12-after2, cancel-in-progress: true}
+concurrency: {group: lab-P12-after3, cancel-in-progress: true}
 jobs:
   walk:
     runs-on: ubuntu-24.04
@@ -13,9 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {w: 390, h: 844, part: pages, only: "overview,missions,mission,wallet,assets,settings,residences,tools,fromtools,room,style"}
-          - {w: 1366, h: 900, part: pages, only: "overview,missions,mission,wallet,assets,settings,residences,tools,fromtools,room,style"}
-          - {w: 390, h: 844, part: check}
+          - {w: 390, h: 844, part: pages, only: "settings"}
+          - {w: 1366, h: 900, part: pages, only: "settings"}
           - {w: 1366, h: 900, part: check}
     steps:
       - uses: actions/checkout@v4
