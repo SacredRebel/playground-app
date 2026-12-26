@@ -2,7 +2,7 @@
 // and carry it into the existing World Builder. Concept only throughout.
 import {Fragment,useEffect,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
-import {ConceptPlan} from '../components/explore/ConceptPlan';
+import {ConceptPlan,PlanPicture} from '../components/explore/ConceptPlan';
 import {BasisBadge} from '../components/guide/PersonalGuide';
 import {Page} from '../components/kit/Page';
 import {CONTROL,Field} from '../components/kit/Field';
@@ -114,10 +114,11 @@ export default function Residences(){
   <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
    <nav aria-label="Residence concepts" className="grid grid-flow-row-dense grid-cols-2 gap-2 sm:gap-3 lg:self-start">
     {residences.map(r=>{const on=r.id===selected.id&&(wide||open);return <Fragment key={r.id}>
-     <button type="button" aria-pressed={on} onClick={()=>choose(r.id)} className={'group min-h-24 rounded-3xl border p-3 text-left transition sm:p-4 '+ring+(on?' border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_14%,var(--pg-card))]':' border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] bg-card hover:border-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)]')}>
-      <span className="text-xs tracking-[.2em] text-primary">{r.number}</span>
+     <button type="button" aria-pressed={on} onClick={()=>choose(r.id)} className={'group flex min-h-24 flex-col overflow-hidden rounded-3xl border text-left transition '+ring+(on?' border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_14%,var(--pg-card))]':' border-[color-mix(in_srgb,var(--pg-accent)_20%,transparent)] bg-card hover:border-[color-mix(in_srgb,var(--pg-accent)_50%,transparent)]')}>
+      <PlanPicture layout={r.layout} className="aspect-[3/2] w-full shrink-0 transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.03]"/>
+      <span className="relative block p-3 sm:p-4"><span className="text-xs tracking-[.2em] text-primary">{r.number}</span>
       <span className="block text-base font-semibold leading-snug sm:mt-1 sm:text-lg" style={{fontFamily:'var(--pg-heading-font)'}}>{r.name}</span>
-      <span className="mt-1 text-sm leading-snug text-muted-foreground max-sm:line-clamp-3 sm:block sm:leading-5">{r.character}</span>
+      <span className="mt-1 text-sm leading-snug text-muted-foreground max-sm:line-clamp-3 sm:block sm:leading-5">{r.character}</span></span>
      </button>
      {on&&!wide&&<InPlace key={r.id} label={r.name} closeLabel="Close this residence" onClose={()=>setOpen(false)} back={chosen.current} className={panel+' relative col-span-full min-w-0 scroll-mt-4 space-y-4'}><Home residence={r}/></InPlace>}
     </Fragment>})}

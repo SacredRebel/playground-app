@@ -6,10 +6,19 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useHumanAvatar } from './HumanAvatarContext';
 import type {PilotClip} from './avatar-pilot.mjs';
 import type { CharacterLook, Position } from './types';
+import {idleLife} from './idle-life';
 
-const pitch = new Vector3(1, 0, 0);
+const pitch = new Vector3(1, 0, 0), up = new Vector3(0, 1, 0);
+const parentTurn = new Quaternion(), turn = new Quaternion(), side = new Vector3(), chestAxis = new Vector3();
+// Turns a bone about a direction in the room, on top of the pose it has.
+function turnInRoom(bone: Bone, axis: Vector3, angle: number) {
+  bone.parent!.getWorldQuaternion(parentTurn);
+  bone.quaternion.premultiply(turn.setFromAxisAngle(side.copy(axis).applyQuaternion(parentTurn.invert()), angle));
+}
 
-export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', look }: {
+export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', look, alive = false }: {
+  /** Standing still: a fuller breath and a look to one side now and then. */
+  alive?: boolean;
   look?: CharacterLook;
   position?: Position;
   animated?: boolean;
@@ -23,6 +32,7 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
   const gait = useRef({ phase: 0, stride: 0 });
   const swing = useMemo(() => new Quaternion(), []);
   const canvas = useThree(state => state.gl.domElement);
+  const life = useRef(0);
   const observed = useRef({clip: '', pose: '', changed: false, walkFrames: 0});
 
   const prepared = useMemo(() => {
@@ -59,7 +69,8 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     }
     const poseBones: Bone[] = [], poseMeshes: Mesh[] = [];
     object.traverse(node => { if (node instanceof Bone) poseBones.push(node); if (node instanceof Mesh && node.morphTargetInfluences) poseMeshes.push(node); });
-    return { object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk: action(/walk/i), run: action(/run|jog/i) };
+    const living = ['Spine2', 'Head'].flatMap(name => { const bone = poseBones.find(b => b.name === name); return bone ? [{ bone, base: bone.quaternion.clone(), head: name === 'Head' }] : []; });
+    return { object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, living, idle: action(/idle|stand/i), walk: action(/walk/i), run: action(/run|jog/i) };
   }, [model]);
 
   // Higher Self colours are dyed onto the stock human; private models keep their own.
@@ -106,7 +117,18 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
       active.current = next;
     }
     next?.setEffectiveTimeScale(running && next === prepared.walk ? 1.55 : 1);
+    // The mixer writes a bone only when its value changes, so the added life is taken off before it and put on after it.
+    for (const l of prepared.living) l.bone.quaternion.copy(l.base);
     prepared.mixer.update(dt);
+    for (const l of prepared.living) l.base.copy(l.bone.quaternion);
+    life.current = MathUtils.damp(life.current, alive && animated && !moving ? 1 : 0, 5, dt);
+    if (life.current > 0.001) {
+      const now = idleLife(clock.elapsedTime);
+      for (const l of prepared.living) {
+        turnInRoom(l.bone, up, now.glance * (l.head ? 0.38 : 0.12) * life.current);
+        if (!l.head) turnInRoom(l.bone, chestAxis.set(Math.cos(group.rotation.y), 0, -Math.sin(group.rotation.y)), -0.022 * now.breath * life.current);
+      }
+    }
 
     for(const m of prepared.morphs){const values=m.mesh.morphTargetInfluences;if(!values)continue;m.previous=values[m.index]??0;if(stockPreset&&model?.stockId===stockPreset.stockId)values[m.index]=MathUtils.clamp(m.previous+expressionOffset(m.name,stockPreset),0,1)}
     if (animated && !prepared.walk && !prepared.run) {

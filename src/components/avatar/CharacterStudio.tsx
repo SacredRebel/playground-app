@@ -24,6 +24,7 @@ import {Input} from '../ui/input';
 import {Glyph} from '../theme/Glyph';
 import {AvatarStyleControls} from './AvatarStyleControls';
 import {StockPresetControls} from './StockPresetControls';
+import {LivingPortrait} from './LivingPortrait';
 
 const views={front:[0,1.25,4.6],side:[4.6,1.25,0],back:[0,1.25,-4.6],perspective:[2.8,1.9,3.7]} as const;
 type View=keyof typeof views;
@@ -72,10 +73,10 @@ function ViewCamera({view,revision}:{view:View;revision:number}){
 
 // Stills of the real models (scripts are not needed to show them; the 4-5 MB body loads only once it is chosen).
 const portrait=(id:string)=>import.meta.env.BASE_URL+'assets/stock-humans/portraits/'+id+'.webp';
-// Before a choice, the two people you can be stand in the scene as pictures.
+// Before a choice, the two people you can be stand in the scene as pictures that breathe.
 export function StandIns(){
  return <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-[7%] top-[24%] flex justify-center">
-  {stockAvatars.map(a=><img key={a.id} src={portrait(a.id)} alt="" className="-mx-[4%] h-full w-auto object-contain"/>)}
+  {stockAvatars.map((a,i)=><LivingPortrait key={a.id} id={a.id} src={portrait(a.id)} from={i*3.1} className="-mx-[4%] h-full w-auto object-contain"/>)}
  </div>
 }
 

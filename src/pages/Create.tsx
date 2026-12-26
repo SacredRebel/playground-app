@@ -19,7 +19,7 @@ const makers = [
   { to: '/projects', emoji: '📋', name: 'Projects', desc: 'Your projects and boards' },
   { to: '/zomes', emoji: '🧩', name: 'Zomes', desc: 'Holochain modules' },
 ];
-const socialPlatforms = ['Facebook', 'Instagram', 'Twitter', 'LinkedIn', 'TikTok'];
+const socialPlatforms = [['Facebook', '👍'], ['Instagram', '📷'], ['Twitter', '🗨️'], ['LinkedIn', '💼'], ['TikTok', '🎵']];
 const studioTools = [
   { icon: '📝', name: 'AI Writing Assistant', desc: 'Generate engaging content with AI' },
   { icon: '🎨', name: 'Design Studio', desc: 'Create visual content and graphics' },
@@ -29,8 +29,8 @@ const studioTools = [
 type PlannedItem = {key: string; icon: string; name: string; desc: string; note: string};
 const V2 = 'Integrations arrive with the v2 backend.';
 const groups: {title: string; items: PlannedItem[]}[] = [
-  {title: 'Social Media Platforms', items: [...socialPlatforms.map(n => ({key: n, icon: n[0], name: n, desc: n + ' integration.', note: V2})),
-    {key: 'oomph', icon: 'O', name: 'Oomph Integration', desc: 'Connect to Oomph. Enhance your content creation with AI-powered tools', note: V2}]},
+  {title: 'Social Media Platforms', items: [...socialPlatforms.map(([n, icon]) => ({key: n, icon, name: n, desc: n + ' integration.', note: V2})),
+    {key: 'oomph', icon: '📣', name: 'Oomph Integration', desc: 'Connect to Oomph. Enhance your content creation with AI-powered tools', note: V2}]},
   {title: 'Content Creation Studio', items: studioTools.map(t => ({key: t.name, icon: t.icon, name: t.name, desc: t.desc, note: 'These arrive with the v2 backend.'}))},
   {title: 'Software Tools', items: softwareTools.map(t => ({key: t.name, icon: t.icon, name: t.name, desc: t.description, note: 'Coming soon. Tool launches are wired up in a later pass.'}))},
   {title: 'Hardware Tools', items: hardwareTools.map(t => ({key: t.name, icon: t.icon, name: t.name, desc: t.description, note: 'Coming soon. Tool launches are wired up in a later pass.'}))},
@@ -69,7 +69,7 @@ export default function Create() {
             <h3 className="text-sm font-semibold text-muted-foreground">{g.title}</h3>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
               {g.items.map(i => <li key={i.key}><button type="button" aria-expanded={open === i.key} onClick={() => setOpen(o => o === i.key ? null : i.key)} className={tile + (open === i.key ? 'border-[var(--pg-accent)] bg-[color-mix(in_srgb,var(--pg-accent)_10%,transparent)]' : 'border-dashed hover:border-[color-mix(in_srgb,var(--pg-accent)_55%,transparent)]')}>
-                <span aria-hidden className="text-xl text-[var(--pg-accent)]">{i.icon.length === 1 && /[A-Z]/.test(i.icon) ? <span className="grid h-7 w-7 place-items-center rounded-full bg-primary/15 text-sm font-bold text-primary">{i.icon}</span> : <Glyph e={i.icon}/>}</span>
+                <span aria-hidden className="text-xl text-[var(--pg-accent)]"><Glyph e={i.icon}/></span>
                 <span className="text-xs font-medium leading-tight">{i.name}</span>
               </button></li>)}
             </ul>

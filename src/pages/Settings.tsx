@@ -24,7 +24,7 @@ import {Slider} from '../components/ui/slider';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '../components/ui/tabs';
 
 // Every control here either changes something now or says plainly that it is only saved for later.
-const tabs = [['profile', '👤', 'Profile'], ['look', '🎨', 'Make it yours'], ['globe', '🌍', 'Globe'], ['voice', '🎙️', 'Voice'], ['connections', '🔌', 'Connections'], ['data', '🔐', 'Data and privacy'], ['notifications', '🔔', 'Notifications'], ['zomes', '🧩', 'Zomes']];
+const tabs = [['profile', '👤', 'Identity'], ['look', '🎨', 'Make it yours'], ['globe', '🌍', 'Globe'], ['voice', '🎙️', 'Voice'], ['connections', '🔌', 'Connections'], ['data', '🔐', 'Data and privacy'], ['notifications', '🔔', 'Notifications'], ['zomes', '🧩', 'Zomes']];
 const select = CONTROL;
 
 function Toggle({id, label, hint, checked, onChange}: {id: string; label: string; hint?: string; checked: boolean; onChange(v: boolean): void}) {
@@ -54,6 +54,7 @@ function Range({id, label, value, shown, min, max, step, disabled, onChange}: {i
   );
 }
 
+const rowIcon = (e: string, label: string) => <span className="flex items-center gap-3"><span aria-hidden className="text-lg text-[var(--pg-accent)]"><Glyph e={e}/></span>{label}</span>;
 const RESET_KEYS = ['app-settings', 'playground-avatars', 'playground-github-token', 'playground-openrouter-key', 'playground-openai-key'];
 export default function Settings() {
   const [params, setParams] = useSearchParams();
@@ -113,22 +114,23 @@ export default function Settings() {
         </TabsList>
 
         <TabsContent value="profile" className="mt-4 lg:mt-0 space-y-4">
-          <Section emoji="👤" title="Identity" hint={<>Name and email here are notes kept on this device. They do not change your account profile, which is on <Link className="underline" to="/account">Profile</Link>.</>}>
-            <div className="flex items-center gap-4">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-2xl">
-                {currentAvatar ? <img src={currentAvatar.url} alt="Your avatar" className="h-full w-full object-cover"/> : <span aria-hidden>{(settings.username[0] ?? '?').toUpperCase()}</span>}
+          <Section emoji="👤" title="Identity">
+            <div className="flex items-start gap-4 max-sm:flex-col max-sm:gap-3">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-2xl text-[var(--pg-accent)] sm:mt-6">
+                {currentAvatar ? <img src={currentAvatar.url} alt="Your avatar" className="h-full w-full object-cover"/> : <span aria-hidden><Glyph e="👤"/></span>}
               </div>
-              <p className="text-sm text-muted-foreground">Your public name, if you ever choose to have one, is the display name on <Link className="underline" to="/account">Profile</Link>. These two are only notes for this device.</p>
+              <div className="w-full min-w-0 flex-1">
+                <RowGroup label="On this device" note="These two are only notes for this device.">
+                  <SettingRow label="Display name" value={settings.username || 'Not set'}><div className="space-y-2"><Label htmlFor="username">Display name (device note)</Label><Input id="username" value={settings.username} onChange={e => updateSetting('username', e.target.value)}/></div></SettingRow>
+                  <SettingRow label="Email" value={settings.email || 'Not set'}><div className="space-y-2"><Label htmlFor="email">Email (device note)</Label><Input id="email" type="email" autoComplete="email" value={settings.email} onChange={e => updateSetting('email', e.target.value)}/></div></SettingRow>
+                </RowGroup>
+              </div>
             </div>
-            <RowGroup label="On this device">
-              <SettingRow label="Display name" value={settings.username || 'Not set'}><div className="space-y-2"><Label htmlFor="username">Display name (device note)</Label><Input id="username" value={settings.username} onChange={e => updateSetting('username', e.target.value)}/></div></SettingRow>
-              <SettingRow label="Email" value={settings.email || 'Not set'}><div className="space-y-2"><Label htmlFor="email">Email (device note)</Label><Input id="email" type="email" autoComplete="email" value={settings.email} onChange={e => updateSetting('email', e.target.value)}/></div></SettingRow>
+            <RowGroup label="Your account" note="Name and email here are notes kept on this device. They do not change your account profile. Your public name, if you ever choose to have one, is the display name there.">
+              <SettingRow label={rowIcon('🧍', 'Character')} to="/avatar"/>
+              <SettingRow label={rowIcon('🏅', 'Earned')} to="/progress"/>
+              <SettingRow label={rowIcon('🪪', 'Profile')} to="/account"/>
             </RowGroup>
-            <div className="flex flex-wrap gap-2">
-              <Button asChild variant="outline"><Link to="/avatar">Character</Link></Button>
-              <Button asChild><Link to="/account">Profile</Link></Button>
-              <Button asChild variant="outline"><Link to="/progress">Earned</Link></Button>
-            </div>
           </Section>
         </TabsContent>
 

@@ -3,7 +3,7 @@ import {useEffect, useState} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {Grid, List} from 'lucide-react';
 import {Page, EmptyState} from '../components/kit/Page';
-import {Fold, Row} from '../components/wallet/Section';
+import {Fold, FoldGroup, Row} from '../components/wallet/Section';
 import {HoloIdCard} from '../components/wallet/HoloIdCard';
 import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
@@ -30,6 +30,8 @@ const items = {
 };
 const itemTabs = [['mine', 'My assets'], ['nfts', 'NFTs'], ['gaming', 'Gaming'], ['files', 'Digital files'], ['create', 'Create']];
 
+// The label stands on the group once, and again beside the numbers when a row is open.
+const DEMO = <p className="text-xs text-primary">Demo data · not yours</p>;
 const Money = ({rows}: {rows: string[][]}) => <ul className="space-y-2">{rows.map(([title, detail, value, change]) => <Row key={title + detail} title={title} detail={detail} end={<><span className="block font-semibold">{value}</span><span className="text-xs text-muted-foreground">{change}</span></>}/>)}</ul>;
 
 export default function Wallet() {
@@ -125,7 +127,10 @@ export default function Wallet() {
         </section>
       </div>
 
-      <div className="space-y-3">
+      {/* What is yours comes first; every example number stands after it, in one quieter group with one label. */}
+      <div className="space-y-6">
+      <section aria-labelledby="yours" className="space-y-3">
+      <h2 id="yours" className="px-1 text-lg font-semibold">Yours</h2>
       <Fold id="tokens" emoji="🪙" title="Tokens" summary={'LEMU · community token · test · ' + (token ?? 'No balance read')}>
         <p className="text-sm text-muted-foreground">LEMU is the Lemuria community token. It is a test token on devnet, with no money value.</p>
         <ul><Row title="LEMU · community token · test" detail={mint ? 'Devnet test mint configured; not a production token.' : 'LEMU test mint not configured.'} end={token ?? 'No balance read'}/></ul>
@@ -141,7 +146,7 @@ export default function Wallet() {
           </TabsContent>
           {(['nfts', 'gaming', 'files'] as const).map(k => (
             <TabsContent key={k} value={k} className="space-y-3">
-              <p className="text-xs text-primary">Demo data · not yours</p>
+              {DEMO}
               <div className="flex gap-2">
                 <Input aria-label="Search your items" placeholder="Search items..." value={query} onChange={e => setQuery(e.target.value)} className="h-11"/>
                 <Button aria-label="Grid view" aria-pressed={view === 'grid'} variant={view === 'grid' ? 'default' : 'outline'} className="h-11 w-11 shrink-0 p-0" onClick={() => setView('grid')}><Grid className="h-4 w-4"/></Button>
@@ -161,25 +166,31 @@ export default function Wallet() {
       <Fold id="rewards" emoji="🎁" title="Rewards" summary="No rewards yet">
         <p className="flex flex-wrap items-center gap-x-4 text-sm">Token rewards are switched off. <Link className="inline-flex min-h-11 items-center underline" to="/progress">See your verified mission XP</Link></p>
       </Fold>
+      </section>
 
-      <Fold id="history" emoji="🕰️" title="History" summary="Demo data · not yours.">
+      <FoldGroup title="Demo data · not yours">
+      <Fold flat id="history" emoji="🕰️" title="History" count={history.length}>
+        {DEMO}
         <Money rows={history}/>
       </Fold>
-      <Fold emoji="📊" title="Portfolio at a glance" summary="Demo data · not yours.">
+      <Fold flat emoji="📊" title="Portfolio at a glance" count={accounts.length + tokens.length}>
+        {DEMO}
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[['$93,500', 'Total portfolio'], ['128', 'Total assets'], ['23', 'NFTs owned'], ['12', 'Worlds created']].map(([n, label]) => <div key={label} className="rounded-2xl border p-3"><dd className="text-2xl font-semibold">{n}</dd><dt className="text-xs text-muted-foreground">{label}</dt></div>)}</dl>
         <ul className="grid gap-2 sm:grid-cols-2">{accounts.map(([name, amount, kind]) => <Row key={name} title={name} detail={kind} end={amount}/>)}</ul>
         <Money rows={tokens}/>
       </Fold>
 
-      <Fold id="holdings" emoji="🏡" title="Community holdings and real-world assets" summary="Real holdings will come from each community’s ledger. Nothing is offered for sale; tokenizing property needs legal review first. Demo data · not yours.">
+      <Fold flat id="holdings" emoji="🏡" title="Community holdings and real-world assets" summary="Real holdings will come from each community’s ledger. Nothing is offered for sale; tokenizing property needs legal review first." count={holdings.length}>
+        {DEMO}
         <Money rows={holdings}/>
       </Fold>
 
-      <Fold id="investments" emoji="📈" title="Investments" summary="Demo data · not yours. The trading simulator is here too.">
+      <Fold flat id="investments" emoji="📈" title="Investments" summary="The trading simulator is here too." count={investments.length}>
+        {DEMO}
         <Money rows={investments}/>
         <Button asChild variant="outline" className="min-h-11"><Link to="/invest">Open the trading simulator</Link></Button>
       </Fold>
-
+      </FoldGroup>
 
       </div>
       </div>

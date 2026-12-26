@@ -1,5 +1,6 @@
-import type {HTMLAttributes, ReactNode} from 'react';
-import {ChevronDown} from 'lucide-react';
+import {useId, type HTMLAttributes, type ReactNode} from 'react';
+import {ChevronDown, ChevronRight} from 'lucide-react';
+import {Link} from 'react-router-dom';
 import {Glyph} from '../theme/Glyph';
 import {Note} from './Chip';
 
@@ -37,9 +38,10 @@ export function Row({title, detail, end}: {title: ReactNode; detail?: ReactNode;
 
 // A section that starts closed: its title, one line saying what is inside and how many, then the content.
 // Used so a long page opens on its main thing, never a wall. On a phone a long line is cut at two rows until the fold is open.
-export function Fold({id, emoji, title, summary, count, open, children}: {id?: string; emoji?: string; title: string; summary?: ReactNode; count?: number; open?: boolean; children: ReactNode}) {
+// `flat`: a row inside a FoldGroup, which draws the card.
+export function Fold({id, emoji, title, summary, count, open, flat, children}: {id?: string; emoji?: string; title: string; summary?: ReactNode; count?: number; open?: boolean; flat?: boolean; children: ReactNode}) {
   return (
-    <details id={id} open={open || undefined} className="group min-w-0 scroll-mt-24 rounded-3xl border bg-card">
+    <details id={id} open={open || undefined} className={'group min-w-0 scroll-mt-24 ' + (flat ? '' : 'rounded-3xl border bg-card')}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-3xl px-4 py-2 sm:px-5 sm:py-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] [&::-webkit-details-marker]:hidden">
         {emoji && <span aria-hidden className="text-xl text-[var(--pg-accent)]"><Glyph e={emoji}/></span>}
         <span className="min-w-0 flex-1"><span className="pg-heading block">{title}</span>{summary && <span className="block text-sm text-muted-foreground max-sm:line-clamp-2 max-sm:leading-snug max-sm:group-open:line-clamp-none">{summary}</span>}</span>
@@ -48,6 +50,17 @@ export function Fold({id, emoji, title, summary, count, open, children}: {id?: s
       </summary>
       <div className="min-w-0 space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
     </details>
+  );
+}
+
+// Several closed sections of one kind under one heading: one quiet dashed card, a thin line between the rows.
+export function FoldGroup({title, children}: {title: string; children: ReactNode}) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3">
+      <h2 id={id} className="px-1 text-lg font-semibold">{title}</h2>
+      <div className="divide-y divide-[color-mix(in_srgb,var(--pg-text)_10%,transparent)] rounded-3xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_35%,transparent)]">{children}</div>
+    </section>
   );
 }
 
@@ -68,8 +81,9 @@ export function RowGroup({label, note, children}: {label: string; note?: ReactNo
 }
 
 // One row: a label and its value. With children it opens in place; with `to` it is a link; with neither it only shows.
-export function SettingRow({label, value, children, open}: {label: ReactNode; value?: ReactNode; children?: ReactNode; open?: boolean}) {
+export function SettingRow({label, value, to, children, open}: {label: ReactNode; value?: ReactNode; to?: string; children?: ReactNode; open?: boolean}) {
   const line = <><span className="min-w-0 flex-1 font-medium">{label}</span>{value != null && <span className="max-w-[55%] truncate text-right text-sm text-muted-foreground">{value}</span>}</>;
+  if (to) return <li><Link to={to} className="flex min-h-12 items-center gap-3 px-4 py-2 outline-none transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--pg-text)_4%,transparent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pg-accent)]">{line}<ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground"/></Link></li>;
   if (!children) return <li className="flex min-h-12 items-center gap-3 px-4 py-2">{line}</li>;
   return (
     <li>

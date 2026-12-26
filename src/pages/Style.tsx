@@ -2,7 +2,7 @@ import {useState, type CSSProperties, type ReactNode} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {Page, EmptyState} from '@/components/kit/Page';
 import {EarlierIdeas} from '@/components/kit/EarlierIdeas';
-import {Section, Row} from '@/components/kit/Section';
+import {Section, Row, Fold, FoldGroup} from '@/components/kit/Section';
 import {Chip, type ChipKind} from '@/components/kit/Chip';
 import {Field, CONTROL} from '@/components/kit/Field';
 import {useConfirm} from '@/components/kit/Confirm';
@@ -99,6 +99,7 @@ function Cards() {
             <Row title="A row" detail="With a detail under it" end="Value"/>
             <Row title="Another row" end={<Chip kind="concept"/>}/>
           </ul>
+          <FoldGroup title="Closed rows of one kind"><Fold flat emoji="🌿" title="A row that opens" count={2}><p className="text-sm">Its words.</p></Fold><Fold flat emoji="🌱" title="Another one"><p className="text-sm">Its words.</p></Fold></FoldGroup>
         </Section>
         <div className="space-y-4">
           <div className="pg-glass rounded-full px-5 py-3 text-sm">Glass surface (header, globe filters, menu)</div>

@@ -52,7 +52,7 @@ function Room({theme,effects}:{theme:Theme;effects:boolean}){
 }
 
 export default function MyHome(){
- const {theme}=useInterfaceTheme();const {settings}=useSettings();const {model,loading,error,body}=useHumanAvatar();
+ const {theme,ambient}=useInterfaceTheme();const {settings}=useSettings();const {model,loading,error,body}=useHumanAvatar();
  const {value}=useHigherSelf();const {data:progress}=useVerifiedProgress();
  const [phone,setPhone]=useState<PhoneApp|null>(null);
  const picking=body===null&&!model;
@@ -69,7 +69,7 @@ export default function MyHome(){
      <hemisphereLight args={[theme.text,theme.glow,1.5]}/>
      <directionalLight position={[2.5,4.5,3]} intensity={1.8} color={theme.text}/>
      <Room theme={theme} effects={settings.backgroundEffects}/>
-     {!picking&&<Suspense fallback={null}><Character appearance={value} position={walk.position} animated evolution={progress?.verifiedXp??0}/></Suspense>}
+     {!picking&&<Suspense fallback={null}><Character appearance={value} position={walk.position} animated alive={ambient} evolution={progress?.verifiedXp??0}/></Suspense>}
      <FollowCamera target={walk.position} offset={[0,2.3,4.8]} height={.85}/>
     </Canvas></SceneSafe>
    </div>
