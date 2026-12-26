@@ -180,7 +180,7 @@ export default function Wallet() {
         <Money rows={tokens}/>
       </Fold>
 
-      <Fold flat id="holdings" emoji="🏡" title="Community holdings and real-world assets" summary="Real holdings will come from each community’s ledger. Nothing is offered for sale; tokenizing property needs legal review first." count={holdings.length}>
+      <Fold flat id="holdings" emoji="🏡" title="Community holdings and real-world assets" summary="Real holdings will come from each community’s ledger. Nothing is offered for sale; tokenizing property needs legal review first.">
         {DEMO}
         <Money rows={holdings}/>
       </Fold>
