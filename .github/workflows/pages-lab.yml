@@ -4,7 +4,7 @@ on:
     branches: ['duet/lab-P12']
 permissions:
   contents: read
-concurrency: {group: lab-P12, cancel-in-progress: true}
+concurrency: {group: lab-P12-after, cancel-in-progress: true}
 jobs:
   walk:
     runs-on: ubuntu-24.04
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {w: 390, h: 844, only: "overview,missions,mission,wallet,assets,settings,profile"}
-          - {w: 390, h: 844, only: "residences,tools,fromtools,room,character,today,globe,zomes"}
-          - {w: 1366, h: 900, only: "overview,missions,mission,wallet,assets,settings,profile"}
-          - {w: 1366, h: 900, only: "residences,tools,fromtools,room,character,zomes"}
+          - {w: 390, h: 844, part: pages, only: "overview,missions,mission,wallet,assets,settings,residences,tools,fromtools,room,style"}
+          - {w: 1366, h: 900, part: pages, only: "overview,missions,mission,wallet,assets,settings,residences,tools,fromtools,room,style"}
+          - {w: 390, h: 844, part: check}
+          - {w: 1366, h: 900, part: check}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,5 +30,9 @@ jobs:
           npm run build
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/p.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-      - run: node scripts/phone-walk.mjs
-        env: {BASE: "http://127.0.0.1:4173", TAG: "s${{ matrix.w }}", PART: pages, W: "${{ matrix.w }}", H: "${{ matrix.h }}", ONLY: "${{ matrix.only }}", OPEN: "1"}
+      - if: matrix.part == 'check'
+        run: node scripts/p12-check.mjs
+        env: {BASE: "http://127.0.0.1:4173", W: "${{ matrix.w }}", H: "${{ matrix.h }}"}
+      - if: matrix.part == 'pages'
+        run: node scripts/phone-walk.mjs
+        env: {BASE: "http://127.0.0.1:4173", TAG: "a${{ matrix.w }}", PART: pages, W: "${{ matrix.w }}", H: "${{ matrix.h }}", ONLY: "${{ matrix.only }}", OPEN: "1"}
