@@ -119,7 +119,7 @@ export default function Settings() {
               <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-2xl text-[var(--pg-accent)]">
                 {currentAvatar ? <img src={currentAvatar.url} alt="Your avatar" className="h-full w-full object-cover"/> : <span aria-hidden><Glyph e="👤"/></span>}
               </div>
-              <p className="text-sm text-muted-foreground">These two are only notes for this device.</p>
+              <p className="text-sm text-muted-foreground">Display name and email: these two are only notes for this device.</p>
             </div>
             <RowGroup label="On this device">
               <SettingRow label="Display name" value={settings.username || 'Not set'}><div className="space-y-2"><Label htmlFor="username">Display name (device note)</Label><Input id="username" value={settings.username} onChange={e => updateSetting('username', e.target.value)}/></div></SettingRow>

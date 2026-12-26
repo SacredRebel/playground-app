@@ -4,17 +4,20 @@ import {useEffect,useRef,useState} from 'react';
 import {idleLife,rowAt} from '../../character/idle-life';
 import {useInterfaceTheme} from '../theme/InterfaceTheme';
 
-const TAU=Math.PI*2,W=480,H=640,ROW=4,FRAME=1000/24;
+const TAU=Math.PI*2,W=480,H=640;
+// Only the part of the picture that holds the person is drawn, in rows of 8, 15 times a second: a breath is slow, and a
+// computer without a graphics card pays for every pixel.
+const LEFT=140,WIDE=205,TOP=32,BOTTOM=632,ROW=8,FRAME=1000/15;
 // Where the eyes are in each picture: middle of the left and right eye, and the row of plain cheek a closing lid is taken from.
 const EYES:Record<string,{y:number;x:[number,number];skin:number}>={aarav:{y:92,x:[230.5,251],skin:97},ananya:{y:98,x:[232,251.5],skin:102.5}};
 
 function draw(g:CanvasRenderingContext2D,img:HTMLImageElement,id:string,seconds:number,from:number){
  const life=idleLife(seconds,from);
  g.clearRect(0,0,W,H);
- for(let y=0;y<H;y+=ROW){
-  const r=rowAt(y,life),next=rowAt(y+ROW,life),w=W*r.wide;
+ for(let y=TOP;y<BOTTOM;y+=ROW){
+  const r=rowAt(y,life),next=rowAt(y+ROW,life),at=W/2+(LEFT-W/2)*r.wide+r.dx;
   // One pixel over the next row, so no line of light shows between two rows.
-  g.drawImage(img,0,y,W,Math.min(ROW+1,H-y),(W-w)/2+r.dx,y+r.dy,w,ROW+next.dy-r.dy+1);
+  g.drawImage(img,LEFT,y,WIDE,ROW+1,at,y+r.dy,WIDE*r.wide,ROW+next.dy-r.dy+1);
  }
  const eyes=EYES[id];
  if(!eyes||!life.lid)return;
