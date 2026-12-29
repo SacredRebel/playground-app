@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Fold } from '../components/kit/Section';
 import { Glyph } from '../components/theme/Glyph';
 import { Link, useLocation } from 'react-router-dom';
@@ -25,9 +26,12 @@ export default function Avatar() {
         initialTab={hash === '#portrait' ? 'portrait' : 'body'}
         extra={{
           body: (
+            <>
+            <LemuriaCast />
             <Fold emoji="📦" title="Bring your own character" summary="Import a model you made. It stays in this tab only.">
               <HumanAvatarImport />
             </Fold>
+            </>
           ),
           face: (
             <Fold emoji="🪞" title="Compare with photos" summary="Keep a private likeness reference on this device.">
@@ -73,5 +77,50 @@ export default function Avatar() {
         <Link className="inline-flex min-h-11 items-center underline" to="/portal">Next: enter a community</Link>
       </div>
     </MePage>
+  );
+}
+
+const cast = [
+  ['hazel', 'Hazel'], ['wren', 'Wren'], ['willow', 'Willow'],
+  ['alder', 'Alder'], ['reed', 'Reed'], ['coral', 'Coral'], ['rowan', 'Rowan'],
+] as const;
+const castKey = 'playground.lemuria.character.v1';
+
+function LemuriaCast() {
+  const [choice, setChoice] = useState(() => {
+    try {
+      const id = localStorage.getItem(castKey);
+      return cast.find(([key]) => key === id)?.[0] ?? '';
+    } catch { return ''; }
+  });
+  const [temporary, setTemporary] = useState(false);
+  function select(id: string) {
+    setChoice(id);
+    try {
+      if (id) localStorage.setItem(castKey, id);
+      else localStorage.removeItem(castKey);
+      setTemporary(false);
+    } catch { setTemporary(true); }
+  }
+  const selected = cast.find(([id]) => id === choice);
+  return (
+    <fieldset className="min-w-0 space-y-3">
+      <legend className="font-semibold">Lemuria · Choose your character</legend>
+      <p className="text-sm text-muted-foreground">This portrait choice stays on this device. Your 3D body and profile photo stay the same.</p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {cast.map(([id, name]) => (
+          <button key={id} type="button" aria-pressed={choice === id} onClick={() => select(id)}
+            className="min-w-0 rounded-xl border p-1 text-sm focus-visible:outline-offset-2 aria-pressed:border-primary aria-pressed:bg-primary/15">
+            <img src={import.meta.env.BASE_URL + 'lemuria/' + id + '.webp'} alt="" width="256" height="256" className="mb-1 aspect-square w-full rounded-lg" />
+            {name}
+          </button>
+        ))}
+      </div>
+      <p role="status" className="text-sm">
+        {selected ? 'Selected · ' + selected[1] : 'No character selected'}
+        {temporary && ' · Storage unavailable. This change lasts until you leave.'}
+      </p>
+      {selected && <button type="button" className="min-h-11 underline" onClick={() => select('')}>Clear selection</button>}
+    </fieldset>
   );
 }
