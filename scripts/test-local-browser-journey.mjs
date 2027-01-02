@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {createClient} from '@supabase/supabase-js';
+import {accountRow,signedIn} from './fixtures/account-ui.mjs';
 const url=process.env.API_URL,app=process.env.PLAYGROUND_TEST_APP_URL||'http://127.0.0.1:8080';assert.match(app,/^http:\/\/127\.0\.0\.1:[0-9]+$/);assert.equal(url,'http://127.0.0.1:54321');
 const options={auth:{persistSession:false,autoRefreshToken:false}};
 const service=createClient(url,process.env.SERVICE_ROLE_KEY,options);
@@ -15,13 +16,7 @@ async function account(role){
  if(role)check(await service.from('roles').insert({user_id:u.id,role}));
  return {id:u.id,email};
 }
-const accountRow=(page,label)=>page.getByRole('region',{name:'Account',exact:true}).getByRole('listitem').filter({has:page.getByText(label,{exact:true})});
-async function signedIn(page,email){
- const row=accountRow(page,'Signed in as');
- await row.getByText(email,{exact:true}).waitFor({timeout:30000});
- assert.equal(await row.count(),1,'exactly one account identity row');
- await page.getByRole('button',{name:'Sign out',exact:true}).waitFor();
-}
+
 async function signIn(page,user){
  const l=check(await service.auth.admin.generateLink({type:'magiclink',email:user.email,options:{redirectTo:app+'/account'}}));
  const link=new URL(l.properties.action_link);assert.ok(['127.0.0.1','localhost'].includes(link.hostname));assert.equal(link.port,'54321');

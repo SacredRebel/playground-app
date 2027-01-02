@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {createClient} from '@supabase/supabase-js';
+import {accountRow,signedIn} from './fixtures/account-ui.mjs';
 const url=process.env.API_URL,app='http://127.0.0.1:8080';
 assert.equal(url,'http://127.0.0.1:54321');
 assert.ok(process.env.ANON_KEY&&process.env.SERVICE_ROLE_KEY,'Local credentials required');
@@ -24,7 +25,7 @@ async function signIn(page,user){
  assert.equal(link.origin,url);
  try{
   await page.goto(link.href,{waitUntil:'domcontentloaded'});
-  await page.getByText('Signed in as '+user.email,{exact:true}).waitFor({timeout:30000});
+  await signedIn(page,user.email);
  }catch{throw Error('Local browser sign-in failed');}
 }
 const browser=await chromium.launch({executablePath:process.env.PLAYGROUND_CHROMIUM||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -53,7 +54,7 @@ try{
  });
  for(const page of [pa,pb,ps])page.on('pageerror',()=>errors.push('Uncaught page error'));
  await Promise.all([signIn(pa,a),signIn(pb,b),signIn(ps,steward)]);
- await visible(ps.getByText('Role: steward',{exact:true}));
+ await visible(accountRow(ps,'Role').getByText('steward',{exact:true}));
  await Promise.all([pa.goto(app+'/connect'),pb.goto(app+'/connect'),ps.goto(app+'/connect')]);
  await Promise.all([ready(pa),ready(pb),ready(ps)]);
  const code=await pb.locator('code').first().textContent();

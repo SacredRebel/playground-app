@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {createClient} from '@supabase/supabase-js';
+import {signedIn} from './fixtures/account-ui.mjs';
 import {signInLink} from './fixtures/local-mail.mjs';
 const url=process.env.API_URL,app='http://127.0.0.1:8080';assert.equal(url,'http://127.0.0.1:54321');
 const service=createClient(url,process.env.SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -22,7 +23,7 @@ async function signIn(page){
  await page.goto(app+'/account');await page.waitForTimeout(1100);await page.getByLabel('Email',{exact:true}).fill(email);await page.getByRole('button',{name:'Send sign-in link',exact:true}).click();
  await page.getByText('Check your email for a sign-in link.',{exact:true}).waitFor();const l=await signInLink(email,seen);
  try{await page.goto(l.href,{waitUntil:'domcontentloaded'})}catch{throw Error('Sign-in link navigation failed')}
- await page.getByText('Signed in as '+email,{exact:true}).waitFor({timeout:30000});
+ await signedIn(page,email);
 }
 const signOut=async page=>{await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Send sign-in link'}).waitFor()};
 // Uses the app's own signed-in client; `play` lists positions and rooms, as the game would report them.
@@ -46,7 +47,7 @@ try{
  // The server receives and commits the save; the browser never hears back, and the tab is reloaded.
  await one.page.route('**/rest/v1/rpc/lemuria_save_game_v1',async route=>{await route.fetch();await route.abort('connectionreset')},{times:1});
  const cut=await run(one.page,[{x:6,z:-4,heading:180,rooms:['Living hall','Kitchen','Porch']}],false);assert.equal(cut.state,'offline');assert.equal(cut.left,1);
- await one.page.reload();await one.page.getByText('Signed in as '+email,{exact:true}).waitFor({timeout:30000});
+ await one.page.reload();await signedIn(one.page,email);
  const healed=await run(one.page,[]);assert.equal(auto(healed).revision,1,'committed exactly once');assert.equal(auto(healed).save.position.x,6);assert.equal(healed.left,0);
  note('interrupted save recovered once after reload',{revision:auto(healed).revision,position:auto(healed).save.position});
  await one.page.screenshot({path:'artifacts/journey/l63-resume-01-signed-in.png'});
