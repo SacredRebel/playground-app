@@ -64,16 +64,34 @@ try{
   // B-06 uses the authenticated local backend only after explicit account actions.
   await page.goto(app+'/higher-self/practice');
   const practice=page.getByRole('region',{name:'Personal goals and daily practice'});
+  // PhoneFold uses native collapsed details below 640px. Exercise its actual visible summary,
+  // rather than forcing hidden fields or changing the responsive app behavior.
+  const openPracticeEditor=async(title,field)=>{
+    const input=practice.getByLabel(field,{exact:true});
+    await practice.waitFor();
+    if(device==='mobile'){
+      const summary=practice.locator('summary').filter({has:page.getByText(title,{exact:true})});
+      await summary.waitFor();assert.equal(await summary.count(),1);
+      const panel=summary.locator('..');
+      if(await panel.getAttribute('open')===null)await summary.click();
+      assert.notEqual(await panel.getAttribute('open'),null,'Phone practice editor must be expanded by its summary');
+    }
+    await input.waitFor({state:'visible'});
+  };
+  await openPracticeEditor('Personal goals','Goal title');
   await practice.getByLabel('Goal title').fill('Read for ten minutes');
   await practice.getByRole('button',{name:'Save goal on device'}).click();
   await practice.getByText('Personal practice saved on this device. Nothing was uploaded.').waitFor();
   assert.equal(check(await service.from('personal_goals').select('goal_id').eq('user_id',participant.id)).length,0);
+  await openPracticeEditor('Daily check-in','Practice minutes');
   await practice.getByLabel('Practice minutes').fill('10');
   await practice.getByLabel('Practice completed').check();
   await practice.getByLabel('Private reflection (optional)').fill('Synthetic local test');
   await practice.getByRole('button',{name:'Save check-in on device'}).click();
   assert.equal(check(await service.from('personal_practice_checkins').select('practice_date').eq('user_id',participant.id)).length,0);
   await page.reload();
+  await openPracticeEditor('Personal goals','Goal title');
+  await openPracticeEditor('Daily check-in','Practice minutes');
   await practice.getByRole('button',{name:'Read for ten minutes · active'}).click();
   assert.equal(await practice.getByLabel('Practice minutes').inputValue(),'10');
   await practice.getByRole('button',{name:'Save goal to account'}).click();
@@ -377,8 +395,8 @@ try{
   await page.getByText(/Seed · 0 verified XP$/).waitFor();
   assert.equal(await page.getByText(verifiedLabel).count(),0);
   await page.goto(app+'/higher-self/practice');
-  await page.getByRole('region',{name:'Personal goals and daily practice'}).waitFor();
-  assert.equal(await page.getByRole('button',{name:'Read for ten minutes · active'}).count(),0);
+  await openPracticeEditor('Personal goals','Goal title');
+  assert.equal(await practice.getByRole('button',{name:'Read for ten minutes · active'}).count(),0);
   await page.goto(app+'/account');
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await page.getByRole('button',{name:'Send sign-in link'}).waitFor();
