@@ -1,7 +1,9 @@
 import type {ReactNode} from 'react';
+import {TriangleAlert} from 'lucide-react';
 import {Button} from '../ui/button';
 import {Skeleton} from '../ui/skeleton';
-import {Chip} from './Chip';
+import {Link} from 'react-router-dom';
+import {Note} from './Chip';
 
 // The house's moments of waiting, failing and pretending, one look each (STANDARD.md §4).
 // Empty lists use EmptyState from ./Page.
@@ -22,6 +24,7 @@ export function SeedOfLife({className = 'h-16 w-16'}: {className?: string}) {
 export function LoadingCards({count = 3, label = 'Loading…'}: {count?: number; label?: string}) {
   return (
     <div role="status" aria-label={label} className="space-y-4">
+      <Skeleton className="h-4 w-2/3 max-w-sm rounded-full"/>
       {Array.from({length: count}, (_, i) => <Skeleton key={i} className={'w-full rounded-3xl ' + (i === 0 ? 'h-32' : 'h-24')}/>)}
     </div>
   );
@@ -45,7 +48,7 @@ export function ErrorNote({title, children, onRetry}: {title: string; children?:
   return (
     <div role="alert" className="space-y-3 rounded-3xl border border-destructive/60 bg-card p-5">
       <div>
-        <p className="font-semibold"><span aria-hidden className="mr-2">⚠️</span>{title}</p>
+        <p className="font-semibold"><TriangleAlert aria-hidden className="mr-2 inline h-[1.1em] w-[1.1em] align-[-.15em] text-destructive"/>{title}</p>
         {children && <div className="mt-1 text-sm text-muted-foreground">{children}</div>}
       </div>
       {onRetry && <Button variant="outline" onClick={onRetry}>Try again</Button>}
@@ -53,13 +56,24 @@ export function ErrorNote({title, children, onRetry}: {title: string; children?:
   );
 }
 
-// Something is shown as a preview because the real service is not connected yet.
+// Something is shown as a preview because the real service is not connected yet: the preview chip, its words one tap off.
 export function PreviewNote({what, children}: {what: string; children?: ReactNode}) {
   return (
-    <div role="note" className="flex flex-wrap items-center gap-2 rounded-3xl border border-dashed border-primary/50 p-4 text-sm">
-      <Chip kind="preview"/>
-      <span>Preview — {what} is not connected yet.</span>
+    <div className="flex flex-wrap items-start gap-2 text-sm">
+      <Note kind="preview">Preview — {what} is not connected yet.</Note>
       {children}
+    </div>
+  );
+}
+
+// Signed out on a page that is yours once you sign in: what the page will hold, and one way in.
+export function SignedOut({what, children}: {what: string; children?: ReactNode}) {
+  return (
+    <div className="space-y-3 rounded-3xl border border-dashed border-[color-mix(in_srgb,var(--pg-accent)_45%,transparent)] p-5 text-center">
+      <SeedOfLife className="mx-auto h-12 w-12 text-[var(--pg-accent)]"/>
+      <p className="font-semibold">Sign in to see {what}</p>
+      {children && <div className="text-sm text-muted-foreground">{children}</div>}
+      <Button asChild className="min-h-11"><Link to="/account">Sign in</Link></Button>
     </div>
   );
 }

@@ -15,7 +15,7 @@ describe('one-click flight to a place', () => {
     const end = plan.at(1);
     expect(end.lat).toBeCloseTo(to.lat, 6); expect(end.lng).toBeCloseTo(to.lng, 6); expect(end.dist).toBeCloseTo(to.dist, 9);
     for (let t = 0; t <= 1; t += 0.05) expect(plan.at(t).dist).toBeGreaterThanOrEqual(to.dist * 0.999);
-    expect(plan.seconds).toBeGreaterThanOrEqual(1.2); expect(plan.seconds).toBeLessThanOrEqual(4.5);
+    expect(plan.seconds).toBeGreaterThanOrEqual(1.6); expect(plan.seconds).toBeLessThanOrEqual(5.5);
   });
 
   it('rises between two far places so both stay in sight', () => {

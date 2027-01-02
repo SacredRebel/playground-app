@@ -1,7 +1,8 @@
 import {useState, type CSSProperties, type ReactNode} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {Page, EmptyState} from '@/components/kit/Page';
-import {Section, Row} from '@/components/kit/Section';
+import {EarlierIdeas} from '@/components/kit/EarlierIdeas';
+import {Section, Row, Fold, FoldGroup} from '@/components/kit/Section';
 import {Chip, type ChipKind} from '@/components/kit/Chip';
 import {Field, CONTROL} from '@/components/kit/Field';
 import {useConfirm} from '@/components/kit/Confirm';
@@ -11,6 +12,9 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {toast} from '@/hooks/use-toast';
 import {presets, themeVars, type Theme} from '@/lib/playground/theme/theme';
+import {DREAM_LIGHT, pageVars} from '@/lib/playground/theme/dream';
+import {TabRow} from '@/components/kit/TabRow';
+import {PLACES} from '@/lib/playground/navigation';
 
 // The brand kit on one page (/style, not in the menu): every shared piece, so the look can be judged by eye.
 // Add a piece here whenever the kit gains one.
@@ -22,14 +26,18 @@ export default function Style() {
   if (crash) throw new Error('Style page: crash screen demonstration');
   return (
     <Page emoji="🎨" eyebrow="Brand kit · Playground style" title="Style" purpose="Every shared piece of the Playground interface in one place. Pages use these; nothing here is invented data.">
+      <p className="text-sm text-muted-foreground">For designers and developers: the kit's pieces are below, in the archive fold.</p>
+      <EarlierIdeas>
       <Themes />
       <Type />
       <Cards />
+      <Section title="Tabs" hint="One row, on top of the page. The menu names places; the tabs name the pages inside one."><TabRow label="Example" tabs={PLACES[1].tabs} active={PLACES[1].tabs[0]}/></Section>
       <Buttons />
       <Fields />
       <Chips />
       <Dialogs />
       <States onCrash={() => setCrash(true)} />
+      </EarlierIdeas>
     </Page>
   );
 }
@@ -40,16 +48,16 @@ function Grid({children}: {children: ReactNode}) {
 
 function Themes() {
   return (
-    <Section emoji="🌈" title="Colours per theme" hint="The eight themes a person can choose. Five colours each: background, glow, card, accent, text. Everything else is mixed from them.">
-      <Grid>{presets.map(t => <ThemeCard key={t.id} theme={t}/>)}</Grid>
+    <Section emoji="🌈" title="Colours per theme" hint="Dream light is Night Gold by day. Then the eight themes a person can choose. Five colours each: background, glow, card, accent, text. Everything else is mixed from them.">
+      <Grid><ThemeCard theme={DREAM_LIGHT} vars={pageVars(DREAM_LIGHT, true, false)}/>{presets.map(t => <ThemeCard key={t.id} theme={t}/>)}</Grid>
     </Section>
   );
 }
 
-function ThemeCard({theme}: {theme: Theme}) {
+function ThemeCard({theme, vars = themeVars(theme)}: {theme: Theme; vars?: Record<string, string>}) {
   const swatches: [string, string][] = [['Background', theme.background], ['Glow', theme.glow], ['Card', theme.card], ['Accent', theme.accent], ['Text', theme.text]];
   return (
-    <div style={{...themeVars(theme), background: `radial-gradient(ellipse at 50% 0%, ${theme.glow}, ${theme.background} 70%)`} as CSSProperties}
+    <div style={{...vars, background: `radial-gradient(ellipse at 50% 0%, ${theme.glow}, ${theme.background} 70%)`} as CSSProperties}
       className="min-w-0 space-y-3 rounded-3xl p-4 text-[var(--pg-text)] [color-scheme:var(--pg-scheme)]">
       <p className="pg-heading text-lg">{theme.name}</p>
       <ul className="space-y-1.5">{swatches.map(([name, hex]) => (
@@ -76,7 +84,7 @@ function Type() {
         <p className="pg-heading text-lg">Card title</p>
         <p>Body text: what a page is for, in one or two plain sentences.</p>
         <p className="text-sm text-muted-foreground">Small text: hints and details under a title.</p>
-        <p className="text-xs uppercase tracking-[.2em] text-primary/80">Eyebrow · the small label above a title</p>
+        <p className="text-xs uppercase tracking-[.2em] text-primary">Eyebrow · the small label above a title</p>
       </div>
     </Section>
   );
@@ -91,6 +99,7 @@ function Cards() {
             <Row title="A row" detail="With a detail under it" end="Value"/>
             <Row title="Another row" end={<Chip kind="concept"/>}/>
           </ul>
+          <FoldGroup title="Closed rows of one kind"><Fold flat emoji="🌿" title="A row that opens" count={2}><p className="text-sm">Its words.</p></Fold><Fold flat emoji="🌱" title="Another one"><p className="text-sm">Its words.</p></Fold></FoldGroup>
         </Section>
         <div className="space-y-4">
           <div className="pg-glass rounded-full px-5 py-3 text-sm">Glass surface (header, globe filters, menu)</div>

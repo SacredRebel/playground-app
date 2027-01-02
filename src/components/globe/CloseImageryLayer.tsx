@@ -220,7 +220,7 @@ export function ImageryCreditPill({ className = '' }: { className?: string }) {
   if (!credit) return null;
   const short = [...CLOSE_IMAGERY.filter(s => credit.includes(SOURCES[s].credit)).map(s => SOURCES[s].short), ...(credit.includes(TERRAIN_CREDIT.credit) ? [TERRAIN_CREDIT.short] : [])].join(' · ');
   return (
-    <details className={`pointer-events-auto w-fit max-w-full text-[10px] leading-snug text-white/80 ${className}`}>
+    <details className={`pointer-events-auto w-fit max-w-full text-[11px] leading-snug text-white/80 ${className}`}>
       <summary className="w-fit cursor-pointer list-none rounded-full bg-black/45 px-2 py-0.5 [&::-webkit-details-marker]:hidden">Imagery: {short} <span aria-hidden="true">ⓘ</span></summary>
       <p className="mt-1 rounded-md bg-black/60 px-2 py-1">Close-up imagery: {credit}</p>
     </details>

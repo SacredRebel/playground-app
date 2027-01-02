@@ -6,25 +6,28 @@ import {runtimeConfig} from '../lib/flags';
 import {personalPracticeTables as tables} from '../../docs/schemas/personal-practice.v1';
 import {Button} from '../components/ui/button';
 import {Input} from '../components/ui/input';
+import {Card,Fold} from '../components/kit/Section';
+import {PhoneFold} from '../components/kit/PhoneFold';
+import {CONTROL,Field} from '../components/kit/Field';
+import {useConfirm} from '../components/kit/Confirm';
 import {useHigherSelf} from '../hooks/useHigherSelf';
 import {useIdentity} from '../contexts/IdentityContext';
 import {backend} from '../lib/playground/client';
 import {paths} from '../lib/playground/higher-self';
-import {accountPracticeAvailable,blankPractice,cleanCheckin,cleanGoal,localPracticeDate,parseDevicePractice,practiceKey,validPracticeDate,type Goal,type Checkin,type DevicePractice} from '../lib/playground/practice';
-
-const card='space-y-3 rounded-3xl border bg-card p-4';
+import {accountPracticeAvailable,blankPractice,practiceDays,cleanCheckin,cleanGoal,localPracticeDate,parseDevicePractice,practiceKey,validPracticeDate,type Goal,type Checkin,type DevicePractice} from '../lib/playground/practice';
+import {LoadingCards} from '../components/kit/Status';
 
 // Me · Higher Self: private goals and a daily check-in (B-06). They never earn XP or rewards.
 export default function Practice(){
  const {value}=useHigherSelf();const {session,loading}=useIdentity();const uid=session?.user.id;
  const path=paths.find(p=>p.id===value.path);
  return <MePage emoji="✨" eyebrow="Higher Self" title="Goals and practice" purpose="The inner side of your character. Private to you, and never turned into XP or rewards.">
-  <section className={card}>
+  <Card className="space-y-2">
    <h2 className="text-xl font-semibold">{value.name||'Your Higher Self'}</h2>
-   {path&&<p>{path.label} — <span className="text-muted-foreground">{path.description}</span></p>}
+   {path&&<p className="max-w-3xl">{path.label} — <span className="text-muted-foreground">{path.description}</span></p>}
    <div className="flex flex-wrap gap-x-4"><Link className="inline-flex min-h-11 items-center underline" to="/avatar">Change your name, look or path</Link><Link className="inline-flex min-h-11 items-center underline" to="/progress">Evolve — explore all six paths</Link></div>
-  </section>
-  {loading?<p role="status" className={card}>Loading your account…</p>:<Journal key={uid??'guest'} uid={uid}/>}
+  </Card>
+  {loading?<Card><LoadingCards count={2} label="Loading your account…"/></Card>:<Journal key={uid??'guest'} uid={uid}/>}
  </MePage>
 }
 
@@ -32,13 +35,23 @@ function readDevice(scope:string){
  try{return parseDevicePractice(localStorage.getItem(practiceKey(scope)))}catch{return blankPractice()}
 }
 function newCheckin(date:string):Checkin{return {practice_date:date,completed:false,minutes:0,reflection:''}}
+// One large check row: a round tick, a title and a short state line. Press feedback at once; calm with reduced motion.
+function CheckRow({done,label,detail,onToggle}:{done:boolean;label:string;detail:string;onToggle():void}){
+ return <button type="button" role="checkbox" aria-checked={done} onClick={onToggle} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border px-4 py-2 text-left outline-none transition-[background-color,transform] duration-150 hover:bg-[color-mix(in_srgb,var(--pg-text)_4%,transparent)] focus-visible:ring-2 focus-visible:ring-[var(--pg-accent)] active:scale-[.99] motion-reduce:active:scale-100">
+  <span aria-hidden className={'grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-sm font-bold transition-colors duration-150 '+(done?'border-[var(--pg-accent)] bg-[var(--pg-accent)] text-[var(--pg-on-accent)]':'border-[color-mix(in_srgb,var(--pg-text)_30%,transparent)]')}>{done?'✓':''}</span>
+  <span className="min-w-0"><span className={'block break-words font-medium '+(done?'line-through decoration-[color-mix(in_srgb,var(--pg-text)_40%,transparent)]':'')}>{label}</span><span className="block text-xs text-muted-foreground">{detail}</span></span>
+ </button>;
+}
+
 function Journal({uid}:{uid?:string}){
  const scope=uid??'guest';
+ const confirm=useConfirm();
  const [device,setDevice]=useState(()=>readDevice(scope));
  const [goals,setGoals]=useState<Goal[]>(()=>device.goals);
  const [goal,setGoal]=useState<Goal>(()=>({goal_id:'',title:'',status:'active'}));
  const [checkin,setCheckin]=useState<Checkin>(()=>device.checkins[localPracticeDate()]??newCheckin(localPracticeDate()));
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ const week=practiceDays(device);const todayDone=week[6].done;
  const canSync=Boolean(uid&&backend&&accountPracticeAvailable(runtimeConfig.backend?.url,runtimeConfig.mode,import.meta.env.VITE_ENABLE_PERSONAL_PRACTICE_SYNC==='true'));
  function persist(next:DevicePractice){
   try{localStorage.setItem(practiceKey(scope),JSON.stringify(next));setDevice(next);setNotice('Personal practice saved on this device. Nothing was uploaded.')}catch{setNotice('Device storage unavailable. Nothing was saved.')}
@@ -108,24 +121,40 @@ function Journal({uid}:{uid?:string}){
  function clearDevice(){
   try{localStorage.removeItem(practiceKey(scope));setDevice(blankPractice());setGoals([]);setGoal({goal_id:'',title:'',status:'active'});setCheckin(newCheckin(localPracticeDate()));setNotice('Device practice cleared. Account records were not changed.')}catch{setNotice('Could not clear device practice.')}
  }
- return <section id="practice" aria-labelledby="practice-heading" className="scroll-mt-24 rounded-2xl border bg-card p-5 space-y-4">
-  <p className="text-sm text-primary">Today's practice · Higher Self</p><h2 id="practice-heading" className="text-lg font-semibold">Personal goals and daily practice</h2>
-  <p className="text-sm text-muted-foreground">Private self-reports, never verified contributions, XP or rewards. Nothing uploads automatically. Device saves stay in this browser profile; avoid sensitive reflections on shared devices.</p>
-  {!canSync&&<p className="text-sm text-muted-foreground">Account practice sync is {uid?'not enabled for this deployment':'available only after sign-in on a supported deployment'}. Device-only practice is available.</p>}
-  <fieldset disabled={busy} className="space-y-2 min-w-0"><legend className="font-semibold">Personal goals</legend>
-   {goals.length>0&&<ul className="space-y-1">{goals.map(g=><li key={g.goal_id}><button type="button" className="text-left underline break-words" onClick={()=>setGoal(g)}>{g.title} · {g.status}</button></li>)}</ul>}
-   <label className="block text-sm">Goal title<Input value={goal.title} onChange={e=>setGoal({...goal,title:e.target.value})} maxLength={120}/></label>
-   <label className="block text-sm">Goal status<select className="block w-full rounded-md border bg-background p-2" value={goal.status} onChange={e=>setGoal({...goal,status:e.target.value as Goal['status']})}><option value="active">Active</option><option value="completed">Completed</option><option value="archived">Archived</option></select></label>
-   <div className="flex flex-wrap gap-2"><Button type="button" size="sm" onClick={saveGoalDevice}>Save goal on device</Button>{canSync&&<Button type="button" size="sm" variant="outline" onClick={()=>void uploadGoal()}>Save goal to account</Button>}<Button type="button" size="sm" variant="ghost" onClick={()=>setGoal({goal_id:'',title:'',status:'active'})}>New goal</Button>{goal.goal_id&&<><Button type="button" size="sm" variant="outline" onClick={removeDeviceGoal}>Remove goal from device</Button>{canSync&&<Button type="button" size="sm" variant="outline" onClick={()=>void removeAccountGoal()}>Remove goal from account</Button>}</>}</div>
-  </fieldset>
-  <fieldset disabled={busy} className="space-y-2 min-w-0"><legend className="font-semibold">Daily check-in</legend>
-   <label className="block text-sm">Practice date<Input type="date" min="2000-01-01" max="9999-12-31" value={checkin.practice_date} onChange={e=>{const date=e.target.value;setCheckin(device.checkins[date]??newCheckin(date))}}/></label>
-   <label className="flex gap-2 text-sm"><input type="checkbox" checked={checkin.completed} onChange={e=>setCheckin({...checkin,completed:e.target.checked})}/>Practice completed</label>
-   <label className="block text-sm">Practice minutes<Input type="number" min={0} max={1440} step={1} value={Number.isNaN(checkin.minutes)?'':checkin.minutes} onChange={e=>setCheckin({...checkin,minutes:e.target.valueAsNumber})}/></label>
-   <label className="block text-sm">Private reflection (optional)<Textarea maxLength={1000} value={checkin.reflection} onChange={e=>setCheckin({...checkin,reflection:e.target.value})}/></label>
-   <div className="flex flex-wrap gap-2"><Button type="button" size="sm" onClick={saveCheckinDevice}>Save check-in on device</Button>{canSync&&<Button type="button" size="sm" variant="outline" onClick={()=>void uploadCheckin()}>Save check-in to account</Button>}</div>
-  </fieldset>
-  <div className="flex flex-wrap gap-2">{canSync&&<Button type="button" variant="outline" size="sm" disabled={busy} onClick={()=>void loadAccount()}>Load account practice (replace editor)</Button>}<Button type="button" variant="outline" size="sm" disabled={busy} onClick={()=>{if(window.confirm('Clear all personal practice saved in this browser for this profile? Account records will not change.'))clearDevice()}}>Clear device practice</Button></div>
+ return <Card id="practice" aria-labelledby="practice-heading" className="scroll-mt-24 space-y-4">
+  <div className="space-y-1">
+   <p className="text-sm text-primary">Today's practice · Higher Self</p><h2 id="practice-heading" className="text-lg font-semibold">Personal goals and daily practice</h2>
+   <p className="max-w-3xl text-sm text-muted-foreground">Private self-reports, never verified contributions, XP or rewards. Nothing uploads automatically.</p>
+  </div>
+  {/* Today first: a few large check rows (today's practice and your active goals) and the week at a glance. Each tick saves on this device. */}
+  <section aria-labelledby="today-heading" className="space-y-3">
+   <h3 id="today-heading" className="font-semibold">Today</h3>
+   <ul className="space-y-2">
+    <li><CheckRow done={todayDone} label="Today's practice" detail={todayDone?'Done. Saved on this device.':'Tick when you have practised today.'} onToggle={()=>{const date=localPracticeDate();const base=device.checkins[date]??newCheckin(date);const next={...base,completed:!base.completed};persist({...device,checkins:{...device.checkins,[date]:next}});if(checkin.practice_date===date)setCheckin(next)}}/></li>
+    {goals.filter(g=>g.status!=='archived').map(g=><li key={g.goal_id}><CheckRow done={g.status==='completed'} label={g.title} detail={g.status==='completed'?'Goal completed':'Goal · active'} onToggle={()=>{const next={...g,status:(g.status==='completed'?'active':'completed') as Goal['status']};showGoal(next);persist({...device,goals:[...device.goals.filter(x=>x.goal_id!==next.goal_id),next]})}}/></li>)}
+   </ul>
+   <ol aria-label="Practice this week" className="grid grid-cols-7 gap-1 text-center">{week.map(d=><li key={d.date} className="space-y-1"><span aria-hidden className={'mx-auto block h-8 w-8 rounded-full border-2 transition-colors duration-150 '+(d.done?'border-[var(--pg-accent)] bg-[var(--pg-accent)]':'border-[color-mix(in_srgb,var(--pg-text)_18%,transparent)]')}/><span className="block text-xs text-muted-foreground">{d.day}</span><span className="sr-only">{d.date}: {d.done?'practice done':'no practice'}</span></li>)}</ol>
+  </section>
+  <Fold title="Where your practice is kept" summary="On this device, unless you save it to your account.">
+   <p className="max-w-3xl text-sm text-muted-foreground">Device saves stay in this browser profile; avoid sensitive reflections on shared devices.</p>
+   {!canSync&&<p className="max-w-3xl text-sm text-muted-foreground">Account practice sync is {uid?'not enabled for this deployment':'available only after sign-in on a supported deployment'}. Device-only practice is available.</p>}
+  </Fold>
+  <div className="grid gap-3 sm:gap-6 lg:grid-cols-2 lg:items-start">
+   <PhoneFold emoji="🎯" title="Personal goals" summary={goals.length?goals.length+' kept':'Write down your first goal.'}><fieldset disabled={busy} className="min-w-0 space-y-3"><legend className="mb-2 font-semibold max-sm:sr-only">Personal goals</legend>
+    {goals.length>0&&<ul className="space-y-1">{goals.map(g=><li key={g.goal_id}><button type="button" className="min-h-11 break-words text-left underline" onClick={()=>setGoal(g)}>{g.title} · {g.status}</button></li>)}</ul>}
+    <Field id="goal-title" label="Goal title"><Input id="goal-title" className={CONTROL} value={goal.title} onChange={e=>setGoal({...goal,title:e.target.value})} maxLength={120}/></Field>
+    <Field id="goal-status" label="Goal status"><select id="goal-status" className={CONTROL} value={goal.status} onChange={e=>setGoal({...goal,status:e.target.value as Goal['status']})}><option value="active">Active</option><option value="completed">Completed</option><option value="archived">Archived</option></select></Field>
+    <div className="flex flex-wrap gap-2"><Button type="button" onClick={saveGoalDevice}>Save goal on device</Button>{canSync&&<Button type="button" variant="outline" onClick={()=>void uploadGoal()}>Save goal to account</Button>}<Button type="button" variant="ghost" onClick={()=>setGoal({goal_id:'',title:'',status:'active'})}>New goal</Button>{goal.goal_id&&<><Button type="button" variant="outline" onClick={removeDeviceGoal}>Remove goal from device</Button>{canSync&&<Button type="button" variant="outline" onClick={()=>void removeAccountGoal()}>Remove goal from account</Button>}</>}</div>
+   </fieldset></PhoneFold>
+   <PhoneFold emoji="📅" title="Daily check-in" summary="A date, your minutes and a private note."><fieldset disabled={busy} className="min-w-0 space-y-3"><legend className="mb-2 font-semibold max-sm:sr-only">Daily check-in</legend>
+    <Field id="practice-date" label="Practice date"><Input id="practice-date" className={CONTROL} type="date" min="2000-01-01" max="9999-12-31" value={checkin.practice_date} onChange={e=>{const date=e.target.value;setCheckin(device.checkins[date]??newCheckin(date))}}/></Field>
+    <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5" checked={checkin.completed} onChange={e=>setCheckin({...checkin,completed:e.target.checked})}/>Practice completed</label>
+    <Field id="practice-minutes" label="Practice minutes"><Input id="practice-minutes" className={CONTROL} type="number" min={0} max={1440} step={1} value={Number.isNaN(checkin.minutes)?'':checkin.minutes} onChange={e=>setCheckin({...checkin,minutes:e.target.valueAsNumber})}/></Field>
+    <Field id="practice-reflection" label="Private reflection (optional)"><Textarea id="practice-reflection" className={CONTROL} maxLength={1000} value={checkin.reflection} onChange={e=>setCheckin({...checkin,reflection:e.target.value})}/></Field>
+    <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={saveCheckinDevice}>Save check-in on device</Button>{canSync&&<Button type="button" variant="outline" onClick={()=>void uploadCheckin()}>Save check-in to account</Button>}</div>
+   </fieldset></PhoneFold>
+  </div>
   <p role="status" className="text-sm">{busy?'Working…':notice}</p>
- </section>
+  <div className="flex flex-wrap gap-2 border-t pt-4">{canSync&&<Button type="button" variant="outline" disabled={busy} onClick={()=>void loadAccount()}>Load account practice (replace editor)</Button>}<Button type="button" variant="outline" disabled={busy} onClick={async()=>{if(await confirm({title:'Clear all personal practice saved in this browser for this profile? Account records will not change.',confirm:'Clear',danger:true}))clearDevice()}}>Clear device practice</Button></div>
+ </Card>
 }

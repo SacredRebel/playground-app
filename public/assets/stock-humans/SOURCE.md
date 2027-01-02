@@ -11,3 +11,7 @@ Served from this site first by `src/character/stock-avatars.ts`; the pinned upst
   `https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/fc1398c2f8ba600c3676a5277684ed4f3e2731d7/assets/avatars/<file>`
 - Licence: MIT. Microsoft Rocketbox, Copyright (c) 2020 Microsoft (`../rocketbox-license.txt`); converted to GLB by react-ai-voice-avatar (MIT).
 - The app checks size, git blob SHA-1 and SHA-256 against the manifest before using either copy. Do not edit these files; replacing one means a new manifest entry.
+
+## portraits/
+
+Four stills (480 x 640 WebP, 10-15 KB each) rendered on 2026-12-23 from the real models: aarav and ananya from the files above, linen-feminine and linen-masculine from https://worlds.lemuria.life/assets/avatars/ (Rocketbox, MIT, dressed by lemuria-worlds). They are pictures only; the bodies still load from the manifest.

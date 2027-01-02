@@ -16,7 +16,7 @@ try{
  for(const [name,viewport] of Object.entries({mobile:{width:390,height:844},desktop:{width:1440,height:900}})){
   const context=await browser.newContext({viewport,deviceScaleFactor:2});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.route('https://lemuria-worlds.vercel.app/**',r=>r.fulfill({contentType:'text/html',body:fixture}));
+  await page.route('https://worlds.lemuria.life/**',r=>r.fulfill({contentType:'text/html',body:fixture}));
   const shot=async label=>{await page.waitForTimeout(250);await page.screenshot({path:`${OUT}/${name}-${label}.png`,fullPage:false})};
   const step=async(label,fn)=>{try{await fn();console.log(`PASS ${name} ${label}`)}catch(e){failures++;console.log(`FAIL ${name} ${label}: ${e.message.split('\n')[0]}`);await page.screenshot({path:`${OUT}/${name}-FAIL-${label}.png`}).catch(()=>{})}};
 
@@ -35,6 +35,7 @@ try{
 
   await step('explore a Black Mountain residence and inspect its concept',async()=>{
    await page.goto(BASE+'/guide');
+   await page.locator('summary',{hasText:'Other ways in'}).click();
    await page.getByRole('navigation',{name:'Five intentions'}).getByRole('link',{name:/Explore/}).click();
    await page.waitForURL(/\/explore\/black-mountain/);
    await page.getByRole('heading',{name:'The founding residences'}).waitFor();

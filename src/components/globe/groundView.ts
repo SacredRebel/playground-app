@@ -59,7 +59,7 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export function flightPlan(a: Spot, b: Spot) {
   const span = angleBetween(a, b) * EARTH_RADIUS, la = Math.log(a.dist), lb = Math.log(b.dist);
   const peak = Math.log(Math.max(a.dist, b.dist, span * 0.9)), bump = Math.max(0, peak - Math.max(la, lb));
-  const seconds = THREE.MathUtils.clamp(1 + 0.22 * Math.abs(peak - Math.min(la, lb)) / Math.LN2, 1.2, 4.5);
+  const seconds = THREE.MathUtils.clamp(1.4 + 0.28 * Math.abs(peak - Math.min(la, lb)) / Math.LN2, 1.6, 5.5);
   const va = latLngToVector3(a.lat, a.lng, 1), vb = latLngToVector3(b.lat, b.lng, 1), dh = wrap(b.heading - a.heading);
   const at = (t: number): Spot => {
     const s = smooth(Math.min(1, t / 0.75)), k = smooth(t);

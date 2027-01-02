@@ -14,9 +14,10 @@ export function ProceduralCharacter({appearance,position={x:0,z:0},animated=fals
 }
 
 // The realistic human is the character. The flat figure shows only when chosen, or when no human loaded.
-export function Character(props:{appearance:CharacterLook;position?:Position;animated?:boolean;sprint?:boolean;explorer?:boolean;evolution?:number;worldAction?:PilotClip}){
+// `alive`: standing still, the human also looks around now and then (My room).
+export function Character(props:{alive?:boolean;appearance:CharacterLook;position?:Position;animated?:boolean;sprint?:boolean;explorer?:boolean;evolution?:number;worldAction?:PilotClip}){
  const {model,loading,body,ensureBody}=useHumanAvatar();
  useEffect(()=>ensureBody(),[body,model]);
- if(model)return <group><HumanModel look={props.appearance} position={props.position} animated={props.animated} sprint={props.sprint} worldAction={props.worldAction}/>{(props.evolution??0)>=100&&<mesh position={[props.position?.x??0,.03,props.position?.z??0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.52,.58,40]}/><meshBasicMaterial color="#d5c38c" side={THREE.DoubleSide}/></mesh>}</group>;
+ if(model)return <group><HumanModel look={props.appearance} position={props.position} animated={props.animated} sprint={props.sprint} worldAction={props.worldAction} alive={props.alive}/>{(props.evolution??0)>=100&&<mesh position={[props.position?.x??0,.03,props.position?.z??0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.52,.58,40]}/><meshBasicMaterial color="#d5c38c" side={THREE.DoubleSide}/></mesh>}</group>;
  return loading&&body!=='figure'?null:<ProceduralCharacter appearance={props.appearance} position={props.position} animated={props.animated} sprint={props.sprint} explorer={props.explorer} evolution={props.evolution}/>
 }

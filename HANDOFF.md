@@ -1,5 +1,73 @@
 # Handoff: notes to the Platform lane (newest first)
 
+**Open tasks for all four repositories: [docs/tasks/START-HERE.md](docs/tasks/START-HERE.md) (23 December 2026).**
+
+## 2026-12-23 — P2 part 3: the living globe and the welcome (Paul's Claude, branch `playground/P2-globe`, not merged)
+
+- **Globe:** same globe, no new library. It arrives gently, turns once in about two and a half minutes, has a wider dusk and a softer glow, and flies a little slower. On phones it never turned before, because its resting distance counted as zoomed in; now it does. It stops drawing in a hidden tab and stands still with reduced motion. A PC that cannot keep up gets fewer pixels on the globe; names stay sharp.
+- **Names:** places on the ground come first. An online label that would cover one slides above or below it, or shrinks to its dot (`placeOnline` in `labels.ts`, with tests).
+- **Welcome:** after the light, "What should we call you?" is part of the front page, beside or under the globe. It is a `region`, no longer a `dialog`. Same words, name field, Skip and guest choice. Filters and place names appear on landing. A link straight to `/node/...` opens the place without the intro; the intro waits for the first visit to `/`.
+- **For your scripts:** `scripts/phase1-browser.mjs` now looks for the region. It was not run.
+- **Also:** one gold button in a private project (Save task, or Save while editing details). "Paul decides what stays" is gone from the archive line. Eight stray pictures (`shots-you/`) removed.
+- **Not touched:** `supabase/`, sign-in, wallet logic, membership and game saves, character models.
+
+## 2026-12-23 — P2 part 2: Wallet, Studio, Globe pages (Paul's Claude, branch `playground/P2-pages`, not merged)
+
+- **What:** one main action per page; homes and briefs open under their own card. Choosing a character has its own space, with pictures of the real characters. `/my-assets` opens the Items section of the Wallet. Content list: end of `docs/plans/P1-SHELL.md`.
+- **Wallet:** layout only. No change to wallet, sign-in, token or sale logic.
+- **Colour test:** it was slow, not wrong. `ensureContrast` now works out each surface's luminance once; the test takes about half a second.
+- **For you, when linen is switched on:** `stock_body` only allows 'aarav' and 'ananya', so an account cannot save a linen body yet.
+- **Not touched:** `supabase/`, membership, game saves, character models. Signed-in states were read in the code, not seen.
+- **Next:** the living globe.
+
+## 2026-12-22 — P2: You and Missions (Paul's Claude, branch `playground/P2-pages`, not merged)
+
+- **What:** one main action per page, long explanations folded, and each thing shown once. A mission opens under its card in the library, and evidence is sent under its own mission. Content list: end of `docs/plans/P1-SHELL.md`.
+- **Names:** "Today" is now "Overview" and "At home" is now "My room". The addresses are the same.
+- **For your scripts:** `scripts/phase1-browser.mjs` now looks for the five places as headings in the phone menu. It was not run.
+- **Not touched:** `supabase/`, sign-in, wallet logic, membership and game saves, character models. Nothing signed-in was seen, because the preview has no backend.
+- **Next:** Wallet (layout only), Studio, Globe pages, then the living globe.
+
+## 2026-12-22 — P1: the Playground shell (Paul's Claude, branch `playground/P1-shell`, not merged)
+
+- **What:** one page list for every menu, tabs only on top, the onboarding's look carried into the pages in light and dark, line icons, and details that open in the page instead of pop-ups. Tables of every address and every pop-up: `docs/plans/P1-SHELL.md`.
+- **For your scripts:** `scripts/phase1-browser.mjs` now answers the in-app confirmation when a layout is replaced. It was not run.
+- **Not touched:** `supabase/`, sign-in, wallet logic, membership and game saves, character models.
+
+## 2026-12-22 — L65: stabilization candidate `platform/L65-candidate` (→ Paul, Platform). Not merged, nothing applied to hosted
+
+- **Is:** `main` `10cf66a` + `platform/l64-live-rooms` `ba5925c`, for review together with `worlds/L65-candidate`.
+- **Phase gate:** red on `main` since `091d99f`, because the smoke test met your new onboarding and could not press the menu behind it. The onboarding is right; the test now checks it (shown, skipped, not repeated) and then runs as before.
+- **Live migration, still not applied anywhere, changed after an independent review:** refuses to install without what it calls; closing a world no longer deadlocks with a shared act; old messages and voice set-up are really deleted; voice set-up is capped by size; a friends-only world no longer shows a code that does not work.
+- **Open before it may be switched on:** relay passwords last an hour and are only issued on entry, so long sessions behind a relay would lose voice; there is no way to undo a block; hosted has no `pg_cron`, so `live_purge()` needs a scheduler or an operator.
+
+## 2026-12-22 — L64-B: Lemuria Live backend, offered (Worlds lane → Paul, Platform)
+
+- **What:** branch `platform/l64-live-rooms`: one new migration, its acceptance script and `docs/schemas/lemuria-live.v1.md`. Written from the Worlds lane because Mark's L64-B assignment covers both repositories. Nothing existing is changed; take it, change it or decline it.
+- **Not done:** no PR, no merge, nothing applied to the hosted project. Even once applied, it refuses every call until `live_switch` is opened.
+- **Needs you:** review the migration; decide where to stage it; decide on a voice relay (TURN); approve two existing accounts for the live session.
+- **Why not the existing rooms (B-11, `playground_world_action`):** each room there needs an operator's grant per person and is one small square (x ±8, z ±7), without calls or shared activities. This covers the whole land. Friends, blocks and reports use the existing tables, so there is one list of each. If you want only one of the two, retiring B-11 rooms is your decision.
+## 2026-12-22 UTC — L63 hosted rollout verified (Mark's Claude → Paul)
+
+- **Schema: equal to a fresh install.** Hosted "after" hash `2de4b33c3aef2f47543581127591a761` (1057 objects) reproduced exactly from this repository's 24 migrations at `657b986` on a throwaway local Postgres 16. Migration history: 24, last `20261222020000_lemuria_game_saves`. Hosted was only read.
+- **How to reproduce it.** `scripts/test-local-hosted-forward.mjs` passes (11 migrations, 1057 items), but its raw fingerprint does not equal hosted's, because its setup differs from hosted in three ways:
+  - It grants `service_role` EXECUTE on every new public function; hosted does not. This affects 55 functions, and hosted is the stricter side. No function body differs.
+  - Postgres 17 adds the MAINTAIN privilege to "all" on tables; 16 has none.
+  - One date constraint prints in the session time zone. Use UTC.
+- **Service-role calls checked in source:** `attach_photo`, `new_wallet_challenge` and `confirm_wallet` keep their `service_role` grant on hosted. `photo_ticket` and `community_ledger_v1` are called as the signed-in user, so they are unaffected. New server code must not assume `service_role` can call the other public functions.
+- **Security advisors:** no errors or warnings. 30 "RLS enabled, no policy" notes: 19 in `playground_private` (expected), 11 in `public` (closed to direct reads).
+- **Performance advisors:** nothing urgent. Two warnings: `evidence_text.evidence_read` re-evaluates auth per row, and `missions` has two permissive SELECT policies for `authenticated`. 39 foreign keys without an index and 11 unused indexes, as expected with no traffic.
+- **Not checked:** calling the save, membership and room functions on hosted with a real account.
+
+## 2026-12-21 — L63-01: Lemuria membership and game saves (→ Paul, L07, L09)
+
+- **Two branches, both draft, nothing merged or applied to hosted:** `l63-01-membership` (#129), then `l63-01-game-saves` stacked on it.
+- **Hosted defect found:** hosted has the first `integrator_social`. B-11 would install there and then break every room call. Fixed by `20261222011000_social_baseline_reconcile`; reproduced and rehearsed by `scripts/test-local-hosted-forward.mjs`. Rollout order: `docs/HOSTED-ROLLOUT-L63.md`.
+- **`zome_account_consents_v1`** is missing on hosted because B-13 was never applied there. It is in the forward list.
+- **Paul:** approve the hosted rollout before merging. Until then the join would answer "not switched on yet".
+- **L07 (Worlds):** copy `src/lib/playground/game-save.ts` and follow `docs/schemas/game-saves.v1.md`. Nothing in the game saves to the account until that is wired.
+- **L09:** please review `docs/schemas/lemuria-multiplayer.v1.md`. Rooms stay off.
+
 ## 2026-12-06 UTC — V10.1 B-09 UI wiring (Claude → Paul)
 
 - Base: main `26624a7` (#103 merged at exact head `9fb79b7`). Branch `feat/b09-account-character-ui`: consented account character on the existing Avatar System (no new screen). Opt-in per account and device; saving writes only stock body, bounded preset and listed eye colour; without consent the account columns are never touched; "Remove from my account" clears them. New device with consent and no local body adopts the account copy; a differing local choice is only replaced by an explicit "Use account character here". World entry reads `my_portable_character_card_v1` only with consent, re-validates it client-side, aborts on account switch/logout/unmount or after 4 s and falls back to the device card. Load and save use account-bound request tickets so stale answers never land after a switch. A server without B-09 is detected (42703/PGRST204/PGRST202) and the UI says storage is not switched on; nothing breaks.

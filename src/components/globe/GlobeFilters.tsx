@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react';
+import { useNarrow } from '../../hooks/useNarrow';
 import { Search } from 'lucide-react';
 import type { Node } from '../../hooks/useNodes';
 
@@ -25,6 +26,7 @@ interface Props {
 export function GlobeFilters({ nodes, filter, region, mine, signedIn, onFilter, onRegion, onPick }: Props) {
   const [q, setQ] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(0);
   const listId = useId();
+  const narrow = useNarrow();
   const results = useMemo(() => {
     const t = q.trim().toLowerCase();
     return t ? nodes.filter(n => n.name.toLowerCase().includes(t) || n.region.replace('-', ' ').includes(t)).slice(0, 8) : [];
@@ -33,13 +35,13 @@ export function GlobeFilters({ nodes, filter, region, mine, signedIn, onFilter, 
   const pick = (n: Node) => { setQ(n.name); setOpen(false); onPick(n.id); };
 
   return (
-    <div className="pointer-events-auto mx-auto w-[min(94vw,780px)] space-y-2">
+    <div className="pointer-events-auto mx-auto w-full max-w-[780px] space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute z-10 left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pg-accent)]" aria-hidden />
           <input type="search" role="combobox" aria-label="Search communities" aria-expanded={open && results.length > 0} aria-controls={listId} aria-autocomplete="list"
             aria-activedescendant={open && results[active] ? `${listId}-${active}` : undefined}
-            value={q} placeholder="Find a community or region"
+            value={q} placeholder={narrow ? 'Find a community' : 'Find a community or region'}
             onChange={e => { setQ(e.target.value); setOpen(true); setActive(0); }}
             onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
             onKeyDown={e => {
@@ -63,14 +65,14 @@ export function GlobeFilters({ nodes, filter, region, mine, signedIn, onFilter, 
           )}
         </div>
         <select aria-label="Region" value={region} onChange={e => onRegion(e.target.value)}
-          className={GLASS + ' h-11 rounded-full px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]'}>
+          className={GLASS + ' h-11 max-sm:w-[8.5rem] rounded-full px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pg-accent)]'}>
           {REGIONS.map(([v, l]) => <option key={v} value={v} className="bg-[var(--pg-card)]">{l}</option>)}
         </select>
       </div>
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Show communities">
         {PILLS.map(([f, label]) => (
           <button key={f} type="button" aria-pressed={filter === f} onClick={() => onFilter(f)}
-            className={'inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-sm transition ' + (filter === f ? 'bg-[var(--pg-accent)] text-[var(--pg-on-accent)] shadow-[0_0_18px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]' : GLASS + ' hover:border-[var(--pg-accent)]')}>
+            className={'inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-sm transition-colors ' + (filter === f ? 'bg-[var(--pg-fill)] text-[var(--pg-on-accent)] shadow-[0_0_18px_color-mix(in_srgb,var(--pg-accent)_45%,transparent)]' : GLASS + ' hover:border-[var(--pg-accent)]')}>
             {label}{f !== 'mine' || signedIn ? <span className="ml-1.5 text-xs opacity-75">{count(f)}</span> : null}
           </button>
         ))}

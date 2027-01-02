@@ -18,6 +18,7 @@
   --popover: 0 0% 100%;
   --popover-foreground: 222.2 84% 4.9%;
   --primary: 44 63% 63%;
+  --primary-fill: 44 63% 63%;
   --primary-foreground: 222.2 47.4% 11.2%;
   --secondary: 210 40% 96.1%;
   --secondary-foreground: 222.2 47.4% 11.2%;
@@ -103,6 +104,11 @@
   }
 }
 
+/* Phones: the small print inside a page reads at 14 px (no 12 px text on a phone). */
+@media (max-width: 639px) {
+  main .text-xs { font-size: 0.875rem; line-height: 1.25rem; }
+}
+
 .story-link {
   @apply relative inline-block after:content-[''] after:absolute after:w-full after:scale-x-0 after:h-0.5 after:bottom-0 after:left-0 after:bg-primary after:origin-bottom-right after:transition-transform after:duration-300 hover:after:scale-x-100 hover:after:origin-bottom-left;
 }
@@ -127,7 +133,7 @@
 /* Themed shell for every personal page (html.night is set by NightShell in App.tsx).
    The shared tokens and the --pg-* variables come from the active theme
    (src/lib/playground/theme, written by InterfaceThemeProvider); these are the Night Gold fallbacks. */
-:root { --pg-bg:#0a0f1d; --pg-glow:#2a3658; --pg-card:#172038; --pg-accent:#d8b36a; --pg-text:#f7e7c1; --pg-on-accent:#14100a; --pg-radius:1.5rem; --pg-heading-font:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif; --pg-scheme:dark; }
+:root { --pg-bg:#0a0f1d; --pg-glow:#2a3658; --pg-card:#172038; --pg-accent:#d8b36a; --pg-text:#f7e7c1; --pg-on-accent:#14100a; --pg-fill:#d8b36a; --pg-sky:var(--pg-bg); --pg-fast:160ms; --pg-panel:280ms; --pg-ease:cubic-bezier(.23,1,.32,1); --pg-radius:1.5rem; --pg-heading-font:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif; --pg-scheme:dark; }
 html.night, .pg-themed {
   color-scheme: var(--pg-scheme);
   --background: 226 44% 9%; --foreground: 42 72% 89%; --card: 225 38% 14%; --card-foreground: 42 72% 89%;
@@ -137,10 +143,12 @@ html.night, .pg-themed {
 }
 html.night {
   /* the background lives on <html> so it fills the whole viewport (no seam on short phone pages) */
-  background: radial-gradient(ellipse 120% 900px at 50% -120px, var(--pg-glow) 0%, color-mix(in srgb, var(--pg-glow) 30%, var(--pg-bg)) 45%, var(--pg-bg) 100%) no-repeat, var(--pg-bg);
+  background: var(--pg-sky) no-repeat, var(--pg-bg);
   min-height: 100%;
 }
 html.night body { background: transparent !important; color: hsl(var(--foreground)); }
+/* The app frame paints the same sky, once: the content scrolls over it. */
+.pg-sky { background: var(--pg-sky) no-repeat, var(--pg-bg); color: hsl(var(--foreground)); }
 /* a faint seed-of-life ornament in the header band, in the theme's accent */
 html.night body::before {
   content: ''; position: absolute; z-index: -1; right: 0; top: -110px; width: min(330px, 70vw); height: 420px; pointer-events: none; opacity: .1; background: var(--pg-accent);
@@ -187,3 +195,79 @@ html.night a:not([class*="bg-"]) { text-underline-offset: 3px; }
    cards may still span. Centred text stays centred. */
 #pg-scroll main p, #pg-scroll main li > span { max-width: 75ch; }
 #pg-scroll main .text-center p, #pg-scroll main p.text-center { margin-inline: auto; }
+
+/* The dream onboarding (DreamIntro): clouds, a rise into light, a fall onto the globe. Transform and opacity only. */
+.pg-dream-sky{background:linear-gradient(180deg,#f6efff 0%,#ffe9d6 55%,#e7ecff 100%);animation:pg-dream-sky 6.6s ease-in forwards}
+.pg-dream-light{background:radial-gradient(circle at 50% 42%,rgba(255,250,235,1),rgba(255,236,190,.85) 30%,rgba(255,236,190,0) 70%);opacity:0;animation:pg-dream-light 6.6s ease-in-out forwards}
+.pg-dream-clouds{animation:pg-dream-fall 6.6s cubic-bezier(.55,0,.35,1) forwards;will-change:transform,opacity}
+.pg-dream-cloud{will-change:transform;animation:pg-dream-drift 6s ease-in-out infinite alternate}
+.pg-dream-line{animation:pg-dream-line 6.6s ease forwards}
+.pg-dream-ask{animation:pg-dream-up .5s ease-out both}
+.pg-dream-skip{animation:pg-dream-skip-out 6.6s ease-in forwards}
+@keyframes pg-dream-skip-out{0%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
+.pg-dream:is([data-stage=ask],[data-stage=leave]){opacity:0;pointer-events:none;transition:opacity .6s ease}
+/* The welcome stands under the globe on phones and tablets, beside it where the screen is wide; landing glides the globe back. */
+.pg-globe-stage{transition:transform 1.4s cubic-bezier(.77,0,.175,1)}
+.pg-globe-stage[data-welcoming]{transform:translateY(-14%)}
+.pg-globe-stage [data-globe-names]{transition:opacity .6s ease .5s}
+@media (orientation:portrait) and (max-height:800px){.pg-globe-stage[data-welcoming]{transform:translateY(-21%) scale(.78)}}
+@media (orientation:portrait) and (max-height:650px){.pg-globe-stage[data-welcoming]{transform:translateY(-25%) scale(.52)}}
+/* A place on the ground is always on top and takes the tap. An online label with no room is its dot of light: still a 44 px tap, and whole again on focus. */
+[data-globe-names]>[data-ground]{z-index:1}
+[data-globe-names]>:has([aria-expanded=true]){z-index:2}
+[data-globe-names]>*>button{transition:opacity .2s ease}
+[data-globe-names]>[data-dot]>button:not(:focus-visible){opacity:0;scale:.3 1}
+.pg-globe-stage[data-welcoming] [data-globe-names]{opacity:0;transition:none}
+@media (orientation:landscape){.pg-globe-stage[data-welcoming]{transform:translateX(18%)}.pg-dream-ask{translate:0 -50%}}
+@media (prefers-reduced-motion:reduce){.pg-globe-stage,.pg-globe-stage [data-globe-names]{transition:none}}
+@keyframes pg-dream-drift{from{transform:translate3d(-3%,0,0)}to{transform:translate3d(4%,-2%,0)}}
+@keyframes pg-dream-light{0%,25%{opacity:0;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}72%{opacity:.9}100%{opacity:0;transform:scale(1.4)}}
+@keyframes pg-dream-sky{0%,62%{opacity:1}100%{opacity:0}}
+@keyframes pg-dream-fall{0%{transform:translateY(8%) scale(1)}40%{transform:translateY(0) scale(1.05)}62%{transform:translateY(-10%) scale(1.25);opacity:1}100%{transform:translateY(-70%) scale(1.9);opacity:0}}
+@keyframes pg-dream-line{0%{opacity:0}12%,40%{opacity:1}55%,100%{opacity:0}}
+@keyframes pg-dream-up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){
+  .pg-dream-sky,.pg-dream-light,.pg-dream-clouds,.pg-dream-cloud,.pg-dream-line,.pg-dream-ask{animation:none}
+  .pg-dream-light,.pg-dream-line{opacity:0}
+  .pg-dream-sky{opacity:.85;transition:opacity .8s ease}
+}
+
+/* One card style (brief 159 §3): every bordered card surface in the page content shares one radius, hairline and sheen.
+   CSS-only so no page's markup changes; highlighted cards (border-primary, custom border colours) keep their colour; nested cards are smaller. */
+#pg-scroll :is(.rounded-xl,.rounded-2xl,.rounded-3xl).border.bg-card { border-radius: 1.5rem; background-image: linear-gradient(180deg, rgb(255 255 255 / .035), transparent 45%); }
+#pg-scroll :is(.rounded-xl,.rounded-2xl,.rounded-3xl).border.bg-card:not([class*="border-primary"]):not([class*="border-["]):not([class*="border-dashed"]) { border-color: color-mix(in srgb, var(--pg-accent) 22%, transparent); }
+#pg-scroll .bg-card.border :is(.rounded-xl,.rounded-2xl,.rounded-3xl).border.bg-card { border-radius: 1rem; }
+
+/* Feels like an app on a phone: no grey tap flash, no double-tap wait, no page drag behind a list, no zoom into a field. */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+#pg-scroll { overscroll-behavior: contain; }
+button, a, [role="button"], summary { touch-action: manipulation; }
+button, [role="button"], [role="tab"], summary { -webkit-user-select: none; user-select: none; }
+@media (pointer: coarse) { input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea { font-size: 16px !important; } }
+
+/* A 3D view that stands inside a scrolling page: an up or down swipe on it scrolls the page, a sideways drag turns the view,
+   two fingers zoom. (The controls set `touch-action: none` on their canvas, which would hold the thumb.) */
+.pg-scroll-past :is(div, canvas) { touch-action: pan-y !important; }
+
+/* A panel that opens in the page (InPlace, SidePanel). It arrives from its own edge; closing is instant. */
+[role="region"][tabindex="-1"]:focus-visible { outline: none !important; box-shadow: none; }
+.pg-in-side { animation: pg-in-side var(--pg-panel) var(--pg-ease); }
+.pg-in-place { animation: pg-in-place var(--pg-panel) var(--pg-ease); }
+@keyframes pg-in-side { from { opacity: 0; transform: translateX(24px); } }
+@keyframes pg-in-place { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .pg-in-side, .pg-in-place { animation: none; } }
+/* While a side panel is open the globe's search, filters and corner buttons move over, so it covers none of them. */
+@media (min-width: 640px) { #pg-scroll:has([data-side-panel]) .pg-clear-panel { right: min(460px, 55%); } }
+
+/* The browser's own controls take the look's gold; the file button matches the other quiet buttons. */
+:root { accent-color: var(--pg-accent); }
+input[type="file"] { max-width: 100%; min-height: 44px; border-radius: 0; }
+input[type="file"]::file-selector-button { min-height: 44px; margin-right: .75rem; padding: 0 1rem; border: 1px solid hsl(var(--border)); border-radius: 999px; background: hsl(var(--background)); color: hsl(var(--foreground)); font-weight: 500; cursor: pointer; }
+
+/* One feel everywhere: a thing gives under the finger the moment it is pressed, a page and an opened fold arrive softly. */
+#pg-scroll :is(a[class*="rounded-"], button, summary):not([data-globe-names] *):active { scale: .98; transition: scale 90ms ease-out; }
+#pg-scroll > main { animation: pg-in-place 200ms var(--pg-ease); }
+#pg-scroll details[open] > summary ~ * { animation: pg-in-place 200ms var(--pg-ease); }
+#pg-scroll main { font-variant-numeric: tabular-nums; }
+html.night main :is(h1, h2, h3) { text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { #pg-scroll > main, #pg-scroll details[open] > summary ~ * { animation: none; } #pg-scroll :is(a, button, summary):active { scale: none !important; } }

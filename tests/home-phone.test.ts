@@ -13,14 +13,14 @@ describe('character card',()=>{
   expect(characterCard({body:'my-face.glb',look}).body).toBeNull();
  });
  it('travels in the fragment, in base64url',()=>{
-  const url=withCard('https://lemuria-worlds.vercel.app',characterCard({body:null,look:{skin:'#000000',hair:'#ffffff',outfit:'#123456'}}));
-  expect(url).toMatch(/^https:\/\/lemuria-worlds\.vercel\.app\/#character=[A-Za-z0-9_-]+$/);
+  const url=withCard('https://worlds.lemuria.life',characterCard({body:null,look:{skin:'#000000',hair:'#ffffff',outfit:'#123456'}}));
+  expect(url).toMatch(/^https:\/\/worlds\.lemuria\.life\/#character=[A-Za-z0-9_-]+$/);
  });
 });
 describe('worlds frame',()=>{
  it('only frames addresses written in the repository',()=>{
-  expect(worldFor('lemuria')?.url).toBe('https://lemuria-worlds.vercel.app/portal');
-  expect(worldFor('lemuria-worlds')?.url).toBe('https://lemuria-worlds.vercel.app/portal');
+  expect(worldFor('lemuria')?.url).toBe('https://worlds.lemuria.life/portal');
+  expect(worldFor('lemuria-worlds')?.url).toBe('https://worlds.lemuria.life/portal');
   for(const id of ['decentraland','howard','nope',''])expect(worldFor(id)).toBeNull();
  });
 });
@@ -33,7 +33,7 @@ describe('joystick',()=>{
 });
 
 describe('world phone input acknowledgement',()=>{
- const origin='https://lemuria-worlds.vercel.app';
+ const origin='https://worlds.lemuria.life';
  const frame={} as Window;
  const request:WorldInputRequest={protocol:WORLD_INPUT_PROTOCOL,kind:'set',session:'visit-1',seq:2,paused:true};
  const ack={...request,kind:'ack'};

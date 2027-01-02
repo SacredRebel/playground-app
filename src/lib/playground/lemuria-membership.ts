@@ -1,7 +1,6 @@
 import {useSyncExternalStore} from 'react';
 // Lemuria is the one community open to join now (Paul, 2026-12-10): an online membership, no land access.
-// The account service's join_community only accepts verified community nodes, and Lemuria is not one of them yet,
-// so when the service refuses, the membership is kept on this device for this account and labelled so on screen.
+// Device membership is for backend-free previews only.
 export const LEMURIA_ID='lemuria';
 // A member's Lemuria dashboard: the Worlds portal inside Playground.
 export const LEMURIA_DASHBOARD_PATH='/enter/lemuria';
@@ -36,4 +35,10 @@ const INTENT_TTL=60*60*1000;
 export function rememberJoinIntent(){try{localStorage.setItem(INTENT,JSON.stringify({to:'join-lemuria',at:Date.now()}))}catch{/* storage blocked */}}
 export function takeJoinIntent(now=Date.now()){
  try{const raw=localStorage.getItem(INTENT);if(!raw)return false;localStorage.removeItem(INTENT);const r=JSON.parse(raw);return r?.to==='join-lemuria'&&now-r.at<INTENT_TTL}catch{return false}
+}
+// A refused join saves nothing anywhere, and says so.
+export function joinProblem(message:string|undefined){
+ if(/community unavailable/i.test(message??''))return 'Lemuria membership is not switched on for this service yet. Nothing was saved.';
+ if(/active account required|jwt/i.test(message??''))return 'Your sign-in has ended. Sign in again to join.';
+ return 'The membership service could not be reached. Nothing was saved; please try again.';
 }

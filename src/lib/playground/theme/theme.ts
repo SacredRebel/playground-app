@@ -6,7 +6,7 @@ export type Theme = {
   icons: 'emoji' | 'line'; motion: 'full' | 'gentle' | 'still'; globe: 'night' | 'day' | 'minimal';
 };
 
-const base = { radius: 'round', cardStyle: 'glass', font: 'serif', icons: 'emoji', motion: 'full', globe: 'night' } as const;
+const base = { radius: 'round', cardStyle: 'glass', font: 'serif', icons: 'line', motion: 'full', globe: 'night' } as const;
 export const presets: Theme[] = [
   { ...base, id: 'night-gold', name: 'Night Gold', background: '#0a0f1d', glow: '#2a3658', card: '#172038', accent: '#d8b36a', text: '#f7e7c1' },
   { ...base, id: 'dawn', name: 'Dawn', background: '#fbf3e6', glow: '#f6d9b0', card: '#fffaf2', accent: '#b5762a', text: '#3a2a18', globe: 'day', cardStyle: 'soft' },
@@ -53,14 +53,17 @@ export function contrast(a: string, b: string) { const [x, y] = [luminance(a), l
 const mixHex = (a: string, b: string, t: number) => { const [p, q] = [rgb(a), rgb(b)]; return hex(p.map((v, i) => v + (q[i] - v) * t)); };
 // Search both directions; a set of opposing surfaces may have no shared foreground.
 export function ensureContrast(fg: string, bgs: string[], ratio = 4.5) {
-  const score = (c: string) => Math.min(...bgs.map(b => contrast(c, b)));
-  if (score(fg) >= ratio) return fg;
-  let best = fg;
+  // Each surface's luminance is worked out once, not again for each of the up to 200 candidates.
+  const surfaces = bgs.map(luminance);
+  const score = (c: string) => { const l = luminance(c); return Math.min(...surfaces.map(b => (Math.max(l, b) + 0.05) / (Math.min(l, b) + 0.05))); };
+  let best = fg, bestScore = score(fg);
+  if (bestScore >= ratio) return fg;
   for (let step = 1; step <= 100; step++) {
     for (const target of ['#000000', '#ffffff']) {
       const c = mixHex(fg, target, step / 100);
-      if (score(c) >= ratio) return c;
-      if (score(c) > score(best)) best = c;
+      const now = score(c);
+      if (now >= ratio) return c;
+      if (now > bestScore) { best = c; bestScore = now; }
     }
   }
   return best;
@@ -137,8 +140,11 @@ export function themeVars(input: Theme): Record<string, string> {
   return {
     '--background': hsl(t.background), '--foreground': hsl(t.text), '--card': hsl(t.card), '--card-foreground': hsl(t.text),
     '--popover': hsl(t.card), '--popover-foreground': hsl(t.text), '--primary': hsl(t.accent), '--primary-foreground': hsl(onAccent),
-    '--secondary': hsl(subtle), '--secondary-foreground': hsl(t.text), '--muted': hsl(subtle), '--muted-foreground': hsl(siteContrast(muted, [t.card], 4.5)),
+    '--secondary': hsl(subtle), '--secondary-foreground': hsl(t.text), '--muted': hsl(subtle), '--muted-foreground': hsl(siteContrast(muted, [t.card, subtle], 4.7)),
     '--accent': hsl(subtle), '--accent-foreground': hsl(t.text), '--border': hsl(line), '--input': hsl(line), '--ring': hsl(t.accent),
+    // Filled buttons take the fill, so words in the accent can be darker than the buttons (see dream.ts).
+    '--primary-fill': hsl(t.accent), '--pg-fill': t.accent,
+    '--destructive': light ? '0 72% 38%' : '0 90% 74%', '--destructive-foreground': light ? '0 0% 100%' : '0 45% 9%',
     '--pg-bg': t.background, '--pg-glow': t.glow, '--pg-card': t.card, '--pg-accent': t.accent, '--pg-text': t.text, '--pg-on-accent': onAccent,
     '--pg-radius': t.radius === 'round' ? '1.5rem' : '0.9rem', '--pg-heading-font': FONTS[t.font], '--pg-scheme': light ? 'light' : 'dark',
     '--pg-card-alpha': t.cardStyle === 'glass' ? '.82' : '1', '--pg-card-shadow': t.cardStyle === 'soft' ? '0 18px 48px -20px' : t.cardStyle === 'glass' ? '0 18px 48px -24px' : '0 0 0 0',

@@ -11,6 +11,8 @@ export default {
 		"./src/**/*.{ts,tsx}",
 	],
 	prefix: "",
+	// Hover looks only where there is a pointer that hovers (they stick after a tap on a phone).
+	future: { hoverOnlyWhenSupported: true },
 	theme: {
 		container: {
 			center: true,
@@ -67,6 +69,8 @@ export default {
 					ring: 'hsl(var(--sidebar-ring))'
 				}
 			},
+			// A filled surface may be lighter than words in the same colour (src/lib/playground/theme/dream.ts).
+			backgroundColor: { primary: { DEFAULT: 'hsl(var(--primary-fill))' } },
 			borderRadius: {
 				lg: 'var(--radius)',
 				md: 'calc(var(--radius) - 2px)',

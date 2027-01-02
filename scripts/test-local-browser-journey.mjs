@@ -15,12 +15,21 @@ async function account(role){
  if(role)check(await service.from('roles').insert({user_id:u.id,role}));
  return {id:u.id,email};
 }
+const accountRow=(page,label)=>page.getByRole('region',{name:'Account',exact:true}).getByRole('listitem').filter({has:page.getByText(label,{exact:true})});
+async function signedIn(page,email){
+ const row=accountRow(page,'Signed in as');
+ await row.getByText(email,{exact:true}).waitFor({timeout:30000});
+ assert.equal(await row.count(),1,'exactly one account identity row');
+ await page.getByRole('button',{name:'Sign out',exact:true}).waitFor();
+}
 async function signIn(page,user){
  const l=check(await service.auth.admin.generateLink({type:'magiclink',email:user.email,options:{redirectTo:app+'/account'}}));
  const link=new URL(l.properties.action_link);assert.ok(['127.0.0.1','localhost'].includes(link.hostname));assert.equal(link.port,'54321');
  // Never print the magic link/token or attach browser traces.
- try{await page.goto(link.href,{waitUntil:'domcontentloaded'});await page.getByText('Signed in as '+user.email,{exact:true}).waitFor({timeout:30000})}catch{throw Error('Local browser magic-link sign-in failed')}
- await page.getByText(/Role: (participant|steward)/).waitFor();
+ try{await page.goto(link.href,{waitUntil:'domcontentloaded'});await signedIn(page,user.email)}catch{throw Error('Local browser magic-link sign-in failed')}
+ const role=accountRow(page,'Role');
+ await role.getByText(/^(participant|steward)$/).waitFor();
+ assert.equal(await role.count(),1,'exactly one account role row');
  assert.equal(check(await service.from('profiles').select('id,public_opt_in').eq('id',user.id).single()).public_opt_in,false);
 }
 // U-07 clusters globe markers, so a synthetic regional pin need not be a standalone button.
@@ -31,9 +40,10 @@ async function openCommunity(page,device){
  await page.getByText('Published community directory',{exact:true}).waitFor({timeout:30000});
  await page.getByRole('textbox',{name:'Search communities'}).fill(name);
  const card=page.getByRole('article').filter({has:page.getByRole('heading',{name,exact:true})});
- await card.getByText(/^verified · /).waitFor();
- await card.getByRole('button',{name:'Open its card',exact:true}).click({timeout:30000});
- const dialog=page.getByRole('dialog');
+ await card.getByText('Verified',{exact:true}).waitFor();
+ // P3: a card has one button, "Open", and its details open in place, under it.
+ await card.getByRole('button',{name:/^Open\b/}).click({timeout:30000});
+ const dialog=page.getByRole('region',{name:name+' card'});
  await dialog.getByRole('heading',{name,exact:true}).waitFor();
  await dialog.getByText('Verified',{exact:true}).waitFor();
 }
@@ -86,6 +96,7 @@ try{
   // Private project workspace, actual disposable Auth and B-10 service, no external requests.
   const projectName='Local private project '+device, editedName=projectName+' revised', cancelledName='Cancelled project '+device;
   await page.goto(app+'/guide');
+  await page.locator('summary',{hasText:'Other ways in'}).click();
   await page.getByRole('link',{name:'Plan a private project',exact:true}).click();
   await page.waitForURL(u=>u.origin===app&&u.pathname==='/projects');
   await page.getByRole('button',{name:'New private project',exact:true}).click();

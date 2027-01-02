@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Node } from '../../hooks/useNodes';
 import { clusterByScreen, clusterSignature, type Cluster } from '../../lib/playground/globe/cluster';
+import { clampLabel, placeOnline, type Name } from '../../lib/playground/globe/labels';
 import { EARTH_RADIUS, hiddenByEarth, nodeVector } from './geo';
 import { ringTint, sacredRingTexture } from './sacredRing';
 import { CLOSE_ALT, closeLift } from './closeImagery';
@@ -42,8 +43,8 @@ export const NEAR_ALT = 0.6;
 function freeSpace(canvas: HTMLElement, card: boolean) {
   const r = canvas.getBoundingClientRect(), cover = document.querySelector('[data-globe-cover]')?.getBoundingClientRect();
   const f = { left: 8, right: r.width - 8, top: Math.max(8, (cover?.bottom ?? r.top) - r.top + 8), bottom: r.height - 96 };
-  if (card && innerWidth < DOCK.narrowBelow) f.bottom = Math.min(f.bottom, innerHeight * (1 - DOCK.peek / 100) - r.top - 8);
-  else if (card) f.right = Math.min(f.right, innerWidth - DOCK.edge - dockWidth(innerWidth) - 16 - r.left);
+  if (card && innerWidth < DOCK.narrowBelow) f.bottom = Math.min(f.bottom, r.height - Math.max(DOCK.peekMin, r.height * DOCK.peek / 100) - 8);
+  else if (card) f.right = Math.min(f.right, r.width - dockWidth(r.width) - 16);
   // A tiny window (or a card covering almost all of it): fall back to the whole view rather than nothing.
   return f.right - f.left < 120 || f.bottom - f.top < 120 ? { left: 0, right: r.width, top: 0, bottom: r.height } : f;
 }
@@ -66,6 +67,8 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
   useEffect(() => { if (material.current) depthPull(material.current, 0.02); }, []);
   // The relief arrived: lights and labels move up onto the ground (the hills would hide them otherwise).
   const raised = useRef(0);
+  const measured = useRef({ sig: '', half: new Map<string, number>() });
+  const slid = useRef(new Map<string, { by: number; side: -1 | 0 | 1 }>());
   const signature = useRef(''), clusters = useRef<Cluster[]>([]), near = useRef<string | null>(null);
   const hereTick = useRef(0), mid = useRef<[number, number] | null>(null);
   const flight = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t: number } | null>(null);
@@ -120,10 +123,17 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- landing reads the same inputs
   }, [api, nodes, local, camera, still, onFocus, size]);
 
+  // A drag or a pinch takes over from the turn to an online community.
+  useEffect(() => {
+    const c = controls as unknown as THREE.EventDispatcher<{ start: object }> | null, stop = () => { flight.current = null; };
+    c?.addEventListener('start', stop);
+    return () => c?.removeEventListener('start', stop);
+  }, [controls]);
+
   useFrame((_, delta) => {
     const f = flight.current;
     if (f) {
-      f.t = Math.min(1, f.t + delta / 0.9);
+      f.t = Math.min(1, f.t + Math.min(delta, 0.1) / 1.8);
       const k = ease(f.t), len = THREE.MathUtils.lerp(f.from.length(), f.to.length(), k);
       camera.position.copy(f.from.clone().normalize().lerp(f.to.clone().normalize(), k).normalize().multiplyScalar(len));
       camera.lookAt(0, 0, 0); (controls as unknown as { update?: () => void } | null)?.update?.();
@@ -163,25 +173,46 @@ export function ClusterLayer({ nodes, accent, still, onClusters, elements, api, 
     let here: string | null = null;
     if (onNear && camera.position.length() - EARTH_RADIUS < NEAR_ALT) {
       // Measured from the middle of the free space, so with a card docked "here" is the place framed beside it.
-      if (!(hereTick.current++ % 20)) { const f = freeSpace(gl.domElement, Boolean(document.querySelector('[data-grip]'))); mid.current = [(f.left + f.right) / 2, (f.top + f.bottom) / 2]; }
+      if (!(hereTick.current++ % 20)) { const f = freeSpace(gl.domElement, Boolean(document.querySelector('[data-side-panel]'))); mid.current = [(f.left + f.right) / 2, (f.top + f.bottom) / 2]; }
       const [mx, my] = mid.current ?? [size.width / 2, size.height / 2];
       let best = (Math.min(size.width, size.height) * 0.22) ** 2;
       for (const p of screen) { const d = (p.x - mx) ** 2 + (p.y - my) ** 2 - p.rank; if (d < best) { best = d; here = p.id; } }
     }
     if (here !== near.current) { near.current = here; onNear?.(here); }
-    const cs = [...clusterByScreen(screen, 130, 30), ...clusterByScreen(ring, 130, 30)], sig = clusterSignature(cs);
+    const cs = [...clusterByScreen(screen, 130, 44), ...clusterByScreen(ring, 130, 44)], sig = clusterSignature(cs);
     clusters.current = cs;
+    const ringIds = new Set(ring.map(p => p.id));
     if (sig !== signature.current) { signature.current = sig; onClusters(cs); }
     // Zoomed in, a label that slides behind the search and filters (marked data-globe-cover) is hidden until it comes clear.
-    if (alt < NEAR_ALT && band.current.frame++ % 30 === 0) {
+    if (band.current.frame++ % 30 === 0) {
       const cover = document.querySelector('[data-globe-cover]'), canvas = gl.domElement.getBoundingClientRect();
       band.current.px = cover ? cover.getBoundingClientRect().bottom - canvas.top : 0;
     }
+    const names: Name[] = []; // cs lists the ground first, so its names are placed before any online label
     for (const c of cs) {
       const el = elements.current.get(c.lead);
       if (!el) continue;
       const up = above.has(c.lead);
-      el.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, ${up ? 'calc(-100% - 6px)' : '-50%'})`;
+      // A name stays whole on screen: at the edge it slides along it instead of being cut. Zoomed in, a place's name stays on its place.
+      let x = c.x, y = c.y;
+      const online = ringIds.has(c.lead);
+      // Measured again now and then: a bubble's text can change after its cluster does.
+      if (sig !== measured.current.sig || band.current.frame % 30 === 1) measured.current = { sig, half: new Map() };
+      const half = measured.current.half.get(c.lead) ?? el.offsetWidth / 2;
+      if (half) measured.current.half.set(c.lead, half);
+      if (alt >= NEAR_ALT || online) x = clampLabel(c.x, half, size.width);
+      if (online) {
+        const was = slid.current.get(c.lead), at = placeOnline({ x, y, half }, names, band.current.px + 16, size.height - 16, was?.side);
+        const want = at.y - c.y;
+        let by = still || !was || at.dot ? want : was.by + (want - was.by) * (1 - Math.exp(-Math.min(delta, 0.1) * 10));
+        // It glides aside, but never across a ground name that has just come round.
+        if (names.some(n => Math.abs(x - n.x) < half + n.half && Math.abs(c.y + by - n.y) < 32)) by = want;
+        slid.current.set(c.lead, { by, side: at.side });
+        y += by;
+        if (at.dot) x = c.x; else names.push({ x, y: at.y, half });
+        if ((el.dataset.dot === '1') !== at.dot) { if (at.dot) el.dataset.dot = '1'; else delete el.dataset.dot; }
+      } else names.push({ x, y: up ? y - 19 : y, half });
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${up ? 'calc(-100% - 6px)' : '-50%'})`;
       const hide = alt < NEAR_ALT && c.y - (up ? 34 : 16) < band.current.px ? 'hidden' : '';
       if (el.style.visibility !== hide) el.style.visibility = hide;
       const dim = close ? '1' : '';

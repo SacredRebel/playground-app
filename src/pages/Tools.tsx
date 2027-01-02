@@ -1,9 +1,9 @@
 import { Button } from '../components/ui/button';
 import { Glyph } from '../components/theme/Glyph';
 
-// Creator tools, folded into Create & Connect (/create#tools). /tools still opens it.
+// Creator tools, folded into Create & Connect (/create#tools). /tools opens that page at its top.
 // Nothing launches yet: every tool says so.
-const softwareTools = [
+export const softwareTools = [
     {
       name: "AI Content Generator",
       description: "Create engaging content with AI-powered writing assistance",
@@ -54,7 +54,7 @@ const softwareTools = [
     }
   ];
 
-const hardwareTools = [
+export const hardwareTools = [
     {
       name: "Smartphone",
       description: "Mobile device for on-the-go access and AR experiences",
